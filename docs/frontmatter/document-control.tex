@@ -1,0 +1,65 @@
+% SPDX-License-Identifier: GPL-2.0-only
+\chapter*{Document control}
+\addcontentsline{toc}{chapter}{Document control}
+\markboth{Document control}{}
+
+\section*{Revision history}
+\begin{tabularx}{\linewidth}{@{}L{14mm}L{22mm}Y@{}}
+\toprule\thead
+\hd{Version} & \hd{Date} & \hd{Change}\\
+\midrule
+0.1.0 & 2 Dec 2026 & First complete draft (working title \enquote{Qalam}).\\
+0.2.0 & 3 Dec 2026 & Renamed to \Project. Word lookup removed from scope (deferred). Code listings moved out of the architecture chapters into reference appendices A--C as field tables. Legacy facts re-verified against the source; corrections in \S\ref{sec:legacy-data}. Prose shortened; diagrams redrawn; new theme.\\
+0.3.0 & 4 Dec 2026 & Architecture review 1. Toolchain moved to TypeScript 7, Bun, Oxlint/Oxfmt, Astro 7 with Preact islands, MCP SDK v2 (ADR-017, ADR-018). One Worker for site, API and MCP (ADR-019). Static output budget of 400 files, no per-word or per-language pages (ADR-020, \id{QR-15}). One operation registry (ADR-021). Report triage by hourly batch (ADR-022). Focused v1 scope approved by the maintainer (ADR-023). Five packages instead of eight. Trunk-based development with one CI gate (ADR-024).\\
+\bottomrule
+\end{tabularx}
+
+\section*{Status}
+Draft for review. Items marked \TBD{} need a decision from a named person (Chapter~\ref{ch:open}). Numbers marked \target{} are planning estimates; each becomes binding only when the first benchmark run measures a baseline and an ADR records the budget.
+
+\section*{Basis of facts}\label{sec:basis}
+This document is the project's source of truth, so every factual statement has a stated basis.
+
+\begin{tabularx}{\linewidth}{@{}L{38mm}Y L{22mm}@{}}
+\toprule\thead
+\hd{Kind of statement} & \hd{How it was established} & \hd{State}\\
+\midrule
+Legacy code and data & Read from \file{sayedzeeshan/Aruuz} at commit \LegacyCommit; row counts and data-quality figures computed by script from \file{DB/AruuzDB.sql}; cited line numbers checked on 3 Dec 2026. & \verified\\
+Cloudflare free-plan limits & Request, CPU and D1 limits checked against Cloudflare documentation on 3 Dec 2026 \refcite{R17}\refcite{R18}; 20,000 static files per version, 64\,MiB script size and 1\,s start-up checked on 4 Dec 2026 \refcite{R17}\refcite{R35}\refcite{R36}. & \verified\\
+Tool versions & Major lines as of 4 Dec 2026 from vendor announcements and release pages: TypeScript 7.0 \refcite{R30}, Bun 1.4 \refcite{R32}, Astro 7 \refcite{R33}, MCP specification 2026-07-28 and TypeScript SDK v2 \refcite{R34}, Oxlint type-aware rules \refcite{R31}. Exact minor versions are pinned when code starts. & \verified{} / \unverified\\
+Peer projects and competitors & From their public pages as of 2 Dec 2026; not independently tested. & \unverified\\
+Performance, size, accuracy & Design estimates; nothing has been built or measured yet. & \target\\
+Prosody rules and examples & Follow the legacy engine and Pritchett \refcite{R1}; authoritative only after expert sign-off. & \unverified\\
+\bottomrule
+\end{tabularx}
+
+\section*{Reviewers}
+\begin{tabularx}{\linewidth}{@{}L{48mm}L{50mm}Y@{}}
+\toprule\thead
+\hd{Role} & \hd{Reviews} & \hd{State}\\
+\midrule
+Maintainer & Whole document & Author\\
+Prosody expert & Ch.~\ref{ch:primer}, \ref{ch:engine}; rules; golden corpus & \TBD[Not named]\\
+Original author (S.\,Z.\,Asghar) & Ch.~\ref{ch:intro}, \ref{ch:legacy}; licence & Contacted 2 Dec 2026\\
+\bottomrule
+\end{tabularx}
+
+\section*{Identifiers}
+IDs are stable and never reused; withdrawn items keep their ID with status \superseded.
+
+\begin{tabularx}{\linewidth}{@{}L{30mm}Y L{30mm}@{}}
+\toprule\thead
+\hd{Prefix} & \hd{Meaning} & \hd{Defined in}\\
+\midrule
+\id{FR}, \id{QR} & Functional, quality requirement & Ch.~\ref{ch:requirements}\\
+\id{C}, \id{A} & Constraint, assumption & Ch.~\ref{ch:requirements}\\
+\id{R-xxx-nnn} & Prosody or engine rule & Rule specification; families in \S\ref{sec:rulefamilies}\\
+\id{L} & Data lint rule & App.~\ref{app:formats}\\
+\id{INT}, \id{RS} & Interface, runtime scenario & Ch.~\ref{ch:interfaces}, \ref{ch:runtime}\\
+\id{BM} & Benchmark & Ch.~\ref{ch:verification}\\
+\id{ADR} & Architecture decision & Ch.~\ref{ch:decisions}\\
+\id{RSK}, \id{OQ} & Risk, open question & Ch.~\ref{ch:risks}, \ref{ch:open}\\
+\id{WP}, \id{MS} & Work package, milestone & Ch.~\ref{ch:wbs}\\
+\id{LD} & Legacy defect & App.~\ref{app:defects}\\
+\bottomrule
+\end{tabularx}

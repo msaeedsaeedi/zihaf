@@ -1,0 +1,141 @@
+% SPDX-License-Identifier: GPL-2.0-only
+\chapter{Reference: data formats}\label{app:formats}
+
+\section{Lexicon rows}
+UTF-8 TSV with a header row; one file per initial letter (ASCII file names); rows sorted by key, then sense.
+
+\begin{tabularx}{\linewidth}{@{}L{20mm}L{24mm}Y@{}}
+\toprule\thead
+\hd{Column} & \hd{Type} & \hd{Rule}\\
+\midrule
+\code{id} & text & Origin prefix \code{m:} \code{p:} \code{v:} \code{e:} (legacy table) or \code{n:} (new), then a number. Never reused.\\
+\code{key} & text & Normalised word without diacritics.\\
+\code{sense} & integer $\geq$0 & Homograph number; replaces legacy digit suffixes.\\
+\code{muarrab} & text & Vowelled form; may be empty.\\
+\code{syllables} & text & Syllable split with diacritics, joined by \code{+}.\\
+\code{language} & enumeration & Legacy values kept (Arabic, Persian, Sanskrit, \ldots) plus \code{unknown}.\\
+\code{kind} & enumeration & base, plural, variation, exception.\\
+\code{parent} & id & Base entry for plurals and variations; empty otherwise.\\
+\code{codes} & weights & Only for exceptions: the fixed weight string.\\
+\code{freq} & integer & Corpus frequency, generated.\\
+\code{note} & text & For reviewers; never shipped.\\
+\bottomrule
+\end{tabularx}
+
+\begin{table}[H]
+\caption{Example rows (abbreviated; IDs illustrative).}
+\begin{tabularx}{\linewidth}{@{}L{17mm}L{18mm}C{9mm}L{26mm}L{17mm}L{18mm}Y@{}}
+\toprule\thead
+\hd{id} & \hd{key} & \hd{sense} & \hd{syllables} & \hd{language} & \hd{kind} & \hd{codes}\\
+\midrule
+\code{m:10422} & \urn{دریا} & 0 & \urn{دَر\syl{}یا} & persian & base & \\
+\code{m:31877} & \urn{کتاب} & 0 & \urn{کِ\syl{}تا\syl{}ب} & arabic & base & \\
+\code{p:2210} & \urn{کتابیں} & 0 & \urn{کِ\syl{}تا\syl{}بیں} & arabic & plural & \\
+\code{e:71} & \urn{ہے} & 0 & \urn{ہے} & urdu & exception & \wt{x}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Lint rules}
+\begin{tabularx}{\linewidth}{@{}L{12mm}Y L{14mm}@{}}
+\toprule\thead
+\hd{Rule} & \hd{Check} & \hd{Level}\\
+\midrule
+\group{3}{Lexicon}
+\id{L-01} & UTF-8 without BOM, LF endings, header row, exactly 11 columns. & error\\
+\id{L-02} & \code{id} well-formed and unique across all files. & error\\
+\id{L-03} & \code{key} is unchanged by normalisation. & error\\
+\id{L-04} & Letters of \code{syllables} (without diacritics and \code{+}) spell \code{key}. & error\\
+\id{L-05} & (\code{key}, \code{sense}) unique; senses numbered from 0 without gaps. & error\\
+\id{L-06} & \code{language} and \code{kind} within their enumerations. & error\\
+\id{L-07} & \code{codes} present exactly for exceptions, over \wt{-} \wt{=} \wt{x}. & error\\
+\id{L-08} & \code{parent} exists and is a base entry exactly for plurals and variations. & error\\
+\id{L-09} & Every syllable maps to a weight under the weight rules. & error\\
+\id{L-10} & No placeholder values (\code{NF}, \code{?}, \code{TODO}) in shipped columns. & error\\
+\id{L-11} & Row in the file of its initial letter; rows sorted. & error\\
+\id{L-12} & Computed weights differ from the legacy computation. & warning\\
+\group{3}{Catalogue}
+\id{L-20} & Patterns use only \wt{-} \wt{=} \wt{/} \wt{+} (and parentheses for Hindi groups). & error\\
+\id{L-21} & Concatenated feet equal the pattern. & error\\
+\id{L-22} & Metre IDs unique. & error\\
+\id{L-23} & No two metres with the same pattern and group. & error\\
+\id{L-24} & Every example ID exists in the golden corpus. & error\\
+\id{L-25} & Every metre has $\geq$2 examples before launch. & error at launch\\
+\id{L-26} & Anomalies in the legacy arrays are listed, not silently fixed. & report\\
+\bottomrule
+\end{tabularx}
+
+\section{Metre catalogue entry}
+\begin{tabularx}{\linewidth}{@{}L{24mm}Y@{}}
+\toprule\thead
+\hd{Field} & \hd{Content}\\
+\midrule
+\code{id} & Stable kebab-case ID, e.g.\ \code{ramal-musamman-mahzuf}\\
+\code{legacy\_index} & Position in the legacy arrays\\
+\code{name} & Urdu and English names\\
+\code{family}, \code{zihafat} & Family and list of alterations\\
+\code{feet} & Foot IDs, defined once in the feet file with their weights and names\\
+\code{pattern} & Full pattern, must equal the concatenated feet\\
+\code{caesura} & Foot boundaries carrying a caesura\\
+\code{variants} & Whether an extra final short and a caesura short are allowed\\
+\code{group} & regular, rubai, hindi, zamzama\\
+\code{usage}, \code{examples} & Legacy usage flag; golden-corpus line IDs\\
+\bottomrule
+\end{tabularx}
+
+\section{Rule specification entry}
+Every rule uses the same fields so tooling can parse the specification and CI can check that each rule has tests.
+
+\begin{tabularx}{\linewidth}{@{}L{22mm}Y@{}}
+\toprule\thead
+\hd{Field} & \hd{Content}\\
+\midrule
+ID and title & e.g.\ \id{R-CRW-030} Alif-wasl\\
+Status & legacy-only, confirmed, disputed or decided\\
+Profiles & parity, improved, or both\\
+Source & Legacy file and line; published source and section; expert note and date\\
+Statement & The rule in one or two sentences\\
+Applies & Condition, in terms of reading features\\
+Effect & Change to weights\\
+Cost & Parity cost and the key of the learned cost\\
+Examples & Positive and negative examples with expected weights\\
+Tests & Test file; test names include the rule ID\\
+\bottomrule
+\end{tabularx}
+
+\section{Golden corpus entry}
+Line ID; text; metre ID; expected weights per word; rules involved; source (poet, work, ghazal, couplet, line); reviewer, date and status.
+
+\section{Explanation template}
+Keyed by rule ID, one template per language, with parameters for the word and the weights before and after the rule.
+
+\section{Binary lexicon}
+Little-endian; every section aligned to 4 bytes; read through typed-array views.
+
+\begin{tabularx}{\linewidth}{@{}L{26mm}Y@{}}
+\toprule\thead
+\hd{Part} & \hd{Layout}\\
+\midrule
+Header (128 bytes) & Magic \code{ZLEX}, format version, flags (suffix-merged trie, vowelled forms present), endianness mark, node, edge, entry and reading counts, table of up to 8 sections (id, offset, length)\\
+Alphabet & Letters used in keys; trie edges refer to them by index ($<$256)\\
+Nodes & Per node: first edge, edge count, reading-list index (0 = not a word end)\\
+Edges & Per edge: letter index, target node; sorted by letter for binary search\\
+Reading lists & Offsets into the readings array, one range per word\\
+Readings & 12-byte records: weights (2 bits per syllable, up to 16), syllable count, language, flags (kind and boundary features), entry ID\\
+Pattern index & Sorted (weights, entry) pairs for repair suggestions\\
+\bottomrule
+\end{tabularx}
+
+Lookup walks the trie one letter at a time, binary-searching each node's edges: time proportional to the word length, no allocation.
+
+\section{Operational tables}
+\begin{tabularx}{\linewidth}{@{}L{24mm}Y L{38mm}@{}}
+\toprule\thead
+\hd{Table} & \hd{Columns} & \hd{Retention}\\
+\midrule
+\code{reports} & ID (ULID), time, kind (word, line, metre, islah, other), input text (only with consent), word, expected result, user note, engine/lexicon/catalogue versions, config hash, engine output, status (new, triaged, fixed, won't fix, duplicate), resolution, issue number, updated time & 24 months after resolution; text cleared at resolution unless added to regression\\
+\code{unknown\_words} & \emph{Deferred with \id{FR-LEX-03}.} word, count, first seen, last seen, lexicon version & Deleted after ingestion; others after 90 days\\
+\code{audit\_log} & ID, time, actor, action, target, detail & 24 months\\
+\bottomrule
+\end{tabularx}
+No table stores IP addresses, user agents or identifiers of people.

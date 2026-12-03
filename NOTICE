@@ -1,0 +1,27 @@
+Zihaf
+Copyright (C) 2026 Mohammad Saeed Saeedi and Zihaf contributors
+
+Zihaf is an independent rebuild of Aruuz.
+
+  Aruuz
+  Copyright (C) 2014-2015 Sayed Zeeshan Asghar
+  https://github.com/sayedzeeshan/Aruuz
+  Reference commit: 058fcd6
+  Licence: GNU General Public License, version 2
+
+Zihaf was rewritten from scratch in TypeScript, so it contains no Aruuz
+source code. It is a derivative work of Aruuz in the following respects,
+and is released under the same licence (GPL-2.0-only) for that reason:
+
+  - Its prosody rules are derived from the Aruuz scansion engine
+    (Scansion.cs, codeTree.cs, patternTree.cs, Meters.cs, StateMachine.cs).
+  - Its metre catalogue starts from the Aruuz metre definitions.
+  - Its lexicon is converted from the Aruuz database dump (DB/AruuzDB.sql).
+  - The unmodified Aruuz engine serves as the test oracle.
+
+This repository is not a fork of Aruuz and does not include its history.
+That history, and full credit for the original work, remain with the
+upstream repository.
+
+Bundled fonts (docs/fonts) are licensed under the SIL Open Font License 1.1.
+See docs/fonts/FONTS.md and docs/fonts/licences/.

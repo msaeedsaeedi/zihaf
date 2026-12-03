@@ -1,0 +1,40 @@
+# Zihaf · زحاف
+
+An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagnosis of metre errors), rebuilt from [Aruuz](https://github.com/sayedzeeshan/Aruuz) by Sayed Zeeshan Asghar.
+
+> **Status:** design phase. The architecture document is the source of truth; code has not started yet.
+
+## What it will do
+
+- **Taqti'**: split each line into syllables and weights, and find the metres it fits, with feet aligned to syllables.
+- **Islah**: for a line that fits no metre, find the nearest metre, point to the word that breaks it, explain why, and suggest what would fit.
+- **Metre reference**: one page per metre with feet, pattern and examples.
+- Runs in the browser and works offline. Also available as an npm package, a CLI, an HTTP API and an MCP server for AI agents.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| [`docs/`](docs/) | Software architecture document (LaTeX, built in Docker); see [docs/README.md](docs/README.md) |
+
+Code will be added as a Bun workspace (`apps/`, `packages/`, `tools/`), as described in the architecture document (§5.5).
+
+## Read the architecture document
+
+Every change under `docs/` is built in CI, and the PDF is attached to the workflow run as an artifact. To build it locally (needs Docker):
+
+```bash
+cd docs && ./build.sh    # output: docs/build/main.pdf
+```
+
+## Credit
+
+Zihaf is an independent rebuild of **Aruuz** (2014–15), created by **Sayed Zeeshan Asghar**. The prosody model, the metre catalogue and the lexicon come from his work. See [NOTICE](NOTICE) for details. This repository is not a fork and does not carry the upstream history. The original code stays credited at its source.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[GPL-2.0-only](LICENSE), the same as Aruuz.

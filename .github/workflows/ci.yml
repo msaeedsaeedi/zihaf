@@ -1,0 +1,97 @@
+name: ci
+
+# One workflow, one required check ("ci"). Each job runs only when its area
+# changed, so a pull request that touches nothing relevant finishes in seconds.
+# After the merge to main, only the affected jobs run again, to produce
+# canonical artefacts such as the PDF.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      docs: ${{ steps.filter.outputs.docs }}
+    steps:
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          case "$EVENT" in
+            pull_request) files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename') ;;
+            push)
+              if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then files="docs/"
+              else files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename'); fi ;;
+            *) files="docs/" ;;
+          esac
+          if printf '%s\n' "$files" | grep -qE '^(docs/|\.github/workflows/ci\.yml$)'; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  docs:
+    name: docs
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: texlive/texlive:latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build PDF
+        run: latexmk -lualatex -interaction=nonstopmode -halt-on-error -file-line-error main.tex
+
+      - name: Fail on undefined references
+        run: |
+          if grep -E "undefined (references|on input line)" build/main.log; then
+            echo "::error::Undefined references in the document"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zihaf-sad-${{ github.sha }}
+          path: docs/build/main.pdf
+          retention-days: ${{ github.event_name == 'push' && 90 || 14 }}
+          if-no-files-found: error
+
+  ci:
+    name: ci
+    needs: [changes, docs]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "::error::a required job did not succeed"; exit 1 ;; esac
+          done

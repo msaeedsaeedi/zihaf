@@ -1,0 +1,33 @@
+% SPDX-License-Identifier: GPL-2.0-only
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[accent] (current page.north west) rectangle ([yshift=-6mm]current page.north east);
+  \node[anchor=north east, inner sep=0pt, text=accent!9]
+    at ([xshift=-24mm, yshift=-40mm]current page.north east)
+    {\fontsize{92}{120}\selectfont\ur{زحاف}};
+\end{tikzpicture}
+
+\vspace*{46mm}
+{\labelfont\small\color{accent}\MakeUppercase{\Project}\par}
+\vspace{5mm}
+{\raggedright\headfont\fontsize{32}{38}\selectfont\color{ink}\DocTitle\par}
+\vspace{6mm}
+{\sffamily\fontsize{12.5}{18}\selectfont\color{muted}\DocSubtitle\par}
+\vspace{10mm}
+{\color{accent}\rule{24mm}{1.2pt}\par}
+\vspace{7mm}
+{\fontsize{14}{30}\selectfont\ur{شعر کی تقطیع اور اصلاح کا ایک کھلا، قابلِ وضاحت نظام}\par}
+
+\vfill
+\begingroup\sffamily\footnotesize\renewcommand{\arraystretch}{1.55}
+\begin{tabular}{@{}l@{\hspace{10mm}}l@{}}
+\hd{Document} & \DocID\ \textcolor{rule}{|} version \DocVersion\ \textcolor{rule}{|} \DocStatus\\
+\hd{Date} & \DocDate\\
+\hd{Owner} & \DocOwner\\
+\hd{Structure} & arc42 template; views per ISO/IEC/IEEE 42010; requirements per ISO/IEC/IEEE 29148\\
+\hd{Licence} & \DocLicence\\
+\end{tabular}\par\endgroup
+\vspace{7mm}
+{\sffamily\scriptsize\color{muted}Built on the open-source Aruuz project by Sayed Zeeshan Asghar (GPL-2.0). Aruuz and aruuz.com are his work; this document describes an independent rebuild and credits him as its origin.\par}
+\end{titlepage}

@@ -1,0 +1,24 @@
+# Build output
+docs/build/
+docs/build.log
+
+# Dependencies and tool caches (code to come)
+node_modules/
+.turbo/
+.cache/
+coverage/
+dist/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

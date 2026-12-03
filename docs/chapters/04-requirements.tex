@@ -1,0 +1,110 @@
+% SPDX-License-Identifier: GPL-2.0-only
+\chapter{Requirements}\label{ch:requirements}
+
+Each requirement has an acceptance criterion that a test, a benchmark (\id{BM-*}) or a review can check. Appendix~\ref{app:trace} maps requirements to work packages and verification.
+
+\section{Functional requirements}
+\begin{xltabular}{\linewidth}{@{}L{17mm}Y L{16mm}L{50mm}@{}}
+\toprule\thead
+\hd{ID} & \hd{Requirement} & \hd{Priority} & \hd{Acceptance}\\
+\midrule\endfirsthead
+\toprule\thead
+\hd{ID} & \hd{Requirement} & \hd{Priority} & \hd{Acceptance}\\
+\midrule\endhead
+\bottomrule\endfoot
+\group{4}{Taqti (scansion)}
+\id{FR-TAQ-01} & Scan one line and return every matching metre, with per-word syllables and weights. & \must & Golden-corpus accuracy meets \id{QR-01}.\\
+\id{FR-TAQ-02} & Scan a poem (2--200 lines), choose one metre for it and list lines that do not fit. & \must & Ghazal-level accuracy on labelled divans meets \id{QR-01}.\\
+\id{FR-TAQ-03} & Show the feet of the chosen metre aligned to the syllables. & \must & Every golden match has an alignment covering all syllables.\\
+\id{FR-TAQ-04} & Rescan while the user types, recomputing only edited lines. & \must & Latency meets \id{QR-03}.\\
+\id{FR-TAQ-05} & Treat diacritics typed by the user as constraints that remove incompatible readings. & \must & Adding a diacritic never adds a reading (property test).\\
+\id{FR-TAQ-06} & Let the user choose another reading for a word and rescan with it fixed. & \should & UI test: the choice changes the result.\\
+\id{FR-TAQ-07} & Mark words not in the lexicon and show guessed readings with confidence. & \must & Guessed readings are flagged and visibly marked.\\
+\id{FR-TAQ-08} & Recognise rubai metres, allowing different rubai metres across the four lines. & \should & Golden rubai set passes.\\
+\id{FR-TAQ-09} & Recognise Hindi and zamzama metres. & \should & Golden set passes; oracle parity.\\
+\id{FR-TAQ-10} & Recognise free verse whose lines share a foot but not a length. & \could & Legacy free-verse examples pass.\\
+\id{FR-TAQ-11} & Accept Devanagari input via transliteration. & \later & Devanagari subset reaches 95\% of Urdu-script accuracy.\\
+\group{4}{Islah (diagnosis and repair)}
+\id{FR-ISL-01} & For a line that fits no metre, rank the nearest metres within an edit budget (default 3). & \must & True metre in top 3 for $\geq$95\% of corrupted lines (\id{BM-ACC-05}).\\
+\id{FR-ISL-02} & Align the line with a chosen metre syllable by syllable: match, substitute, insert, delete. & \must & Alignment covers all syllables; operation costs sum to the reported cost.\\
+\id{FR-ISL-03} & Attribute every deviation to a word and to the rules behind its weight. & \must & Every deviation has a word index and $\geq$1 rule ID.\\
+\id{FR-ISL-04} & Diagnose a broken line against the poem's dominant metre when the other lines agree. & \must & Corrupted word located at rank 1 in $\geq$90\% of cases (\id{BM-ACC-05}).\\
+\id{FR-ISL-05} & Suggest words with the weight pattern needed at a broken position. & \should & Every suggestion has the required pattern and fits on rescan.\\
+\id{FR-ISL-06} & Check qafiya and radif across a ghazal. & \later & Rule specification signed off; golden ghazals pass.\\
+\group{4}{Data and curation}
+\id{FR-LEX-01} & \emph{Withdrawn in 0.2.0}: word lookup as a user-facing feature (deferred, \S\ref{ch:intro}). & \superseded & --\\
+\id{FR-LEX-02} & Keep all prosody data as reviewed text files in git; every change goes through a pull request with lint and behaviour diff. & \must & CI blocks merges with lint errors or unacknowledged behaviour changes.\\
+\id{FR-LEX-03} & With user opt-in, collect unknown words and open a weekly pull request of candidate entries. Deferred after v1 (ADR-023). & \later & Job opens a PR; nothing auto-merged; no line context stored.\\
+\group{4}{Metre reference}
+\id{FR-MTR-01} & Generate one reference page per metre: names, family, zihafat, feet, pattern, examples, in both languages on the same page. & \must & Every catalogue entry has exactly one page; a missing field fails the build; \id{QR-15} holds.\\
+\id{FR-MTR-02} & Play the rhythm of a metre. & \later & Generated schedule matches the pattern.\\
+\group{4}{Reporting}
+\id{FR-REP-01} & Report a wrong result without an account, protected against bots. & \must & Report stored and mirrored to the triage repository.\\
+\id{FR-REP-02} & Attach versions and engine output to every report; include the input text only with explicit consent. & \must & Contract test on the payload; consent required.\\
+\group{4}{Agents and developers}
+\id{FR-AGT-01} & Publish \file{llms.txt}, \file{llms-full.txt} (all metres in one Markdown file), the catalogue as JSON and the OpenAPI document. & \should & Generated on every build; schema-validated; no per-metre copies.\\
+\id{FR-AGT-02} & Provide a remote MCP server with scan, islah and metre tools. & \should & Contract tests; responses carry versions and rule IDs.\\
+\id{FR-AGT-03} & Register in-page tools (WebMCP) where the browser supports them. & \later & Feature-detected; no errors elsewhere.\\
+\id{FR-DEV-01} & Publish the engine and data as npm packages with a CLI. & \must & CLI output identical to the web engine (\id{QR-07}).\\
+\id{FR-DEV-02} & Provide a public HTTP API for scan, islah and metres. & \should & OpenAPI contract tests pass.\\
+\group{4}{User interface}
+\id{FR-UI-01} & Right-to-left Urdu interface with an English option that switches text in place; verse in Nastaliq, analysis in Naskh. & \must & RTL checks; both languages complete; no per-language page copies.\\
+\id{FR-UI-02} & Phonetic Urdu keyboard. & \should & Key map matches legacy.\\
+\id{FR-UI-03} & Work fully offline after the first visit. & \must & \id{QR-08} passes.\\
+\end{xltabular}
+
+\section{Quality requirements}\label{sec:qr}
+All numeric targets are \target{} until fixed by an ADR after the first baseline (\id{WP-QA-02}). The reference device is Chromium with 4$\times$ CPU throttling on a \enquote{Fast 4G} profile.
+
+\begin{xltabular}{\linewidth}{@{}L{12mm}L{40mm}Y L{24mm}@{}}
+\toprule\thead
+\hd{ID} & \hd{Scenario} & \hd{Measure} & \hd{Verified by}\\
+\midrule\endfirsthead
+\toprule\thead
+\hd{ID} & \hd{Scenario} & \hd{Measure} & \hd{Verified by}\\
+\midrule\endhead
+\bottomrule\endfoot
+\id{QR-01} & Metre identification & Line top-1 $\geq$99\%; ghazal $\geq$99.5\%; no unclassified oracle disagreement at launch & \id{BM-ACC-01/02/06}\\
+\id{QR-02} & Traceability & Every rule has tests; every lattice edge carries $\geq$1 rule ID & CI check\\
+\id{QR-03} & Edit one line of a 12-couplet ghazal & Keystroke to result, p95 $\leq$50\,ms & \id{BM-INT-01}\\
+\id{QR-04} & Engine throughput & Exact scan of one line, median $\leq$200\,\textmu s in Bun & \id{BM-SPD-02}\\
+\id{QR-05} & First and repeat visit & First scan $\leq$2.5\,s (first visit), $\leq$0.5\,s (repeat) & \id{BM-INT-02/03}\\
+\id{QR-06} & Download size (brotli) & Engine $\leq$60\,KB; lexicon $\leq$1.2\,MB; Urdu fonts $\leq$350\,KB & \id{BM-SIZ-01..03}\\
+\id{QR-07} & Same input and versions, any runtime & Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers & Cross-runtime run\\
+\id{QR-08} & Network lost after first visit & Taqti, islah and metre pages work & Offline test\\
+\id{QR-09} & Operating cost & \$0 per month; $\leq$\$5 until a scaling trigger fires (\S\ref{sec:scaling}) & Bill review\\
+\id{QR-10} & Privacy of poems & No poem text leaves the device except in a consented report; no IP addresses stored & Review, network test\\
+\id{QR-11} & Accessibility & WCAG 2.2 AA; full keyboard operation & axe, manual audit\\
+\id{QR-12} & Correct explanations & Expert rates $\geq$90\% of 50 sampled explanations correct & Expert review\\
+\id{QR-13} & Partial outage & Scanning works when the API or database is down & Fault injection\\
+\id{QR-14} & Contributor experience & Clone to green tests in $\leq$3 commands; CI $\leq$10\,min & CI timing\\
+\id{QR-15} & Static output & $\leq$400 deployed files; one HTML page per metre plus fixed pages; no page per word, example, poet or language & \id{BM-SIZ-04}, CI\\
+\end{xltabular}
+
+\section{Constraints}
+\begin{tabularx}{\linewidth}{@{}L{10mm}Y L{24mm}@{}}
+\toprule\thead
+\hd{ID} & \hd{Constraint} & \hd{Source}\\
+\midrule
+\id{C-01} & Code and documentation are GPL-2.0-only unless the original author grants \enquote{or later}. & Upstream; ADR-014\\
+\id{C-02} & Production runs on the Cloudflare free plan until a scaling trigger fires: 10\,ms CPU per request, 100,000 Worker requests per day, 20,000 static files per version. & ADR-003\\
+\id{C-03} & One maintainer plus volunteers: every quality check is automated; no scheduled manual operations. & Team\\
+\id{C-04} & One language for engine, web, API and tools: TypeScript 7; one development toolchain: Bun. & ADR-002, ADR-017\\
+\id{C-05} & Corpora contain only public-domain poetry with a citation per line; legacy user input is never committed. & Copyright, privacy\\
+\id{C-06} & No personal data, no accounts, no share links. & ADR-011\\
+\id{C-07} & No automated querying of proprietary services. & Terms of use\\
+\bottomrule
+\end{tabularx}
+
+\section{Assumptions}
+\begin{tabularx}{\linewidth}{@{}L{10mm}Y L{34mm}@{}}
+\toprule\thead
+\hd{ID} & \hd{Assumption} & \hd{If false}\\
+\midrule
+\id{A-01} & A prosody expert can review about 50 disputed items per batch. & \id{RSK-01} mitigation\\
+\id{A-02} & The legacy engine classes can run headless against the MySQL dump. & Windows runner (\id{WP-ORC-01})\\
+\id{A-03} & Browsers support Web Workers, ES2022 and Cache Storage. & Static notice\\
+\id{A-04} & Pritchett's metre labels for Ghalib can serve as test truth. & Expert labels (\id{OQ-08})\\
+\id{A-05} & The 10,000 most frequent entries cover most tokens in classical verse. & Affects lexicon splitting only\\
+\bottomrule
+\end{tabularx}

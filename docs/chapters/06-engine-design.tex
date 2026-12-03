@@ -1,0 +1,244 @@
+% SPDX-License-Identifier: GPL-2.0-only
+\chapter{Engine design}\label{ch:engine}
+
+The engine, \code{\Scope/engine}, is the core of the system; the site, API, MCP server and CLI are thin shells around it.
+
+\section{Design principles}
+\begin{terms}
+\item[Pure] No I/O, globals, clocks or randomness. Data arrives as binary buffers; results leave as plain JSON-serialisable objects.
+\item[Deterministic] Same input, artefacts and configuration give byte-identical output on every runtime (\id{QR-07}): integer costs, explicit sort keys.
+\item[Traceable] Every weight, reading and edit carries the IDs of the rules that produced it.
+\item[One search] Taqti, ranking, islah and the poem-level choice are one lattice search with different cost settings.
+\item[Precompute] Everything independent of user input (syllable weights, metre masks, models) is built in CI and shipped as artefacts.
+\item[Kernel and shell] A small, optimised kernel for hot paths; a readable shell for rules, explanations and the public API.
+\end{terms}
+
+\section{Model}\label{sec:engine-model}
+\begin{keybox}[Scansion as decoding]
+A line is a \emph{lattice} of possible weight sequences. A metre is a set of fixed weight patterns. Taqti finds lattice paths that equal some pattern; ranking picks the cheapest such path; islah finds the cheapest path once edits are allowed. Every licence is a weighted edge with a rule ID.
+\end{keybox}
+
+\begin{tabularx}{\linewidth}{@{}L{24mm}Y@{}}
+\toprule\thead
+\hd{Concept} & \hd{Meaning}\\
+\midrule
+Reading & One possible weight string of a word over \{\wt{-}, \wt{=}, \wt{x}\}, with an integer cost, a source and rule IDs.\\
+Lattice & Directed acyclic graph. Vertices are word boundaries, each paired with a small carry state for cross-word rules; every edge is one reading of one word.\\
+Pattern & One fully expanded form of a metre (for example, with an extra final short), with its caesura positions.\\
+Exact match & A path whose weights equal the pattern position by position (\wt{x} matches both) and that puts no word across a caesura.\\
+Ranking & Among matching paths, the one with the lowest total cost: a shortest-path problem \refcite{R10}.\\
+Islah & Lowest path cost plus a weighted edit distance to the pattern (\S\ref{sec:islah}).\\
+\bottomrule
+\end{tabularx}
+
+\section{Pipeline}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.93mm, y=1mm, every node/.append style={minimum width=26mm}]
+  \foreach \i/\t/\s/\x/\y in {1/Normalise/{Unicode and letter forms}/0/0, 2/Tokenise/{words and constraints}/34/0,
+     3/Readings/lexicon or model/68/0, 4/Lattice/cross-word rules/102/0,
+     5/Match/all metres at once/102/-24, 6/Rank/licence costs/68/-24,
+     7/Islah/only if no match/34/-24, 8/Poem/dominant metre/0/-24} {
+    \node[stage, minimum width=26mm] (s\i) at (\x,\y) {\nlabel{\t}{\s}};
+    \node[num] at (s\i.north west) {\i};
+  }
+  \draw[a] (s1)--(s2); \draw[a] (s2)--(s3); \draw[a] (s3)--(s4); \draw[a] (s4)--(s5);
+  \draw[a] (s5)--(s6); \draw[a] (s6)--(s7); \draw[a] (s7)--(s8);
+  \node[db, minimum width=22mm] (lex) at (68,21) {\nlabel{Lexicon}{+ unknown-word model}};
+  \node[db, minimum width=22mm] (cat) at (140,-12) {\nlabel{Catalogue}{metre masks}};
+  \draw[da] (lex) -- (s3);
+  \draw[da] (cat) |- (s5);
+  \begin{scope}[on background layer]
+    \node[zone, fit=(s1)(s4)(s5)(s8), inner ysep=7pt] (z) {};
+  \end{scope}
+  \node[zonelabel] at (z.north west) {PER LINE (1--7), PER POEM (8)};
+\end{tikzpicture}
+\caption{Engine pipeline. Stages 1--7 run per line; stage 7 only for lines without an exact match; stage 8 combines the lines of a poem.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Rule families}\label{sec:rulefamilies}
+Every behaviour belongs to a numbered rule in the rule specification (\file{docs/prosody/rules.md}; format in App.~\ref{app:formats}).
+
+\begin{tabularx}{\linewidth}{@{}L{16mm}L{26mm}Y@{}}
+\toprule\thead
+\hd{Family} & \hd{Stage} & \hd{Covers}\\
+\midrule
+\id{R-NRM} & Normalisation & letter-form mapping, mark handling, NFC\\
+\id{R-TOK} & Tokenisation & separators, ZWNJ, numbers\\
+\id{R-LEX} & Readings & source order, diacritic constraints, plural and variant derivation, compounds\\
+\id{R-WGT} & Weights & syllable shapes, overlong syllables, noon ghunna, do-chashmi he, final vowel by language\\
+\id{R-G2P} & Unknown words & model inference; legacy heuristics for parity\\
+\id{R-CRW} & Cross-word & izafat, ataf, alif-wasl, Arabic article\\
+\id{R-MTR} & Metres & variants, caesura, Hindi/zamzama substitution, rubai set\\
+\id{R-RNK} & Ranking & licence costs, tie-breaks\\
+\id{R-ISL} & Islah & edit operations and costs, thresholds, diagnosis\\
+\id{R-POEM} & Poem & dominant metre, rubai mixing, free verse\\
+\bottomrule
+\end{tabularx}
+
+\paragraph{Lifecycle} A rule is \emph{legacy-only} (extracted from code, unchecked), \emph{confirmed} (agrees with sources and the expert), \emph{disputed} (expert disagrees with legacy) or \emph{decided} (dispute resolved, with a test). Launch requires no disputed rule.
+
+\paragraph{Profiles} The \code{parity} profile reproduces legacy exactly and is used against the oracle. The \code{improved} profile applies decided fixes and learned costs. Both run the same code.
+
+\section{Stages 1--2: normalisation and tokenisation}\label{sec:normalise}
+Input is brought to a canonical form while keeping a map from every output position back to the input, so the UI can highlight the original text.
+\begin{enumerate}
+\item Apply Unicode NFC; map Arabic letter forms to Urdu forms (App.~\ref{app:unicode}).
+\item Remove tatweel, direction marks and honorific signs; keep ZWNJ as an in-word boundary.
+\item Detach diacritics from letters and keep them as \emph{constraints} on letter positions (\id{FR-TAQ-05}), not as part of the lookup key.
+\item Split words on whitespace and punctuation; mark digits and Latin text as not scanned. A line longer than 120 words is reported, not scanned.
+\end{enumerate}
+Normalisation is idempotent, never fails, and its position map is monotone (property tests).
+
+\section{Stage 3: word readings}\label{sec:readings}
+Each word gets a list of readings, in the same source order as legacy (\id{R-LEX-001}):
+\begin{enumerate}
+\item \textbf{Exception}: a fixed weight override replaces all other readings.
+\item \textbf{Base entries}: every homograph of the word.
+\item \textbf{Plural and variant derivation}: strip a known suffix (\urn{ات}, \urn{اں}, \urn{وں}, \urn{یں}, \ldots), find the base, apply the derivation's weight rule.
+\item \textbf{Compound split}: a word that splits into two known words, with a cost penalty.
+\item \textbf{Model guess}: if nothing matched, up to five guessed readings with costs; the word is flagged as unknown (\S\ref{sec:g2p}).
+\end{enumerate}
+
+\paragraph{Diacritic constraints} A reading survives only if every typed mark appears at the same letter in the entry's vowelled form. Entries without a vowelled form survive with a cost penalty. Constraints only ever remove readings.
+
+\paragraph{Weights are precomputed} The legacy \code{assignCode} logic runs at build time; the lexicon stores each reading's final weight string. Parity with legacy is checked over all entries on every lexicon build (\id{WP-ENG-03}).
+
+\section{Unknown words}\label{sec:g2p}
+Predicting the weights of an unseen word is a grapheme-to-phoneme (G2P) problem. Legacy uses hand-written letter-count rules. \Project{} uses a joint-sequence model \refcite{R9} trained on its own lexicon.
+
+\begin{terms}
+\item[Model] Joint units of letters and weights (\emph{graphones}) aligned by EM; a smoothed n-gram over them, order chosen on validation data.
+\item[Output] Beam search; the top five readings, each with cost $\lfloor 100 \cdot (-\ln p) \rceil$.
+\item[Training] All base entries, split 80/10/10 \emph{by lemma}, so inflected forms of a test word never appear in training.
+\item[Budget] Model file $\leq$300\,KB brotli \target.
+\item[Acceptance] Must beat the ported legacy heuristics on top-1 accuracy (\id{BM-ACC-04}, ADR-009). The parity profile keeps the legacy heuristics.
+\end{terms}
+
+\section{Stage 4: lattice and cross-word rules}\label{sec:lattice}
+Cross-word rules change two neighbouring words together, so independent per-word lists are not enough. Each word boundary carries a small state: \emph{plain}, \emph{consonant carried} (the previous word gave its final consonant to this one) or \emph{vowel carried} (an izafat or ataf vowel becomes this word's first syllable).
+
+\begin{tabularx}{\linewidth}{@{}L{30mm}L{38mm}Y@{}}
+\toprule\thead
+\hd{Rule} & \hd{When} & \hd{Effect}\\
+\midrule
+\id{R-CRW-010} Izafat, consonant-final & word ends in a closed syllable and carries izafat & last \wt{=} becomes \wt{-} followed by \wt{x}: \urn{دلِ} \wt{=}\,$\to$\,\wt{-x}\\
+\id{R-CRW-011} Izafat, vowel-final & word ends in a long vowel and carries izafat & an izafat syllable \wt{x} is appended: \urn{شوخیِ} \wt{==}\,$\to$\,\wt{=-=}\\
+\id{R-CRW-020} Ataf & next token is \urn{و} & as \id{R-CRW-010}; the conjunction adds no syllable\\
+\id{R-CRW-030} Alif-wasl & word ends in a consonant; next word starts with a droppable alif & last \wt{=} becomes \wt{-}; the consonant opens the next word\\
+\id{R-CRW-040} Arabic article & next word begins with \urn{ال} in an Arabic phrase & alif silent; \urn{ل} joins the previous syllable or assimilates\\
+\bottomrule
+\end{tabularx}
+
+Each rule is optional: it adds edges and never removes the plain reading. Exact conditions are fixed in the rule specification; this table states intent.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm,
+  v/.style={circle, draw=ink!55, fill=white, line width=0.5pt, minimum size=7mm, inner sep=0pt, font=\sffamily\fontsize{6.4}{7}\selectfont}]
+  \node[v] (a) at (0,0) {0};
+  \node[v] (b) at (45,11) {1};
+  \node[v, draw=plum, fill=plum!6] (bc) at (45,-11) {1$'$};
+  \node[v] (c) at (90,0) {2};
+  \draw[a] (a) -- node[lbl, above, sloped]{\urn{دِل}\ \ \wt{=}} (b);
+  \draw[->, draw=plum, line width=0.6pt] (a) -- node[lbl, below, sloped]{\urn{دِ}\ \ \wt{-}} (bc);
+  \draw[a] (b) -- node[lbl, above, sloped]{\urn{اَب}\ \ \wt{=}} (c);
+  \draw[->, draw=plum, line width=0.6pt] (bc) -- node[lbl, below, sloped]{\urn{لَب}\ \ \wt{=}} (c);
+  \node[sub, anchor=north] at (45,-17) {1$'$: consonant carried (\id{R-CRW-030})};
+  \node[sub, anchor=south] at (45,17) {1: plain boundary};
+\end{tikzpicture}
+\caption{Lattice for \urn{دل اب}. The plain path gives \wt{==}; the alif-wasl path gives \wt{-=}. Both stay in the lattice.}
+\label{fig:lattice}
+\end{figure}
+
+\section{Stage 5: matching}\label{sec:matcher}
+\subsection{Catalogue compilation (build time)}\label{sec:compile}
+Each metre is expanded into its patterns: as written, with an extra final short, with a short at each caesura, and both (\id{R-MTR-001..004}). Patterns are numbered, and for every syllable position the build stores \emph{bitsets}, one bit per pattern: which patterns have a short there, which have a long, which have a caesura after it, and which end there. The 152 legacy metres give about 600 patterns, so one bitset is 19 machine words; at 300 metres, 38. All masks together stay under 30\,KB.
+
+\subsection{Exact matching}
+All patterns are tested in one pass. Each lattice state holds the bitset of patterns still consistent with some path that reaches it.
+
+\begin{steps}{Bit-parallel matching of all metres}
+\item Give the start state the full bitset: every pattern is alive.
+\item Visit states in topological order; skip states whose bitset is empty.
+\item For each reading leaving the state, take a copy of the bitset and, syllable by syllable, keep only patterns with that weight at that position; inside a word, also drop patterns with a caesura there. Stop early if the copy becomes empty.
+\item Merge (bitwise OR) the surviving copy into the state where the reading ends.
+\item At the end of the line, the patterns alive and ending at that length are the matches.
+\end{steps}
+
+\paragraph{Why merging is exact} A bit at a state means \enquote{some path to here fits this pattern so far}. That property is closed under union over incoming paths, so OR-ing loses nothing, and no combination of readings is ever enumerated. Legacy's per-metre tree of combinations disappears.
+
+\paragraph{Cost} At most (words $\times$ carry states $\times$ positions) states, each relaxing a few readings at one bitset operation per syllable: a few hundred thousand word operations for a ten-word line, far fewer in practice because empty bitsets are pruned. The kernel counts states, edges and word operations; CI gates on these counts (\S\ref{sec:work-counters}).
+
+\paragraph{Feet and paths} For each matched pattern, a backward pass over the same states recovers the cheapest path (\S\ref{sec:ranking}) and aligns the feet with its syllables.
+
+\subsection{Hindi and zamzama metres}
+In these metres a long may be replaced by two shorts, so lengths vary and position masks do not apply. Each such metre is compiled to a Glushkov automaton (one state per pattern position) and simulated with state bitsets \refcite{R6}\refcite{R7}; the same OR-merge argument holds. The 11 metres fit in 11 machine words and run as a second track in the same traversal.
+
+\section{Stage 6: ranking}\label{sec:ranking}
+A line often fits its metre through several readings; ranking chooses the most natural one.
+\begin{terms}
+\item[Parity] All costs zero; ties broken in legacy order.
+\item[Improved] Each licence costs its negative log relative frequency in classical usage, learned from metre-labelled public-domain verse.
+\end{terms}
+
+\begin{steps}{Learning licence costs (expectation--maximisation)}
+\item Start from lines with a known metre (Ghalib, labelled from Pritchett \refcite{R2}; later the golden corpus) and equal costs.
+\item For each line, keep only paths matching the known metre and weight them by current costs; count how often each licence is used.
+\item Set each licence's cost from its smoothed relative frequency, rounded to an integer.
+\item Repeat until costs stop changing; the result is a reviewed data file, like any other data change.
+\end{steps}
+Final tie-break: total cost, then lexicon order, then rule order. Costs learned from classical verse may disfavour modern usage (\id{RSK-08}); smoothing and a cost ceiling limit this.
+
+\section{Stage 7: islah}\label{sec:islah}
+Islah is a cascade, so the expensive step sees only a few candidates.
+\begin{enumerate}
+\item \textbf{Length filter.} Drop patterns whose length differs from every lattice path by more than the edit budget (default 3).
+\item \textbf{Approximate pass.} The matcher is extended with one bitset layer per error count, in the style of Wu and Manber \refcite{R5}: from layer $j$, a substitution, an extra syllable or a missing syllable moves to layer $j{+}1$. One traversal gives each pattern's minimum error count.
+\item \textbf{Weighted alignment.} For each surviving pattern, a dynamic program finds the cheapest alignment with prosodic costs: a mismatch on a flexible syllable is cheap, one a licence could explain is cheaper than one nothing explains, insertions and deletions are expensive. Each operation records its word, syllable and rule IDs.
+\item \textbf{Diagnosis.} Operations are grouped by word and turned into messages (\S\ref{sec:explanations}).
+\end{enumerate}
+The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, so oracle comparisons are like for like.
+
+\section{Stage 8: the poem}\label{sec:poem-decoding}
+\begin{enumerate}
+\item For each line and each metre (or the whole rubai family), score 0 for an exact match, otherwise the capped islah cost.
+\item The dominant metre minimises the total score; its margin over the runner-up is reported as confidence.
+\item Lines that do not match it are diagnosed against it alone. \enquote{Nearest metres: A, B, C} becomes \enquote{line 7, word 3: one short syllable too many} (\id{FR-ISL-04}).
+\item If no fixed-length metre dominates, test for free verse: all lines built from the same foot.
+\end{enumerate}
+
+\section{Repair suggestions}\label{sec:repair}
+The build also writes an index from weight strings to lexicon words, ordered by corpus frequency. When a diagnosis says a word should weigh \wt{=-=}, candidates come from one index lookup, and each candidate line is rescanned to confirm it fits in context. Suggestions are part of the islah result only; there is no separate word-search feature.
+
+\section{Explanations}\label{sec:explanations}
+Explanations are generated from rule IDs, never written per case. Each rule has a message template in Urdu and English with parameters for the word and the weights before and after. A diagnosis combines the edit (\enquote{a long syllable where the metre needs a short}), the word, and the messages of the rules on the edges involved. Templates are data files reviewed by the expert (\id{QR-12}).
+
+\section{Determinism and errors}\label{sec:determinism}
+\begin{itemize}
+\item All costs are integers; no floating point reaches the output.
+\item Every output list has a documented sort key.
+\item The engine never throws on user input. Problems become diagnostics with stable codes (empty input, line too long, unknown word, non-Urdu text, number skipped, no match).
+\item The configuration (profile, islah budget, readings per word, metre groups) is a versioned object whose hash is part of every result.
+\end{itemize}
+
+\section{Performance budget}
+Per stage, one ten-word line in Bun. All values \target; replaced by measured baselines after \id{WP-QA-02}.
+
+\begin{tabularx}{\linewidth}{@{}L{52mm}R{22mm}Y@{}}
+\toprule\thead
+\hd{Stage} & \hd{Median} & \hd{Basis}\\
+\midrule
+Normalise and tokenise & 10\,\textmu s & linear in characters\\
+Readings (known words) & 20\,\textmu s & trie lookup per word\\
+Lattice & 15\,\textmu s & constant per word pair\\
+Exact match, all metres & 100\,\textmu s & bit-parallel, pruned\\
+Ranking & 30\,\textmu s & matched patterns only\\
+Islah, one broken line & 1\,ms & cascade\\
+Engine start-up & 20\,ms & typed-array views, no parsing\\
+\bottomrule
+\end{tabularx}
+
+\section{Future: generated catalogue}\label{sec:future-generative}
+The catalogue starts as legacy's enumerated list. A later version may generate metres from families and zihafat; it replaces the list only after reproducing every enumerated pattern exactly and after expert review of the additions.

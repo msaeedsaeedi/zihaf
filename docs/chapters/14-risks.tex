@@ -1,0 +1,38 @@
+% SPDX-License-Identifier: GPL-2.0-only
+\chapter{Risks and technical debt}\label{ch:risks}
+
+\section{Risk register}
+Likelihood (L) and impact (I); reviewed when a milestone closes.
+
+\begin{xltabular}{\linewidth}{@{}L{13mm}Y C{11mm}C{11mm}L{60mm}@{}}
+\toprule\thead
+\hd{ID} & \hd{Risk} & \hd{L} & \hd{I} & \hd{Mitigation}\\
+\midrule\endfirsthead
+\toprule\thead
+\hd{ID} & \hd{Risk} & \hd{L} & \hd{I} & \hd{Mitigation}\\
+\midrule\endhead
+\bottomrule\endfoot
+\id{RSK-01} & Expert has little time; reviews become the bottleneck. & \hi & \hi & Review by exception in batches (\S\ref{sec:expert-workflow}); generated corpora and Pritchett labels reduce manual labelling.\\
+\id{RSK-02} & Dictionary provenance or licence is restrictive. & \med & \hi & Ask the author (\id{OQ-01}); keep per-entry origin IDs; be ready to rebuild disputed parts.\\
+\id{RSK-03} & Original author objects to a competing fork. & \med & \med & Contact before launch; offer collaboration; credit prominently.\\
+\id{RSK-04} & Legacy classes do not build or run headless. & \med & \hi & Shims only; Windows runner fallback.\\
+\id{RSK-05} & Oracle collation differs from what production used. & \med & \med & MySQL 5.6 with the dump's default collation; validate on the stored Ghalib ghazals.\\
+\id{RSK-06} & Maintainer bandwidth; project stalls. & \hi & \hi & Small, independently useful work packages; this document lets others continue.\\
+\id{RSK-07} & Contribution quality drifts. & \med & \med & Enforced gates; behaviour diff on every PR; code owners.\\
+\id{RSK-08} & Costs learned from classical verse disfavour modern usage. & \med & \med & Smoothing, cost ceilings, modern lines in the golden set; parity profile.\\
+\id{RSK-09} & Unknown-word guesses are confidently wrong. & \med & \med & Mark them clearly; show alternatives; word reports feed the lexicon.\\
+\id{RSK-10} & Cloudflare changes free-plan limits. & \lo & \med & Thin platform layer on standard Web APIs; static site portable.\\
+\id{RSK-11} & WebMCP or Code Mode change or disappear. & \hi & \lo & Both deferred after v1 (ADR-023).\\
+\id{RSK-12} & A poet's copyright status differs by country. & \lo & \med & Public domain in both Pakistan and India; citation per line; remove on request.\\
+\id{RSK-13} & Nastaliq is slow or heavy on low-end phones. & \med & \med & Font subsets; Naskh for dense views; measured in \id{BM-INT-02}.\\
+\id{RSK-14} & 30\% of legacy entries have no language, so final-vowel flexibility may be wrong for Arabic and Persian words among them. & \med & \med & Report affected words; expert batches prioritise frequent ones; language inference as a later data task.\\
+\id{RSK-15} & New toolchain majors are young: Bun 1.4 (rewritten in Rust), TypeScript 7 (programmatic API stable only from 7.1), Oxfmt (pre-1.0). & \med & \lo & Versions pinned; engine uses only web-standard APIs and runs on Node too; cross-runtime golden run in CI; Biome or Node remain drop-in fallbacks.\\
+\end{xltabular}
+
+\section{Known technical debt}
+\begin{itemize}
+\item The catalogue starts as legacy's enumerated list (152 metres), not generated from zihafat.
+\item Rubai coverage starts at legacy's 12 metres (\id{OQ-04}).
+\item The oracle reproduces the 2015 engine, not the live aruuz.com.
+\item Islah edit costs start hand-set until enough corruption data exists to tune them.
+\end{itemize}
