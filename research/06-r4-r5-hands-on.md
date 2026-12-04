@@ -132,3 +132,41 @@ What this means for Zihaf:
   - a costed licence list ruled on by an expert, since the tools disagree on variants;
   - normalisation of joined words and misplaced marks.
 - **The bar for refusal is arooz.org**, not the older tools. The broken lines all three refuse (B01, B08, B12, B14) are the core of a trusted broken set.
+
+## R5: Aruuz-Nigar over Ghalib's whole diwan
+
+Run on 2026-12-04 on your machine with the memory, time and word limits from lesson 9: 3,261 lines in 273 ghazals, **no engine errors**, median 267 ms per line (p95 722 ms, worst 2.7 s) in CPython. Analysis: `tools/r5_analyse.py`, run twice: with metre names as given, and with `--family`, which merges names that differ only in the ending or in a سالم first foot (a rough stand-in for metre families, 12 E6). Raw outputs are in `.work/` (git-ignored).
+
+| Measure | Names as given | By family |
+|---|---|---|
+| Lines with at least one exact metre | 82.1% | – |
+| Matched lines that fit more than one metre | 38.7% | – |
+| Lines that fit their poem's dominant metre | 70.0% | **75.6%** |
+| …of those, exactly one reading under that metre ("forced") | 71.8% | 70.3% |
+| Poems with a clear dominant metre (≥80% of lines, margin ≥30 points) | 78 of 273 | **108 of 273** |
+| Forced lines in clear poems | – | **880** (526 with every word from the lexicon) |
+
+Lexicon coverage:
+- 90.7% of tokens come from the lexicon and 9.2% from letter-count heuristics. **53.8% of lines contain at least one guessed word.**
+- 22.7% of tokens have more than one candidate weight.
+
+**Why lines fail.** 584 lines (17.9%) fit no metre at all. Ghalib's text is mostly sound, so these are mostly engine failures:
+- **76% of them contain a guessed word**, against 49% of the lines that match. The guessed words are not rare: خوں، جاں، امتحاں، دنداں (ں spellings of ن words), چاہیے، دیکھیے، کیے، ہوتی، سمجھتے، رکھتا، نکلتی (common verb forms), وہی، کہا.
+- **Spelling of ۓ:** 166 tokens are written with the composed letter ۓ (U+06D3: ہوۓ، گۓ، جاۓ، ہاۓ، تماشاۓ). The lexicon spells these with ئے, so they miss the lexicon and fall to the heuristics.
+- **Text debris:** stray tokens such as ق (the qit'a mark), ھ، ں، “ and split words (کیونک، انج).
+- Of the 791 lines that miss their poem's family, 137 have izafat-ۂ or ۓ and 54 have ataf و.
+
+All guessed tokens together are only **1,133 distinct spellings**.
+
+### What it teaches Zihaf
+
+1. **Self-training is feasible, but small.** 108 ghazals (40%) have a clear dominant metre family. They give 1,209 matching lines, 880 of them forced, and 526 forced lines whose words all come from the lexicon. That is enough to learn about twenty licence costs from one poet, not enough for per-word priors. Use only lines with every word from the lexicon, so the engine doesn't learn from its own guesses, and add other public-domain diwans (Mir, Dagh, Iqbal) before learning reading priors.
+2. **Gold by construction works.** The 880 forced lines are gold for their reading (one path fits the metre), so they are a ready test set for full-line accuracy, with no annotator needed. The 526 lexicon-only lines are the clean core.
+3. **Metre families matter in practice.** Merging names that differ only in ending or first foot turns 30 more poems "clear" (78 → 108) and puts 5.6 more points of lines in their poem's metre. Without families, the poem-level metre choice and self-training both lose data.
+4. **The lexicon gap is the largest single source of failure, and it is small enough to close by hand.** 1,133 spellings, most of them inflected verbs and ں/ن variants, cover every guessed token in the diwan. A reviewed coverage pack (generated candidates, checked by a person) plus two rules would remove most of the 584 failures:
+   - ۓ (U+06D3) and ئے treated as the same spelling at lookup;
+   - a final ں accepted for a lexicon word ending in ن (and the reverse), with the noon-ghunna weight rule applied.
+
+   The G2P model (ADR-009) is still needed for users' own words, but it should not be carrying the most common words of the language.
+5. **One line in three fits several metres** (38.7%). Single-line verdicts need the metre prior and poem context (12 E9, E16). Real text confirms what R4 showed on the test set.
+6. **Speed:** 267 ms per line median in CPython. Our target is ≤200 µs (QR-04), about 1,000× faster. That is the bit-parallel design's job, and this is the baseline it must beat.

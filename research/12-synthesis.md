@@ -14,7 +14,7 @@ Status: draft, 2026-12-04. This turns notes 04–11 into a list of changes to `d
 
 1. **The design is mostly right.** Lattice, bit-parallel matching, learned costs, weighted islah and poem-level metre choice are what the best work elsewhere does (Tiryaki), or more.
 2. **Metre naming on clean, common lines is solved** by every tool we tried (UPMVM ~94%; Rekhta, arooz.org and Aruuz-Nigar 21–23 of 25). Our gains are elsewhere.
-3. **The biggest lever is choosing each word's reading.** Flat reading priors cost Tiryaki 49 points of full-line accuracy, more than any other change.
+3. **The biggest levers are the lexicon and choosing each word's reading.** In Ghalib, 76% of the lines Aruuz-Nigar can't scan contain a word missing from the lexicon (R5). Flat reading priors cost Tiryaki 49 points of full-line accuracy, more than any other change.
 4. **The biggest failure of existing tools is accepting what is broken:** 3–10 of 15 broken lines and 1–4 of 5 non-verse inputs, mostly through rare metres, unnamed foot sequences or the Hindi family.
 5. **Islah needs the target metre settled first** (from the poem, or pinned by the user). Measured against a metre guessed from one line, the diagnosis is usually wrong (arooz.org, R4c).
 
@@ -31,7 +31,7 @@ Scope cuts go into ADR-023's list of what is out of scope, not into new ADRs: no
 
 | # | Change | Stage | Evidence | Status |
 |---|---|---|---|---|
-| E1 | **Normalisation additions:** split a joined word when its two halves are lexicon words (offered as a lattice option); tolerate a misplaced zer; Latin and digits → diagnostics (C-09). | 1–2 | R4: ہےکس and زیِر broke clean lines in all three tools; Rekhta dropped Latin silently | ready |
+| E1 | **Normalisation additions:** split a joined word when its two halves are lexicon words (offered as a lattice option); tolerate a misplaced zer; treat ۓ (U+06D3) and ئے as the same spelling at lookup; drop stray marks such as the qit'a ق; Latin and digits → diagnostics (C-09). | 1–2 | R4: ہےکس and زیِر broke clean lines in all three tools; R5: 166 ۓ tokens missed the lexicon | ready |
 | E2 | **Input limits and a work budget.** Cap words per line and lines per request; when the budget runs out, return a diagnostic, never an out-of-memory error. | 1, all | Aruuz-Nigar's blow-up crashed the machine (06 lesson 9) | ready |
 | E3 | **Reading priors.** Each homograph reading and each guessed reading gets a learned cost, like a licence. | 3, 6 | Tiryaki: flat priors 77.6 → 28.4 (09 §1) | ready (folded into ADR-008) |
 | E4 | **Closed lists as reviewed data:** flexible monosyllables, always-long and always-short words, the final-cluster rule (دوست `= -`), optional tashdid, spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں), glides (ہوئی، گئی، آئیے), silent و after خ, an exceptions table. | 3 | Pritchett [2.1–2.4, 4.1–4.2]; Abbas & Asif; UPMVM; tools disagree on variants (R4) | expert (A6, A9, A10) |
@@ -42,7 +42,7 @@ Scope cuts go into ADR-023's list of what is out of scope, not into new ADRs: no
 | E9 | **Metre prior.** Each metre carries a frequency class (common, occasional, rare) that enters the cost. A line that fits only a rare metre gets "not sure", not "fits". | 6, 8 | Rare metres absorb broken lines in every tool; arooz.org's hedge works (R4c) | ready (classes: expert B4) |
 | E10 | **Conditioned licence costs:** by word origin, by position (line end, caesura, mid-line) and for function words. Keep the conditions few. | 6 | Tiryaki (per word class); Pritchett [2.2]; Abbas & Asif (origin changes pronunciation) | expert (A1) |
 | E11 | **Learning protocol:** learn licence costs and reading priors only on lines that fit exactly; keep islah edit costs fixed and out of learning; minimum cost per licence; consider lexically scaled MaxEnt or the LP method instead of rounding EM. | 6 | Tiryaki's one-stage collapse; 07 §7 | ready (folded into ADR-008) |
-| E12 | **Self-training** on public-domain diwans, with the four safeguards (clear dominant metre, drop near-tied lines, cost floors, a hand-checked set that includes broken lines). | 6 | 04 §1.4, 07 §7 | measure (R5) |
+| E12 | **Self-training** on public-domain diwans, with the four safeguards (clear dominant metre, drop near-tied lines, cost floors, a hand-checked set that includes broken lines), **and only on lines whose words all come from the lexicon**. Ghalib alone gives 526 such forced lines: enough for licence costs, not for per-word priors, so add more diwans first. | 6 | R5 (06) | ready (measured) |
 | E13 | **Typo vs. metre error:** a channel cost over dot-group confusions, joined/split words and missing madd/hamza. Unknown word with a cheap neighbour that scans → "probably a typo of X". Rare valid word with a common neighbour → report both. Never auto-correct. | 7 | 07 §5; R4 noise lines | ready |
 | E14 | **Checking mode** chosen by the user: *a classical text* (prefer the typo explanation) or *my own verse* (prefer the metre explanation). No line index (D5), so the user says which. | 7 | Pritchett [7] | expert (C2) |
 | E15 | **Honest localisation:** report the set of minimal fixes and their places when several exist; never a single "broken word" when the choice is a tie. | 7 | 04 §2.2; Aruuz-Nigar's 2–8-way ties | ready |
@@ -63,7 +63,8 @@ Scope cuts go into ADR-023's list of what is out of scope, not into new ADRs: no
 | DA3 | Lexicon format **reserves a rime-key field** now, filled when the rhyme stage is built. Changing the format later costs more. | 07 §3 | ready |
 | DA4 | Metre catalogue gains **frequency class**, **family ID** and **alternative names**. | E6, E9 | ready |
 | DA5 | **Corpora:** Ghalib's diwan from Urdu Wikisource as a separate CC BY-SA data set with attribution per page. It serves as the self-training input and the R5 corpus. | 08 | ready |
-| DA6 | **Test sets:** a trusted broken set = lines every engine rejects, plus a sample a person checked. The R4 set is corrected once the expert answers C4. | R4 | expert (C4) |
+| DA6 | **Test sets:** a trusted broken set = lines every engine rejects, plus a sample a person checked. The R4 set is corrected once the expert answers C4. **Gold by construction:** the 880 forced lines from clear Ghalib poems (526 with every word in the lexicon) become a full-line accuracy test set. | R4, R5 | ready (broken set: expert C4) |
+| DA7 | **Lexicon coverage pack:** the 1,133 spellings Ghalib's diwan sends to heuristics (mostly inflected verbs such as چاہیے، سمجھتے، رکھتا, and ں spellings such as خوں، جاں، امتحاں), generated as candidates and reviewed by a person. Plus a rule that accepts final ں for a lexicon word ending in ن, with the noon-ghunna weight. | R5: 76% of lines that fit no metre contain a guessed word | ready |
 
 These are amendments to **ADR-006** (lexicon format: origin, prior, reserved rime key) and **ADR-008** (see §7).
 
@@ -106,7 +107,7 @@ A note on C-07 ("no automated querying of proprietary services"): the R4 runs of
 ## 8. What is waiting
 
 - **An expert** (OQ-03): questions A1, A4–A10, B1–B4, C1–C4 and E1–E2 in note 11 decide E4, E5, E8–E10, E14, E18, E19, DA6 and the wording in U2 and U4. Until then the ready items can go ahead; the expert items get default values marked *provisional*.
-- **R5** (the Ghalib scan): decides E12, and whether gold-by-construction (04 §4.5) yields enough lines.
+- ~~R5~~ done (06): self-training is feasible but small (E12); gold by construction gives 880 lines (DA6).
 - **DSAL** permission for Platts, if we want rime keys and origins from it (08). Optional.
 - **Open budget question:** a word-bigram table for ranking repairs is ~200–400 KB. Ship it as a lazy download, or not at all (07 §6)?
 

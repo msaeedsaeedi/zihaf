@@ -1,11 +1,25 @@
 """R5: how ambiguous is real verse, and is self-training feasible? Reads an engine's JSONL over a corpus.
 
-Usage: python3 -I r5_analyse.py RESULTS.jsonl MISMATCHES_OUT.json
+Usage: python3 -I r5_analyse.py RESULTS.jsonl MISMATCHES_OUT.json [--family]
+--family groups metre names into rough families: it drops the ending and first-foot words
+(سالم، محذوف، مقطوع، مسکن، مقصور، مسبغ، مذال، ابتر), so that e.g. "رمل مثمن مخبون محذوف مقطوع" and
+"رمل مثمن سالم مخبون محذوف" count as one metre. A crude stand-in for the families in note 12 (E6).
 Lines that are editorial notes (variant readings: نسخۂ حمیدیہ etc.) are dropped.
 """
 import collections, json, re, statistics, sys
 
+FAMILY = "--family" in sys.argv
+DROP = {"سالم", "محذوف", "مقطوع", "مسکن", "مقصور", "مسبغ", "مذال", "ابتر"}
+
+
+def fam(m):
+    return " ".join(w for w in m.split() if w not in DROP) if FAMILY else m
+
+
 recs = [json.loads(l) for l in open(sys.argv[1])]
+for r in recs:
+    for e in r.get("exact", []):
+        e["meter"] = fam(e["meter"])
 recs = [r for r in recs if not re.search("نسخۂ|حمیدیہ|نسخہ", r["text"])]
 by = collections.defaultdict(list)
 for r in recs:
