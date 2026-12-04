@@ -16,7 +16,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | [06-r4-r5-hands-on.md](06-r4-r5-hands-on.md) | Hands-on: Aruuz-Nigar on a 50-line test set (R4); ambiguity in Ghalib's diwan (R5). |
 | [07-qafiya-and-deterministic-methods.md](07-qafiya-and-deterministic-methods.md) | Second deep-research run digested: qafiya rules, rime keys, radif detection, typo vs. metre error, repair search, cost learning. |
 | [08-licences.md](08-licences.md) | R2: what data we may bundle, use, or only read. |
-| [09-primary-sources.md](09-primary-sources.md) | R3: Tiryaki, Pritchett & Khaliq and Chandojñānam read in full; what each changes in the design. |
+| [09-primary-sources.md](09-primary-sources.md) | R3: Tiryaki, Pritchett & Khaliq, Chandojñānam, Kurt & Kara, Abbas & Asif and UPMVM read in full; what each changes in the design. |
 | [sources/](sources/) | Raw inputs, kept verbatim (deep-research reports). Not edited. |
 | [data/](data/) | Our own small datasets, e.g. the R4 test set. |
 | [tools/](tools/) | Our scripts for fetching the corpus and measuring. They never import third-party engine code. |
@@ -42,7 +42,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 |---|---|---|
 | R1 ✓ | Second deep-research run with [05](05-deep-research-prompt-qafiya.md): radif/qafiya rules and prior work, deterministic methods. | done: note 07 |
 | R2 ✓ | Close the licence checks: Platts/DDSA, `humair025/urdu-g2p-dictionary`, CLE/CRULP, Urdu WordNet, public-domain diwan texts. | done: note 08 |
-| R3 (partly) | Read the key primary sources in full: Tiryaki 2026 (results, error analysis, training), Pritchett & Khaliq, Kurt & Kara 2012 (flaw taxonomy), Abbas & Asif 2020 (phonological rules), Chandojñānam, UPMVM. | note 09. Kurt & Kara, Abbas & Asif and UPMVM are blocked for automated access and need PDFs from your browser |
+| R3 ✓ | Read the key primary sources in full: Tiryaki 2026 (results, error analysis, training), Pritchett & Khaliq, Kurt & Kara 2012 (flaw taxonomy), Abbas & Asif 2020 (phonological rules), Chandojñānam, UPMVM. | done: note 09 |
 | R4 | Hands-on with existing tools as black boxes: Aruuz-Nigar locally, Rekhta Taqti, arooz.org, on the same ~50 lines (clean, tricky, broken). Record where they disagree and why. | failure catalogue |
 | R5 | Feasibility measurement on real text with the legacy lexicon: homograph rate, unknown-word rate, share of lines whose reading is forced. This decides whether self-training (04 §1.4) and gold-by-construction (04 §4.5) work. | numbers |
 | R6 | Questions for an ustad: origin-dependent licences, graded verdicts, the licence list, qafiya rules. | question sheet |

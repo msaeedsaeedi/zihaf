@@ -53,7 +53,7 @@ All of these can be searched deterministically over the lattice and lexicon: reo
 
 **2.4 Rank repairs by fluency, not only frequency.** A word n-gram model over a public-domain corpus scores whether the repaired line reads like Urdu. It can be small, and it could also serve 1.1.
 
-**2.5 Graded verdicts.** Kurt & Kara separate *permitted licence*, *tolerated flaw* and *error*. Today our output is close to fits/doesn't fit. Classical critics also accept lines with a tolerated flaw (e.g. a disliked shortening). Proposal: three outcomes per line, driven by the learned costs: a high-cost licence is a "flaw", not an error. This touches Stages 6 and 7 and the result schema.
+**2.5 Graded verdicts.** Kurt & Kara separate *anomalies* (accepted variants, not reported) from *flaws* (reported); see 09 §4. Today our output is close to fits/doesn't fit. Classical critics also accept lines with a tolerated flaw (e.g. a disliked shortening). Proposal: three outcomes per line, driven by the learned costs: a high-cost licence is a "flaw", not an error. This touches Stages 6 and 7 and the result schema.
 
 ## 3. Confidence and ambiguity
 
