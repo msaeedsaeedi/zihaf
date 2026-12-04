@@ -31,9 +31,9 @@
 \toprule\thead
 \hd{Goal} & \hd{Approach} & \hd{Where}\\
 \midrule
-Correctness & Numbered rule specification; legacy engine as differential oracle; golden and generated corpora; behaviour diff on every PR. & \S\ref{sec:rulefamilies}, Ch.~\ref{ch:verification}\\
-Explainability & Rule IDs on every lattice edge; explanations generated from them; islah in poem context. & \S\ref{sec:explanations}\\
-Interactive speed & Engine in a Web Worker; zero-parse binary lexicon; all metres matched in one bit-parallel pass; per-line cache. & \S\ref{sec:matcher}\\
+Correctness & Numbered rule specification; legacy engine as differential oracle; golden and generated corpora; behaviour diff on every PR. & \S\ref{sec-rulefamilies}, Ch.~\ref{ch:verification}\\
+Explainability & Rule IDs on every lattice edge; explanations generated from them; islah in poem context. & \S\ref{sec-explanations}\\
+Interactive speed & Engine in a Web Worker; zero-parse binary lexicon; all metres matched in one bit-parallel pass; per-line cache. & \S\ref{sec-matcher}\\
 Small, fast toolchain & TypeScript 7 native compiler; Bun for install, scripts, tests and CLI; Rust-based lint, format and bundling. & ADR-017, ADR-018\\
 Frugality & One Worker serving a bounded static site and a small API on the free plan; data built in CI; no database for prosody data. & ADR-003, ADR-019, ADR-020\\
 Contributability & One language, one toolchain; data as reviewed text; small optimised kernel, readable shell; each operation defined once; automated gates. & ADR-021, Ch.~\ref{ch:standards}\\

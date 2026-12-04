@@ -51,7 +51,7 @@ Only poets in the public domain in both Pakistan and India are admitted (\id{C-0
 \midrule
 Lexicon & A read-only trie over normalised words with fixed-size reading records (packed weights, language, kind, boundary features, entry ID). Read in place through typed-array views: no parsing, no per-entry objects. Includes the weight-pattern index for repair suggestions. & $\leq$1.2\,MB brotli\\
 Vowelled forms & Separate file, fetched only when the user types diacritics. & small\\
-Catalogue & Pattern table and the position bitsets of \S\ref{sec:compile}; automata for Hindi and zamzama metres. Names and feet ship as JSON for the UI. & $<$50\,KB\\
+Catalogue & Pattern table and the position bitsets of \S\ref{sec-compile}; automata for Hindi and zamzama metres. Names and feet ship as JSON for the UI. & $<$50\,KB\\
 G2P model & Graphone inventory and n-gram tables. & $\leq$300\,KB\\
 Costs, messages & Licence costs and explanation templates per rule ID, as JSON. & small\\
 \bottomrule

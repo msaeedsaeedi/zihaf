@@ -1,6 +1,9 @@
-# Build output
+# Build output (Quarto renders docs/main.tex and logs while it builds)
 docs/build/
-docs/build.log
+docs/.quarto/
+docs/.cache/
+docs/main.tex
+docs/*.log
 
 # Dependencies and tool caches (code to come)
 node_modules/

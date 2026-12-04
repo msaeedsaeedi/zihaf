@@ -1,0 +1,85 @@
+# Quarto book for the architecture document (ZHF-SAD-001).
+# Build: ./build.sh  (Docker; output build/main.pdf)
+#
+# Migration in progress: chapters written in Markdown are listed by their .md
+# file. A chapter still in LaTeX has a one-line .md stub that \input's its .tex.
+project:
+  type: book
+  output-dir: build
+
+book:
+  title: "Software Architecture and Design"
+  output-file: main
+  chapters:
+    - index.md
+    - part: "Context"
+      chapters:
+        - chapters/01-introduction.md
+        - chapters/02-domain-primer.md
+        - chapters/03-legacy-analysis.md
+    - part: "Requirements"
+      chapters:
+        - chapters/04-requirements.md
+    - part: "Solution"
+      chapters:
+        - chapters/05-architecture-overview.md
+        - chapters/06-engine-design.md
+        - chapters/07-data-design.md
+        - chapters/08-interfaces.md
+        - chapters/09-runtime-deployment.md
+        - chapters/10-crosscutting.md
+    - part: "Assurance and delivery"
+      chapters:
+        - chapters/11-verification-benchmarks.md
+        - chapters/12-engineering-standards.md
+        - chapters/13-decisions.md
+        - chapters/14-risks.md
+        - chapters/15-work-breakdown.md
+        - chapters/16-open-questions.md
+  appendices:
+    - reference/a-result-schema.md
+    - reference/b-data-formats.md
+    - reference/c-interface-reference.md
+    - appendices/a-glossary.md
+    - appendices/b-legacy-defects.md
+    - appendices/c-unicode-normalisation.md
+    - appendices/d-traceability.md
+    - appendices/e-references.md
+
+crossref:
+  sec-prefix: "§"
+  fig-prefix: "Figure"
+  tbl-prefix: "Table"
+
+filters:
+  - theme/zihaf.lua
+
+format:
+  pdf:
+    pdf-engine: lualatex
+    pdf-engine-opts: ["-interaction=nonstopmode", "-halt-on-error", "-file-line-error"]
+    documentclass: report
+    classoption: [11pt, a4paper, oneside]
+    number-sections: true
+    secnumdepth: 2
+    subparagraph: true       # keep \paragraph run-in (Pandoc otherwise redefines it)
+    indent: true             # skip Pandoc's parskip package; the theme sets paragraph spacing
+    toc: false               # the theme places the table of contents itself
+    fig-pos: H
+    csquotes: true
+    microtypeoptions: [protrusion=true, expansion=true, tracking=true]   # same as the theme
+    colorlinks: true
+    linkcolor: accentdark
+    urlcolor: accentdark
+    citecolor: accentdark
+    filecolor: accentdark
+    keep-tex: false
+    latex-min-runs: 3        # the contents need a third pass to settle page numbers
+    latex-auto-install: false
+    include-in-header:
+      text: |
+        \input{meta/document-info}
+        \usepackage{theme/zihaf-doc}
+        \usepackage{theme/zihaf-quarto}
+    template-partials:
+      - theme/before-body.tex

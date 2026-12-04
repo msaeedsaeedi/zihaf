@@ -15,7 +15,7 @@ An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagno
 
 | Path | Contents |
 |---|---|
-| [`docs/`](docs/) | Software architecture document (LaTeX, built in Docker); see [docs/README.md](docs/README.md) |
+| [`docs/`](docs/) | Software architecture document (Markdown → PDF with Quarto, built in Docker); see [docs/README.md](docs/README.md) |
 | [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
 | [`.githooks/`](.githooks/) | Local Git hooks (Conventional Commits check) |
 

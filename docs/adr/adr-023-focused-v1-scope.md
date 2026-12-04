@@ -1,0 +1,13 @@
+---
+id: ADR-023
+title: "Focused v1 scope"
+status: accepted
+---
+
+**Context.** The plan carried channels and pipelines that do not serve taqti or islah directly, each with its own code, tests, privacy text and operations.
+
+**Decision.** v1 is taqti, islah, metre pages, reports, offline use, npm packages and CLI, HTTP API and remote MCP. Deferred until after launch: unknown-word collection (FR-LEX-03), WebMCP (FR-AGT-03), the Code Mode evaluation (WP-AGT-04), rhythm playback (FR-MTR-02) and the public benchmark (WP-QA-05). Devanagari input and qafiya/radif were already later.
+
+**Consequences.** D1 holds only reports and the audit log; no opt-in flow to design (OQ-06); milestone MS-6 shrinks to remote MCP and static agent files.
+
+**Approved.** By the maintainer, 4 December 2026.

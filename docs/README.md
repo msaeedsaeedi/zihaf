@@ -6,47 +6,85 @@ interfaces, quality, decisions, risks and work breakdown. Once reviewed, this
 document is the source of truth: when the code and the document disagree, one
 of them gets fixed in the same pull request.
 
+The source is Markdown, built into a PDF by [Quarto](https://quarto.org) with
+LuaLaTeX and the document theme in `theme/`.
+
+> **Migration in progress.** Chapter 6 and the decision records (`adr/`) are
+> Markdown. Every other chapter is still LaTeX: its `.md` file is a stub that
+> inputs the `.tex` next to it. Edit the `.tex` until that chapter is migrated.
+
 ## Build
 
-You need Docker and nothing else. CI builds the PDF for every pull request that touches `docs/` and attaches it to the workflow run. The build uses the `texlive/texlive:latest`
-image (LuaLaTeX, HarfBuzz shaping), and the fonts are bundled in `fonts/`.
+You need Docker and nothing else. CI builds the PDF for every pull request that
+touches `docs/` and attaches it to the workflow run.
 
-    ./build.sh            # output: build/main.pdf, log: build/main.log
+    ./build.sh            # output: build/main.pdf, log: build.log
 
-If you have a local TeX Live 2024 or newer: `latexmk main.tex` (settings are in `latexmkrc`).
+The image (`Dockerfile`) is TeX Live "medium" plus the few packages the theme
+needs, and Quarto. The first build creates the image; later builds reuse it.
+The script fails on LaTeX errors and on undefined references.
+
+## Finding things
+
+| Looking for | Where |
+|---|---|
+| A decision (`ADR-…`) | `adr/adr-NNN-*.md`, one file each; `ls adr` is the index |
+| Engine design (Ch. 6) | `chapters/06-engine-design.md` |
+| Any other chapter | `chapters/NN-*.md` (stub) → `chapters/NN-*.tex` |
+| An ID anywhere (`FR-`, `QR-`, `RSK-`, …) | `grep -rl 'FR-TAQ-01' docs` |
+| A diagram | `figures/*.tex` (TikZ), included by the chapter |
+| Chapter order and parts | `_quarto.yml` |
 
 ## Layout
 
-    main.tex                   skeleton: Parts I–IV, reference appendices, appendices
+    _quarto.yml                book: chapter order, parts, appendices, PDF options
+    index.md                   reading guide (first page after the contents)
+    chapters/NN-*.md           one file per arc42 chapter
+    adr/adr-NNN-*.md           one file per architecture decision (see adr/README.md)
+    reference/, appendices/    reference appendices and appendices
+    figures/*.tex              TikZ diagrams, one per file
     meta/document-info.tex     product name, document ID, version, status, legacy commit
+    frontmatter/               title page and document control (LaTeX)
     theme/zihaf-doc.sty        page, fonts, colours, tables, badges, boxes, TikZ styles
-    frontmatter/               title page, document control (incl. basis of facts), reading guide
-    chapters/01..16-*.tex      one file per arc42 chapter
-    reference/a..c-*.tex       result schema, data formats, interfaces (field tables, no code)
-    appendices/a..e-*.tex      glossary, legacy defects, Unicode tables, traceability, references
+    theme/zihaf.lua            maps plain Markdown onto the theme (see below)
+    theme/zihaf-quarto.sty     undoes Quarto defaults that fight the theme
     fonts/                     Source Serif 4, Inter, JetBrains Mono, Noto Nastaliq Urdu,
                                Noto Naskh Arabic (all SIL OFL; see fonts/FONTS.md)
 
 ## Writing rules
 
 - No source code in the document. Formats and interfaces go in the reference
-  appendices as field tables; diagrams are TikZ, using the styles in the theme.
+  appendices as field tables; diagrams are TikZ in `figures/`, using the
+  styles in the theme.
 - Every factual claim about the legacy system, platform limits or prices is
-  marked `\verified`, `\unverified` or `\target` and listed under "Basis of facts"
+  marked Verified, Unverified or Target and listed under "Basis of facts"
   in document control, together with its source.
 - IDs (`FR-`, `QR-`, `ADR-`, `RSK-`, `WP-`, `LD-`, `OQ-`) are stable and never
-  reused. A withdrawn item stays in place, marked `\superseded`.
+  reused. A withdrawn item stays in place, marked superseded.
 - For each release, bump `\DocVersion` and add a row to the revision history.
 
-## Macros
+## Markdown conventions
 
-| Purpose | Macros |
+Write plain Markdown; `theme/zihaf.lua` adds the house style in the PDF.
+
+| You write | You get |
 |---|---|
-| Urdu | `\ur{}` Nastaliq (verse), `\urn{}` Naskh (analysis), `\syl{}` syllable dot |
-| Notation | `\wt{=-==}` weights, `\id{FR-TAQ-01}`, `\file{}`, `\code{}`, `\term{}`, `\translit{}` |
-| Tables | `\hd{}` header cell, `\group{n}{label}` group row, column types `L{w}`, `C{w}`, `Y` |
-| Badges | `\must \should \could \later`, `\accepted \proposed \superseded`, `\hi \med \lo`, `\verified \unverified \target`, `\TBD[]` |
-| Boxes | `keybox`, `notebox`, `warnbox`, `steps` (numbered procedure), `adr` |
-| Diagrams | node styles `n sys ext person db stage`, `zone`/`zonelabel`, arrows `a aa da`, `lbl`, `life`; `\nlabel{Title}{subtitle}` |
+| `FR-TAQ-01`, `ADR-024`, `R-CRW-010` as plain text | styled ID |
+| Urdu as plain text | Naskh, right-to-left; `·` between letters is a syllable dot |
+| `[نقش فریادی]{.ur}` | Nastaliq, for verse |
+| `` `=-==`{.wt} `` | weight string |
+| `` `code` `` | code or file name |
+| `[Must]{.badge}` (also Should, Could, Later, Accepted, Proposed, Superseded, High, Med, Low, Verified, Unverified, Target, TBD) | badge |
+| `[@R10]`, `[@R6; @R7]` | reference to the references appendix |
+| `@sec-islah`, `## Title {#sec-islah}` | cross-reference (§6.11) and its target |
+| `**Lifecycle.** text` as its own paragraph | run-in paragraph heading |
+| `Term` then `: definition` | term list |
+| `::: {.keybox title="…"}` (also `.notebox`, `.warnbox`) | callout box |
+| `::: {.steps title="…"}` around a numbered list | numbered procedure |
+| pipe table | theme table; the separator's dash counts set column widths |
+| `::: {#fig-name}` with a raw `\input{figures/…}` and a caption | numbered figure |
+
+A reference into a chapter that is still LaTeX uses raw LaTeX until that chapter
+moves: `` `\S\ref{sec:scaling}`{=latex} ``.
 
 Licence: GPL-2.0-only, the same as the code it describes.
