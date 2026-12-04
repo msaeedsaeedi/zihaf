@@ -1,6 +1,6 @@
 # Research phase 3: what to improve in the engine
 
-Status: brainstorm, 2026-12-04. Refined by [06](06-r4-r5-hands-on.md) (measurements) and [07](07-qafiya-and-deterministic-methods.md) (rhyme, typo detection, repair, cost learning). Goal: turn what we learned from prior work into changes to Zihaf's design. No paper planning yet. Each idea names the part of the architecture document (chapter 6) it touches, and the evidence behind it. Nothing here is decided. Ideas go to the architecture review as candidates.
+Status: brainstorm, 2026-12-04. Refined by [06](06-r4-r5-hands-on.md) (measurements) [07](07-qafiya-and-deterministic-methods.md) (rhyme, typo detection, repair, cost learning), [08](08-licences.md) (licences) and [09](09-primary-sources.md) (primary sources). Goal: turn what we learned from prior work into changes to Zihaf's design. No paper planning yet. Each idea names the part of the architecture document (chapter 6) it touches, and the evidence behind it. Nothing here is decided. Ideas go to the architecture review as candidates.
 
 ## 0. Where we stand
 
@@ -106,5 +106,5 @@ Decisions are logged in [README.md](README.md#decisions) (D1: no LLMs in the eng
 
 ## 8. Open questions
 
-1. Origin-conditioned costs (1.2/1.3): does an ustad agree that licence acceptability really depends on word origin in Urdu? The primer implies it.
+1. Origin-conditioned costs (1.2/1.3): does an ustad agree that licence acceptability really depends on word origin in Urdu? The primer implies it, and Pritchett & Khaliq [2.2] support it (09 §2).
 2. Graded verdicts (2.5): is "tolerated flaw" a category Urdu users would expect, or does it confuse them?
