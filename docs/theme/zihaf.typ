@@ -51,7 +51,9 @@
 
 // ------------------------------------------------------------------ inline notation
 #let zid(body) = box(sf(small, weight: "medium", fill: accentdark, body))
-#let zwt(s) = box(text(font: mono, size: body-size * 0.82, fill: ink, s))
+// Ligatures off: JetBrains Mono would join "==" into one long bar.
+#let zwt(s) = box(text(font: mono, size: body-size * 0.82, fill: ink, ligatures: false,
+  features: (calt: 0), s))
 #let zcode(s) = box(text(font: mono, size: small * 0.95 * 0.82, s))
 #let zurn(s) = box(text(font: naskh, lang: "ur", dir: rtl, size: body-size * 0.92,
   s.split("·").join(text(font: sans, fill: faint)[#h(0.17em)·#h(0.17em)])))
