@@ -15,7 +15,7 @@ Status: 2026-12-04. First measurements. Scripts and raw outputs are in the sessi
   - 5 non-verse inputs.
 
   Expected metres are from my own knowledge, at the level of the metre family. **[verify]** them against Pritchett before reuse.
-- **Web tools (Rekhta Taqti, arooz.org):** not tested. Both are JavaScript apps with no public API, and Rekhta's terms may forbid automated use. Options: you paste a sample by hand, or I drive a browser for a handful of lines. Pending.
+- **Web tools:** Rekhta Taqti was run on all 50 lines in the browser (*R4b* below). arooz.org has not been run yet: it allows 3 free checks and then needs sign-in, and each of its modes forces every line of the input into one dominant metre, so the lines must go in one per check.
 
 ## R4 results: Aruuz-Nigar on the 50 lines
 
@@ -50,3 +50,34 @@ Speed: median ≈ 300 ms per line, 0.9 s at worst, in CPython. Our target is a f
 
 **Things it gets right that we must match:** fine-grained metre sub-names (مقطوع, مسکن); multiple readings kept per line; flexible syllables (`x`).
 
+## R4b: Rekhta Taqti on the same 50 lines
+
+Run on 2026-12-04 through the browser at `rekhta.org/taqti/tool` (language: Urdu), one line per check. You checked the site's terms first and found that automated use in the browser is allowed. Compact outputs are in `.work/r4/rekhta_compact.txt` (git-ignored). Scored by hand at the same metre-family level as above.
+
+Rekhta shows one answer per line: either "in Bahr" with a single metre name, the feet and the weights, or "no common bahr found" with the weights and no suggestion. It never shows alternatives, nearest metres or a fix.
+
+| Group | Rekhta Taqti | Aruuz-Nigar (above) |
+|---|---|---|
+| Clean (15) | **15** correct | 14 |
+| Tricky (10) | 7 correct (2 of them under another name, see 4). Both Mir lines in Hindi metre missed, and T03 (جذبۂ بے اختیارِ شوق) missed | 7 |
+| Noisy (5) | 3 correct. Joined ہےکس fails. Arabic ي/ه: **no response at all**, the page doesn't change | 3 |
+| Broken (15) | **10 accepted** as "in Bahr": 4 in the same metre, 6 in another or an unnamed one. 5 rejected, with no hint | 7 accepted, 6 nearest-correct (tied) |
+| Non-verse (5) | **4 accepted** as verse: both prose lines, the mixed Urdu/English line and the digits line. Only the punctuation-only input is rejected | 2 accepted |
+
+### What it teaches Zihaf
+
+1. **A good lexicon wins on clean text.** All 15 clean lines pass, including چاہیے (which Aruuz-Nigar misses). This again puts the lexicon and the reading of each word at the centre of accuracy.
+2. **It assembles metres from feet, so it accepts almost anything.** Three broken lines (B10, B11, B15) and the digits line pass "in Bahr" with *unnamed* patterns such as فاعلاتن ×3 + فِع or فِعْلن ×6 + فِع. Rekhta seems to parse any sequence of standard feet, not only a closed list of metres. A truncated line of a common metre is then always "in a bahr". → Zihaf's **closed, named catalogue** is the right default. Free sequences of feet belong only in a separate, explicit mode (azad nazm), never in a "fits" verdict.
+3. **Runs of long syllables become a sink.** Both prose lines scan as all-long strings and are accepted as بحرِ ہندی / متقارب مضاعف. → A metre that accepts runs of longs (the Hindi and fa'lun families) is weak evidence on its own. Accepting it should require stronger signals: a poem context, a margin over prose-like readings, and the Hindi pair rule (09 §2).
+4. **The same weights get different names.** T02 and T07 come back as مقتضب مثمن مطوی مقطوع, not ہزج مثمن اشتر. Both are `21212222121222`. Two catalogues, one pattern, two names. → This is the UPMVM point (09 §6) seen in practice. A family is identified by its weight pattern, and **all its catalogue names** should be shown, with the more common one first.
+5. **Rare metres absorb broken lines again.** B03 is accepted as طویل مثمن سالم (an Arabic metre hardly used in Urdu) after a strange split of امید. B09, a reordering, is accepted as رمل مثمن سالم. → The same lesson as Aruuz-Nigar (lesson 4): a metre prior is essential.
+6. **Guessing for unknown words shows.** Tokens it doesn't know are transliterated and weighed by guess: `ks` for the joined ہےکس, `zyir` for زیِر, `uu.n` for اونچا (B10, weighed wrongly). Latin words and digits are dropped silently. → Unknown and non-Urdu tokens must produce a diagnostic, as in Aruuz-Nigar lesson 6, never a silent guess or a silent drop.
+7. **Spelling variants are read freely.** ایک is read as اک (B04) and جہان as جہاں (B06), so both lines pass. That matches Pritchett [2.4], so my "broken" labels on these two were wrong (Aruuz-Nigar lesson 8). It also reads ایسی with word-grafting in C02. → Variant readings and grafting are right to allow, but each needs a **cost** so they don't win for free (09 §2: grafting happens "less than half the time").
+8. **Hindi metre isn't supported in practice.** Both Mir lines fail, yet prose passes as Hindi metre (point 3). That is the worst combination. → Our Hindi automaton needs its own positive *and* negative tests.
+9. **A binary, upbeat verdict misleads.** "Great! Your poetry is in Bahr" is shown for 10 of 15 broken lines and 4 of 5 non-verse inputs. → Graded verdicts (04 §2.5) and a confidence statement (04 §3.1) are needed, not only nicer wording.
+
+### Both tools together
+
+- Broken lines accepted: Rekhta 10 of 15, Aruuz-Nigar 7 of 15. **Neither tool is a usable islah baseline.** What they accept is a measure of over-acceptance, and Zihaf must beat it with the metre prior and poem context.
+- Lines both tools reject: B01, B08, B12, B14. These are the only "broken" lines we can trust as broken without a person checking. That supports Aruuz-Nigar lesson 8: keep a synthetic break only if every engine rejects it, and have a person check a sample.
+- Lines both accept in another metre: B03 (both) and B11 (Rekhta unnamed, Aruuz-Nigar another metre). These are good regression tests for the metre prior.
