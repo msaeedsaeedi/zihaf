@@ -1,96 +1,81 @@
 name: ci
 
-# One workflow, one required check ("ci"). Each job runs only when its area
-# changed, so a pull request that touches nothing relevant finishes in seconds.
-# After the merge to main, only the affected jobs run again, to produce
-# canonical artefacts such as the PDF.
+# One job, which is also the required check ("ci"), so every pull request
+# costs one runner. It runs on pull requests only: a squash merge puts exactly
+# the tested tree on main, so nothing is rebuilt after the merge. To build the
+# PDF from main (or any branch), run this workflow by hand (Actions → ci →
+# Run workflow).
+#
+# Steps run only when their area changed, so a pull request that touches
+# nothing relevant finishes in seconds. The PR title is checked here on every
+# push; pr-title.yml re-checks it only when the title is edited.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  changes:
-    name: changes
+  ci:
+    name: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
-    outputs:
-      docs: ${{ steps.filter.outputs.docs }}
     steps:
-      - id: filter
+      - id: changes
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
         run: |
-          case "$EVENT" in
-            pull_request) files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename') ;;
-            push)
-              if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then files="docs/"
-              else files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename'); fi ;;
-            *) files="docs/" ;;
-          esac
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          else
+            files="docs/"
+          fi
           if printf '%s\n' "$files" | grep -qE '^(docs/|\.github/workflows/ci\.yml$)'; then
             echo "docs=true" >> "$GITHUB_OUTPUT"
           else
             echo "docs=false" >> "$GITHUB_OUTPUT"
           fi
 
-  docs:
-    name: docs
-    needs: changes
-    if: needs.changes.outputs.docs == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Check PR title
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          sh .githooks/commit-msg "$RUNNER_TEMP/title"
+
       # Same image and script as a local build (docs/Dockerfile, docs/build.sh).
       # The script fails on Typst errors and unresolved references.
       - name: Build PDF
+        if: steps.changes.outputs.docs == 'true'
         run: docs/build.sh
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: steps.changes.outputs.docs == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zihaf-sad-${{ github.sha }}
           path: docs/build/main.pdf
-          retention-days: ${{ github.event_name == 'push' && 90 || 14 }}
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 90 || 14 }}
           if-no-files-found: error
 
-      - if: failure()
+      - if: failure() && steps.changes.outputs.docs == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zihaf-sad-log-${{ github.sha }}
           path: docs/build.log
           retention-days: 7
-
-  ci:
-    name: ci
-    needs: [changes, docs]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "job results: $RESULTS"
-          for r in $RESULTS; do
-            case "$r" in success|skipped) ;; *) echo "::error::a required job did not succeed"; exit 1 ;; esac
-          done
