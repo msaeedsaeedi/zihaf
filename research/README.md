@@ -17,6 +17,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | [07-qafiya-and-deterministic-methods.md](07-qafiya-and-deterministic-methods.md) | Second deep-research run digested: qafiya rules, rime keys, radif detection, typo vs. metre error, repair search, cost learning. |
 | [08-licences.md](08-licences.md) | R2: what data we may bundle, use, or only read. |
 | [09-primary-sources.md](09-primary-sources.md) | R3: Tiryaki, Pritchett & Khaliq, Chandojñānam, Kurt & Kara, Abbas & Asif and UPMVM read in full; what each changes in the design. |
+| [10-arooz-ux.md](10-arooz-ux.md) | How arooz.org presents scansion: what to take for our taqti and islah views, and what to avoid. |
 | [sources/](sources/) | Raw inputs, kept verbatim (deep-research reports). Not edited. |
 | [data/](data/) | Our own small datasets, e.g. the R4 test set. |
 | [tools/](tools/) | Our scripts for fetching the corpus and measuring. They never import third-party engine code. |
