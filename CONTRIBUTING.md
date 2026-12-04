@@ -1,25 +1,88 @@
 # Contributing to Zihaf
 
-The architecture document in [`docs/`](docs/) is the source of truth. If a change alters behaviour or design, update the affected section in the same pull request.
+Thanks for helping. The architecture document in [`docs/`](docs/) is the source of truth. If a change alters behaviour or design, update the affected section in the same pull request.
+
+## Quick start
+
+```bash
+git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
+```
+
+```bash
+git config core.hooksPath .githooks    # checks commit messages locally
+```
+
+Then branch, commit, push and open a pull request:
+
+```bash
+git switch -c fix/short-description
+```
+
+Your editor picks up formatting from [`.editorconfig`](.editorconfig) (UTF-8, LF, 2 spaces, final newline). Most editors support it natively or with a plugin.
 
 ## Branches
 
 Zihaf uses **trunk-based development** (ADR-024 in the architecture document).
 
 - `main` is the only long-lived branch. It is protected, always releasable, and production deploys from it.
-- For every change, branch from `main` and give the branch a short-lived name with a prefix: `feat/…`, `fix/…`, `docs/…`, `data/…`, `chore/…`.
-- Open a pull request to `main`. Merging needs the `ci` check to pass and the branch to be up to date with `main`. PRs are squash-merged, and the branch is deleted after the merge.
+- For every change, branch from `main` and give the branch a short-lived name whose prefix is a commit type: `feat/…`, `fix/…`, `docs/…`, `data/…`, `chore/…`, `ci/…`.
+- Open a pull request to `main`. Merging needs the `ci` and `pr-title` checks to pass and the branch to be up to date with `main`. PRs are squash-merged, and the branch is deleted after the merge.
 - **Epics** are GitHub issues with sub-issues, one per work package (`WP-…`). Each sub-issue lands as its own small PR to `main`. Unfinished features stay hidden behind a flag or unlinked in the UI until they are complete.
 - There is no `dev` branch. Every pull request gets its own preview deployment, which serves the purpose a staging branch would.
 - Releases are tags (`v…`) on `main`.
 
 ## Commits
 
-Write commit messages in the imperative ("Add metre page template"). Reference requirement or work package IDs where they apply (`FR-TAQ-01`, `WP-ENG-05`). The PR title becomes the squash commit message, so make it a good one.
+Commit messages and PR titles follow [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```text
+<type>(<optional scope>): <description>
+
+<optional body: what and why>
+
+<optional footer: Refs: FR-TAQ-01, WP-ENG-05 / BREAKING CHANGE: …>
+```
+
+| Type | Use for |
+|---|---|
+| `feat` | New user-visible behaviour |
+| `fix` | A bug fix, including a wrong scansion |
+| `perf` | Faster or smaller, same behaviour |
+| `refactor` | Code change with no behaviour change |
+| `docs` | The architecture document, READMEs, comments |
+| `data` | Lexicon, metre catalogue, golden lines |
+| `test` | Tests only |
+| `build` | Build system, dependencies, workspace config |
+| `ci` | Workflows under `.github/` |
+| `chore` | Anything else (repo hygiene, tooling) |
+| `revert` | Reverting an earlier commit |
+
+Rules (checked by [`.githooks/commit-msg`](.githooks/commit-msg) locally and by the `pr-title` check on every PR):
+
+- Write the description in the imperative and lower case, with no trailing full stop: `fix(engine): ignore zero-width non-joiner in tokens`.
+- The scope is optional and lower case. Use the area you touched: `engine`, `data`, `web`, `cli`, `api`, `mcp`, `docs`, `ci`, `deps`.
+- Mark a breaking change with `!` after the type or scope (`feat(api)!: …`) and explain it in a `BREAKING CHANGE:` footer.
+- Keep the header under 100 characters.
+- Reference requirement or work package IDs in the body or footer (`Refs: FR-TAQ-01`).
+
+**The PR title is what lands on `main`**, because PRs are squash-merged. Commits on your branch are checked by the hook too, but only the title is enforced in CI, so feel free to tidy them up or not.
+
+## Pull requests
+
+- Keep PRs small: one concern each. A large feature lands as several PRs behind a flag.
+- Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md); link the issue with `Closes #…`.
+- Reviewers are requested automatically from [`CODEOWNERS`](.github/CODEOWNERS).
 
 ## CI
 
-The workflow `.github/workflows/ci.yml` gives a single required check, `ci`. Each job inside it runs only when its area changed. A docs-only PR builds just the PDF, and a PR that touches nothing relevant finishes in seconds. After a merge, only the affected jobs run again, to produce canonical artefacts such as the PDF.
+Two checks gate every PR:
+
+- **`ci`** (`.github/workflows/ci.yml`). Each job inside it runs only when its area changed. A docs-only PR builds just the PDF, and a PR that touches nothing relevant finishes in seconds. After a merge, only the affected jobs run again, to produce canonical artefacts such as the PDF.
+- **`pr-title`** (`.github/workflows/pr-title.yml`). Checks the PR title against Conventional Commits, and re-runs when you edit the title.
+
+## Issues
+
+Use the issue forms: **Bug or wrong scansion** or **Feature or design proposal**. For a wrong scansion, include the exact line and, if you can, a source for the expected reading.
 
 ## Documentation
 
@@ -28,6 +91,10 @@ cd docs && ./build.sh    # needs Docker; output: docs/build/main.pdf
 ```
 
 See [docs/README.md](docs/README.md) for the writing rules.
+
+## Conduct and security
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Licence
 

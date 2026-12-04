@@ -16,6 +16,8 @@ An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagno
 | Path | Contents |
 |---|---|
 | [`docs/`](docs/) | Software architecture document (LaTeX, built in Docker); see [docs/README.md](docs/README.md) |
+| [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
+| [`.githooks/`](.githooks/) | Local Git hooks (Conventional Commits check) |
 
 Code will be added as a Bun workspace (`apps/`, `packages/`, `tools/`), as described in the architecture document (§5.5).
 
@@ -33,7 +35,7 @@ Zihaf is an independent rebuild of **Aruuz** (2014–15), created by **Sayed Zee
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and commit conventions, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 
 ## Licence
 
