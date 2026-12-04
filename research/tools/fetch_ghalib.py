@@ -38,6 +38,8 @@ def parse(raw):
             body = re.sub(r"\[\[[^\]]*\]\]", "", body)
             lines = [l.strip() for l in body.split("\n")]
             lines = [l for l in lines if l and re.search(r"[؀-ۿ]", l) and not l.startswith(("{", "|", "[", "="))]
+            # Drop editorial footnotes (variant readings), which start with * or name a manuscript (نسخہ / نسخۂ).
+            lines = [l for l in lines if not l.lstrip().startswith("*") and not re.search("نسخ[ہۂ]", l)]
             if len(lines) >= 2:
                 ghazals.append({"id": f'{title.split("/")[-1]}#{parts[i]}', "lines": lines})
     return ghazals

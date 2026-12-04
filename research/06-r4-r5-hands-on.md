@@ -46,5 +46,7 @@ Speed: median ≈ 300 ms per line, 0.9 s at worst, in CPython. Our target is a f
 
    → Synthetic breaks (04 §4.1) are only breaks if *no* reading fits. Generate them, then keep only those that every engine rejects, *and* have a sample checked by a person.
 
+9. **Memory blow-up on long input crashed the machine, twice.** Aruuz-Nigar builds reading combinations separately for each metre. On a 55-word line (an editorial footnote in the Wikisource text), it passed 800 MB within 7.5 s and kept growing until WSL (3.8 GB) ran out of memory and died. A 16-word line takes 0.8 s, a 26-word line 1.4 s. → This is the combinatorial blow-up ADR-007 is designed to avoid, seen in practice. Zihaf also needs a **hard input limit** (words per line, lines per request) and a work budget that turns into a diagnostic, never an out-of-memory error. The harness now caps memory at 1.5 GB, time at 30 s per line and lines at 20 words, and drops footnotes from the corpus.
+
 **Things it gets right that we must match:** fine-grained metre sub-names (مقطوع, مسکن); multiple readings kept per line; flexible syllables (`x`).
 
