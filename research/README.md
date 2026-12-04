@@ -13,7 +13,12 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | [03-deep-research-results.md](03-deep-research-results.md) | The deep-research report, with the important claims checked at source (Tiryaki 2026, Aruuz-Nigar, dataset licences). |
 | [04-improvements.md](04-improvements.md) | **Current working note.** Candidate engine improvements, each tied to its evidence and to the part of chapter 6 it touches. |
 | [05-deep-research-prompt-qafiya.md](05-deep-research-prompt-qafiya.md) | Prompt for the second deep-research run: radif, qafiya and deterministic methods. |
+| [06-r4-r5-hands-on.md](06-r4-r5-hands-on.md) | Hands-on: Aruuz-Nigar on a 50-line test set (R4); ambiguity in Ghalib's diwan (R5). |
+| [07-qafiya-and-deterministic-methods.md](07-qafiya-and-deterministic-methods.md) | Second deep-research run digested: qafiya rules, rime keys, radif detection, typo vs. metre error, repair search, cost learning. |
 | [sources/](sources/) | Raw inputs, kept verbatim (deep-research reports). Not edited. |
+| [data/](data/) | Our own small datasets, e.g. the R4 test set. |
+| [tools/](tools/) | Our scripts for fetching the corpus and measuring. They never import third-party engine code. |
+| `.work/` | Git-ignored: downloads, clones of other engines, raw outputs. Recreate it with the tools. |
 
 ## Conventions
 
@@ -33,7 +38,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 
 | # | Step | Output |
 |---|---|---|
-| R1 | Second deep-research run with [05](05-deep-research-prompt-qafiya.md): radif/qafiya rules and prior work, deterministic methods. | `sources/` + note 06 |
+| R1 ✓ | Second deep-research run with [05](05-deep-research-prompt-qafiya.md): radif/qafiya rules and prior work, deterministic methods. | done: note 07 |
 | R2 | Close the licence checks: Platts/DDSA, `humair025/urdu-g2p-dictionary`, CLE/CRULP, Urdu WordNet, public-domain diwan texts. | licence table |
 | R3 | Read the key primary sources in full: Tiryaki 2026 (results, error analysis, training), Pritchett & Khaliq, Kurt & Kara 2012 (flaw taxonomy), Abbas & Asif 2020 (phonological rules), Chandojñānam, UPMVM. | reading notes |
 | R4 | Hands-on with existing tools as black boxes: Aruuz-Nigar locally, Rekhta Taqti, arooz.org, on the same ~50 lines (clean, tricky, broken). Record where they disagree and why. | failure catalogue |

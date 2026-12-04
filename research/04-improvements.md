@@ -1,6 +1,6 @@
 # Research phase 3: what to improve in the engine
 
-Status: brainstorm, 2026-12-04. Goal: turn what we learned from prior work into changes to Zihaf's design. No paper planning yet. Each idea names the part of the architecture document (chapter 6) it touches, and the evidence behind it. Nothing here is decided. Ideas go to the architecture review as candidates.
+Status: brainstorm, 2026-12-04. Refined by [06](06-r4-r5-hands-on.md) (measurements) and [07](07-qafiya-and-deterministic-methods.md) (rhyme, typo detection, repair, cost learning). Goal: turn what we learned from prior work into changes to Zihaf's design. No paper planning yet. Each idea names the part of the architecture document (chapter 6) it touches, and the evidence behind it. Nothing here is decided. Ideas go to the architecture review as candidates.
 
 ## 0. Where we stand
 
