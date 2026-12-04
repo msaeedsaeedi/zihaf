@@ -1,5 +1,120 @@
-<!-- Not yet migrated to Markdown: the content is in b-data-formats.tex. -->
+# Reference: data formats {#sec-formats}
 
-```{=latex}
-\input{reference/b-data-formats}
-```
+## Lexicon rows
+
+UTF-8 TSV with a header row; one file per initial letter (ASCII file names); rows sorted by key, then sense.
+
+| Column | Type | Rule |
+|--------------------|------------------------|----------------------------------------------------------------------------------------------------------------|
+| `id` | text | Origin prefix `m:` `p:` `v:` `e:` (legacy table) or `n:` (new), then a number. Never reused. |
+| `key` | text | Normalised word without diacritics. |
+| `sense` | integer ≥0 | Homograph number; replaces legacy digit suffixes. |
+| `muarrab` | text | Vowelled form; may be empty. |
+| `syllables` | text | Syllable split with diacritics, joined by `+`. |
+| `language` | enumeration | Legacy values kept (Arabic, Persian, Sanskrit, …) plus `unknown`. |
+| `kind` | enumeration | base, plural, variation, exception. |
+| `parent` | id | Base entry for plurals and variations; empty otherwise. |
+| `codes` | weights | Only for exceptions: the fixed weight string. |
+| `freq` | integer | Corpus frequency, generated. |
+| `note` | text | For reviewers; never shipped. |
+
+| id | key | sense | syllables | language | kind | codes |
+|-----------------|------------------|:-------:|--------------------------|-----------------|------------------|---------------------------------------------------|
+| `m:10422` | دریا | 0 | دَر·یا | persian | base |  |
+| `m:31877` | کتاب | 0 | کِ·تا·ب | arabic | base |  |
+| `p:2210` | کتابیں | 0 | کِ·تا·بیں | arabic | plural |  |
+| `e:71` | ہے | 0 | ہے | urdu | exception | `x`{.wt} |
+
+: Example rows (abbreviated; IDs illustrative).
+
+## Lint rules
+
+| Rule | Check | Level |
+|------------|----------------------------------------------------------------------------------------------------------------------------------|--------------|
+| **Lexicon** |  |  |
+| L-01 | UTF-8 without BOM, LF endings, header row, exactly 11 columns. | error |
+| L-02 | `id` well-formed and unique across all files. | error |
+| L-03 | `key` is unchanged by normalisation. | error |
+| L-04 | Letters of `syllables` (without diacritics and `+`) spell `key`. | error |
+| L-05 | (`key`, `sense`) unique; senses numbered from 0 without gaps. | error |
+| L-06 | `language` and `kind` within their enumerations. | error |
+| L-07 | `codes` present exactly for exceptions, over `-`{.wt} `=`{.wt} `x`{.wt}. | error |
+| L-08 | `parent` exists and is a base entry exactly for plurals and variations. | error |
+| L-09 | Every syllable maps to a weight under the weight rules. | error |
+| L-10 | No placeholder values (`NF`, `?`, `TODO`) in shipped columns. | error |
+| L-11 | Row in the file of its initial letter; rows sorted. | error |
+| L-12 | Computed weights differ from the legacy computation. | warning |
+| **Catalogue** |  |  |
+| L-20 | Patterns use only `-`{.wt} `=`{.wt} `/`{.wt} `+`{.wt} (and parentheses for Hindi groups). | error |
+| L-21 | Concatenated feet equal the pattern. | error |
+| L-22 | Metre IDs unique. | error |
+| L-23 | No two metres with the same pattern and group. | error |
+| L-24 | Every example ID exists in the golden corpus. | error |
+| L-25 | Every metre has ≥2 examples before launch. | error at launch |
+| L-26 | Anomalies in the legacy arrays are listed, not silently fixed. | report |
+
+## Metre catalogue entry
+
+| Field | Content |
+|------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `id` | Stable kebab-case ID, e.g. `ramal-musamman-mahzuf` |
+| `legacy_index` | Position in the legacy arrays |
+| `name` | Urdu and English names |
+| `family`, `zihafat` | Family and list of alterations |
+| `feet` | Foot IDs, defined once in the feet file with their weights and names |
+| `pattern` | Full pattern, must equal the concatenated feet |
+| `caesura` | Foot boundaries carrying a caesura |
+| `variants` | Whether an extra final short and a caesura short are allowed |
+| `group` | regular, rubai, hindi, zamzama |
+| `usage`, `examples` | Legacy usage flag; golden-corpus line IDs |
+
+## Rule specification entry
+
+Every rule uses the same fields so tooling can parse the specification and CI can check that each rule has tests.
+
+| Field | Content |
+|----------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| ID and title | e.g. R-CRW-030 Alif-wasl |
+| Status | legacy-only, confirmed, disputed or decided |
+| Profiles | parity, improved, or both |
+| Source | Legacy file and line; published source and section; expert note and date |
+| Statement | The rule in one or two sentences |
+| Applies | Condition, in terms of reading features |
+| Effect | Change to weights |
+| Cost | Parity cost and the key of the learned cost |
+| Examples | Positive and negative examples with expected weights |
+| Tests | Test file; test names include the rule ID |
+
+## Golden corpus entry
+
+Line ID; text; metre ID; expected weights per word; rules involved; source (poet, work, ghazal, couplet, line); reviewer, date and status.
+
+## Explanation template
+
+Keyed by rule ID, one template per language, with parameters for the word and the weights before and after the rule.
+
+## Binary lexicon
+
+Little-endian; every section aligned to 4 bytes; read through typed-array views.
+
+| Part | Layout |
+|--------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Header (128 bytes) | Magic `ZLEX`, format version, flags (suffix-merged trie, vowelled forms present), endianness mark, node, edge, entry and reading counts, table of up to 8 sections (id, offset, length) |
+| Alphabet | Letters used in keys; trie edges refer to them by index (\<256) |
+| Nodes | Per node: first edge, edge count, reading-list index (0 = not a word end) |
+| Edges | Per edge: letter index, target node; sorted by letter for binary search |
+| Reading lists | Offsets into the readings array, one range per word |
+| Readings | 12-byte records: weights (2 bits per syllable, up to 16), syllable count, language, flags (kind and boundary features), entry ID |
+| Pattern index | Sorted (weights, entry) pairs for repair suggestions |
+
+Lookup walks the trie one letter at a time, binary-searching each node's edges: time proportional to the word length, no allocation.
+
+## Operational tables
+
+| Table | Columns | Retention |
+|------------------------|----------------------------------------------------------------------------------------------|--------------------------------------|
+| `reports` | ID (ULID), time, kind (word, line, metre, islah, other), input text (only with consent), word, expected result, user note, engine/lexicon/catalogue versions, config hash, engine output, status (new, triaged, fixed, won't fix, duplicate), resolution, issue number, updated time | 24 months after resolution; text cleared at resolution unless added to regression |
+| `unknown_words` | *Deferred with FR-LEX-03.* word, count, first seen, last seen, lexicon version | Deleted after ingestion; others after 90 days |
+| `audit_log` | ID, time, actor, action, target, detail | 24 months |
+
+No table stores IP addresses, user agents or identifiers of people.

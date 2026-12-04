@@ -1,5 +1,39 @@
-<!-- Not yet migrated to Markdown: the content is in d-traceability.tex. -->
+# Traceability matrix {#sec-trace}
 
-```{=latex}
-\input{appendices/d-traceability}
-```
+Each functional requirement maps to the work packages that implement it and the checks that verify it. The tracker links issues to these IDs; CI can generate this table from issue labels once the tracker exists.
+
+| Requirement | Summary | Work packages | Verification |
+|--------------------|------------------------------------------------------------|------------------------------------|----------------------------------------|
+| FR-TAQ-01 | Scan a line | ENG-01..05, WEB-03 | BM-ACC-01, golden |
+| FR-TAQ-02 | Scan a poem | ENG-07 | BM-ACC-02 |
+| FR-TAQ-03 | Feet alignment | ENG-05, WEB-03 | golden checks |
+| FR-TAQ-04 | Live rescanning | WEB-02 | BM-INT-01 |
+| FR-TAQ-05 | Diacritic constraints | ENG-01, ENG-02 | R-LEX tests, property test |
+| FR-TAQ-06 | Pick another reading | WEB-03 | UI test |
+| FR-TAQ-07 | Unknown words | ENG-10, WEB-03 | BM-ACC-04, UI test |
+| FR-TAQ-08 | Rubai | ENG-07, DAT-05 | golden rubai set |
+| FR-TAQ-09 | Hindi/Zamzama | ENG-06 | golden set, oracle diff |
+| FR-TAQ-10 | Free verse | ENG-07 | legacy examples |
+| FR-TAQ-11 | Devanagari input | (MS-5) | Devanagari golden subset |
+| FR-ISL-01 | Nearest metres | ENG-08 | BM-ACC-05 |
+| FR-ISL-02 | Syllable alignment | ENG-08, WEB-04 | unit tests |
+| FR-ISL-03 | Deviation attribution | ENG-08, ENG-11 | schema check |
+| FR-ISL-04 | Ghazal-context diagnosis | ENG-07, ENG-08 | BM-ACC-05 (ghazal mode) |
+| FR-ISL-05 | Repair suggestions | ENG-13, WEB-04 | unit tests |
+| FR-ISL-06 | Qafiya/radif | (MS-5) | R-QAF spec + golden |
+| FR-LEX-02 | Data via reviewed PRs | DAT-01, DAT-02, QA-01 | CI gates |
+| FR-LEX-03 | Unknown-word pipeline | API-01, OPS | job test |
+| FR-MTR-01 | Metre pages | DAT-03, WEB-05 | build check |
+| FR-MTR-02 | Rhythm playback | WEB (MS-5) | unit test |
+| FR-REP-01 | Report flow | API-01, WEB-08 | integration test |
+| FR-REP-02 | Report payload | API-01, WEB-08 | contract test |
+| FR-AGT-01 | Static agent surfaces | AGT-01 | schema validation |
+| FR-AGT-02 | Remote MCP | AGT-02 | MCP contract tests |
+| FR-AGT-03 | WebMCP | AGT-03 | feature-detection test |
+| FR-DEV-01 | npm + CLI | ENG-12 | cross-runtime golden run |
+| FR-DEV-02 | HTTP API | API-02 | OpenAPI contract tests |
+| FR-UI-01 | RTL bilingual UI | WEB-01 | Playwright RTL checks |
+| FR-UI-02 | Phonetic keyboard | WEB-06 | key-map parity test |
+| \* FR-UI-03 | Offline | WEB-07 | Playwright offline test |
+
+Quality requirements are verified as listed in their own table ([§@sec-qr]); their benchmarks are defined in [Chapter @sec-verification].

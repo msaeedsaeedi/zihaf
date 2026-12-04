@@ -90,7 +90,7 @@ Use the issue forms: **Bug or wrong scansion** or **Feature or design proposal**
 cd docs && ./build.sh    # needs Docker; output: docs/build/main.pdf
 ```
 
-The document is Markdown (being migrated from LaTeX chapter by chapter). Architecture decisions are one file each in [`docs/adr/`](docs/adr/). See [docs/README.md](docs/README.md) for the layout, writing rules and Markdown conventions.
+The document is Markdown, rendered to PDF by Quarto with the LaTeX theme in `docs/theme/`. Architecture decisions are one file each in [`docs/adr/`](docs/adr/). See [docs/README.md](docs/README.md) for the layout, writing rules and Markdown conventions.
 
 ## Conduct and security
 

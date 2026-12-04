@@ -17,7 +17,12 @@ Authors write ordinary Markdown; this filter adds the house style:
   ::: {.keybox|.notebox|.warnbox title=…}    the matching box
   ::: {.steps title=…} + numbered list       steps box
   pipe table                                 tabularx in the theme's table style;
-                                             widths from the dash counts
+                                             widths from the dash counts; more than
+                                             10 rows: xltabular (breaks across pages)
+  | **Group** |  |  | (row)                   \group row inside a table
+  ## Title {.unnumbered}                     \section* kept out of the contents
+  ::: verse                                  one centred line of Nastaliq verse
+  ::: references + definition list           the references list, targets of [@R1]
   ::: {#adr-index}                           summary table + every adr/*.md record
 
 Content stays in the AST wherever possible (only the LaTeX around it is raw), so
@@ -55,16 +60,22 @@ local function has_urdu(s)
   return false
 end
 
--- Split a string into leading non-Urdu, the Urdu run, trailing non-Urdu.
-local function split_urdu(s)
-  local first, last
-  for p, c in utf8.codes(s) do
-    if is_urdu_cp(c) and (c ~= 0x00B7 or first) then
-      first = first or p
-      last = p + #utf8.char(c) - 1
+-- Split a string into runs of Urdu and non-Urdu text ("ي/ی" -> ي, /, ی).
+-- The syllable dot counts as Urdu only inside an Urdu run.
+local function segments(s)
+  local segs, cur, cur_u = {}, {}, nil
+  for _, c in utf8.codes(s) do
+    local u = is_urdu_cp(c)
+    if c == 0x00B7 then u = (cur_u == true) end
+    if cur_u ~= nil and u ~= cur_u then
+      segs[#segs + 1] = { u = cur_u, t = table.concat(cur) }
+      cur = {}
     end
+    cur_u = u
+    cur[#cur + 1] = utf8.char(c)
   end
-  return s:sub(1, first - 1), s:sub(first, last), s:sub(last + 1)
+  if #cur > 0 then segs[#segs + 1] = { u = cur_u, t = table.concat(cur) } end
+  return segs
 end
 
 local function urn(text)
@@ -80,7 +91,9 @@ local inline_notation = {
   Span = function(el)
     if el.classes:includes('badge') then
       local m = BADGE[pandoc.utils.stringify(el):lower()]
+      local text = pandoc.utils.stringify(el)
       if m then return RawI('\\' .. m .. '{}') end
+      return RawI('\\TBD[' .. esc(text) .. ']')
     elseif el.classes:includes('ur') then
       return RawI('\\ur{' .. pandoc.utils.stringify(el) .. '}')
     elseif el.classes:includes('urn') then
@@ -116,26 +129,30 @@ local inline_notation = {
 -- right-to-left word order.
 local urdu_runs = {
   Inlines = function(inls)
-    local out, i = pandoc.Inlines{}, 1
-    while i <= #inls do
-      local el = inls[i]
+    local pieces = {}
+    for _, el in ipairs(inls) do
       if el.t == 'Str' and has_urdu(el.text) then
-        local pre, run, post = split_urdu(el.text)
-        local j = i
-        while post == '' and inls[j + 1] and inls[j + 1].t == 'Space'
-            and inls[j + 2] and inls[j + 2].t == 'Str' and has_urdu(inls[j + 2].text) do
-          local p2, r2, s2 = split_urdu(inls[j + 2].text)
-          if p2 ~= '' then break end
-          run, post, j = run .. ' ' .. r2, s2, j + 2
+        for _, seg in ipairs(segments(el.text)) do
+          pieces[#pieces + 1] = seg.u and { u = seg.t } or { el = pandoc.Str(seg.t) }
         end
-        if pre ~= '' then out:insert(pandoc.Str(pre)) end
-        out:insert(urn(run))
-        if post ~= '' then out:insert(pandoc.Str(post)) end
-        i = j + 1
       else
-        out:insert(el)
-        i = i + 1
+        pieces[#pieces + 1] = { el = el }
       end
+    end
+    local out, i = pandoc.Inlines{}, 1
+    while i <= #pieces do
+      local p = pieces[i]
+      if p.u then
+        local run = p.u
+        while pieces[i + 1] and pieces[i + 1].el and pieces[i + 1].el.t == 'Space'
+            and pieces[i + 2] and pieces[i + 2].u do
+          run, i = run .. ' ' .. pieces[i + 2].u, i + 2
+        end
+        out:insert(urn(run))
+      else
+        out:insert(p.el)
+      end
+      i = i + 1
     end
     return out
   end,
@@ -195,16 +212,36 @@ local function table_to_tabularx(tbl)
       cols[k] = string.format('%s{%dmm}', letter, math.floor(widths[k] * TEXTWIDTH_MM + 0.5))
     end
   end
-  local env = 'tabularx'
   local body_rows = {}
   for _, body in ipairs(tbl.bodies) do
     for _, r in ipairs(body.body) do body_rows[#body_rows + 1] = r end
   end
-  if #body_rows > 14 then env = 'xltabular' end
+  local caption = tbl.caption and tbl.caption.long and pandoc.utils.blocks_to_inlines(tbl.caption.long) or {}
+  -- Long tables break across pages and repeat their header; captioned ones stay floats.
+  local env = (#body_rows > 10 and #caption == 0) and 'xltabular' or 'tabularx'
 
-  local out = pandoc.Inlines{ RawI(string.format('\\begin{%s}{\\linewidth}{@{}%s@{}}\n\\toprule\\thead\n',
-    env, table.concat(cols))) }
+  local out = pandoc.Inlines{}
+  if #caption > 0 then
+    out:insert(RawI('\\begin{table}[H]\n\\caption{'))
+    out:extend(caption)
+    out:insert(RawI('}\n'))
+  end
+  out:insert(RawI(string.format('\\begin{%s}{\\linewidth}{@{}%s@{}}\n\\toprule\\thead\n',
+    env, table.concat(cols))))
   local function row(cells, header)
+    -- A group row: bold text in the first cell, the rest empty.
+    local first = cells[1] and cells[1].contents[1]
+    if not header and first and #cells[1].contents == 1 and #first.content == 1
+        and first.content[1].t == 'Strong' then
+      local empty = true
+      for k = 2, #cells do if #cells[k].contents > 0 then empty = false end end
+      if empty then
+        out:insert(RawI(string.format('\\group{%d}{', n)))
+        out:extend(first.content[1].content)
+        out:insert(RawI('}\n'))
+        return
+      end
+    end
     for k, cell in ipairs(cells) do
       if k > 1 then out:insert(RawI(' & ')) end
       if header then out:insert(RawI('\\hd{')) end
@@ -214,9 +251,10 @@ local function table_to_tabularx(tbl)
     out:insert(RawI('\\\\\n'))
   end
   for _, r in ipairs(tbl.head.rows) do row(r.cells, true) end
-  out:insert(RawI(env == 'xltabular' and '\\midrule\\endhead\n' or '\\midrule\n'))
+  out:insert(RawI(env == 'xltabular' and '\\midrule\\endhead\n\\bottomrule\\endfoot\n' or '\\midrule\n'))
   for _, r in ipairs(body_rows) do row(r.cells, false) end
-  out:insert(RawI(string.format('\\bottomrule\n\\end{%s}', env)))
+  out:insert(RawI(env == 'xltabular' and '\\end{xltabular}' or '\\bottomrule\n\\end{tabularx}'))
+  if #caption > 0 then out:insert(RawI('\n\\end{table}')) end
   return pandoc.Plain(out)
 end
 
@@ -274,7 +312,18 @@ local blocks = {
 -- ---------------------------------------------------------------- run-in paragraphs
 
 -- Only top-level paragraphs become \paragraph; bold leads inside lists stay bold.
+-- A heading directly followed by a table asks for room for both, so a long
+-- table never leaves its heading alone at the foot of a page.
 local function run_in_paragraphs(doc)
+  local out = pandoc.Blocks{}
+  for k, b in ipairs(doc.blocks) do
+    local nxt = doc.blocks[k + 1]
+    if b.t == 'Header' and nxt and nxt.t == 'Table' then
+      out:insert(RawB('\\needspace{14\\baselineskip}'))
+    end
+    out:insert(b)
+  end
+  doc.blocks = out
   for k, b in ipairs(doc.blocks) do
     if b.t == 'Para' then
       local label = lead_label(b)
@@ -363,15 +412,48 @@ local function expand_adr_index(doc)
 end
 
 -- Order matters: records are read in first, so every later pass styles them too.
--- Quarto gives every book file a chapter heading. A stub whose chapter is still
--- in LaTeX has none (its .tex brings its own \chapter), so drop the empty one.
-local function drop_empty_chapters(el)
-  if el.level == 1 and #el.content == 0 then return {} end
-end
+-- ---------------------------------------------------------------- special blocks
+
+local special = {
+  -- Unnumbered sections stay out of the contents (Pandoc would add them).
+  Header = function(h)
+    if h.level >= 2 and h.classes:includes('unnumbered') then
+      local inl = pandoc.Inlines{ RawI('\\' .. (h.level == 2 and 'section' or 'subsection') .. '*{') }
+      inl:extend(h.content)
+      inl:insert(RawI('}' .. (h.identifier ~= '' and ('\\label{' .. h.identifier .. '}') or '')))
+      return pandoc.Plain(inl)
+    end
+  end,
+
+  Div = function(div)
+    -- ::: verse -- one centred line of Nastaliq verse.
+    if div.classes:includes('verse') then
+      return RawB('\\begin{center}{\\fontsize{14}{28}\\selectfont\\ur{'
+        .. pandoc.utils.stringify(div) .. '}}\\end{center}')
+    end
+    -- ::: references -- definition list "R1 / : entry", linked from [@R1].
+    if div.classes:includes('references') then
+      local out = pandoc.Blocks{ RawB('\\begingroup\\small\\raggedright\n\\begin{description}'
+        .. '[leftmargin=12mm, labelwidth=10mm, font=\\sfm\\small\\color{accentdark}, itemsep=0.35em]') }
+      for _, b in ipairs(div.content) do
+        if b.t == 'DefinitionList' then
+          for _, item in ipairs(b.content) do
+            local id = pandoc.utils.stringify(item[1])
+            local inl = pandoc.Inlines{ RawI('\\item[\\hypertarget{ref:' .. id .. '}{[' .. id .. ']}] ') }
+            inl:extend(flatten(item[2][1] or {}))
+            out:insert(pandoc.Plain(inl))
+          end
+        end
+      end
+      out:insert(RawB('\\end{description}\n\\endgroup'))
+      return out
+    end
+  end,
+}
 
 return {
-  { Header = drop_empty_chapters },
   { Pandoc = expand_adr_index },
+  special,
   inline_notation,
   urdu_runs,
   { Pandoc = run_in_paragraphs },

@@ -1,0 +1,16 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% RS-04. The Worker only stores the report. An hourly scheduled job reads new reports from D
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \foreach \x/\n/\t in {0/u/Poet, 28/ui/Site UI, 60/api/Worker, 89/ts/Turnstile, 113/d1/D1, 134/gh/Triage repo} {
+    \node[n, minimum width=19mm, minimum height=7mm] (\n) at (\x,0) {\headfont\scriptsize\t};
+    \draw[life] (\x,-4) -- (\x,-56);
+  }
+  \draw[a] (0,-10) -- node[lbl, above]{\enquote{this is wrong}} (28,-10);
+  \draw[a] (28,-17) -- node[lbl, above]{form, consent, token} (60,-17);
+  \draw[a] (60,-24) -- node[lbl, above]{verify} (89,-24);
+  \draw[da] (89,-29) -- node[lbl, above]{ok} (60,-29);
+  \draw[a] (60,-36) -- node[lbl, above]{insert} (113,-36);
+  \draw[da] (60,-42) -- node[lbl, above]{accepted} (28,-42);
+  \draw[aa] (113,-49) -- node[lbl, above]{hourly job: new reports} (134,-49);
+  \draw[da] (28,-54) -- node[lbl, above]{thanks} (0,-54);
+\end{tikzpicture}

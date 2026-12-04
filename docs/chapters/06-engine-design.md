@@ -49,7 +49,7 @@ Engine pipeline. Stages 1–7 run per line; stage 7 only for lines without an ex
 
 ## Rule families {#sec-rulefamilies}
 
-Every behaviour belongs to a numbered rule in the rule specification (`docs/prosody/rules.md`; format in `App.~\ref{app:formats}`{=latex}).
+Every behaviour belongs to a numbered rule in the rule specification (`docs/prosody/rules.md`; format in [App. @sec-formats]).
 
 | Family | Stage | Covers |
 |----|------|--------------------------|
@@ -72,7 +72,7 @@ Every behaviour belongs to a numbered rule in the rule specification (`docs/pros
 
 Input is brought to a canonical form while keeping a map from every output position back to the input, so the UI can highlight the original text.
 
-1. Apply Unicode NFC; map Arabic letter forms to Urdu forms (`App.~\ref{app:unicode}`{=latex}).
+1. Apply Unicode NFC; map Arabic letter forms to Urdu forms ([App. @sec-unicode]).
 2. Remove tatweel, direction marks and honorific signs; keep ZWNJ as an in-word boundary.
 3. Detach diacritics from letters and keep them as *constraints* on letter positions (FR-TAQ-05), not as part of the lookup key.
 4. Split words on whitespace and punctuation; mark digits and Latin text as not scanned. A line longer than 120 words is reported, not scanned.
@@ -154,7 +154,7 @@ All patterns are tested in one pass. Each lattice state holds the bitset of patt
 
 **Why merging is exact.** A bit at a state means "some path to here fits this pattern so far". That property is closed under union over incoming paths, so OR-ing loses nothing, and no combination of readings is ever enumerated. Legacy's per-metre tree of combinations disappears.
 
-**Cost.** At most (words × carry states × positions) states, each relaxing a few readings at one bitset operation per syllable: a few hundred thousand word operations for a ten-word line, far fewer in practice because empty bitsets are pruned. The kernel counts states, edges and word operations; CI gates on these counts (`\S\ref{sec:work-counters}`{=latex}).
+**Cost.** At most (words × carry states × positions) states, each relaxing a few readings at one bitset operation per syllable: a few hundred thousand word operations for a ten-word line, far fewer in practice because empty bitsets are pruned. The kernel counts states, edges and word operations; CI gates on these counts ([§@sec-work-counters]).
 
 **Feet and paths.** For each matched pattern, a backward pass over the same states recovers the cheapest path (@sec-ranking) and aligns the feet with its syllables.
 

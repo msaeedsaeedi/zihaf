@@ -1,5 +1,74 @@
-<!-- Not yet migrated to Markdown: the content is in c-interface-reference.tex. -->
+# Reference: interfaces {#sec-app-interfaces}
 
-```{=latex}
-\input{reference/c-interface-reference}
-```
+## Engine library (INT-01)
+
+| Operation | Input | Output |
+|------------------------------|----------------------------------------|--------------------------------------------------------------------------------------|
+| Create engine | artefact buffers; optional configuration | engine, or failure on corrupt artefacts |
+| Scan line | text | line result |
+| Scan poem | lines | poem result |
+| Islah | lines; optional line in focus | islah result |
+| Metres | – | catalogue entries |
+
+| Configuration | Meaning | Default |
+|------------------------------|----------------------------------------------------------------------------------------------------|--------------------------|
+| `profile` | parity or improved | improved |
+| `islahBudget` | maximum edits considered | 3 |
+| `maxReadingsPerWord` | cap on readings kept per word | 8 |
+| `metreGroups` | regular, rubai, hindi, zamzama | all |
+| `language` | language of messages | ur |
+
+## Worker messages (INT-03)
+
+| Message | Direction | Content and behaviour |
+|----------------------|--------------------|------------------------------------------------------------------------------------------------------------------|
+| `init` | UI to worker | Artefact URLs from the manifest; worker loads from cache or network and replies `ready` with versions. |
+| `scanPoem` | UI to worker | Request ID and lines; cached line results reused; reply `result`. |
+| `islah` | UI to worker | Request ID, lines, focus line. |
+| `cancel` | UI to worker | Request ID; results of older requests are dropped. |
+| `update` | worker to UI | New artefacts downloaded; UI may rescan. |
+| `error` | worker to UI | Artefact load failure; UI shows a retry notice. |
+
+## HTTP API (INT-04)
+
+Base path `/api/v1`; JSON; errors as problem details [@R14]; versions in a response header; OpenAPI at `/api/v1/openapi.json`.
+
+| Endpoint | Verb | Purpose | Limits (target) |
+|------------------------------|----------|----------------------------------------------------------------------------------|----------------------------------|
+| `/scan` | POST | lines to poem result | ≤24 lines, 4,000 chars |
+| `/islah` | POST | lines (+ focus) to islah result | ≤24 lines; budget ≤2 |
+| `/metres`, `/metres/{id}` | GET | catalogue entries | static, cacheable |
+| `/version` | GET | manifest | – |
+| `/reports` | POST | report intake; bot-check token required | 5/min per client; 4 KB |
+
+`GET` endpoints and `/scan`, `/islah` allow any origin; `/reports` only the site's origin.
+
+## MCP tools (INT-05, INT-06)
+
+| Tool | Input | Output |
+|------------------------|----------------------------------------------|--------------------------------------------------------------------------------------|
+| `scan_poem` | lines (one line is fine) | poem result and a short text summary |
+| `islah` | lines; optional focus | islah result |
+| `list_metres` | optional group and query | catalogue entries |
+| `get_metre` | metre ID | catalogue entry with examples |
+
+Tool descriptions state that verdicts come from a deterministic engine and that agents should not alter weights.
+
+## Static files (INT-07)
+
+`/llms.txt` (what the site is and how to use the API, MCP and npm package); `/llms-full.txt` (every metre in one Markdown file); `/metres.json`; `/api/v1/openapi.json`; `/version.json`. No per-metre Markdown copies (ADR-020).
+
+## CLI (INT-08)
+
+| Command | Purpose |
+|------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `zihaf scan [file]` | Scan lines from a file or standard input; JSON or text; profile option |
+| `zihaf islah [file]` | Diagnose; focus line and edit budget options |
+| `zihaf metres` | List the catalogue, optionally by group |
+| `zihaf lint` | Lint lexicon, catalogue or rules |
+| `zihaf build-data` | Build artefacts from `data/` |
+| `zihaf bench` | Benchmarks and work counters |
+| `zihaf diff` | Behaviour diff against a git ref or the oracle |
+| `zihaf mcp` | MCP server over standard I/O for local agents |
+
+Packages: `@zihaf/engine`, `@zihaf/data` (artefacts, versioned with the data), `@zihaf/cli`.

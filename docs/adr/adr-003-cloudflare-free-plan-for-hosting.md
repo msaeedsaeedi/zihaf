@@ -4,7 +4,7 @@ title: "Cloudflare free plan for hosting"
 status: accepted
 ---
 
-**Decision.** Static assets and one Worker on the free plan; D1 for operational data. Move to the paid plan only when a trigger in `\S\ref{sec:scaling}`{=latex} fires.
+**Decision.** Static assets and one Worker on the free plan; D1 for operational data. Move to the paid plan only when a trigger in [§@sec-scaling] fires.
 
 **Consequences.** No servers; hard limits instead of surprise bills; API request sizes bounded by CPU time.
 

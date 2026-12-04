@@ -1,8 +1,8 @@
 # Quarto book for the architecture document (ZHF-SAD-001).
 # Build: ./build.sh  (Docker; output build/main.pdf)
 #
-# Migration in progress: chapters written in Markdown are listed by their .md
-# file. A chapter still in LaTeX has a one-line .md stub that \input's its .tex.
+# index.md is the document control page (it also places the contents);
+# the title page is LaTeX (frontmatter/titlepage.tex, via theme/before-body.tex).
 project:
   type: book
   output-dir: build
@@ -12,6 +12,7 @@ book:
   output-file: main
   chapters:
     - index.md
+    - frontmatter/reading-guide.md
     - part: "Context"
       chapters:
         - chapters/01-introduction.md

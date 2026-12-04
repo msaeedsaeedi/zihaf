@@ -9,10 +9,6 @@ of them gets fixed in the same pull request.
 The source is Markdown, built into a PDF by [Quarto](https://quarto.org) with
 LuaLaTeX and the document theme in `theme/`.
 
-> **Migration in progress.** Chapter 6 and the decision records (`adr/`) are
-> Markdown. Every other chapter is still LaTeX: its `.md` file is a stub that
-> inputs the `.tex` next to it. Edit the `.tex` until that chapter is migrated.
-
 ## Build
 
 You need Docker and nothing else. CI builds the PDF for every pull request that
@@ -29,22 +25,23 @@ The script fails on LaTeX errors and on undefined references.
 | Looking for | Where |
 |---|---|
 | A decision (`ADR-…`) | `adr/adr-NNN-*.md`, one file each; `ls adr` is the index |
-| Engine design (Ch. 6) | `chapters/06-engine-design.md` |
-| Any other chapter | `chapters/NN-*.md` (stub) → `chapters/NN-*.tex` |
-| An ID anywhere (`FR-`, `QR-`, `RSK-`, …) | `grep -rl 'FR-TAQ-01' docs` |
+| A chapter | `chapters/NN-*.md`; appendices in `reference/` and `appendices/` |
+| A requirement, risk, work package | `grep -rl 'FR-TAQ-01' docs` → its table row |
+| Revision history, basis of facts | `index.md` (document control) |
 | A diagram | `figures/*.tex` (TikZ), included by the chapter |
 | Chapter order and parts | `_quarto.yml` |
 
 ## Layout
 
     _quarto.yml                book: chapter order, parts, appendices, PDF options
-    index.md                   reading guide (first page after the contents)
+    index.md                   document control (revision history, basis of facts) + contents
+    frontmatter/reading-guide.md  how to read this document
+    frontmatter/titlepage.tex  title page (LaTeX)
     chapters/NN-*.md           one file per arc42 chapter
     adr/adr-NNN-*.md           one file per architecture decision (see adr/README.md)
     reference/, appendices/    reference appendices and appendices
     figures/*.tex              TikZ diagrams, one per file
     meta/document-info.tex     product name, document ID, version, status, legacy commit
-    frontmatter/               title page and document control (LaTeX)
     theme/zihaf-doc.sty        page, fonts, colours, tables, badges, boxes, TikZ styles
     theme/zihaf.lua            maps plain Markdown onto the theme (see below)
     theme/zihaf-quarto.sty     undoes Quarto defaults that fight the theme
@@ -81,10 +78,15 @@ Write plain Markdown; `theme/zihaf.lua` adds the house style in the PDF.
 | `Term` then `: definition` | term list |
 | `::: {.keybox title="…"}` (also `.notebox`, `.warnbox`) | callout box |
 | `::: {.steps title="…"}` around a numbered list | numbered procedure |
-| pipe table | theme table; the separator's dash counts set column widths |
+| pipe table | theme table; the separator's dash counts set column widths (1 dash ≈ 1 mm; the widest column stretches); over 10 rows it may break across pages |
+| `\| **Group** \| \| \|` row | group heading row inside a table |
+| `: Caption` under a table | numbered table caption |
+| `## Title {.unnumbered}` | unnumbered section, kept out of the contents |
+| `::: verse` | one centred line of Nastaliq verse |
 | `::: {#fig-name}` with a raw `\input{figures/…}` and a caption | numbered figure |
 
-A reference into a chapter that is still LaTeX uses raw LaTeX until that chapter
-moves: `` `\S\ref{sec:scaling}`{=latex} ``.
+Cross-references: `[§@sec-x]` gives §6.2, `[Ch. @sec-x]` Ch. 6, `[App. @sec-x]`
+App. B, and `-@sec-x` the bare number. Every chapter and section that is
+referenced has an `{#sec-…}` ID; the build fails on an unresolved reference.
 
 Licence: GPL-2.0-only, the same as the code it describes.

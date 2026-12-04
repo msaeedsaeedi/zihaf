@@ -1,0 +1,14 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% Packages and allowed dependencies; arrows point from user to dependency. Dashed from `apps
+\begin{tikzpicture}[x=1mm, y=1mm, every node/.append style={minimum width=32mm}]
+  \node[n] (web)   at (-44,22) {\nlabel{apps/web}{Astro site, engine worker}};
+  \node[n] (wrk)   at (  0,22) {\nlabel{apps/worker}{API, MCP, reports, cron}};
+  \node[n] (cli)   at ( 44,22) {\nlabel{\Scope/cli}{CLI, stdio MCP}};
+  \node[sys, minimum width=44mm] (eng) at (0,0) {\nlabel{\Scope/engine}{kernel, shell, operations, bench}};
+  \node[db, minimum width=36mm, minimum height=12mm] (dat) at (-44,-26) {\nlabel{\Scope/data}{build scripts, artefacts}};
+  \node[ext, minimum width=34mm] (tools) at (44,-24) {\nlabel{tools/*}{oracle, migration, diff}};
+  \foreach \x in {web, wrk, cli} { \draw[a] (\x.south) -- (eng); }
+  \draw[a] (dat.north) |- node[lbl, pos=0.75, above, fill=none, text width=, minimum width=0pt]{build reuses shell} (eng.west);
+  \draw[da] ([xshift=-10mm]web.south) -- ([xshift=-10mm]web.south |- dat.north);
+  \draw[da] (tools.north) |- (eng.east);
+\end{tikzpicture}
