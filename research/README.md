@@ -41,6 +41,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | D4 | **No Roman-script input.** Zihaf takes Urdu script only. Latin tokens give the "non-Urdu text" diagnostic. | 2026-12-04 |
 | D5 | **No index of known or published lines** (no originality check, no "known line" signal for islah). Out of scope, and against the constraints (no server, no corpus we can't ship). | 2026-12-04 |
 | D6 | **No social features, challenges or gamification** (no sher of the day, zameen challenge, submissions or streaks). | 2026-12-04 |
+| D7 | **Hindi and zamzama metres are a Must for v1** (FR-TAQ-09, was Should). Every tool we tested fails Mir's metre, and one accepts prose as Hindi metre; acceptance needs positive and negative tests. | 2026-12-04 |
 
 ## Next steps
 

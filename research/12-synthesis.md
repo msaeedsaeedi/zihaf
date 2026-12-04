@@ -83,7 +83,7 @@ These are amendments to **ADR-006** (lexicon format: origin, prior, reserved rim
 | # | Change | Status |
 |---|---|---|
 | R-a | FR-TAQ-01: "return every matching metre" becomes "return matching metres ranked by cost, with the metre prior and a confidence". | ready |
-| R-b | FR-TAQ-09 (Hindi and zamzama): raise from *Should* to *Must*. Every tool fails it, so it is where Zihaf can be clearly better. Maintainer's call. | maintainer |
+| R-b | FR-TAQ-09 (Hindi and zamzama): raise from *Should* to **Must** (D7). Every tool fails it, so it is where Zihaf can be clearly better. Acceptance gains negative tests: prose must not pass (E8). | ready (decided) |
 | R-c | New FR-ISL-07 (*Should*): tell a probable typo from a metre error (E13). | ready |
 | R-d | FR-ISL-05: suggestions also include closed-class swaps and reordering (E18). | ready |
 | R-e | New benchmarks for **over-acceptance:** share of broken lines accepted, and of non-verse accepted. Baselines from R4: arooz.org 3/15 and 1/5, Rekhta 10/15 and 4/5, Aruuz-Nigar 7/15 and 2/5. Target: at or below arooz.org. | ready |
