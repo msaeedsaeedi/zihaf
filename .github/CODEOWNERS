@@ -1,0 +1,7 @@
+# Reviewers requested automatically for each path. The last matching line wins.
+# Data and prosody rules also need the prosody expert once that role is filled
+# (architecture document, §12 "Governance").
+
+*                   @msaeedsaeedi
+/docs/              @msaeedsaeedi
+/.github/           @msaeedsaeedi

@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # PR titles must follow Conventional Commits (see pr-title.yml).
+    commit-message:
+      prefix: ci
     groups:
       actions:
         patterns: ["*"]

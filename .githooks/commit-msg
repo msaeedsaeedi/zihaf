@@ -1,0 +1,35 @@
+#!/usr/bin/env sh
+# Checks a commit message (or a PR title) against Conventional Commits 1.0.
+#
+#   Local hook:  git config core.hooksPath .githooks
+#   CI:          .githooks/commit-msg <file-with-pr-title>
+#
+# Keep the type list in sync with CONTRIBUTING.md.
+set -eu
+
+msg_file=${1:?usage: commit-msg <message-file>}
+# First line that is not a comment (git fills the editor with "# ..." lines).
+header=$(grep -v '^#' "$msg_file" | head -n 1 | tr -d '\r')
+
+# Messages that git writes for you are allowed through unchanged.
+case "$header" in
+  'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+types='feat|fix|perf|refactor|docs|data|test|build|ci|chore|revert'
+pattern="^($types)(\([a-z0-9][a-z0-9/._-]*\))?!?: [^ ].*[^. ]$"
+max=100
+
+fail() {
+  printf '\n  ✗ %s\n\n' "$1" >&2
+  printf '    got:      %s\n' "$header" >&2
+  printf '    expected: <type>(<optional scope>): <description>\n' >&2
+  printf '    types:    %s\n' "$(echo "$types" | tr '|' ' ')" >&2
+  printf '    example:  feat(engine): add hazaj metre family\n\n' >&2
+  printf '    See CONTRIBUTING.md#commits\n\n' >&2
+  exit 1
+}
+
+[ -n "$header" ] || fail 'empty message'
+printf '%s\n' "$header" | grep -Eq "$pattern" || fail 'not a Conventional Commits header'
+[ "${#header}" -le "$max" ] || fail "header is ${#header} characters (max $max)"

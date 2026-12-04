@@ -1,0 +1,28 @@
+name: Bug or wrong scansion
+description: Something behaves incorrectly, including a wrong taqti' or islah result.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: For a scansion problem, paste the line exactly as you entered it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The expected metre, weights or diagnosis, and a source if you have one (a dīwān, a prosody text, a recognised poet's usage).
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Steps, or the command / API call. Include the version or commit if you know it.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where
+      options: [Web app, npm package, CLI, HTTP API, MCP server, Architecture document, Other]
