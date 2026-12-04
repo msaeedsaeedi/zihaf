@@ -20,6 +20,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | [10-arooz-ux.md](10-arooz-ux.md) | How arooz.org presents scansion: what to take for our taqti and islah views, and what to avoid. |
 | [11-ustad-questions.md](11-ustad-questions.md) | R6: questions for an expert in Urdu prosody: licences, metres, islah, then qafiya and radif. |
 | [12-synthesis.md](12-synthesis.md) | **R7: the synthesis.** Every accepted change to `docs/`, with its evidence and status (ready / expert / measure). No new ADRs; amendments only. |
+| [13-urdubahr.md](13-urdubahr.md) | urdubahr.com, a Pritchett-based tool that handles Mir's Hindi metre: 16 test lines, its interface, and an expert-made test set (the handbook's exercises). |
 | [sources/](sources/) | Raw inputs, kept verbatim (deep-research reports). Not edited. |
 | [data/](data/) | Our own small datasets, e.g. the R4 test set. |
 | [tools/](tools/) | Our scripts for fetching the corpus and measuring. They never import third-party engine code. |

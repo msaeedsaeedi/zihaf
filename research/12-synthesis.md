@@ -38,7 +38,7 @@ Scope cuts go into ADR-023's list of what is out of scope, not into new ADRs: no
 | E5 | **Implied izafat:** between a noun and a following adjective or noun, at a cost, when no zer is typed. Alif-wasl gets a non-zero cost. | 4 | B13 fails or changes metre in every tool; Pritchett: grafting "less than half the time" | expert (A4, A5) |
 | E6 | **Metre families.** Identical or near-identical patterns (one pattern under two names, final-foot variants, free foot swaps, Pritchett's five pairs) form one family, shown with all names, most common first. Choosing within a family is never an error. | 5, catalogue | Kurt & Kara's only errors; UPMVM's sub-metre confusion; Rekhta vs. arooz names for `21212222121222` | ready (naming: expert B2, B3) |
 | E7 | **Catalogue sanity checks at build time:** no three shorts in a row, lines end long, the Hindi pair rule, rubai first two and last syllables long. Also used to prune repairs. | 5 | Pritchett [3.2, 6, 7] | ready |
-| E8 | **Hindi metre spec:** Pritchett's eight-foot model as the automaton's specification, with positive tests (Mir) **and negative tests** (prose must not pass). | 5 | All three tools fail Mir; Rekhta passes prose as Hindi metre | expert (B1) |
+| E8 | **Hindi metre spec:** Pritchett's eight-foot model as the automaton's specification, with positive tests (Mir) **and negative tests** (prose must not pass). A single line in Hindi metre gets a hedge ("one line proves little"). | 5 | All three R4 tools fail Mir; Rekhta passes prose as Hindi metre; urdubahr.com, built on Pritchett's model, matches 108/108 syllables of a Mir ghazal (13) | expert (B1) |
 | E9 | **Metre prior.** Each metre carries a frequency class (common, occasional, rare) that enters the cost. A line that fits only a rare metre gets "not sure", not "fits". | 6, 8 | Rare metres absorb broken lines in every tool; arooz.org's hedge works (R4c) | ready (classes: expert B4) |
 | E10 | **Conditioned licence costs:** by word origin, by position (line end, caesura, mid-line) and for function words. Keep the conditions few. | 6 | Tiryaki (per word class); Pritchett [2.2]; Abbas & Asif (origin changes pronunciation) | expert (A1) |
 | E11 | **Learning protocol:** learn licence costs and reading priors only on lines that fit exactly; keep islah edit costs fixed and out of learning; minimum cost per licence; consider lexically scaled MaxEnt or the LP method instead of rounding EM. | 6 | Tiryaki's one-stage collapse; 07 §7 | ready (folded into ADR-008) |
@@ -63,7 +63,7 @@ Scope cuts go into ADR-023's list of what is out of scope, not into new ADRs: no
 | DA3 | Lexicon format **reserves a rime-key field** now, filled when the rhyme stage is built. Changing the format later costs more. | 07 §3 | ready |
 | DA4 | Metre catalogue gains **frequency class**, **family ID** and **alternative names**. | E6, E9 | ready |
 | DA5 | **Corpora:** Ghalib's diwan from Urdu Wikisource as a separate CC BY-SA data set with attribution per page. It serves as the self-training input and the R5 corpus. | 08 | ready |
-| DA6 | **Test sets:** a trusted broken set = lines every engine rejects, plus a sample a person checked. The R4 set is corrected once the expert answers C4. **Gold by construction:** the 880 forced lines from clear Ghalib poems (526 with every word in the lexicon) become a full-line accuracy test set. | R4, R5 | ready (broken set: expert C4) |
+| DA6 | **Test sets:** a trusted broken set = lines every engine rejects, plus a sample a person checked. The R4 set is corrected once the expert answers C4. **Gold by construction:** the 880 forced lines from clear Ghalib poems (526 with every word in the lexicon) become a full-line accuracy test set.  **Expert-made gold:** the 24 exercise ghazals of Pritchett & Khaliq with their answer key (226 lines; urdubahr.com fits 225), if Pritchett gives permission (OQ-08). | R4, R5, 13 | ready (broken set: expert C4) |
 | DA7 | **Lexicon coverage pack:** the 1,133 spellings Ghalib's diwan sends to heuristics (mostly inflected verbs such as چاہیے، سمجھتے، رکھتا, and ں spellings such as خوں، جاں، امتحاں), generated as candidates and reviewed by a person. Plus a rule that accepts final ں for a lexicon word ending in ن, with the noon-ghunna weight. | R5: 76% of lines that fit no metre contain a guessed word | ready |
 
 These are amendments to **ADR-006** (lexicon format: origin, prior, reserved rime key) and **ADR-008** (see §7).
@@ -74,7 +74,7 @@ These are amendments to **ADR-006** (lexicon format: origin, prior, reserved rim
 |---|---|---|---|
 | U1 | **"What are you scanning":** form (ghazal, nazm, free verse), checking mode (E14), optional pinned metre; Auto by default. | 10 §4, E16 | ready |
 | U2 | **Result levels:** fits / not sure (rare metre only, or close readings) / does not fit / not checked (with a reason). Show the margin and the close alternatives. | 04 §2.5, §3; arooz.org; E9 | ready (wording: expert E1) |
-| U3 | **Taqti grid:** words over syllable cells, foot bands, dotted flexible cells, red breaks, empty cells for missing syllables. On the broken word: the rules behind its weight and the repairs that fit. | 10 §2, FR-ISL-03/05 | ready |
+| U3 | **Taqti grid:** words over syllable cells, foot bands, dotted flexible cells, red breaks, empty cells for missing syllables. Each cell explains its weight on hover or tap, and a tap lets the user pick another reading (FR-TAQ-06). On the broken word: the rules behind its weight and the repairs that fit. | 10 §2, FR-ISL-03/05 | ready |
 | U4 | "Where it breaks" as the default for poems; `= -` / `2 1` notation switch (which: expert E2). | 10 §4 | ready |
 | U5 | A **diacritics bar** by the input (zer, izafat, tashdid, khari zabar…), and a hint on ambiguous words: "add a mark to choose". | Tiryaki +13 points from vowelled text; arooz.org | ready |
 | U6 | Examples in the same metre on results and metre pages, only from corpora we may ship. | 10 §4 | ready |
@@ -106,7 +106,8 @@ A note on C-07 ("no automated querying of proprietary services"): the R4 runs of
 
 ## 8. What is waiting
 
-- **An expert** (OQ-03): questions A1, A4–A10, B1–B4, C1–C4 and E1–E2 in note 11 decide E4, E5, E8–E10, E14, E18, E19, DA6 and the wording in U2 and U4. Until then the ready items can go ahead; the expert items get default values marked *provisional*.
+- **An expert** (OQ-03). Meanwhile, Pritchett & Khaliq give provisional answers to A8–A10, B1 and C1 (13 §5).
+- **The expert's questions:** questions A1, A4–A10, B1–B4, C1–C4 and E1–E2 in note 11 decide E4, E5, E8–E10, E14, E18, E19, DA6 and the wording in U2 and U4. Until then the ready items can go ahead; the expert items get default values marked *provisional*.
 - ~~R5~~ done (06): self-training is feasible but small (E12); gold by construction gives 880 lines (DA6).
 - **DSAL** permission for Platts, if we want rime keys and origins from it (08). Optional.
 - **Open budget question:** a word-bigram table for ranking repairs is ~200–400 KB. Ship it as a lazy download, or not at all (07 §6)?
