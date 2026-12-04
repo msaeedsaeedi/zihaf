@@ -85,8 +85,11 @@ The checker is surrounded by reasons to come back daily. That is product strateg
 - A rhyme dictionary that ignores vowels (when qafiya comes, D2).
 - An account wall or server dependency. Zihaf runs in the browser, offline, with no limit (FR-UI-03, D1).
 
-## 6. Open questions for R7
+## 6. Decided (2026-12-04)
 
-1. **Roman input.** arooz makes Roman the *default*, which suggests many users type that way. Zihaf is Urdu-script only today. Is a Roman mode "Later"? It needs a deterministic transliterator with a lexicon (arooz's turns `dil e` into an izafat), and it adds a new source of error.
-2. **Known-line index** (arooz's originality check). It could also feed islah: a known line means "probably a typo" (09 §2). It depends on a corpus we may ship. Later, if at all.
-3. **The surrounding product** (sher of the day, zameen challenge, library). That is out of the engine's scope, but the zameen idea (metre + qafiya + radif given; write a sher and check it) is a natural use of the qafiya checks in D2.
+The three questions this review raised are settled (README, D4–D6):
+1. **Roman input:** not planned (D4).
+2. **Known-line index:** out of scope and against the constraints (D5). Islah's typo-vs-metre choice relies on the lexicon and the channel model (07 §5), not on a line index.
+3. **Social features and challenges** (sher of the day, zameen, submissions): not planned, and no gamification (D6).
+
+Point 10 of §4 (examples in the same metre) stays: metre pages need examples, from text we may ship.

@@ -18,6 +18,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | [08-licences.md](08-licences.md) | R2: what data we may bundle, use, or only read. |
 | [09-primary-sources.md](09-primary-sources.md) | R3: Tiryaki, Pritchett & Khaliq, Chandojñānam, Kurt & Kara, Abbas & Asif and UPMVM read in full; what each changes in the design. |
 | [10-arooz-ux.md](10-arooz-ux.md) | How arooz.org presents scansion: what to take for our taqti and islah views, and what to avoid. |
+| [11-ustad-questions.md](11-ustad-questions.md) | R6: questions for an expert in Urdu prosody: licences, metres, islah, then qafiya and radif. |
 | [sources/](sources/) | Raw inputs, kept verbatim (deep-research reports). Not edited. |
 | [data/](data/) | Our own small datasets, e.g. the R4 test set. |
 | [tools/](tools/) | Our scripts for fetching the corpus and measuring. They never import third-party engine code. |
@@ -36,6 +37,9 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | D1 | **No LLMs or other generative models in the engine or its data path.** The engine is deterministic, nearly exact, runs in the browser and needs no server. Learned *statistics* are allowed (EM licence costs, n-gram tables, joint-sequence G2P) because they compile to fixed integer tables: same input, same output, every time. No model output becomes shipped data, gold labels or a suggestion without a deterministic check and review. | 2026-12-04 |
 | D2 | **Radif and qafiya checks are in project scope, not v1** (FR-ISL-06 [Later], MS-5, ADR-023). Research covers them now, so the engine's data model leaves room for them. | 2026-12-04 |
 | D3 | The research phase is for improving the system. Paper planning is parked. | 2026-12-04 |
+| D4 | **No Roman-script input.** Zihaf takes Urdu script only. Latin tokens give the "non-Urdu text" diagnostic. | 2026-12-04 |
+| D5 | **No index of known or published lines** (no originality check, no "known line" signal for islah). Out of scope, and against the constraints (no server, no corpus we can't ship). | 2026-12-04 |
+| D6 | **No social features, challenges or gamification** (no sher of the day, zameen challenge, submissions or streaks). | 2026-12-04 |
 
 ## Next steps
 
@@ -46,5 +50,5 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | R3 ✓ | Read the key primary sources in full: Tiryaki 2026 (results, error analysis, training), Pritchett & Khaliq, Kurt & Kara 2012 (flaw taxonomy), Abbas & Asif 2020 (phonological rules), Chandojñānam, UPMVM. | done: note 09 |
 | R4 ✓ | Hands-on with existing tools as black boxes: Aruuz-Nigar locally, Rekhta Taqti, arooz.org, on the same ~50 lines (clean, tricky, broken). Record where they disagree and why. | done: note 06 (Aruuz-Nigar, Rekhta, arooz.org) |
 | R5 | Feasibility measurement on real text with the legacy lexicon: homograph rate, unknown-word rate, share of lines whose reading is forced. This decides whether self-training (04 §1.4) and gold-by-construction (04 §4.5) work. | numbers |
-| R6 | Questions for an ustad: origin-dependent licences, graded verdicts, the licence list, qafiya rules. | question sheet |
+| R6 ✓ | Questions for an ustad: origin-dependent licences, graded verdicts, the licence list, qafiya rules. | done: note 11 (draft; needs an expert, OQ-03) |
 | R7 | Synthesis: turn the accepted ideas into ADR candidates and requirement changes for the architecture review. | note + ADR drafts |
