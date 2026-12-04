@@ -1,0 +1,42 @@
+# Research
+
+The research phase for Zihaf: what others have done in scansion and nearby areas, and what it means for our design. The goal is to **improve the engine and its approaches**. Papers may come later, once the work is done.
+
+This branch (`docs/research`) stays open until the research phase is complete. The outcome then feeds the architecture review, and the accepted ideas become ADRs and changes to `docs/`.
+
+## Contents
+
+| File | What it is |
+|---|---|
+| [01-landscape.md](01-landscape.md) | First pass: prior work for Urdu and neighbouring traditions, data and tools. §3 and §5 are superseded by 03 and 04. |
+| [02-deep-research-prompt.md](02-deep-research-prompt.md) | Prompt used for the first deep-research run. |
+| [03-deep-research-results.md](03-deep-research-results.md) | The deep-research report, with the important claims checked at source (Tiryaki 2026, Aruuz-Nigar, dataset licences). |
+| [04-improvements.md](04-improvements.md) | **Current working note.** Candidate engine improvements, each tied to its evidence and to the part of chapter 6 it touches. |
+| [05-deep-research-prompt-qafiya.md](05-deep-research-prompt-qafiya.md) | Prompt for the second deep-research run: radif, qafiya and deterministic methods. |
+| [sources/](sources/) | Raw inputs, kept verbatim (deep-research reports). Not edited. |
+
+## Conventions
+
+- **[verify]** / **[unchecked]** mark claims nobody has checked at the primary source yet. Don't build on them until checked.
+- Raw reports go to `sources/` unchanged. Our reading of them goes in a numbered note.
+- Notes are numbered in the order they were written. A later note may supersede part of an earlier one, and says so at the top.
+
+## Decisions
+
+| ID | Decision | Date |
+|---|---|---|
+| D1 | **No LLMs or other generative models in the engine or its data path.** The engine is deterministic, nearly exact, runs in the browser and needs no server. Learned *statistics* are allowed (EM licence costs, n-gram tables, joint-sequence G2P) because they compile to fixed integer tables: same input, same output, every time. No model output becomes shipped data, gold labels or a suggestion without a deterministic check and review. | 2026-12-04 |
+| D2 | **Radif and qafiya checks are in project scope, not v1** (FR-ISL-06 [Later], MS-5, ADR-023). Research covers them now, so the engine's data model leaves room for them. | 2026-12-04 |
+| D3 | The research phase is for improving the system. Paper planning is parked. | 2026-12-04 |
+
+## Next steps
+
+| # | Step | Output |
+|---|---|---|
+| R1 | Second deep-research run with [05](05-deep-research-prompt-qafiya.md): radif/qafiya rules and prior work, deterministic methods. | `sources/` + note 06 |
+| R2 | Close the licence checks: Platts/DDSA, `humair025/urdu-g2p-dictionary`, CLE/CRULP, Urdu WordNet, public-domain diwan texts. | licence table |
+| R3 | Read the key primary sources in full: Tiryaki 2026 (results, error analysis, training), Pritchett & Khaliq, Kurt & Kara 2012 (flaw taxonomy), Abbas & Asif 2020 (phonological rules), Chandojñānam, UPMVM. | reading notes |
+| R4 | Hands-on with existing tools as black boxes: Aruuz-Nigar locally, Rekhta Taqti, arooz.org, on the same ~50 lines (clean, tricky, broken). Record where they disagree and why. | failure catalogue |
+| R5 | Feasibility measurement on real text with the legacy lexicon: homograph rate, unknown-word rate, share of lines whose reading is forced. This decides whether self-training (04 §1.4) and gold-by-construction (04 §4.5) work. | numbers |
+| R6 | Questions for an ustad: origin-dependent licences, graded verdicts, the licence list, qafiya rules. | question sheet |
+| R7 | Synthesis: turn the accepted ideas into ADR candidates and requirement changes for the architecture review. | note + ADR drafts |
