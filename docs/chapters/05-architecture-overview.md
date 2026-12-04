@@ -3,9 +3,7 @@
 ## System context
 
 ::: {#fig-context}
-```{=latex}
-\input{figures/context}
-```
+![](../figures/context.tex)
 
 System context. Dashed boxes are external systems.
 :::
@@ -24,9 +22,7 @@ System context. Dashed boxes are external systems.
 ## Containers
 
 ::: {#fig-containers}
-```{=latex}
-\input{figures/containers}
-```
+![](../figures/containers.tex)
 
 Containers. Scanning runs entirely on the user's device. One Worker serves the static site and, for `/api` and `/mcp` only, runs its script. Blue arrow: deployment.
 :::
@@ -67,9 +63,7 @@ Versions are the current major lines as of December 2026 (basis in document cont
 One Bun workspace with five packages and a tools folder. Fewer packages mean fewer manifests, builds and release steps; benchmarks live beside the engine they measure.
 
 ::: {#fig-packages}
-```{=latex}
-\input{figures/packages}
-```
+![](../figures/packages.tex)
 
 Packages and allowed dependencies; arrows point from user to dependency. Dashed from `apps/web`: applications load artefacts from `@zihaf/data`.
 :::

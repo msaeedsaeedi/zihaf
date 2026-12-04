@@ -1,8 +1,9 @@
 # Quarto book for the architecture document (ZHF-SAD-001).
 # Build: ./build.sh  (Docker; output build/main.pdf)
 #
-# index.md is the document control page (it also places the contents);
-# the title page is LaTeX (frontmatter/titlepage.tex, via theme/before-body.tex).
+# Output is Typst: the theme is theme/zihaf.typ (title page, contents, page
+# style), hooked in by the partials in theme/typst/; theme/zihaf.lua maps the
+# Markdown onto it. index.md is the document control page and places the contents.
 project:
   type: book
   output-dir: build
@@ -56,31 +57,12 @@ filters:
   - theme/zihaf.lua
 
 format:
-  pdf:
-    pdf-engine: lualatex
-    pdf-engine-opts: ["-interaction=nonstopmode", "-halt-on-error", "-file-line-error"]
-    documentclass: report
-    classoption: [11pt, a4paper, oneside]
+  typst:
     number-sections: true
-    secnumdepth: 2
-    subparagraph: true       # keep \paragraph run-in (Pandoc otherwise redefines it)
-    indent: true             # skip Pandoc's parskip package; the theme sets paragraph spacing
-    toc: false               # the theme places the table of contents itself
-    fig-pos: H
-    csquotes: true
-    microtypeoptions: [protrusion=true, expansion=true, tracking=true]   # same as the theme
-    colorlinks: true
-    linkcolor: accentdark
-    urlcolor: accentdark
-    citecolor: accentdark
-    filecolor: accentdark
-    keep-tex: false
-    latex-min-runs: 3        # the contents need a third pass to settle page numbers
-    latex-auto-install: false
-    include-in-header:
-      text: |
-        \input{meta/document-info}
-        \usepackage{theme/zihaf-doc}
-        \usepackage{theme/zihaf-quarto}
+    section-numbering: "1.1"
+    toc: false               # the theme places the contents (::: {#contents} in index.md)
+    keep-typ: false
+    font-paths: [fonts]
     template-partials:
-      - theme/before-body.tex
+      - theme/typst/page.typ
+      - theme/typst/typst-show.typ

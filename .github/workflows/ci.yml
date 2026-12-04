@@ -55,14 +55,14 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # Same image and script as a local build (docs/Dockerfile, docs/build.sh).
-      # The script fails on LaTeX errors and undefined references.
+      # The script fails on Typst or LaTeX errors and unresolved references.
       - name: Build PDF
         run: docs/build.sh
 

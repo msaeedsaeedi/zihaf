@@ -1,44 +1,68 @@
 --[[
-zihaf.lua -- maps plain Markdown onto the zihaf-doc LaTeX theme.
+zihaf.lua -- maps plain Markdown onto the document theme (theme/zihaf.typ).
 
-Authors write ordinary Markdown; this filter adds the house style:
+Authors write ordinary Markdown; this filter adds the house style by emitting
+calls to the theme's functions:
 
-  Markdown                                   LaTeX (theme/zihaf-doc.sty)
+  Markdown                                   Typst (theme/zihaf.typ)
   ----------------------------------------   ----------------------------------
-  FR-TAQ-01, ADR-024, R-CRW-010 (plain)      \id{…}
-  Urdu text (plain)                          \urn{…} Naskh; "·" becomes \syl
-  [نقش فریادی]{.ur}                          \ur{…} Nastaliq (verse)
-  `=-==`{.wt}                                \wt{…} weight string
-  `code`                                     \code{…}
-  [Must]{.badge}, [Accepted]{.badge}, …      \must, \accepted, …
-  [@R10]                                     \refcite{R10}
-  **Lifecycle.** text (top-level paragraph)  \paragraph{Lifecycle} text
-  Term / : definition (definition list)      terms environment
-  ::: {.keybox|.notebox|.warnbox title=…}    the matching box
-  ::: {.steps title=…} + numbered list       steps box
-  pipe table                                 tabularx in the theme's table style;
-                                             widths from the dash counts; more than
-                                             10 rows: xltabular (breaks across pages)
-  | **Group** |  |  | (row)                   \group row inside a table
-  ## Title {.unnumbered}                     \section* kept out of the contents
-  ::: verse                                  one centred line of Nastaliq verse
-  ::: references + definition list           the references list, targets of [@R1]
-  ::: {#adr-index}                           summary table + every adr/*.md record
+  FR-TAQ-01, ADR-024, R-CRW-010 (plain)      #zid  styled ID
+  Urdu text (plain)                          #zurn Naskh; "·" is a syllable dot
+  [نقش فریادی]{.ur}                          #zur  Nastaliq (verse)
+  `=-==`{.wt}                                #zwt  weight string
+  `code`                                     #zcode
+  [Must]{.badge}, [Accepted]{.badge}, …      #zbadge
+  [@R10]                                     #zcite, a link to the references
+  **Lifecycle.** text (top-level paragraph)  #zpara run-in heading
+  ::: {.keybox|.notebox|.warnbox title=…}    #zbox
+  ::: {.steps title=…} + numbered list       #zsteps numbered procedure
+  pipe table                                 Pandoc's table, styled by the theme;
+                                             widths from the dash counts
+  | **Group** |  |  | (row)                   one cell spanning the row (#zgroup)
+  ::: verse                                  #zverse one centred line of Nastaliq
+  ::: references + definition list           #zrefs / #zref, targets of [@R1]
+  ::: {#adr-index}                           summary table + every adr/*.md (#zadr)
+  ::: {#contents}                            #zoutline, the contents
+  ![](../figures/name.tex) in a figure div   that diagram's page of .cache/figures.pdf
 
-Content stays in the AST wherever possible (only the LaTeX around it is raw), so
-Quarto still resolves @sec-… cross-references inside boxes, lists and tables.
-Only the LaTeX output is styled; other formats get the Markdown unchanged.
+Term lists, headings and unnumbered sections are Pandoc's own; the theme
+styles them. Content stays in the AST wherever possible (only the markup
+around it is raw), so Quarto still resolves @sec-… cross-references inside
+boxes, lists and tables. Other formats get the Markdown unchanged.
 ]]
 
-if not FORMAT:match('latex') then return {} end
+if not FORMAT:match('typst') then return {} end
 
-local RawI = function(s) return pandoc.RawInline('latex', s) end
-local RawB = function(s) return pandoc.RawBlock('latex', s) end
+local RawI = function(s) return pandoc.RawInline('typst', s) end
+local RawB = function(s) return pandoc.RawBlock('typst', s) end
 
-local ESC = { ['\\'] = '\\textbackslash{}', ['{'] = '\\{', ['}'] = '\\}', ['$'] = '\\$',
-  ['&'] = '\\&', ['#'] = '\\#', ['^'] = '\\^{}', ['_'] = '\\_', ['%'] = '\\%',
-  ['~'] = '\\textasciitilde{}' }
-local function esc(s) return (s:gsub('[\\{}$&#^_%%~]', ESC)) end
+-- A Typst string literal.
+local function q(s) return '"' .. s:gsub('\\', '\\\\'):gsub('"', '\\"') .. '"' end
+-- A Typst call in markup; the semicolon ends it, so "ADR-017." is not a field access.
+local function call(name, ...)
+  local args = {}
+  for k, a in ipairs({...}) do args[k] = q(a) end
+  return RawI('#' .. name .. '(' .. table.concat(args, ', ') .. ');')
+end
+
+local TEXTWIDTH_MM = 156   -- A4 less 27 mm margins
+
+local function project_dir()
+  return (quarto and quarto.project and quarto.project.directory) or '.'
+end
+
+-- Typst cannot run TikZ: build.sh renders figures/*.tex, in byte order, to one
+-- PDF (theme/figures.tex), so a figure's page is its place in that order.
+local FIGURE_PAGE = {}
+do
+  local names = {}
+  for _, f in ipairs(pandoc.system.list_directory(pandoc.path.join{ project_dir(), 'figures' })) do
+    local name = f:match('^(.+)%.tex$')
+    if name then names[#names + 1] = name end
+  end
+  table.sort(names)
+  for k, name in ipairs(names) do FIGURE_PAGE[name] = k end
+end
 
 -- ---------------------------------------------------------------- inline notation
 
@@ -78,26 +102,21 @@ local function segments(s)
   return segs
 end
 
-local function urn(text)
-  return RawI('\\urn{' .. text:gsub('·', '\\syl{}') .. '}')
-end
-
 local inline_notation = {
   Code = function(el)
-    if el.classes:includes('wt') then return RawI('\\wt{' .. esc(el.text) .. '}') end
-    if #el.classes == 0 then return RawI('\\code{' .. esc(el.text) .. '}') end
+    if el.classes:includes('wt') then return call('zwt', el.text) end
+    if #el.classes == 0 then return call('zcode', el.text) end
   end,
 
   Span = function(el)
+    local text = pandoc.utils.stringify(el)
     if el.classes:includes('badge') then
-      local m = BADGE[pandoc.utils.stringify(el):lower()]
-      local text = pandoc.utils.stringify(el)
-      if m then return RawI('\\' .. m .. '{}') end
-      return RawI('\\TBD[' .. esc(text) .. ']')
+      local m = BADGE[text:lower()]
+      return m and call('zbadge', m) or RawI('#zbadge("TBD", label: ' .. q(text) .. ');')
     elseif el.classes:includes('ur') then
-      return RawI('\\ur{' .. pandoc.utils.stringify(el) .. '}')
+      return call('zur', text)
     elseif el.classes:includes('urn') then
-      return urn(pandoc.utils.stringify(el))
+      return call('zurn', text)
     end
   end,
 
@@ -105,7 +124,7 @@ local inline_notation = {
     local out = {}
     for _, c in ipairs(el.citations) do
       if not c.id:match('^R%d+$') then return nil end
-      out[#out + 1] = '\\refcite{' .. c.id .. '}'
+      out[#out + 1] = '#zcite("' .. c.id .. '");'
     end
     return RawI(table.concat(out))
   end,
@@ -119,13 +138,21 @@ local inline_notation = {
     if not (prefix and ID_PREFIX[prefix]) then return nil end
     local out = pandoc.Inlines{}
     if pre ~= '' then out:insert(pandoc.Str(pre)) end
-    out:insert(RawI('\\id{' .. body .. '}'))
+    out:insert(call('zid', body))
     if post ~= '' then out:insert(pandoc.Str(post)) end
     return out
   end,
+
+  -- A diagram: figures/name.tex, rendered by build.sh to a page of .cache/figures.pdf.
+  Image = function(el)
+    local fig = el.src:match('figures/([%w%-]+)%.tex$')
+    if not fig then return nil end
+    return RawI(string.format('#image(".cache/figures.pdf", page: %d)', FIGURE_PAGE[fig]
+      or error(el.src .. ' not found')))
+  end,
 }
 
--- Group runs of Urdu words (Str Space Str …) into one \urn so the phrase keeps
+-- Group runs of Urdu words (Str Space Str …) into one #zurn so the phrase keeps
 -- right-to-left word order.
 local urdu_runs = {
   Inlines = function(inls)
@@ -148,7 +175,7 @@ local urdu_runs = {
             and pieces[i + 2] and pieces[i + 2].u do
           run, i = run .. ' ' .. pieces[i + 2].u, i + 2
         end
-        out:insert(urn(run))
+        out:insert(call('zurn', run))
       else
         out:insert(p.el)
       end
@@ -176,159 +203,78 @@ local function drop_lead(block)
   return rest
 end
 
--- Inlines of a cell or definition: its blocks flattened, paragraphs joined by
--- a LaTeX paragraph break.
-local function flatten(blocks)
-  local out = pandoc.Inlines{}
-  for k, b in ipairs(blocks) do
-    if k > 1 then out:insert(RawI('\\par ')) end
-    if b.content and b.t ~= 'BulletList' and b.t ~= 'OrderedList' then
-      out:extend(b.content)
-    else
-      out:insert(RawI(pandoc.write(pandoc.Pandoc{b}, 'latex')))
-    end
+-- Column widths: the separator's dash counts give each column's share of the
+-- text width, excluding cell padding (5pt a side, none at the left edge); the
+-- widest column takes what is left. A group row (bold first cell, the rest
+-- empty) becomes one cell spanning every column.
+local function table_style(tbl)
+  local n = #tbl.colspecs
+  local widths, widest, fixed = {}, 1, 0
+  for k, cs in ipairs(tbl.colspecs) do
+    widths[k] = type(cs[2]) == 'number' and cs[2] or nil
+    if widths[k] and widths[k] > (widths[widest] or 0) then widest = k end
   end
-  return out
-end
-
--- Pipe table -> tabularx. Column widths come from the dash counts of the
--- separator line: every column but the widest gets a fixed width (in mm, from
--- its share of the text width); the widest stretches (Y).
-local TEXTWIDTH_MM = 156
-local function table_to_tabularx(tbl)
-  local specs = tbl.colspecs
-  local n = #specs
-  local widths, widest = {}, 1
-  for k, cs in ipairs(specs) do
-    widths[k] = (type(cs[2]) == 'number' and cs[2]) or (1 / n)
-    if widths[k] > widths[widest] then widest = k end
-  end
-  local cols = {}
-  for k, cs in ipairs(specs) do
-    if k == widest then
-      cols[k] = 'Y'
-    else
-      local letter = ({ AlignRight = 'R', AlignCenter = 'C' })[cs[1]] or 'L'
-      cols[k] = string.format('%s{%dmm}', letter, math.floor(widths[k] * TEXTWIDTH_MM + 0.5))
-    end
-  end
-  local body_rows = {}
-  for _, body in ipairs(tbl.bodies) do
-    for _, r in ipairs(body.body) do body_rows[#body_rows + 1] = r end
-  end
-  local caption = tbl.caption and tbl.caption.long and pandoc.utils.blocks_to_inlines(tbl.caption.long) or {}
-  -- Long tables break across pages and repeat their header; captioned ones stay floats.
-  local env = (#body_rows > 10 and #caption == 0) and 'xltabular' or 'tabularx'
-
-  local out = pandoc.Inlines{}
-  if #caption > 0 then
-    out:insert(RawI('\\begin{table}[H]\n\\caption{'))
-    out:extend(caption)
-    out:insert(RawI('}\n'))
-  end
-  out:insert(RawI(string.format('\\begin{%s}{\\linewidth}{@{}%s@{}}\n\\toprule\\thead\n',
-    env, table.concat(cols))))
-  local function row(cells, header)
-    -- A group row: bold text in the first cell, the rest empty.
-    local first = cells[1] and cells[1].contents[1]
-    if not header and first and #cells[1].contents == 1 and #first.content == 1
-        and first.content[1].t == 'Strong' then
-      local empty = true
-      for k = 2, #cells do if #cells[k].contents > 0 then empty = false end end
-      if empty then
-        out:insert(RawI(string.format('\\group{%d}{', n)))
-        out:extend(first.content[1].content)
-        out:insert(RawI('}\n'))
-        return
+  if #widths == n then
+    local pt = 1 / (TEXTWIDTH_MM * 72 / 25.4)
+    for k = 1, n do
+      if k ~= widest then
+        widths[k] = widths[k] + (k == 1 and 5 or 10) * pt
+        fixed = fixed + widths[k]
       end
     end
-    for k, cell in ipairs(cells) do
-      if k > 1 then out:insert(RawI(' & ')) end
-      if header then out:insert(RawI('\\hd{')) end
-      out:extend(flatten(cell.contents))
-      if header then out:insert(RawI('}')) end
-    end
-    out:insert(RawI('\\\\\n'))
+    widths[widest] = 1 - fixed
+    for k = 1, n do tbl.colspecs[k] = { tbl.colspecs[k][1], widths[k] } end
   end
-  for _, r in ipairs(tbl.head.rows) do row(r.cells, true) end
-  out:insert(RawI(env == 'xltabular' and '\\midrule\\endhead\n\\bottomrule\\endfoot\n' or '\\midrule\n'))
-  for _, r in ipairs(body_rows) do row(r.cells, false) end
-  out:insert(RawI(env == 'xltabular' and '\\end{xltabular}' or '\\bottomrule\n\\end{tabularx}'))
-  if #caption > 0 then out:insert(RawI('\n\\end{table}')) end
-  return pandoc.Plain(out)
-end
-
-local function attr_title(div)
-  local t = div.attributes.title
-  return t and esc(t) or nil
+  for _, body in ipairs(tbl.bodies) do
+    for _, r in ipairs(body.body) do
+      local cells = r.cells
+      local first = cells[1] and cells[1].contents[1]
+      if first and #cells[1].contents == 1 and #first.content == 1 and first.content[1].t == 'Strong' then
+        local empty = true
+        for k = 2, #cells do if #cells[k].contents > 0 then empty = false end end
+        if empty then
+          local inl = pandoc.Inlines{ RawI('#zgroup[') }
+          inl:extend(first.content[1].content)
+          inl:insert(RawI(']'))
+          local cell = cells[1]
+          cell.contents = { pandoc.Plain(inl) }
+          cell.col_span = n
+          r.cells = { cell }
+        end
+      end
+    end
+  end
+  return tbl
 end
 
 local BOX = { keybox = true, notebox = true, warnbox = true }
 
 local blocks = {
-  OrderedList = function(el)
-    -- Let the theme's enumitem labels apply instead of Pandoc's "1." labels.
-    el.listAttributes = pandoc.ListAttributes(el.listAttributes.start, 'DefaultStyle', 'DefaultDelim')
-    return el
-  end,
-
-  DefinitionList = function(el)
-    local out = pandoc.Blocks{ RawB('\\begin{terms}') }
-    for _, item in ipairs(el.content) do
-      local term, defs = item[1], item[2]
-      local first = defs[1] or {}
-      local inl = pandoc.Inlines{ RawI('\\item[') }
-      inl:extend(term)
-      inl:insert(RawI('] '))
-      inl:extend(flatten(first))
-      out:insert(pandoc.Plain(inl))
-    end
-    out:insert(RawB('\\end{terms}'))
-    return out
-  end,
-
-  Table = table_to_tabularx,
+  Table = table_style,
 
   Div = function(div)
     local c = div.classes
+    local t = div.attributes.title
+    local open
     for name in pairs(BOX) do
-      if c:includes(name) then
-        local t = attr_title(div)
-        local out = pandoc.Blocks{ RawB('\\begin{' .. name .. '}' .. (t and ('[' .. t .. ']') or '')) }
-        out:extend(div.content)
-        out:insert(RawB('\\end{' .. name .. '}'))
-        return out
-      end
+      if c:includes(name) then open = '#zbox(' .. q(name) .. (t and (', title: ' .. q(t)) or '') .. ')[' end
     end
-    if c:includes('steps') then
-      local out = pandoc.Blocks{ RawB('\\begin{stepsbox}{' .. (attr_title(div) or '') .. '}') }
-      out:extend(div.content)
-      out:insert(RawB('\\end{stepsbox}'))
-      return out
-    end
+    if c:includes('steps') then open = '#zsteps(' .. q(t or '') .. ')[' end
+    if not open then return nil end
+    local out = pandoc.Blocks{ RawB(open) }
+    out:extend(div.content)
+    out:insert(RawB(']'))
+    return out
   end,
 }
 
--- ---------------------------------------------------------------- run-in paragraphs
-
--- Only top-level paragraphs become \paragraph; bold leads inside lists stay bold.
--- A heading directly followed by a table asks for room for both, so a long
--- table never leaves its heading alone at the foot of a page.
+-- Only top-level paragraphs get a run-in heading; bold leads inside lists stay bold.
 local function run_in_paragraphs(doc)
-  local out = pandoc.Blocks{}
-  for k, b in ipairs(doc.blocks) do
-    local nxt = doc.blocks[k + 1]
-    if b.t == 'Header' and nxt and nxt.t == 'Table' then
-      out:insert(RawB('\\needspace{14\\baselineskip}'))
-    end
-    out:insert(b)
-  end
-  doc.blocks = out
   for k, b in ipairs(doc.blocks) do
     if b.t == 'Para' then
       local label = lead_label(b)
       if label then
-        local inl = pandoc.Inlines{ RawI('\\paragraph{' .. esc(label) .. '}') }
+        local inl = pandoc.Inlines{ call('zpara', label) }
         inl:extend(drop_lead(b))
         doc.blocks[k] = pandoc.Para(inl)
       end
@@ -339,11 +285,7 @@ end
 
 -- ---------------------------------------------------------------- ADRs
 
-local STATUS = { accepted = '\\accepted', proposed = '\\proposed', superseded = '\\superseded' }
-
-local function project_dir()
-  return (quarto and quarto.project and quarto.project.directory) or '.'
-end
+local STATUS = { accepted = true, proposed = true, superseded = true }
 
 -- Each record in adr/*.md: YAML front matter (id, title, status), then
 -- paragraphs that start with a bold part name ("**Context.**").
@@ -371,88 +313,83 @@ local function read_adrs()
 end
 
 local function adr_blocks(adrs)
-  local idx = pandoc.Inlines{ RawI('\\begin{tabularx}{\\linewidth}{@{}L{18mm}Y L{24mm}@{}}\n\\toprule\\thead\n'
-    .. '\\hd{ADR} & \\hd{Title} & \\hd{Status}\\\\\n\\midrule\n') }
+  local rows = {}
   for _, a in ipairs(adrs) do
-    idx:insert(RawI(string.format('\\hyperref[%s]{%s} & %s & %s\\\\\n',
-      a.id:lower(), a.id, esc(a.title), STATUS[a.status])))
+    rows[#rows + 1] = string.format('  [#link(<%s>)[%s]], [#%s], [#zbadge("%s")],',
+      a.id:lower(), a.id, q(a.title), a.status)
   end
-  idx:insert(RawI('\\bottomrule\n\\end{tabularx}'))
-  local out = pandoc.Blocks{ pandoc.Plain(idx) }
-
+  local out = pandoc.Blocks{ RawB('#table(columns: (18mm, 1fr, 24mm),\n'
+    .. '  table.header([ADR], [Title], [Status]),\n  table.hline(),\n'
+    .. table.concat(rows, '\n') .. '\n)') }
   for _, a in ipairs(adrs) do
-    out:insert(RawB(string.format('\\begin{adr}{%s}{%s}{%s}\\phantomsection\\label{%s}',
-      a.id, esc(a.title), STATUS[a.status], a.id:lower())))
+    out:insert(RawB(string.format('#zadr(%s, %s, "%s")[#metadata(none) <%s>', q(a.id), q(a.title),
+      a.status, a.id:lower())))
     for _, b in ipairs(a.blocks) do
       local label = lead_label(b)
       if label then
-        local inl = pandoc.Inlines{ RawI('\\adrpart{' .. esc(label) .. '}') }
+        local inl = pandoc.Inlines{ call('zadrpart', label) }
         inl:extend(drop_lead(b))
         out:insert(pandoc.Para(inl))
       else
         out:insert(b)
       end
     end
-    out:insert(RawB('\\end{adr}'))
+    out:insert(RawB(']'))
   end
   return out
 end
 
-local function expand_adr_index(doc)
-  local out = pandoc.Blocks{}
+-- Placeholder divs: the ADR index (records read from adr/) and the contents.
+-- The main matter (arabic page numbers from 1) starts with the first part.
+local function expand_placeholders(doc)
+  local out, main = pandoc.Blocks{}, false
   for _, b in ipairs(doc.blocks) do
-    if b.t == 'Div' and b.identifier == 'adr-index' then
+    if b.t == 'Div' and b.classes:includes('quarto-book-part') and not main then
+      main = true
+      out:insert(RawB('#pagebreak(weak: true)\n#set page(numbering: "1")\n#counter(page).update(1)'))
+      out:insert(b)
+    elseif b.t == 'Div' and b.identifier == 'adr-index' then
       out:extend(adr_blocks(read_adrs()))
+    elseif b.t == 'Div' and b.identifier == 'contents' then
+      out:insert(RawB('#zoutline()'))
     else
       out:insert(b)
     end
   end
+  assert(main, 'no book part found: the main matter starts with the first part')
   doc.blocks = out
   return doc
 end
 
--- Order matters: records are read in first, so every later pass styles them too.
 -- ---------------------------------------------------------------- special blocks
 
 local special = {
-  -- Unnumbered sections stay out of the contents (Pandoc would add them).
-  Header = function(h)
-    if h.level >= 2 and h.classes:includes('unnumbered') then
-      local inl = pandoc.Inlines{ RawI('\\' .. (h.level == 2 and 'section' or 'subsection') .. '*{') }
-      inl:extend(h.content)
-      inl:insert(RawI('}' .. (h.identifier ~= '' and ('\\label{' .. h.identifier .. '}') or '')))
-      return pandoc.Plain(inl)
-    end
-  end,
-
   Div = function(div)
     -- ::: verse -- one centred line of Nastaliq verse.
     if div.classes:includes('verse') then
-      return RawB('\\begin{center}{\\fontsize{14}{28}\\selectfont\\ur{'
-        .. pandoc.utils.stringify(div) .. '}}\\end{center}')
+      return RawB('#zverse(' .. q(pandoc.utils.stringify(div)) .. ')')
     end
     -- ::: references -- definition list "R1 / : entry", linked from [@R1].
     if div.classes:includes('references') then
-      local out = pandoc.Blocks{ RawB('\\begingroup\\small\\raggedright\n\\begin{description}'
-        .. '[leftmargin=12mm, labelwidth=10mm, font=\\sfm\\small\\color{accentdark}, itemsep=0.35em]') }
+      local out = pandoc.Blocks{ RawB('#zrefs[') }
       for _, b in ipairs(div.content) do
         if b.t == 'DefinitionList' then
           for _, item in ipairs(b.content) do
-            local id = pandoc.utils.stringify(item[1])
-            local inl = pandoc.Inlines{ RawI('\\item[\\hypertarget{ref:' .. id .. '}{[' .. id .. ']}] ') }
-            inl:extend(flatten(item[2][1] or {}))
-            out:insert(pandoc.Plain(inl))
+            out:insert(RawB('#zref(' .. q(pandoc.utils.stringify(item[1])) .. ')['))
+            out:extend(item[2][1] or {})
+            out:insert(RawB(']'))
           end
         end
       end
-      out:insert(RawB('\\end{description}\n\\endgroup'))
+      out:insert(RawB(']'))
       return out
     end
   end,
 }
 
+-- Order matters: records are read in first, so every later pass styles them too.
 return {
-  { Pandoc = expand_adr_index },
+  { Pandoc = expand_placeholders },
   special,
   inline_notation,
   urdu_runs,

@@ -69,9 +69,7 @@ A small manifest (`version.json`, never cached) names the current artefact files
 The pipeline is the CI workflow; there is no separate data infrastructure.
 
 ::: {#fig-pipeline-data}
-```{=latex}
-\input{figures/pipeline-data}
-```
+![](../figures/pipeline-data.tex)
 
 Data pipeline. Every step runs in GitHub Actions; merge-to-live target is 15 minutes.
 :::

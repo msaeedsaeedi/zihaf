@@ -3,9 +3,7 @@
 All interfaces expose the same engine and the same result schema. For the same input, versions and configuration, the browser, API, MCP server and CLI return byte-identical results (QR-07). Exact fields, endpoints and messages are in Appendices -@sec-schema and -@sec-app-interfaces.
 
 ::: {#fig-interfaces}
-```{=latex}
-\input{figures/interfaces}
-```
+![](../figures/interfaces.tex)
 
 Interfaces around the engine. Every channel returns the same result schema. Dashed: WebMCP tools call the page's engine worker; static files are generated from the engine's catalogue at build time.
 :::

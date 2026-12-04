@@ -6,19 +6,20 @@ interfaces, quality, decisions, risks and work breakdown. Once reviewed, this
 document is the source of truth: when the code and the document disagree, one
 of them gets fixed in the same pull request.
 
-The source is Markdown, built into a PDF by [Quarto](https://quarto.org) with
-LuaLaTeX and the document theme in `theme/`.
+The source is Markdown, built into a PDF by [Quarto](https://quarto.org) and
+[Typst](https://typst.app) with the document theme in `theme/`.
 
 ## Build
 
 You need Docker and nothing else. CI builds the PDF for every pull request that
 touches `docs/` and attaches it to the workflow run.
 
-    ./build.sh            # output: build/main.pdf, log: build.log
+    ./build.sh            # output: build/main.pdf, log: build.log (about 15 s)
 
-The image (`Dockerfile`) is TeX Live "medium" plus the few packages the theme
-needs, and Quarto. The first build creates the image; later builds reuse it.
-The script fails on LaTeX errors and on undefined references.
+The image (`Dockerfile`) is Quarto, which bundles Pandoc and Typst, plus a
+small TeX Live for the TikZ diagrams. The first build creates the image; later
+builds reuse it, and diagrams are re-rendered only when one has changed. The
+script fails on Typst or LaTeX errors and on unresolved cross-references.
 
 ## Finding things
 
@@ -28,23 +29,26 @@ The script fails on LaTeX errors and on undefined references.
 | A chapter | `chapters/NN-*.md`; appendices in `reference/` and `appendices/` |
 | A requirement, risk, work package | `grep -rl 'FR-TAQ-01' docs` → its table row |
 | Revision history, basis of facts | `index.md` (document control) |
-| A diagram | `figures/*.tex` (TikZ), included by the chapter |
+| A diagram | `figures/*.tex` (TikZ), included by the chapter as `![](../figures/….tex)` |
 | Chapter order and parts | `_quarto.yml` |
+| Title, version, status, date | `meta/document.yml` |
 
 ## Layout
 
-    _quarto.yml                book: chapter order, parts, appendices, PDF options
+    _quarto.yml                book: chapter order, parts, appendices, output options
     index.md                   document control (revision history, basis of facts) + contents
     frontmatter/reading-guide.md  how to read this document
-    frontmatter/titlepage.tex  title page (LaTeX)
     chapters/NN-*.md           one file per arc42 chapter
     adr/adr-NNN-*.md           one file per architecture decision (see adr/README.md)
     reference/, appendices/    reference appendices and appendices
     figures/*.tex              TikZ diagrams, one per file
-    meta/document-info.tex     product name, document ID, version, status, legacy commit
-    theme/zihaf-doc.sty        page, fonts, colours, tables, badges, boxes, TikZ styles
+    meta/document.yml          title, document ID, version, status, date, owner, licence
+    theme/zihaf.typ            page, fonts, colours, title page, contents, headings,
+                               tables, badges, boxes (Typst)
     theme/zihaf.lua            maps plain Markdown onto the theme (see below)
-    theme/zihaf-quarto.sty     undoes Quarto defaults that fight the theme
+    theme/typst/               Quarto partials that load theme/zihaf.typ
+    theme/diagrams.sty         colours, fonts and TikZ styles for figures/
+    theme/figures.tex          renders figures/*.tex to one PDF (Typst cannot run TikZ)
     fonts/                     Source Serif 4, Inter, JetBrains Mono, Noto Nastaliq Urdu,
                                Noto Naskh Arabic (all SIL OFL; see fonts/FONTS.md)
 
@@ -52,13 +56,14 @@ The script fails on LaTeX errors and on undefined references.
 
 - No source code in the document. Formats and interfaces go in the reference
   appendices as field tables; diagrams are TikZ in `figures/`, using the
-  styles in the theme.
+  styles in `theme/diagrams.sty`.
 - Every factual claim about the legacy system, platform limits or prices is
   marked Verified, Unverified or Target and listed under "Basis of facts"
   in document control, together with its source.
 - IDs (`FR-`, `QR-`, `ADR-`, `RSK-`, `WP-`, `LD-`, `OQ-`) are stable and never
   reused. A withdrawn item stays in place, marked superseded.
-- For each release, bump `\DocVersion` and add a row to the revision history.
+- For each release, bump `version` in `meta/document.yml` and add a row to the
+  revision history.
 
 ## Markdown conventions
 
@@ -83,7 +88,7 @@ Write plain Markdown; `theme/zihaf.lua` adds the house style in the PDF.
 | `: Caption` under a table | numbered table caption |
 | `## Title {.unnumbered}` | unnumbered section, kept out of the contents |
 | `::: verse` | one centred line of Nastaliq verse |
-| `::: {#fig-name}` with a raw `\input{figures/…}` and a caption | numbered figure |
+| `::: {#fig-name}` around `![](../figures/name.tex)` and a caption | numbered figure |
 
 Cross-references: `[§@sec-x]` gives §6.2, `[Ch. @sec-x]` Ch. 6, `[App. @sec-x]`
 App. B, and `-@sec-x` the bare number. Every chapter and section that is

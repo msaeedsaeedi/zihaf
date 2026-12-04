@@ -1,12 +1,11 @@
-# Build image for the architecture document: Quarto + LuaLaTeX.
-# Based on the "medium" TeX Live scheme (about a third of the full image) plus
-# the few packages the theme and Quarto's LaTeX template need.
-FROM texlive/texlive:latest-medium
+# Build image for the architecture document: Quarto (which bundles Pandoc and
+# Typst) for the document, and a small TeX Live (LuaLaTeX + TikZ) for the
+# diagrams in figures/, which Typst cannot draw.
+FROM texlive/texlive:latest-basic
 
 RUN tlmgr install \
-      tcolorbox tikzfill pdfcol listingsutf8 pgf-blur \
-      titlesec xltabular ltablex needspace csquotes multirow \
-      xurl framed fvextra fontawesome5 \
+      luaotfload fontspec babel microtype xcolor amsfonts \
+      pgf pgf-blur standalone xkeyval luatex85 luatexbase \
     && rm -rf /usr/local/texlive/*/tlpkg/backups/* /tmp/*
 
 ARG QUARTO_VERSION=1.11.9

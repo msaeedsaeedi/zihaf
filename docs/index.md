@@ -50,6 +50,5 @@ IDs are stable and never reused; withdrawn items keep their ID with status [Supe
 | WP, MS | Work package, milestone | [Ch. @sec-wbs] |
 | LD | Legacy defect | [App. @sec-defects] |
 
-```{=latex}
-{\hypersetup{linkcolor=ink}\tableofcontents}
-```
+::: {#contents}
+:::

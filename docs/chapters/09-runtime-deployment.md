@@ -9,9 +9,7 @@ The pre-rendered page loads and the input box is usable at once. An island start
 ### RS-02 Live taqti while typing {#sec-web-runtime}
 
 ::: {#fig-rs02}
-```{=latex}
-\input{figures/rs02}
-```
+![](../figures/rs02.tex)
 
 RS-02. Only the edited line is rescanned; the poem-level choice reuses cached line results.
 :::
@@ -23,9 +21,7 @@ The worker runs the poem-level choice ([§@sec-poem-decoding]), diagnoses each o
 ### RS-04 Reporting a wrong result
 
 ::: {#fig-rs04}
-```{=latex}
-\input{figures/rs04}
-```
+![](../figures/rs04.tex)
 
 RS-04. The Worker only stores the report. An hourly scheduled job reads new reports from D1 and opens triage issues; a failed run is simply repeated by the next one (ADR-022).
 :::

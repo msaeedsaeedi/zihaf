@@ -1,8 +1,8 @@
-# Build output (Quarto renders docs/main.tex and logs while it builds)
+# Build output (Quarto writes docs/index.typ while it builds)
 docs/build/
 docs/.quarto/
 docs/.cache/
-docs/main.tex
+docs/index.typ
 docs/*.log
 
 # Dependencies and tool caches (code to come)

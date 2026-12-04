@@ -26,8 +26,3 @@ Normative words
 ::: {.notebox title="Scope of this document"}
 This document covers *what* is built and *why*. Exact contracts (result schema, file formats, endpoints) are in the reference appendices -@sec-schema–-@sec-app-interfaces, and the code repository will be the reference for implementation detail. Scheduling lives in the project tracker; [Chapter @sec-wbs] gives work packages and dependencies but no dates.
 :::
-
-```{=latex}
-\cleardoublepage
-\pagenumbering{arabic}
-```
