@@ -62,7 +62,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 ## Milestones
 
 ::: {#fig-milestones}
-![](../figures/milestones.tex)
+![](../figures/milestones.typ)
 
 Milestones. The critical path (blue) runs through the oracle and the exact matcher.
 :::

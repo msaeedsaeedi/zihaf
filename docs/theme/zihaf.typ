@@ -2,7 +2,7 @@
 // zihaf.typ -- document theme for the Zihaf design document.
 // Quarto's Typst format loads it through the partials in theme/typst/; the
 // Lua filter (theme/zihaf.lua) emits calls to the z* functions defined here.
-// Diagrams are TikZ, rendered separately (theme/figures.tex, theme/diagrams.sty).
+// Diagrams are Typst too: figures/*.typ, drawn with the helpers in theme/diagrams.typ.
 
 // ------------------------------------------------------------------ metadata
 // Single source: meta/document.yml.

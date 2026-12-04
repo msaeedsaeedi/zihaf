@@ -16,10 +16,11 @@ touches `docs/` and attaches it to the workflow run.
 
     ./build.sh            # output: build/main.pdf, log: build.log (about 15 s)
 
-The image (`Dockerfile`) is Quarto, which bundles Pandoc and Typst, plus a
-small TeX Live for the TikZ diagrams. The first build creates the image; later
-builds reuse it, and diagrams are re-rendered only when one has changed. The
-script fails on Typst or LaTeX errors and on unresolved cross-references.
+The image (`Dockerfile`) is Debian slim with Quarto, which bundles Pandoc and
+Typst; diagrams are Typst too, so there is no TeX. The first build creates the
+image and downloads the diagram packages (fletcher, CeTZ) into `.cache/`; later
+builds reuse both. The script fails on Typst errors and on unresolved
+cross-references.
 
 ## Finding things
 
@@ -29,7 +30,7 @@ script fails on Typst or LaTeX errors and on unresolved cross-references.
 | A chapter | `chapters/NN-*.md`; appendices in `reference/` and `appendices/` |
 | A requirement, risk, work package | `grep -rl 'FR-TAQ-01' docs` → its table row |
 | Revision history, basis of facts | `index.md` (document control) |
-| A diagram | `figures/*.tex` (TikZ), included by the chapter as `![](../figures/….tex)` |
+| A diagram | `figures/*.typ` (Typst), included by the chapter as `![](../figures/….typ)` |
 | Chapter order and parts | `_quarto.yml` |
 | Title, version, status, date | `meta/document.yml` |
 
@@ -41,22 +42,23 @@ script fails on Typst or LaTeX errors and on unresolved cross-references.
     chapters/NN-*.md           one file per arc42 chapter
     adr/adr-NNN-*.md           one file per architecture decision (see adr/README.md)
     reference/, appendices/    reference appendices and appendices
-    figures/*.tex              TikZ diagrams, one per file
+    figures/*.typ              diagrams (Typst), one per file
     meta/document.yml          title, document ID, version, status, date, owner, licence
     theme/zihaf.typ            page, fonts, colours, title page, contents, headings,
                                tables, badges, boxes (Typst)
     theme/zihaf.lua            maps plain Markdown onto the theme (see below)
     theme/typst/               Quarto partials that load theme/zihaf.typ
-    theme/diagrams.sty         colours, fonts and TikZ styles for figures/
-    theme/figures.tex          renders figures/*.tex to one PDF (Typst cannot run TikZ)
+    theme/diagrams.typ         node, arrow, zone and sequence helpers for figures/
     fonts/                     Source Serif 4, Inter, JetBrains Mono, Noto Nastaliq Urdu,
                                Noto Naskh Arabic (all SIL OFL; see fonts/FONTS.md)
 
 ## Writing rules
 
 - No source code in the document. Formats and interfaces go in the reference
-  appendices as field tables; diagrams are TikZ in `figures/`, using the
-  styles in `theme/diagrams.sty`.
+  appendices as field tables; diagrams are Typst in `figures/`, drawn only
+  with the helpers in `theme/diagrams.typ` (`system`, `comp`, `ext`, `person`,
+  `store`, `zone`, `flow`, `main-flow`, `soft`, `sequence`) so they all share
+  one look.
 - Every factual claim about the legacy system, platform limits or prices is
   marked Verified, Unverified or Target and listed under "Basis of facts"
   in document control, together with its source.
@@ -88,7 +90,7 @@ Write plain Markdown; `theme/zihaf.lua` adds the house style in the PDF.
 | `: Caption` under a table | numbered table caption |
 | `## Title {.unnumbered}` | unnumbered section, kept out of the contents |
 | `::: verse` | one centred line of Nastaliq verse |
-| `::: {#fig-name}` around `![](../figures/name.tex)` and a caption | numbered figure |
+| `::: {#fig-name}` around `![](../figures/name.typ)` and a caption | numbered figure |
 
 Cross-references: `[§@sec-x]` gives §6.2, `[Ch. @sec-x]` Ch. 6, `[App. @sec-x]`
 App. B, and `-@sec-x` the bare number. Every chapter and section that is
