@@ -1,6 +1,6 @@
 # Research phase 11: urdubahr.com ("Baḥr")
 
-Status: 2026-12-04. A fourth tool, found by you after R4. Reviewed in the browser: its About page, the Scan, Weight and Meter pages, and 16 lines of our test set entered by hand, one at a time. Not a full 50-line run. The site links no terms of use and no source code. It names repository files (`docs/reviews/18-urdupoetry-bahrs.md`, `scripts/import_platts.py`) but doesn't link the repository.
+Status: 2026-12-04. A fourth tool, found by you after R4. Reviewed in the browser: its About page, the Scan, Weight and Meter pages, and 16 lines of our test set entered by hand, one at a time. Not a full 50-line run. The site links no terms of use and no source code. It names repository files (`docs/reviews/18-urdupoetry-bahrs.md`, `scripts/import_platts.py`) but doesn't link the repository. **The author is not named anywhere.** By your estimate from how it is built, the site is young, about 1.5 years old at most. So it has no track record yet: treat its accuracy claims as the author's own, not as checked by others.
 
 ## 1. What it is
 
@@ -58,8 +58,8 @@ On the 7 broken lines tried, it accepts 3 (B02 in another metre, B04 as a spelli
 ## 5. What it means for note 11 (the ustad questions)
 
 urdubahr is not an ustad. Its rules are Pritchett's, chapters 1–3, so it agrees with the handbook by design. Pritchett's answers can be the **provisional defaults** until an expert answers (12 §8):
-- A9 (word weights), A10 (flexible monosyllables), A8 (rubai), B1 (the Hindi metre spec) and C1 (the order of checks) have direct answers in the handbook;
-- A1, A4, A5, A6 and A7 are about how *acceptable* a licence is, and about disputed variants. The handbook is cautious on these, so they still need an expert.
+- A7 (extra final short), A8 (rubai), A10 (flexible monosyllables), B1 (the Hindi metre spec), C1 (the order of checks) and part of A9 (word weights) have direct answers in the handbook. They are now filled in note 11 as provisional;
+- A1, A4, A5 and A6 are about how *acceptable* a licence is, and about disputed variants. The handbook is cautious on these, so they still need an expert.
 
 ## 6. If its source becomes available
 

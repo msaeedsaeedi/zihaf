@@ -175,7 +175,7 @@ Their own future work: rules by word origin, an exceptions lexicon, more version
    - glides (ہوا، ہوئی، گئی، آئیے, جائے) → check how the legacy lexicon weighs these, and add test lines;
    - fixed-weight exceptions → a reviewed exceptions table (Aruuz-Nigar has 838 rows).
 4. **No ranking is not acceptable.** Their output can list several metres with no preference. Ours ranks by cost and says how sure it is (04 §3.1).
-5. **Metre 26 without the extra final short** [Table 3]: their regex for hazaj musamman salim has no `-?`. Pritchett allows the extra short on all metres. **[verify]** with an expert whether some metres forbid it, since our R-MTR-002 applies it everywhere.
+5. **Metre 26 without the extra final short** [Table 3]: their regex for hazaj musamman salim has no `-?`. This follows the handbook: the extra short is "permitted in all the meters except #26" [6.1], and their numbering is the handbook's. So our R-MTR-002 must not apply it everywhere: make it a property of the metre (11, A7).
 6. Punjabi (Shahmukhi is written in the Urdu script) uses the same metres. Not in scope, but the engine's data model should not assume Urdu-only phonology where it doesn't have to.
 
 ## 6. UPMVM 2025: the only Urdu paper
@@ -224,5 +224,5 @@ Per-metre precision 92–97% for UPMVM. Mismatches are concentrated in mutakarib
 8. **Catalogue (Kurt & Kara, UPMVM):** encode accepted variants (final-foot shortening, free foot swaps) as part of a metre family, not as licences. Patterns that are identical or differ only by a free variant get one family name; choosing between them is never an error in evaluation.
 9. **Result schema (Kurt & Kara):** three levels per line: variant, licence used (costed), error. When a fault disappears under another reading of the same spelling, say so.
 10. **Lattice (Abbas & Asif):** optional rules (grafting, nasal, tashdid) become alternative arcs, never whole-line copies; flexibles are matched, never expanded.
-11. **Rules to check at porting time (UPMVM, Abbas & Asif):** glides (ہوئی، گئی، آئیے), silent و after خ, medial hamza, a reviewed exceptions table. Ask an expert whether any metre forbids the extra final short (Abbas & Asif's metre 26).
+11. **Rules to check at porting time (UPMVM, Abbas & Asif):** glides (ہوئی، گئی، آئیے), silent و after خ, medial hamza, a reviewed exceptions table. The extra final short is forbidden in the handbook's metre 26, hazaj musamman salim [6.1]: make it a per-metre flag.
 12. **Evaluation (UPMVM):** metre naming on clean common lines is already ~94% in the legacy engine; measure rare metres, Hindi metre, broken lines and non-verse separately, by family.
