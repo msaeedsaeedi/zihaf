@@ -15,7 +15,7 @@ Status: 2026-12-04. First measurements. Scripts and raw outputs are in the sessi
   - 5 non-verse inputs.
 
   Expected metres are from my own knowledge, at the level of the metre family. **[verify]** them against Pritchett before reuse.
-- **Web tools:** Rekhta Taqti was run on all 50 lines in the browser (*R4b* below). arooz.org has not been run yet: it allows 3 free checks and then needs sign-in, and each of its modes forces every line of the input into one dominant metre, so the lines must go in one per check.
+- **Web tools:** Rekhta Taqti and arooz.org were run on all 50 lines in the browser, one line per check (*R4b* and *R4c* below). arooz.org was run signed in.
 
 ## R4 results: Aruuz-Nigar on the 50 lines
 
@@ -81,3 +81,54 @@ Rekhta shows one answer per line: either "in Bahr" with a single metre name, the
 - Broken lines accepted: Rekhta 10 of 15, Aruuz-Nigar 7 of 15. **Neither tool is a usable islah baseline.** What they accept is a measure of over-acceptance, and Zihaf must beat it with the metre prior and poem context.
 - Lines both tools reject: B01, B08, B12, B14. These are the only "broken" lines we can trust as broken without a person checking. That supports Aruuz-Nigar lesson 8: keep a synthetic break only if every engine rejects it, and have a person check a sample.
 - Lines both accept in another metre: B03 (both) and B11 (Rekhta unnamed, Aruuz-Nigar another metre). These are good regression tests for the metre prior.
+
+## R4c: arooz.org on the same 50 lines
+
+Run on 2026-12-04 through the browser at `arooz.org/check`, signed in with your account (Ghazal mode, metre on Auto), one line per check. Compact outputs are in `.work/r4/arooz_compact.txt` (git-ignored).
+
+arooz.org gives one of four verdicts per line:
+- **In meter**;
+- **Not sure**: "This fits only a rare bahr. A line or two can fit one by chance, so check more lines, or choose your bahr above";
+- **Out of meter**, with the nearest metre and the gap ("One syllable short; 15 where the bahr has 16"), the missing positions and the words that break the line marked in red;
+- **Not checked**, with a reason (e.g. "write numbers as words").
+
+It also checks every line against an index of 400,296 published misras, and lets the user pin the target metre.
+
+| Group | arooz.org | Rekhta Taqti | Aruuz-Nigar |
+|---|---|---|---|
+| Clean (15) | **15** correct (C14 marked "Not sure: rare bahr") | 15 | 14 |
+| Tricky (10) | **8**. Only the two Mir lines fail | 7 | 7 |
+| Noisy (5) | 3. Arabic ي/ه handled. Joined ہےکس and the misplaced zer (زیِر) fail | 3 | 3 |
+| Broken (15) | **3 accepted** (2 same metre, 1 other), 2 "Not sure: rare bahr", 10 out of meter | 10 accepted | 7 accepted |
+| Non-verse (5) | **1 accepted** (P03, see 5). Prose out of meter; digits and punctuation refused with a reason | 4 accepted | 2 accepted |
+
+### What it teaches Zihaf
+
+1. **A rare-metre hedge works.** "Not sure: fits only a rare bahr" catches 2 broken lines (B02, B03) that the other two tools accept. It costs one clean line (C14 in رمل مثمن مشکول) that is only hedged, not rejected. This is our metre prior (04 §1, 06 lesson 4) in a shipping product, worded for a user. → Adopt the idea, and the wording "a line or two can fit one by chance". Base the prior on how common a metre is in real poetry, so that رمل مثمن مشکول, which is common enough in Ghalib, isn't flagged.
+2. **It is the best of the three at refusing what it should refuse.** It accepts 3 of 15 broken lines and 1 of 5 non-verse inputs, against 10 and 4 for Rekhta. The verdicts are graded, and non-verse gets a reason. That is roughly the behaviour 04 §2.5 and §3 propose.
+3. **The nearest metre for a broken line is usually wrong.** Of the 10 lines it puts "out of meter", only B09 gets the right metre family as nearest. Five get a Hindi/mutaqarib family as nearest (B01, B04, B11, B15 and both prose lines), and the "one syllable short" message is then measured against that wrong metre. → Measured against a single line, the gap ("one syllable short") misleads. Islah must first fix the target metre from the poem context (Stage 8) or from the user (arooz lets them pin it), and only then localise. A single line with no context should get a hedged diagnosis, not a precise-looking one.
+4. **The Hindi family is again a sink**, this time for *nearest* matches rather than exact ones (compare Rekhta, lesson 3). Both Mir lines still fail. → All three tools fail Mir's metre. A correct Hindi automaton (Pritchett's eight-foot model, 09 §2) would put Zihaf ahead of every tool we tested here.
+5. **Script policy has to be explicit.** arooz accepts Roman input by design, so "not a stone" was read as Roman Urdu ("noṭ ā satāne") and the mixed line passed. → Zihaf takes Urdu script only (for now). A Latin token gives the "non-Urdu text" diagnostic. If Roman input comes later, it is a separate, explicit mode.
+6. **Tools disagree on spelling variants.** arooz reads ایک as long (B04 out of meter), but Rekhta reads it as اک. arooz accepts B13 (دل ناداں with no zer) in ہزج مسدس اخرب مقبوض محذوف, a different metre from the famous line it is. → The licence list needs an expert ruling (R6): when may ایک be read اک? Is an untyped izafat assumed?
+7. **A published-line index is a useful signal.** 24 of the 50 lines were found "in print", including B13 (a known line, typed without its zer). For Zihaf, a "known line" match could set the mode: a known poem means *prefer the typo hypothesis* (09 §2, Pritchett). This needs a corpus we may ship. Public-domain diwans under CC BY-SA (08) would do. A candidate for later, not v1.
+8. **Normalisation:** it folds Arabic ي/ه (which both other tools fail), but not a joined word or a misplaced zer. Our Stage 1–2 plan covers all three.
+
+## R4 summary: all three tools
+
+| | arooz.org | Rekhta | Aruuz-Nigar |
+|---|---|---|---|
+| Clean + tricky correct (of 25) | **23** | 22 | 21 |
+| Hindi metre (Mir, 2 lines) | 0 | 0 | 1 |
+| Broken accepted (of 15, lower is better) | **3** | 10 | 7 |
+| Non-verse accepted (of 5) | **1** | 4 | 2 |
+| Says how sure it is | yes (rare-metre hedge) | no | no |
+| Nearest metre for broken lines | usually wrong | none given | often tied with 2–8 others |
+
+What this means for Zihaf:
+- **On clean, common lines all three are near the ceiling.** This repeats the UPMVM finding (09 §6).
+- **Where Zihaf can be clearly better:**
+  - Hindi metre, which every tool fails;
+  - choosing the target metre for islah from the poem, not from a single line;
+  - a costed licence list ruled on by an expert, since the tools disagree on variants;
+  - normalisation of joined words and misplaced marks.
+- **The bar for refusal is arooz.org**, not the older tools. The broken lines all three refuse (B01, B08, B12, B14) are the core of a trusted broken set.
