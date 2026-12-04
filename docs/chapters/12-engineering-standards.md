@@ -1,0 +1,64 @@
+# Engineering standards {#sec-standards}
+
+The baseline every contribution meets before merge. Tooling enforces most of it, so review can focus on meaning.
+
+## Code
+
+| Area | Standard |
+|--------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| Toolchain | Bun only: `bun install`, `bun run`, `bun test`. One lockfile; shared versions in the root catalog; Bun version pinned. Clone to green is `bun install && bun test`. |
+| Type checking | TypeScript 7 native compiler with the strictest settings, including unchecked index access and exact optional properties. Erasable syntax only (no enums, namespaces or parameter properties) so sources run without a build; isolated declarations in published packages; ES2024 modules only. |
+| Lint and format | Oxlint with type-aware rules; Oxfmt; no `any` outside adapters; no default exports; no unused exports. |
+| Dependencies | The engine has none. Every runtime dependency elsewhere is listed with its reason in the package README; adding one needs maintainer approval. |
+| Domain values | Weights, rule IDs, metre IDs and entry IDs are distinct validated types. |
+| Determinism | No clocks, randomness, locale-dependent comparison or floating-point costs in the engine; every output list has a sort key. |
+| Comments | Explain why and cite rule IDs; never restate the code. |
+| Licence headers | SPDX identifier in every source file. |
+
+**Kernel.** Typed arrays for hot data; no allocation inside loops; functions that always see the same argument shapes; plain data across the kernel–shell boundary; every change accompanied by benchmark results.
+
+## Rule discipline
+
+1. No behaviour without a rule: a change that alters results cites a rule or adds one in the same PR.
+2. Every rule has tests named with its ID; CI fails for a rule without tests (QR-02).
+3. Every lattice edge records the rules that created or changed it.
+4. A bug fix first adds the failing line to the regression corpus.
+
+## Change classes
+
+| Change | Evidence required | Reviewers |
+|----------------------------|----------------------------------------------------------------------------------------------|----------------------------------|
+| Lexicon entry | Lint; behaviour diff; source or example line | maintainer or data owner |
+| Metre catalogue | Lint; round-trip test; ≥2 golden examples per new metre | maintainer and expert |
+| Rule | Specification entry; tests; behaviour diff | maintainer and expert |
+| Engine shell | Tests; behaviour diff empty or acknowledged | maintainer |
+| Engine kernel | Tests; benchmark and work-counter deltas | maintainer (+ second reviewer) |
+| Web or API | Tests; accessibility check; size budget | maintainer |
+| This document | Builds cleanly; IDs stable | maintainer |
+
+## Branches and CI {#sec-branches}
+
+Trunk-based development (ADR-024). `main` is the only long-lived branch: protected, always releasable, and the source of production deploys. Each change lives on a short-lived branch and merges through a pull request that must pass the required check `ci` while up to date with `main`; merges are squashed, and the pull request title, which becomes the commit on `main`, follows Conventional Commits (checked by a second required check, `pr-title`). An epic is a tracker issue whose sub-issues land as separate small pull requests; unfinished features stay behind a flag. Each job in the CI workflow runs only when its area changed, so a docs-only change builds only the PDF, and after a merge only the affected jobs run again to produce canonical artefacts. Releases are tags on `main`.
+
+## Done means
+
+Merged through a PR with all gates green; behaviour changes acknowledged and listed for the changelog; affected sections of this document and the rule specification updated in the same PR; the issue references the requirement IDs it serves.
+
+## Contribution paths
+
+| Path | Level | Involves |
+|--------------------------------------------|----------------|------------------------------------------------------------------------------------------------|
+| Fix a lexicon entry | easy | One row; lint and behaviour diff do the rest |
+| Add a golden line | easy | One entry with citation; expert verifies in a batch |
+| Improve an explanation | easy | One message template |
+| UI and accessibility | medium | Astro pages and Preact islands with tests |
+| Extract a rule from legacy | medium | Read `Scansion.cs`; write specification and parity tests |
+| Kernel and algorithms | hard | Matcher, islah, trie; benchmarks required |
+
+## AI-assisted contributions
+
+Welcome under the same gates. `AGENTS.md` states the non-negotiables: cite or add a rule for any behaviour change; write the failing test first; never edit built artefacts, oracle caches or `legacy/`; run lint and the behaviour diff before opening a PR. A human is the author of record.
+
+## Governance
+
+The maintainer has the final say on architecture and merges and owns this document. The prosody expert has the final say on rule status and golden truth. Code owners guard `data/` and `docs/prosody/`. Significant choices get an ADR before implementation.

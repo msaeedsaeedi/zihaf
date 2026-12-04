@@ -1,0 +1,101 @@
+# References {#sec-refs}
+
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026; other web sources are cited as of 2 December 2026 and have not been re-checked.
+
+::: references
+R1
+: F. W. Pritchett and Khaliq Ahmad Khan. *Urdu Meter: A Practical Handbook*. Online edition, Columbia University.
+
+R2
+: F. W. Pritchett. *A Desertful of Roses: The Urdu Ghazals of Mirza Asadullah Khan Ghalib*. Columbia University. <https://www.columbia.edu/itc/mealac/pritchett/00ghalib/>
+
+R3
+: R. Baeza-Yates and G. H. Gonnet. A new approach to text searching. *Communications of the ACM* 35(10):74–82, 1992.
+
+R4
+: G. Myers. A fast bit-vector algorithm for approximate string matching based on dynamic programming. *Journal of the ACM* 46(3):395–415, 1999.
+
+R5
+: S. Wu and U. Manber. Fast text searching allowing errors. *Communications of the ACM* 35(10):83–91, 1992.
+
+R6
+: G. Navarro and M. Raffinot. *Flexible Pattern Matching in Strings*. Cambridge University Press, 2002.
+
+R7
+: V. M. Glushkov. The abstract theory of automata. *Russian Mathematical Surveys* 16(5):1–53, 1961.
+
+R8
+: A. P. Dempster, N. M. Laird and D. B. Rubin. Maximum likelihood from incomplete data via the EM algorithm. *Journal of the Royal Statistical Society B* 39(1):1–38, 1977.
+
+R9
+: M. Bisani and H. Ney. Joint-sequence models for grapheme-to-phoneme conversion. *Speech Communication* 50(5):434–451, 2008.
+
+R10
+: M. Mohri, F. Pereira and M. Riley. Weighted finite-state transducers in speech recognition. *Computer Speech & Language* 16(1):69–88, 2002.
+
+R11
+: Unicode Standard Annex \#15: Unicode Normalization Forms. <https://www.unicode.org/reports/tr15/>
+
+R12
+: arc42 architecture documentation template. <https://arc42.org>
+
+R13
+: ISO/IEC/IEEE 42010:2022, Software, systems and enterprise — Architecture description.
+
+R14
+: RFC 9457, Problem Details for HTTP APIs, 2023.
+
+R15
+: ISO/IEC/IEEE 29148:2018, Systems and software engineering — Requirements engineering.
+
+R16
+: W3C. Web Content Accessibility Guidelines (WCAG) 2.2, 2023.
+
+R17
+: Cloudflare. Workers limits. <https://developers.cloudflare.com/workers/platform/limits/>
+
+R18
+: Cloudflare. Workers pricing (incl. D1). <https://developers.cloudflare.com/workers/platform/pricing/>
+
+R19
+: Cloudflare. Code Mode: the better way to use MCP (2025); Code Mode: give agents an entire API in 1,000 tokens (2026). <https://blog.cloudflare.com/code-mode/>, <https://blog.cloudflare.com/code-mode-mcp/>
+
+R20
+: W3C Web Machine Learning CG. WebMCP. <https://webmachinelearning.github.io/webmcp>; Chromium "Intent to Experiment: WebMCP", May 2026.
+
+R21
+: Model Context Protocol specification. <https://modelcontextprotocol.io>
+
+R22
+: Rekhta Taqti. <https://rekhta.org/taqti>
+
+R23
+: Aruuz Nigar. <https://github.com/tariquesani/aruuz-nigar>
+
+R24
+: S. Z. Asghar. Aruuz (source code). <https://github.com/sayedzeeshan/Aruuz>
+
+R29
+: ULID specification. <https://github.com/ulid/spec>
+
+R30
+: Microsoft. Announcing TypeScript 7.0, 8 July 2026. <https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/>; typescript-eslint issue 12518 (no TypeScript 7 support yet). <https://github.com/typescript-eslint/typescript-eslint/issues/12518>
+
+R31
+: Oxc project. Type-aware linting stable, 22 July 2026. <https://oxc.rs/blog/2026-07-22-type-aware-linting-stable>
+
+R32
+: Oven. Bun v1.4. <https://bun.com/blog/bun-v1.4>; releases: <https://github.com/oven-sh/bun/releases>
+
+R33
+: Astro releases (7.x line; Vite 8 with Rolldown). <https://github.com/withastro/astro/releases>
+
+R34
+: Model Context Protocol. Specification 2026-07-28 (stateless). <https://blog.modelcontextprotocol.io/posts/2026-07-28/>; TypeScript SDK v2. <https://ts.sdk.modelcontextprotocol.io/v2/>
+
+R35
+: Cloudflare changelog. Increased Worker size limit, 4 September 2026. <https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/>
+
+R36
+: Cloudflare changelog. Worker startup time limit increased to 1 second, 10 October 2025. <https://developers.cloudflare.com/changelog/2025-10-10-increased-startup-time/>
+:::

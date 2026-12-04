@@ -1,0 +1,25 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% The line as weights, feet and words. Words cross foot boundaries freely; *hai* is read sho
+\begin{tikzpicture}[x=6.6mm, y=1mm,
+  cell/.style={draw=rule, fill=white, minimum width=6.6mm, minimum height=6.4mm, inner sep=0pt,
+    font=\ttfamily\small},
+  foot/.style={fill=accenttint, draw=accent!45, minimum height=5mm, inner sep=0pt, font=\sffamily\fontsize{6.4}{7}\selectfont, text=accentdark},
+  word/.style={font=\sffamily\fontsize{6.4}{7.6}\selectfont, text=muted}]
+  % syllable weights (left to right = reading order of the pattern)
+  \foreach \w [count=\i from 0] in {=,-,=,=,=,-,=,=,=,-,=,=,=,-,=} {
+    \node[cell] at (\i,0) {\w};
+  }
+  % feet
+  \foreach \s/\e/\n in {0/3/fā'ilātun, 4/7/fā'ilātun, 8/11/fā'ilātun, 12/14/fā'ilun} {
+    \node[foot, fit={(\s-0.47,8) (\e+0.47,8)}, inner sep=0pt] {};
+    \node[font=\sffamily\fontsize{6.4}{7}\selectfont, text=accentdark] at ({(\s+\e)/2},8) {\n};
+  }
+  % words: start/end syllable indices
+  \foreach \s/\e/\t in {0/1/naqsh, 2/4/faryādī, 5/5/hai, 6/6/kis, 7/7/kī, 8/10/shokhī-e, 11/13/tahrīr, 14/14/kā} {
+    \draw[rule, line width=0.5pt] (\s-0.42,-5) -- (\s-0.42,-6.5) -- (\e+0.42,-6.5) -- (\e+0.42,-5);
+    \node[word] at ({(\s+\e)/2},-10) {\t};
+  }
+  \node[anchor=east, sub] at (-0.8,8) {feet};
+  \node[anchor=east, sub] at (-0.8,0) {weights};
+  \node[anchor=east, sub] at (-0.8,-10) {words};
+\end{tikzpicture}

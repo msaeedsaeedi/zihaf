@@ -1,0 +1,81 @@
+# Verification and benchmarks {#sec-verification}
+
+People trust the verdict on their poetry, so verification is part of the architecture. *Verification* checks that the engine does what the rule specification says; *validation* checks that the specification matches real aruuz; *benchmarks* make accuracy, speed and size visible.
+
+## Strategy
+
+| Layer | Checks | Gate |
+|----------------------------|--------------------------------------------------------------------------------------------------|------------------------------|
+| Rule tests | One table-driven test per rule ID, examples from the specification | blocking |
+| Property tests | Normalisation idempotent; diacritics only remove readings; poem result consistent with line results; no input crashes | blocking |
+| Data lint | L-01–L-26 | blocking |
+| Golden corpus | Expert-verified metre and per-word weights | 100% or approved deviation |
+| Labelled corpus | Metre per ghazal on whole divans | QR-01 threshold |
+| Oracle comparison | Legacy versus new engine on 10–20k lines | none unclassified at launch |
+| Behaviour diff | Previous release versus this PR on all corpora | must be acknowledged |
+| Generated corpora | Synthetic in-metre lines; corrupted lines for islah | thresholds |
+| Cross-runtime | Golden run in Bun, Node, Workers, Chromium, Firefox, WebKit | identical results |
+| Benchmarks | Accuracy, speed, size, interactive latency | work counters blocking |
+| Web and API | Contract, integration, end-to-end, accessibility | blocking |
+| Security | Secret scan, dependency audit, CSP check | blocking |
+
+## Legacy oracle {#sec-oracle}
+
+The 2015 engine is the executable definition of "parity".
+
+1. **Harness.** The engine classes (`Scansion.cs`, `codeTree.cs`, `patternTree.cs`, `Meters.cs`, `StateMachine.cs`, parts of `HelperClasses.cs`) compiled into a console program with shims for the web framework and connection string. No logic changes. Lines in, JSON out.
+2. **Database.** MySQL 5.6 loaded from the dump with the default `utf8_general_ci` collation, because lookup folding depends on it ([§@sec-legacy-data]).
+3. **Validation.** The four Ghalib ghazals stored with metre names in the legacy `poetry` table, plus about 50 lines chosen with the expert, must reproduce, or each difference is explained.
+4. **Fallback.** If the classes cannot run on Linux, a Windows runner with .NET Framework 4.x.
+5. **Caching.** Outputs are stored per corpus line with the oracle build hash, so CI does not need MySQL on every run.
+
+Every disagreement is classified as a *legacy bug* (new behaviour kept, rule decided), a *new bug* (fixed) or an *expert decision*.
+
+## Expert workflow {#sec-expert-workflow}
+
+Expert time is the scarcest resource (RSK-01), so review is by exception. The expert never reviews code or data files. CI exports a review sheet per batch of about 50 items: oracle disagreements, disputed rules, golden candidates and sampled explanations, each with old and new verdicts and the rules involved. The maintainer pre-triages obvious cases. Decisions are imported back into the rule specification, golden corpus and defect log by script.
+
+## Generated corpora {#sec-generated}
+
+Synthetic tiling
+: For each pattern, combine lexicon words whose weights tile it exactly into an in-metre line; the intended metre must be among the matches. Needs neither oracle nor expert; catches matcher and catalogue errors.
+
+Corruption
+: Replace one word of a correct line with a word of different weight, or insert or delete a short word. The broken word and the true metre are known by construction, so islah accuracy (FR-ISL-01, FR-ISL-04) is measured without manual labels.
+
+Metamorphic
+: Adding diacritics consistent with the reading, or changing whitespace and ZWNJ, must not change the verdict.
+
+Generators use fixed seeds; every CI run rebuilds the same sets.
+
+## Benchmark suite
+
+| ID | Metric | Dataset | Target or gate |
+|--------------------|----------------------------------------|------------------------------------------------------------------|------------------------------|
+| BM-ACC-01 | Line top-1 metre accuracy | golden, in-metre lines | ≥99% (QR-01) |
+| BM-ACC-02 | Ghazal metre accuracy | labelled divans | ≥99.5% |
+| BM-ACC-03 | Per-word weight accuracy | golden words | reported per rule |
+| BM-ACC-04 | G2P top-1 and top-3 | held-out 10% of lexicon | beats legacy heuristics |
+| BM-ACC-05 | Islah localisation | corruption corpus | top-3 metre ≥95%; word rank 1 ≥90% |
+| BM-ACC-06 | Oracle agreement | differential, parity profile | all agreed or classified |
+| BM-SPD-01 | Time per stage | micro-benchmarks | reported |
+| BM-SPD-02 | One line, exact | differential sample | QR-04 |
+| BM-SPD-03 | 12-couplet ghazal, scan and islah | labelled sample | reported |
+| BM-INT-01 | Keystroke to result | browser, 4× throttle | QR-03 |
+| BM-INT-02 | First visit to first scan | cold cache, Fast 4G | QR-05 |
+| BM-INT-03 | Repeat visit to first scan | warm cache | QR-05 |
+| BM-SIZ-01..03 | Engine, lexicon, font size | build output | QR-06 |
+| BM-SIZ-04 | Deployed file count | build output | QR-15 |
+| BM-WRK-01 | Work counters | all corpora | fail if +10% vs `main` |
+
+## Work counters instead of time {#sec-work-counters}
+
+Shared CI runners vary in speed by tens of percent between runs, so time-based gates either flap or are too loose. CI therefore gates on deterministic counts from the kernel (states visited, edges relaxed, bitset operations, trie steps) summed over the corpora. An increase above 10% fails unless the PR acknowledges it. Wall-clock times are still measured, base and head interleaved in the same job, and published (ADR-015).
+
+## Public benchmark {#sec-public-benchmark}
+
+After v1 (ADR-023), the golden lines, labelled divans, corruption generator and scoring script are released as an open benchmark that any tool producing the result schema (or a simple metre-per-line file) can be scored against. Peer projects are invited; proprietary services are compared only by hand on small samples (C-07).
+
+## Release readiness
+
+A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog, and benchmark results are attached. The first public release also needs the expert's sign-off on the rules (none disputed), the golden corpus and the explanation sample (QR-12).

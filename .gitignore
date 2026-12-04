@@ -1,6 +1,9 @@
-# Build output
+# Build output (Quarto writes docs/index.typ while it builds)
 docs/build/
-docs/build.log
+docs/.quarto/
+docs/.cache/
+docs/index.typ
+docs/*.log
 
 # Dependencies and tool caches (code to come)
 node_modules/

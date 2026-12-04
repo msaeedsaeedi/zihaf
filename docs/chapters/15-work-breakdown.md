@@ -1,0 +1,81 @@
+# Work breakdown and milestones {#sec-wbs}
+
+Work is broken down by component, not by time. Each work package produces a verifiable deliverable and names the requirements it serves, so it maps to one epic in the tracker. Milestones are capability gates, not dates.
+
+## Work packages
+
+| ID | Package | Deliverable | Depends on | Serves |
+|------------------|--------------------------------|-------------------------------------------------------------|--------------------|-------------------------|
+| **Foundations** |  |  |  |  |
+| WP-GOV-01 | Licence and attribution | NOTICE, AUTHORS; ADR-014 decided | – | C-01 |
+| WP-OPS-01 | Repository and CI | Bun workspace; Oxlint, Oxfmt, type check, tests, build, file budget, secret scan; previews | – | QR-14/15 |
+| WP-DOC-01 | Contributor docs | CONTRIBUTING, AGENTS.md, templates | OPS-01 | QR-14 |
+| **Oracle and data** |  |  |  |  |
+| WP-ORC-01 | Oracle harness | Docker image; JSON output; MySQL 5.6 | – | QR-01 |
+| WP-ORC-02 | Oracle validation | 4 Ghalib ghazals and 50 lines explained | ORC-01 | QR-01 |
+| WP-DAT-01 | Migration tool | Lexicon files; cleaning report; reconciled counts | – | FR-LEX-02 |
+| WP-DAT-02 | Lexicon lint | L-01–L-12 in CI | DAT-01 | FR-LEX-02 |
+| WP-DAT-03 | Catalogue export | Feet and metre files; round-trip test; L-20–L-26 | – | FR-MTR-01 |
+| WP-DAT-04 | Rule specification | Template; rules extracted per module | ORC-01 | QR-02 |
+| WP-DAT-05 | Corpora | Golden v0 (≥400 lines), labelled Ghalib, differential set | DAT-03 | QR-01 |
+| WP-DAT-06 | Catalogue expansion | Expert-reviewed additional metres | DAT-03, MS-4 | FR-TAQ-01 |
+| **Engine** |  |  |  |  |
+| WP-ENG-01 | Normaliser, tokeniser | Rules and property tests | DAT-04 | FR-TAQ-05 |
+| WP-ENG-02 | Lexicon build and read | Trie artefact; size measured | DAT-01, ENG-01 | QR-06 |
+| WP-ENG-03 | Weight assignment | Build-time port of `assignCode`; parity report | ENG-02 | QR-01 |
+| WP-ENG-04 | Lattice | Cross-word rules; carry states | ENG-03 | FR-TAQ-01 |
+| WP-ENG-05 | Catalogue compiler, matcher | Catalogue artefact; matcher ([§@sec-matcher]); counters | DAT-03, ENG-04 | FR-TAQ-01/03 |
+| WP-ENG-06 | Hindi and zamzama | Automaton track | ENG-05 | FR-TAQ-09 |
+| WP-ENG-07 | Poem level | Dominant metre, outliers, rubai, free verse | ENG-05 | FR-TAQ-02/08/10 |
+| WP-ENG-08 | Islah | Error layers, alignment, deviations | ENG-05 | FR-ISL-01..04 |
+| WP-ENG-09 | Cost learning | EM job; improved profile | ENG-05, DAT-05 | ADR-008 |
+| WP-ENG-10 | Unknown-word model | Training; model artefact; BM-ACC-04 | ENG-02 | FR-TAQ-07 |
+| WP-ENG-11 | Explanations | Templates; bilingual output | ENG-08 | QR-12 |
+| WP-ENG-12 | Public API and CLI | Engine API; operation registry; JSON Schema; CLI | ENG-05 | FR-DEV-01 |
+| WP-ENG-13 | Repair suggestions | Pattern index; rescans | ENG-08 | FR-ISL-05 |
+| **Quality** |  |  |  |  |
+| WP-QA-01 | Behaviour diff | CI comment listing changed results | ENG-12 | QR-02 |
+| WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR | ENG-05 | QR-03..06 |
+| WP-QA-03 | Generated corpora | Tiling and corruption generators | ENG-05 | FR-ISL-01/04 |
+| WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
+| WP-QA-05 | Public benchmark | After v1 (ADR-023): datasets, scoring script, docs | QA-03, DAT-05 | – |
+| **Web** |  |  |  |  |
+| WP-WEB-01 | Site skeleton | Astro 7, Preact, design tokens, fonts, RTL, in-place i18n | OPS-01 | FR-UI-01 |
+| WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
+| WP-WEB-03 | Taqti view | Results, feet, reading picker | WEB-02 | FR-TAQ-01..07 |
+| WP-WEB-04 | Islah view | Alignment, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05 |
+| WP-WEB-05 | Metre pages | Generated pages with examples | DAT-03, WEB-01 | FR-MTR-01 |
+| WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
+| WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
+| WP-WEB-08 | Report flow | Form, consent, bot check | API-01 | FR-REP-01/02 |
+| **API and agents** |  |  |  |  |
+| WP-API-01 | Worker and reports | Static assets routing, router, migrations, bot check, limits, hourly triage job | ENG-12 | FR-REP-01/02 |
+| WP-API-02 | Public API | Endpoints, OpenAPI, CPU measurements | API-01 | FR-DEV-02 |
+| WP-AGT-01 | Static agent files | llms.txt, llms-full.txt, metres.json | WEB-05 | FR-AGT-01 |
+| WP-AGT-02 | Remote MCP | Tools, contract tests | API-01 | FR-AGT-02 |
+| WP-AGT-03 | WebMCP adapter | After v1 (ADR-023): feature-detected tools | WEB-02 | FR-AGT-03 |
+| WP-AGT-04 | Code Mode evaluation | After v1 (ADR-023): report and ADR | AGT-02 | ADR-013 |
+| **Operations** |  |  |  |  |
+| WP-OPS-02 | Observability | Logs, alerts, synthetic check | API-01 | QR-13 |
+| WP-OPS-03 | Launch readiness | Privacy policy, attribution page, checklist | MS-4 | C-06 |
+
+## Milestones
+
+::: {#fig-milestones}
+![](../figures/milestones.tex)
+
+Milestones. The critical path (blue) runs through the oracle and the exact matcher.
+:::
+
+| ID | Capability | Exit criteria |
+|------------|------------------------------|------------------------------------------------------------------------------------------------------------------|
+| MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; golden v0 started; cleaning report reviewed. |
+| MS-2 | Exact parity | Parity-profile matcher agrees with the oracle on the differential corpus or every difference is classified; CLI scan works. |
+| MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured. |
+| MS-4 | Islah and launch | Islah, poem-level diagnosis, expert-reviewed explanations; no disputed rule; public launch. |
+| MS-5 | Coverage | Catalogue expansion, qafiya and radif, Devanagari input. |
+| MS-6 | Agents | Static agent files and remote MCP (WebMCP and Code Mode after v1, ADR-023). |
+
+## Parallel streams
+
+After MS-1, three streams run with little coordination: engine (WP-ENG-01..08); data and rules (WP-DAT-04/05 and expert batches); web skeleton and metre pages (WP-WEB-01, WP-WEB-05, WP-AGT-01). Good first issues come mostly from the second stream.

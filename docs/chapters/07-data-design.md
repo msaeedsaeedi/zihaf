@@ -1,0 +1,97 @@
+# Data design {#sec-data}
+
+## Sources of truth
+
+Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are derived from it in CI and never edited by hand. The database holds only operational data.
+
+| Data | Location | Format | Changed by |
+|----------------------------|--------------------------------------|------------------|------------------------------------------------------------------------|
+| Lexicon | `data/lexicon/` | TSV | PR with lint and behaviour diff |
+| Feet and metres | `data/metres/` | YAML | PR with expert review |
+| Rule specification | `docs/prosody/rules.md` | Markdown | PR; expert for status changes |
+| Licence costs | `data/costs.yaml` | YAML | Cost-learning job, reviewed PR |
+| Messages | `data/messages/` | YAML | PR with expert review |
+| Corpora | `data/corpus/` | YAML | PR; citation required |
+| Artefacts | `packages/data/dist/` | binary, JSON | CI only |
+| Reports, audit log | D1 | SQL | Worker script only |
+
+Field-level formats for every file are in [Appendix @sec-formats].
+
+## Lexicon {#sec-lexicon-tsv}
+
+One row per reading, one file per initial letter, rows sorted by word and homograph number so diffs stay small. Each row keeps a stable ID that records its origin (`m:`, `p:`, `v:`, `e:` for the four legacy tables, `n:` for new entries), so provenance survives every later edit. Weights are not stored for ordinary rows; they are computed from the syllable split by the build, using the same rules the engine documents. Only exceptions store weights directly.
+
+Lint rules L-01–L-12 ([App. @sec-formats]) block any malformed row: wrong column count, duplicate IDs, a key that changes under normalisation, a syllable split that does not spell the key, a dangling parent, a placeholder value, or a syllable no weight rule can classify. Disagreement with the legacy weight computation is a warning listed in the build report.
+
+## Metre catalogue
+
+Feet are named once; each metre lists its feet, family, zihafat, caesura positions, allowed variants, group (regular, rubai, Hindi, zamzama) and example lines from the golden corpus. Each metre also stores its full pattern, so a round-trip test proves equality with legacy `Meters.cs`. Catalogue lint (L-20–L-26) also lists anomalies found in the legacy arrays instead of silently fixing them; 14 metre IDs appear more than once in legacy (LD-16).
+
+## Corpora {#sec-corpora}
+
+| Corpus | Content | Committed |
+|----------------------|--------------------------------------------------------------------------------------------------------------|------------------------|
+| Golden | Expert-verified lines with metre, per-word weights, rules, citation and reviewer. At least 400 lines, 2–3 per metre, every rule exercised twice. | yes |
+| Labelled | Whole public-domain divans with one metre label per ghazal (seeded from Pritchett's Ghalib labels). | yes |
+| Regression | Lines from confirmed bug reports, added before the fix. | yes, with consent |
+| Differential | 10–20k unlabelled public-domain lines for oracle comparison and performance. | yes |
+| Private | Legacy `inputdata` lines; local oracle runs only. | never |
+| Generated | Synthetic in-metre lines and corrupted lines ([§@sec-generated]); rebuilt from fixed seeds. | no |
+
+Only poets in the public domain in both Pakistan and India are admitted (C-05).
+
+## Artefacts {#sec-lexbin}
+
+| Artefact | Content and design | Size (target) |
+|--------------------------|----------------------------------------------------------------------------------------------------------|------------------------|
+| Lexicon | A read-only trie over normalised words with fixed-size reading records (packed weights, language, kind, boundary features, entry ID). Read in place through typed-array views: no parsing, no per-entry objects. Includes the weight-pattern index for repair suggestions. | ≤1.2 MB brotli |
+| Vowelled forms | Separate file, fetched only when the user types diacritics. | small |
+| Catalogue | Pattern table and the position bitsets of [§@sec-compile]; automata for Hindi and zamzama metres. Names and feet ship as JSON for the UI. | \<50 KB |
+| G2P model | Graphone inventory and n-gram tables. | ≤300 KB |
+| Costs, messages | Licence costs and explanation templates per rule ID, as JSON. | small |
+
+The lexicon has 96,348 legacy rows before cleaning. Its compressed size is estimated, not measured; the first lever if it is missed is to merge identical trie suffixes (DAWG minimisation), measured in WP-ENG-02.
+
+## Versioning
+
+Every artefact has a semantic version and a content hash. Results carry all of them plus the configuration hash (QR-07).
+
+| Artefact | Major | Minor | Patch |
+|--------------------|---------------------------------------------|----------------------------------------------|-----------------------------------------------|
+| Engine | Public API or result schema break | Acknowledged behaviour change | No behaviour change |
+| Lexicon | Binary format change | Entry added, removed or changed | Metadata only |
+| Catalogue | Format change | Metre added, removed or changed | Names or examples only |
+
+A small manifest (`version.json`, never cached) names the current artefact files; the files themselves have content-hashed names and are cached forever.
+
+## Data pipeline {#sec-pipeline}
+
+The pipeline is the CI workflow; there is no separate data infrastructure.
+
+::: {#fig-pipeline-data}
+![](../figures/pipeline-data.tex)
+
+Data pipeline. Every step runs in GitHub Actions; merge-to-live target is 15 minutes.
+:::
+
+## Freshness
+
+| Path | Mechanism | Target |
+|----------------------------------|--------------------------------------------------------------------------------------------------|------------------------|
+| Merge to live | CI deploys on merge to `main` | ≤15 min |
+| Server to browser | Manifest checked on load and hourly; new artefacts downloaded in the background | next visit |
+| Report to fix | Weekly triage; failing test first | median ≤7 days |
+
+## Operational data
+
+Two tables in D1: *reports* (versions, engine output, optional consented text, triage status) and an *audit log*. Unknown-word counts are deferred with FR-LEX-03. None stores IP addresses, user agents or identifiers of people. Columns and retention are in [Appendix @sec-formats].
+
+## Legacy migration {#sec-migration}
+
+A one-off tool converts the MySQL dump into `data/` and is kept for reproducibility.
+
+1. Parse the dump; skip excluded tables ([§@sec-legacy-data]).
+2. Map rows to lexicon columns; assign origin IDs; turn digit suffixes into homograph numbers.
+3. Normalise keys with the engine's normaliser; record every changed key.
+4. Write a cleaning report: 399 exact duplicates dropped, 4,134 homograph rows re-keyed, 126 `NF` placeholders held for review, 24,145 missing languages set to *unknown*, trailing whitespace trimmed in 79,815 rows.
+5. Reconcile counts per source table (79,943 / 12,361 / 3,206 / 838): rows read = rows written + rows dropped, or the tool fails.

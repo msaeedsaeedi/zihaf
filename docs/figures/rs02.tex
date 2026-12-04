@@ -1,0 +1,16 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% RS-02. Only the edited line is rescanned; the poem-level choice reuses cached line results
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \foreach \x/\n/\t in {0/u/Poet, 40/ui/Site UI, 88/w/Engine worker, 132/c/Line cache} {
+    \node[n, minimum width=24mm, minimum height=7mm] (\n) at (\x,0) {\headfont\scriptsize\t};
+    \draw[life] (\x,-4) -- (\x,-60);
+  }
+  \draw[a] (0,-10) -- node[lbl, above]{keystroke} (40,-10);
+  \draw[a] (40,-18) -- node[lbl, above]{scan poem (after 30\,ms pause)} (88,-18);
+  \draw[a] (88,-26) -- node[lbl, above]{look up each line} (132,-26);
+  \draw[da] (132,-32) -- node[lbl, above]{hits for unchanged lines} (88,-32);
+  \draw[a] (88,-38) -- ++(9,0) |- node[lbl, pos=0.25, right]{scan edited line} (88,-44);
+  \draw[a] (88,-50) -- node[lbl, above]{store} (132,-50);
+  \draw[da] (88,-55) -- node[lbl, above]{result; stale requests dropped} (40,-55);
+  \draw[da] (40,-59) -- node[lbl, above]{weights, feet} (0,-59);
+\end{tikzpicture}

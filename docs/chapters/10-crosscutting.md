@@ -1,0 +1,61 @@
+# Cross-cutting concepts {#sec-crosscutting}
+
+## Security
+
+There are no accounts, no user secrets and no personal data. What remains to protect is the integrity of verdicts, the free-plan quota, and the token used to file triage issues.
+
+| Threat | Impact | Controls |
+|----------------------------------|----------------------------------|----------------------------------------------------------------------------------------|
+| Report spam, quota exhaustion | Daily limit reached; triage flooded | Turnstile; rate limiting; 4 KB body limit; cached API responses |
+| Injection into D1 | Data loss or leak | Parameterised statements only, enforced by lint |
+| Cross-site scripting | Script in the user's page | No raw HTML from data or reports; strict CSP; text rendered as text |
+| Poisoned data PR | Wrong verdicts | Lint; behaviour diff shows every changed result; code owners on `data/` |
+| Supply chain | Compromised build | Lockfile; reviewed updates; npm provenance; no runtime dependencies in the engine |
+| Leaked triage token | Spam issues | Token limited to issues on one private repository; Worker secret; yearly rotation |
+| Prompt injection via MCP | Agent misled by data text | Structured outputs only; free-text reviewer notes never returned |
+
+## Privacy {#sec-privacy}
+
+| Data | Leaves device | Rule |
+|--------------------------------------|------------------------|----------------------------------------------------------------------------------------------|
+| Poem being scanned | no | Scanning is local (QR-10). |
+| Text in a report | with consent | Consent per report; cleared at resolution unless added to the regression corpus. |
+| Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
+| API and MCP input | sent by caller | Not logged; cached results expire with the cache. |
+| IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
+| Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. |
+
+The published privacy policy states exactly this table; any new data flow changes both in the same PR.
+
+## Typography, direction and accessibility
+
+- Noto Nastaliq Urdu for verse; Noto Naskh Arabic for syllable splits and dense tables, where Nastaliq's stacking hurts legibility. Both self-hosted and subset (QR-06).
+- Pages set direction per language; weights and IDs inside Urdu text are isolated so they are not reordered.
+- Weights are never shown by colour alone: `=`{.wt} and `-`{.wt} are always visible.
+- Each syllable has an accessible name ("long", "short", "flexible, read short"); every action works from the keyboard.
+
+## Internationalisation
+
+The UI ships in Urdu and English; engine explanations come from the message files in both languages. Numbers appear in the UI language's digits; weights and IDs always in ASCII.
+
+## Offline and caching
+
+HTML is network-first with an offline copy; scripts, fonts and artefacts have content-hashed names and are cached permanently; the manifest is never cached and is checked on load and hourly.
+
+## Observability
+
+- Worker logs: errors and CPU time per request, with alerts on error rate and CPU-limit failures.
+- A scheduled job scans a golden line through the production API every 30 minutes and compares the result.
+- Reviewed monthly: golden pass rate, open high-priority issues, median report-to-fix time, Worker requests per day, CPU p99.
+
+## Licensing and attribution
+
+- Code and this document: GPL-2.0-only, SPDX header in every file (ADR-014).
+- `NOTICE` and `AUTHORS` credit Sayed Zeeshan Asghar and the Aruuz contributors; the site has an attribution page.
+- Dictionary redistribution terms are unknown until the author answers (OQ-01). If they cannot be confirmed, the lexicon is rebuilt from sources with known licences, starting with words the corpora use.
+- Corpora: public-domain poets only, one citation per line. Pritchett's metre labels are used as facts for testing; her translations and commentary are not copied.
+- Fonts: Noto Nastaliq Urdu and Noto Naskh Arabic, both under the SIL Open Font License.
+
+## Error handling
+
+The engine returns diagnostics with stable codes instead of failing ([§@sec-determinism]). The UI shows them next to the affected line; an artefact load failure shows a retry notice and keeps the last working version. The API returns problem details, with 4xx for invalid input or limits and 5xx only for real faults.

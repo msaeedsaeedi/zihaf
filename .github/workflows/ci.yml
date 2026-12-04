@@ -55,24 +55,16 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container: texlive/texlive:latest
-    defaults:
-      run:
-        working-directory: docs
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # Same image and script as a local build (docs/Dockerfile, docs/build.sh).
+      # The script fails on Typst or LaTeX errors and unresolved references.
       - name: Build PDF
-        run: latexmk -lualatex -interaction=nonstopmode -halt-on-error -file-line-error main.tex
-
-      - name: Fail on undefined references
-        run: |
-          if grep -E "undefined (references|on input line)" build/main.log; then
-            echo "::error::Undefined references in the document"; exit 1
-          fi
+        run: docs/build.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -80,6 +72,13 @@ jobs:
           path: docs/build/main.pdf
           retention-days: ${{ github.event_name == 'push' && 90 || 14 }}
           if-no-files-found: error
+
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zihaf-sad-log-${{ github.sha }}
+          path: docs/build.log
+          retention-days: 7
 
   ci:
     name: ci

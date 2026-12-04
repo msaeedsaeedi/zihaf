@@ -1,0 +1,82 @@
+# Runtime and deployment {#sec-runtime}
+
+## Runtime scenarios
+
+### RS-01 First visit
+
+The pre-rendered page loads and the input box is usable at once. An island starts the engine worker, which reads the manifest and fetches the catalogue, the G2P model and then the lexicon (the largest file), storing each in Cache Storage; a service worker caches the app shell. Text typed before the worker is ready is scanned as soon as it is (QR-05).
+
+### RS-02 Live taqti while typing {#sec-web-runtime}
+
+::: {#fig-rs02}
+![](../figures/rs02.tex)
+
+RS-02. Only the edited line is rescanned; the poem-level choice reuses cached line results.
+:::
+
+### RS-03 Islah on a ghazal
+
+The worker runs the poem-level choice ([§@sec-poem-decoding]), diagnoses each outlier line against the dominant metre (or against the line's own best candidates if none dominates), and the UI shows the alignment, the highlighted words, the explanation and up to five suggestions per deviation.
+
+### RS-04 Reporting a wrong result
+
+::: {#fig-rs04}
+![](../figures/rs04.tex)
+
+RS-04. The Worker only stores the report. An hourly scheduled job reads new reports from D1 and opens triage issues; a failed run is simply repeated by the next one (ADR-022).
+:::
+
+### RS-05 A data fix reaches users
+
+A contributor edits a lexicon file and adds the failing line to the regression corpus. CI lints, builds, tests and posts the behaviour diff; the maintainer (and the expert, for rule changes) reviews and merges; CI publishes and deploys. On the next visit the service worker sees the new manifest and downloads the changed artefact in the background. Target: live within 15 minutes of merge.
+
+### RS-06 An AI agent uses the MCP server
+
+The agent lists tools and sends a whole ghazal in one call. Any Worker instance can answer, because the protocol keeps no session. The Worker runs the embedded engine and returns structured results with versions and rule IDs plus a short text summary; identical calls are served from cache.
+
+## Deployment
+
+| Unit | Runs on | Deployed by |
+|------------------------------------|----------------------------------------|--------------------------------------------------------------------------------|
+| Site, artefacts, API, MCP | One Cloudflare Worker with static assets, free plan | CI on merge to `main`; one version, rolled back as a unit |
+| D1 | Cloudflare D1 | migrations applied by CI before deploy |
+| npm packages | npm registry | CI publish with provenance |
+| Triage issues | private GitHub repository | hourly Worker cron job, fine-grained token |
+| Oracle | developer machine or CI runner | never deployed |
+
+Environments: *local* (local Worker and database, artefacts from the working tree), *preview* (one per pull request, used by end-to-end tests), *production* (from `main` after all gates; no manual deploys).
+
+## Capacity on the free plan
+
+Pages, scripts, artefacts and fonts are static assets served without running the Worker script, and scanning in the browser makes no requests at all. Only reports, the public API and MCP run the script, against a limit of 100,000 requests per day [Verified]{.badge}. D1's free limits are 5 million rows read and 100,000 written per day, 5 GB per account [Verified]{.badge}; since September 2026 queries fail when they are exceeded.
+
+The script bundles the engine and its artefacts as data modules, so a cold start reads them in place without fetching anything. Workers now allow 64 MiB of uncompressed script and 1 s of start-up time on every plan [Verified]{.badge}; the artefacts are a few megabytes.
+
+### Static output budget {#sec-page-budget}
+
+Static sites grow by multiplication: pages × languages × formats. One page per word would mean about 80,000 files, four times the free plan's 20,000 files per version [Verified]{.badge}, and minutes of build and upload for every data fix. The site therefore has a fixed, small shape (ADR-020):
+
+| Output | Rule | Files |
+|----------------------------------------|--------------------------------------------------------------------------------------------------|------------------|
+| Application pages | Taqti, islah, metre index, about, privacy, attribution, offline, 404 | 8 |
+| Metre pages | One per catalogue entry; Urdu and English on the same page | ≈150 |
+| Agent and API files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest | 5 |
+| Artefacts | Lexicon, vowelled forms, catalogue, model, costs, messages; content-hashed | ≈6 |
+| Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
+| Total | CI fails above 400 (QR-15) | ≈210 |
+
+Not generated: pages per word, example, poet, rule or language, and Markdown copies of pages. Anything that needs a view per word or per line is computed in the browser by the engine, which already has the data.
+
+## Hosting decision {#sec-cost}
+
+Compute cost is negligible for every option because scanning runs in the browser. The deciding factors are operations and failure mode. The Cloudflare free plan needs no servers and, when a limit is reached, refuses requests (error 1027) instead of billing. AWS serverless adds pay-as-you-go compute behind the CDN; a VPS adds patching, TLS and backups for no benefit. Long jobs (oracle runs, full benchmarks, model training) run in GitHub Actions. Decision: ADR-003.
+
+## Scaling triggers {#sec-scaling}
+
+Moving to the \$5/month Workers Paid plan is decided on evidence. Any trigger sustained for seven days opens an ADR:
+
+1. Worker requests above 70,000 per day (70% of the limit).
+2. More than 1% of API or MCP requests fail on the CPU limit, or p99 CPU time above 8 ms within documented limits.
+3. A feature needs more static files per version than the free plan allows.
+4. D1 writes above 70,000 per day.
+5. An approved feature needs a binding the free plan lacks.

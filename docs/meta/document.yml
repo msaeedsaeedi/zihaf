@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Document metadata: the only place it is set. Read by theme/zihaf.typ
+# (title page, header, footer, PDF properties). For a release, bump version
+# and add a row to the revision history in index.md.
+project: Zihaf
+title: Software Architecture and Design
+short-title: SAD
+subtitle: |-
+  An open, explainable engine for Urdu taqti’ and islah,
+  rebuilt from Aruuz by Sayed Zeeshan Asghar (2014–15)
+tagline: شعر کی تقطیع اور اصلاح کا ایک کھلا، قابلِ وضاحت نظام
+id: ZHF-SAD-001
+version: 0.3.0
+status: Draft for review
+date: 4 December 2026
+owner: Saeed (maintainer)
+licence: GPL-2.0-only
+structure: arc42 template; views per ISO/IEC/IEEE 42010; requirements per ISO/IEC/IEEE 29148
+credit: >-
+  Built on the open-source Aruuz project by Sayed Zeeshan Asghar (GPL-2.0).
+  Aruuz and aruuz.com are his work; this document describes an independent
+  rebuild and credits him as its origin.

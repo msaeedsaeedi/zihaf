@@ -1,0 +1,9 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% Renders every TikZ diagram in figures/ to one PDF, one diagram per page, in
+% file-name order; the document places each page as an image. build.sh runs
+% it; output .cache/figures.pdf (Quarto empties build/ on every render).
+\documentclass[11pt, tikz, multi=tikzpicture, border=0pt]{standalone}
+\usepackage{theme/diagrams}
+\begin{document}
+\input{.cache/figures-list}
+\end{document}

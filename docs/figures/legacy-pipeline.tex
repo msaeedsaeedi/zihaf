@@ -1,0 +1,14 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% Legacy pipeline. Weights are computed at request time from syllable splits fetched from My
+\begin{tikzpicture}[node distance=5mm]
+  \node[stage] (lk) {\nlabel{Word lookup}{4 tables, then heuristics}};
+  \node[stage, right=of lk] (wc) {\nlabel{Weight codes}{\code{assignCode}, run time}};
+  \node[stage, right=of wc] (lr) {\nlabel{Line rules}{izafat, ataf, wasl, al-}};
+  \node[stage, right=of lr] (tr) {\nlabel{Reading tree}{all combinations}};
+  \node[stage, below=8mm of tr] (ex) {\nlabel{Exact match}{per metre, 4 variants}};
+  \node[stage, left=of ex] (fz) {\nlabel{Fuzzy match}{Levenshtein + threshold}};
+  \node[stage, left=of fz] (pm) {\nlabel{Poem choice}{most lines covered}};
+  \node[db, above=6mm of lk, minimum width=22mm] (db) {\nlabel{MySQL}{one query per word}};
+  \draw[a] (lk)--(wc); \draw[a] (wc)--(lr); \draw[a] (lr)--(tr); \draw[a] (tr)--(ex);
+  \draw[a] (ex)--(fz); \draw[a] (fz)--(pm); \draw[a] (db)--(lk);
+\end{tikzpicture}
