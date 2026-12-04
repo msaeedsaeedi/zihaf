@@ -23,7 +23,7 @@ calls to the theme's functions:
   ::: references + definition list           #zrefs / #zref, targets of [@R1]
   ::: {#adr-index}                           summary table + every adr/*.md (#zadr)
   ::: {#contents}                            #zoutline, the contents
-  ![](../figures/name.tex) in a figure div   that diagram's page of .cache/figures.pdf
+  ![](../figures/name.typ) in a figure div   #include of that Typst diagram
 
 Term lists, headings and unnumbered sections are Pandoc's own; the theme
 styles them. Content stays in the AST wherever possible (only the markup
@@ -49,19 +49,6 @@ local TEXTWIDTH_MM = 156   -- A4 less 27 mm margins
 
 local function project_dir()
   return (quarto and quarto.project and quarto.project.directory) or '.'
-end
-
--- Typst cannot run TikZ: build.sh renders figures/*.tex, in byte order, to one
--- PDF (theme/figures.tex), so a figure's page is its place in that order.
-local FIGURE_PAGE = {}
-do
-  local names = {}
-  for _, f in ipairs(pandoc.system.list_directory(pandoc.path.join{ project_dir(), 'figures' })) do
-    local name = f:match('^(.+)%.tex$')
-    if name then names[#names + 1] = name end
-  end
-  table.sort(names)
-  for k, name in ipairs(names) do FIGURE_PAGE[name] = k end
 end
 
 -- ---------------------------------------------------------------- inline notation
@@ -143,12 +130,13 @@ local inline_notation = {
     return out
   end,
 
-  -- A diagram: figures/name.tex, rendered by build.sh to a page of .cache/figures.pdf.
+  -- A diagram: figures/name.typ, a Typst file drawn with theme/diagrams.typ.
   Image = function(el)
-    local fig = el.src:match('figures/([%w%-]+)%.tex$')
+    local fig = el.src:match('figures/([%w%-]+)%.typ$')
     if not fig then return nil end
-    return RawI(string.format('#image(".cache/figures.pdf", page: %d)', FIGURE_PAGE[fig]
-      or error(el.src .. ' not found')))
+    local path = pandoc.path.join{ project_dir(), 'figures', fig .. '.typ' }
+    if not io.open(path) then error(el.src .. ' not found') end
+    return RawI(string.format('#include "figures/%s.typ"', fig))
   end,
 }
 

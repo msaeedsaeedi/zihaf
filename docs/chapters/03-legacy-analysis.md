@@ -26,7 +26,7 @@ aruuz.com is still online and has an Android app [Unverified]{.badge}, so the li
 ## Processing pipeline {#sec-legacy-pipeline}
 
 ::: {#fig-legacy-pipeline}
-![](../figures/legacy-pipeline.tex)
+![](../figures/legacy-pipeline.typ)
 
 Legacy pipeline. Weights are computed at request time from syllable splits fetched from MySQL.
 :::

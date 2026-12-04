@@ -40,7 +40,7 @@ A line is a *lattice* of possible weight sequences. A metre is a set of fixed we
 ## Pipeline
 
 ::: {#fig-pipeline}
-![](../figures/engine-pipeline.tex)
+![](../figures/engine-pipeline.typ)
 
 Engine pipeline. Stages 1–7 run per line; stage 7 only for lines without an exact match; stage 8 combines the lines of a poem.
 :::
@@ -125,7 +125,7 @@ Cross-word rules change two neighbouring words together, so independent per-word
 Each rule is optional: it adds edges and never removes the plain reading. Exact conditions are fixed in the rule specification; this table states intent.
 
 ::: {#fig-lattice}
-![](../figures/engine-lattice.tex)
+![](../figures/engine-lattice.typ)
 
 Lattice for دل اب. The plain path gives `==`{.wt}; the alif-wasl path gives `-=`{.wt}. Both stay in the lattice.
 :::

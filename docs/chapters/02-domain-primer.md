@@ -50,7 +50,7 @@ The opening line of Ghalib's divan, in ramal muthamman mahzuf:
 :::
 
 ::: {#fig-ghalib-line}
-![](../figures/ghalib-line.tex)
+![](../figures/ghalib-line.typ)
 
 The line as weights, feet and words. Words cross foot boundaries freely; *hai* is read short and *kī* long (final-vowel licence), and the izafat in *shokhī-e* adds a syllable.
 :::
