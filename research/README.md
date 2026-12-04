@@ -11,7 +11,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | [01-landscape.md](01-landscape.md) | First pass: prior work for Urdu and neighbouring traditions, data and tools. §3 and §5 are superseded by 03 and 04. |
 | [02-deep-research-prompt.md](02-deep-research-prompt.md) | Prompt used for the first deep-research run. |
 | [03-deep-research-results.md](03-deep-research-results.md) | The deep-research report, with the important claims checked at source (Tiryaki 2026, Aruuz-Nigar, dataset licences). |
-| [04-improvements.md](04-improvements.md) | **Current working note.** Candidate engine improvements, each tied to its evidence and to the part of chapter 6 it touches. |
+| [04-improvements.md](04-improvements.md) | First working note, now summarised in 12. Candidate engine improvements, each tied to its evidence and to the part of chapter 6 it touches. |
 | [05-deep-research-prompt-qafiya.md](05-deep-research-prompt-qafiya.md) | Prompt for the second deep-research run: radif, qafiya and deterministic methods. |
 | [06-r4-r5-hands-on.md](06-r4-r5-hands-on.md) | Hands-on: Aruuz-Nigar on a 50-line test set (R4); ambiguity in Ghalib's diwan (R5). |
 | [07-qafiya-and-deterministic-methods.md](07-qafiya-and-deterministic-methods.md) | Second deep-research run digested: qafiya rules, rime keys, radif detection, typo vs. metre error, repair search, cost learning. |
@@ -19,6 +19,7 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | [09-primary-sources.md](09-primary-sources.md) | R3: Tiryaki, Pritchett & Khaliq, Chandojñānam, Kurt & Kara, Abbas & Asif and UPMVM read in full; what each changes in the design. |
 | [10-arooz-ux.md](10-arooz-ux.md) | How arooz.org presents scansion: what to take for our taqti and islah views, and what to avoid. |
 | [11-ustad-questions.md](11-ustad-questions.md) | R6: questions for an expert in Urdu prosody: licences, metres, islah, then qafiya and radif. |
+| [12-synthesis.md](12-synthesis.md) | **R7: the synthesis.** Every accepted change to `docs/`, with its evidence and status (ready / expert / measure). No new ADRs; amendments only. |
 | [sources/](sources/) | Raw inputs, kept verbatim (deep-research reports). Not edited. |
 | [data/](data/) | Our own small datasets, e.g. the R4 test set. |
 | [tools/](tools/) | Our scripts for fetching the corpus and measuring. They never import third-party engine code. |
@@ -51,4 +52,4 @@ This branch (`docs/research`) stays open until the research phase is complete. T
 | R4 ✓ | Hands-on with existing tools as black boxes: Aruuz-Nigar locally, Rekhta Taqti, arooz.org, on the same ~50 lines (clean, tricky, broken). Record where they disagree and why. | done: note 06 (Aruuz-Nigar, Rekhta, arooz.org) |
 | R5 | Feasibility measurement on real text with the legacy lexicon: homograph rate, unknown-word rate, share of lines whose reading is forced. This decides whether self-training (04 §1.4) and gold-by-construction (04 §4.5) work. | numbers |
 | R6 ✓ | Questions for an ustad: origin-dependent licences, graded verdicts, the licence list, qafiya rules. | done: note 11 (draft; needs an expert, OQ-03) |
-| R7 | Synthesis: turn the accepted ideas into ADR candidates and requirement changes for the architecture review. | note + ADR drafts |
+| R7 ✓ | Synthesis: turn the accepted ideas into ADR amendments and requirement changes for the architecture review. | done: note 12 (draft; expert items provisional) |
