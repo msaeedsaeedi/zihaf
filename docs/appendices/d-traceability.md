@@ -4,23 +4,24 @@ Each functional requirement maps to the work packages that implement it and the 
 
 | Requirement | Summary | Work packages | Verification |
 |--------------------|------------------------------------------------------------|------------------------------------|----------------------------------------|
-| FR-TAQ-01 | Scan a line | ENG-01..05, WEB-03 | BM-ACC-01, golden |
+| FR-TAQ-01 | Scan a line, ranked, with result level | ENG-01..05, ENG-09, WEB-03 | BM-ACC-01, BM-ACC-07, BM-ACC-09, golden |
 | FR-TAQ-02 | Scan a poem | ENG-07 | BM-ACC-02 |
 | FR-TAQ-03 | Feet alignment | ENG-05, WEB-03 | golden checks |
 | FR-TAQ-04 | Live rescanning | WEB-02 | BM-INT-01 |
 | FR-TAQ-05 | Diacritic constraints | ENG-01, ENG-02 | R-LEX tests, property test |
 | FR-TAQ-06 | Pick another reading | WEB-03 | UI test |
-| FR-TAQ-07 | Unknown words | ENG-10, WEB-03 | BM-ACC-04, UI test |
+| FR-TAQ-07 | Unknown words | ENG-10, DAT-07, WEB-03 | BM-ACC-04, UI test |
 | FR-TAQ-08 | Rubai | ENG-07, DAT-05 | golden rubai set |
-| FR-TAQ-09 | Hindi/Zamzama | ENG-06 | golden set, oracle diff |
+| FR-TAQ-09 | Hindi/Zamzama (Must) | ENG-06 | golden set incl. Mir, negative tests (prose, broken), oracle diff |
 | FR-TAQ-10 | Free verse | ENG-07 | legacy examples |
 | FR-TAQ-11 | Devanagari input | (MS-5) | Devanagari golden subset |
 | FR-ISL-01 | Nearest metres | ENG-08 | BM-ACC-05 |
 | FR-ISL-02 | Syllable alignment | ENG-08, WEB-04 | unit tests |
 | FR-ISL-03 | Deviation attribution | ENG-08, ENG-11 | schema check |
-| FR-ISL-04 | Ghazal-context diagnosis | ENG-07, ENG-08 | BM-ACC-05 (ghazal mode) |
-| FR-ISL-05 | Repair suggestions | ENG-13, WEB-04 | unit tests |
+| FR-ISL-04 | Poem-context or pinned-metre diagnosis | ENG-07, ENG-08, WEB-04 | BM-ACC-05 (ghazal mode) |
+| FR-ISL-05 | Repair suggestions | ENG-13, WEB-04 | rescan check per suggestion |
 | FR-ISL-06 | Qafiya/radif | (MS-5) | R-QAF spec + golden |
+| FR-ISL-07 | Typo or metre error | ENG-08, ENG-11 | BM-ACC-11 |
 | FR-LEX-02 | Data via reviewed PRs | DAT-01, DAT-02, QA-01 | CI gates |
 | FR-LEX-03 | Unknown-word pipeline | API-01, OPS | job test |
 | FR-MTR-01 | Metre pages | DAT-03, WEB-05 | build check |

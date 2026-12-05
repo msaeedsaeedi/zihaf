@@ -3,10 +3,11 @@
 | You are | Read first | Then |
 |------------------------------------------|--------------------------------------------|----------------------------------------------------------------------|
 | New to the project | [Ch. @sec-intro], -@sec-architecture | [Ch. @sec-primer] if Urdu prosody is new |
-| Prosody expert | [Ch. @sec-primer]; [§@sec-engine-model], [§@sec-rulefamilies] | [Ch. @sec-verification] |
+| Prosody expert | [Ch. @sec-primer]; [§@sec-engine-model], [§@sec-rulefamilies]; the question sheet `docs/evidence/expert-questions.md` | [Ch. @sec-verification] |
 | Engine contributor | [Ch. @sec-engine], -@sec-data | [App. @sec-schema], -@sec-formats, -@sec-unicode |
 | Web or API contributor | [Ch. @sec-architecture], -@sec-interfaces, -@sec-runtime | [App. @sec-app-interfaces] |
 | Data contributor | [Ch. @sec-data] | [App. @sec-formats]; [Ch. @sec-standards] |
+| Checking a claim | [App. @sec-evidence] and `docs/evidence/` | [App. @sec-refs] |
 | Planning the work | [Ch. @sec-requirements], -@sec-wbs, -@sec-risks | [App. @sec-trace] |
 
 ## Conventions {.unnumbered}

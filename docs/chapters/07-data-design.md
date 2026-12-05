@@ -9,7 +9,7 @@ Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are deriv
 | Lexicon | `data/lexicon/` | TSV | PR with lint and behaviour diff |
 | Feet and metres | `data/metres/` | YAML | PR with expert review |
 | Rule specification | `docs/prosody/rules.md` | Markdown | PR; expert for status changes |
-| Licence costs | `data/costs.yaml` | YAML | Cost-learning job, reviewed PR |
+| Ranking costs | `data/costs.yaml` (licences, metre prior); reading priors in the lexicon | YAML, TSV | Cost-learning job, reviewed PR |
 | Messages | `data/messages/` | YAML | PR with expert review |
 | Corpora | `data/corpus/` | YAML | PR; citation required |
 | Artefacts | `packages/data/dist/` | binary, JSON | CI only |
@@ -57,7 +57,7 @@ Only poets in the public domain in both Pakistan and India are admitted (C-05).
 | Vowelled forms | Separate file, fetched only when the user types diacritics. | small |
 | Catalogue | Pattern table and the position bitsets of [§@sec-compile]; automata for Hindi and zamzama metres. Names and feet ship as JSON for the UI. | \<50 KB |
 | G2P model | Graphone inventory and n-gram tables. | ≤300 KB |
-| Costs, messages | Licence costs and explanation templates per rule ID, as JSON. | small |
+| Costs, messages | Licence and metre-prior costs, and explanation templates per rule ID, as JSON. | small |
 
 The lexicon has 96,348 legacy rows before cleaning. Its compressed size is estimated, not measured; the first lever if it is missed is to merge identical trie suffixes (DAWG minimisation), measured in WP-ENG-02.
 

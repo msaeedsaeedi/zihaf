@@ -60,7 +60,7 @@ Every behaviour belongs to a numbered rule in the rule specification (`docs/pros
 | R-G2P | Unknown words | model inference; legacy heuristics for parity |
 | R-CRW | Cross-word | izafat, ataf, alif-wasl, Arabic article |
 | R-MTR | Metres | variants, caesura, Hindi/zamzama substitution, rubai set |
-| R-RNK | Ranking | licence costs, tie-breaks |
+| R-RNK | Ranking | licence costs, reading priors, metre prior, result levels, tie-breaks |
 | R-ISL | Islah | edit operations and costs, thresholds, diagnosis |
 | R-POEM | Poem | dominant metre, rubai mixing, free verse |
 
@@ -186,18 +186,18 @@ Parity
 Improved
 : Three kinds of cost, each a negative log relative frequency learned from metre-labelled public-domain verse: **licence costs**, **reading priors** (@sec-readings) and a **metre prior** from the frequency class. Licence costs may depend on word origin, position (line end, caesura, mid-line) and function words; the conditions stay few. Origin follows the handbook: Indic verb forms shorten more readily than Persian or Arabic words [@R1].
 
-::: {.steps title="Learning licence costs (expectation–maximisation)"}
+::: {.steps title="Learning ranking costs (expectation–maximisation)"}
 1. Start from lines with a known metre (Ghalib, labelled from Pritchett [@R2]; later the golden corpus) and equal costs.
-2. For each line, keep only paths matching the known metre and weight them by current costs; count how often each licence is used.
-3. Set each licence's cost from its smoothed relative frequency, rounded to an integer.
+2. For each line, keep only paths matching the known metre and weight them by current costs; count how often each licence and each reading is used, and how often each metre occurs.
+3. Set each cost from its smoothed relative frequency, rounded to an integer.
 4. Repeat until costs stop changing; the result is a reviewed data file, like any other data change.
 :::
 
 **Learning protocol.** Learn only on lines that fit their poem's metre exactly; keep islah edit costs fixed and out of learning, because learned together they absorb what licences should explain [@R37]; give every cost a floor. Self-training on public-domain diwans uses only poems with a clear dominant metre, drops near-tied lines, uses only lines whose words are all in the lexicon, and is checked on a hand-reviewed set that includes broken lines. Costs are learned on one poet and tested on another. Ghalib alone gives about 526 usable lines ([§@sec-ev-ghalib]): enough for licence costs, not for per-word priors, so more diwans come first.
 
-Final tie-break: total cost, then lexicon order, then rule order.
+Final tie-break: total cost, then lexicon order, then rule order. Costs learned from classical verse may disfavour modern usage (RSK-08); smoothing and a cost ceiling limit this.
 
-**Result levels.** A line *fits* when its best match is in a common or occasional metre with a clear margin; it is *not sure* when it fits only a rare metre, or when two readings or metres are close; it *does not fit* when nothing matches; it is *not checked* when a diagnostic prevents scanning (digits, Latin text, budget). Close alternatives are listed, never hidden. The margin is shown in words (clear, close), not as a probability, until it is calibrated against expert labels. Costs learned from classical verse may disfavour modern usage (RSK-08); smoothing and a cost ceiling limit this.
+**Result levels.** A line *fits* when its best match is in a common or occasional metre with a clear margin; it is *not sure* when it fits only a rare metre, or when two readings or metres are close; it *does not fit* when nothing matches; it is *not checked* when a diagnostic prevents scanning (digits, Latin text, budget). Close alternatives are listed, never hidden. The margin is shown in words (clear, close), not as a probability, until it is calibrated against expert labels.
 
 ## Stage 7: islah {#sec-islah}
 
@@ -217,7 +217,7 @@ The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, s
 ## Stage 8: the poem {#sec-poem-decoding}
 
 1. For each line and each metre (or the whole rubai family), score 0 for an exact match, otherwise the capped islah cost.
-2. The dominant metre minimises the total score; its margin over the runner-up is reported as confidence.
+2. The dominant metre minimises the total score; its margin over the runner-up is reported as clear or close (@sec-ranking).
 3. Lines that do not match it are diagnosed against it alone. "Nearest metres: A, B, C" becomes "line 7, word 3: one short syllable too many" (FR-ISL-04).
 4. If no fixed-length metre dominates, test for free verse: all lines built from the same foot.
 5. With the metre chosen, each flexible syllable is settled by its column: long if the other lines have long there, short if short. A two-line poem may stay ambiguous; eight lines are usually enough [@R1]. Confidence says so.

@@ -16,7 +16,7 @@ RS-02. Only the edited line is rescanned; the poem-level choice reuses cached li
 
 ### RS-03 Islah on a ghazal
 
-The worker runs the poem-level choice ([§@sec-poem-decoding]), diagnoses each outlier line against the dominant metre (or against the line's own best candidates if none dominates), and the UI shows the alignment, the highlighted words, the explanation and up to five suggestions per deviation.
+The worker runs the poem-level choice ([§@sec-poem-decoding]), diagnoses each outlier line against the dominant metre or a metre the user pinned (if neither exists, a hedged diagnosis against the line's own best candidates), and the UI shows the alignment, the highlighted words, the explanation and up to five suggestions per deviation.
 
 ### RS-04 Reporting a wrong result
 

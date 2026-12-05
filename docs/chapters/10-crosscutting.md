@@ -53,7 +53,7 @@ HTML is network-first with an offline copy; scripts, fonts and artefacts have co
 - Code and this document: GPL-2.0-only, SPDX header in every file (ADR-014).
 - `NOTICE` and `AUTHORS` credit Sayed Zeeshan Asghar and the Aruuz contributors; the site has an attribution page.
 - Dictionary redistribution terms are unknown until the author answers (OQ-01). If they cannot be confirmed, the lexicon is rebuilt from sources with known licences, starting with words the corpora use.
-- Corpora: public-domain poets only, one citation per line. Pritchett's metre labels are used as facts for testing; her translations and commentary are not copied.
+- Corpora: public-domain poets only, one citation per line. Text taken from Wikisource keeps its CC BY-SA attribution per page in a separate data set. Pritchett's metre labels and the handbook's exercise key are used as facts for testing only with her permission (OQ-08); her translations and commentary are not copied.
 - Fonts: Noto Nastaliq Urdu and Noto Naskh Arabic, both under the SIL Open Font License.
 
 ## Error handling

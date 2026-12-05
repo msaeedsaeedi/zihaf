@@ -10,7 +10,7 @@
   st((2, 0), 3, [Readings], [lexicon or model], <s3>),
   st((3, 0), 4, [Lattice], [cross-word rules], <s4>),
   st((3, 1), 5, [Match], [all metres at once], <s5>),
-  st((2, 1), 6, [Rank], [licence costs], <s6>),
+  st((2, 1), 6, [Rank], [learned costs], <s6>),
   st((1, 1), 7, [Islah], [only if no match], <s7>),
   st((0, 1), 8, [Poem], [dominant metre], <s8>),
   store((2, -1), [Lexicon], sub: [\+ unknown-word model], name: <lex>),
