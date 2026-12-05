@@ -36,6 +36,10 @@
 | Reading | One possible syllable-weight string for a word, with cost, source and rule IDs. |
 | Lattice | DAG of readings over word boundaries with carry states ([§@sec-lattice]). |
 | Pattern | One expanded variant of a metre as a fixed weight string, used by the matcher. |
+| Metre family | Metres whose patterns are identical or differ only by accepted variants; choosing within a family is never an error. |
+| Metre prior | Cost from a metre's frequency class, so that a line fitting only a rare metre is *not sure*. |
+| Reading prior | Learned cost of a word's reading, independent of the metre. |
+| Over-acceptance | Calling a broken line or prose *fits*; measured by BM-ACC-07. |
 | Bitset | Fixed-width set of patterns stored in `Uint32Array` words. |
 | Glushkov automaton | NFA with one state per pattern position and no $\varepsilon$-transitions; simulated with bitsets. |
 | Profile | Named configuration of rule behaviour: `parity` (legacy) or `improved`. |

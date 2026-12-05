@@ -7,7 +7,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | ID | Requirement | Priority | Acceptance |
 |-----------------|-------------------------------------------------------------------------|----------------|--------------------------------------------------|
 | **Taqti (scansion)** |  |  |  |
-| FR-TAQ-01 | Scan one line and return every matching metre, with per-word syllables and weights. | [Must]{.badge} | Golden-corpus accuracy meets QR-01. |
+| FR-TAQ-01 | Scan one line and return the matching metres ranked by cost (the metre prior included), with per-word syllables and weights and a result level: *fits*, *not sure*, *does not fit* or *not checked* ([§@sec-ranking]). | [Must]{.badge} | Golden-corpus accuracy meets QR-01; a line fitting only a rare metre is *not sure*. |
 | FR-TAQ-02 | Scan a poem (2–200 lines), choose one metre for it and list lines that do not fit. | [Must]{.badge} | Ghazal-level accuracy on labelled divans meets QR-01. |
 | FR-TAQ-03 | Show the feet of the chosen metre aligned to the syllables. | [Must]{.badge} | Every golden match has an alignment covering all syllables. |
 | FR-TAQ-04 | Rescan while the user types, recomputing only edited lines. | [Must]{.badge} | Latency meets QR-03. |
@@ -15,16 +15,17 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-TAQ-06 | Let the user choose another reading for a word and rescan with it fixed. | [Should]{.badge} | UI test: the choice changes the result. |
 | FR-TAQ-07 | Mark words not in the lexicon and show guessed readings with confidence. | [Must]{.badge} | Guessed readings are flagged and visibly marked. |
 | FR-TAQ-08 | Recognise rubai metres, allowing different rubai metres across the four lines. | [Should]{.badge} | Golden rubai set passes. |
-| FR-TAQ-09 | Recognise Hindi and zamzama metres. | [Should]{.badge} | Golden set passes; oracle parity. |
+| FR-TAQ-09 | Recognise Hindi and zamzama metres, using the handbook's model [@R1] as the specification. | [Must]{.badge} | Golden set passes, including Mir; prose and broken lines are rejected (negative tests); a single line gets a hedge. |
 | FR-TAQ-10 | Recognise free verse whose lines share a foot but not a length. | [Could]{.badge} | Legacy free-verse examples pass. |
 | FR-TAQ-11 | Accept Devanagari input via transliteration. | [Later]{.badge} | Devanagari subset reaches 95% of Urdu-script accuracy. |
 | **Islah (diagnosis and repair)** |  |  |  |
 | FR-ISL-01 | For a line that fits no metre, rank the nearest metres within an edit budget (default 3). | [Must]{.badge} | True metre in top 3 for ≥95% of corrupted lines (BM-ACC-05). |
 | FR-ISL-02 | Align the line with a chosen metre syllable by syllable: match, substitute, insert, delete. | [Must]{.badge} | Alignment covers all syllables; operation costs sum to the reported cost. |
 | FR-ISL-03 | Attribute every deviation to a word and to the rules behind its weight. | [Must]{.badge} | Every deviation has a word index and ≥1 rule ID. |
-| FR-ISL-04 | Diagnose a broken line against the poem's dominant metre when the other lines agree. | [Must]{.badge} | Corrupted word located at rank 1 in ≥90% of cases (BM-ACC-05). |
-| FR-ISL-05 | Suggest words with the weight pattern needed at a broken position. | [Should]{.badge} | Every suggestion has the required pattern and fits on rescan. |
+| FR-ISL-04 | Diagnose a broken line against the poem's dominant metre when the other lines agree, or against a metre the user pinned; a single line without context gets a hedged diagnosis. | [Must]{.badge} | Corrupted word located at rank 1 in ≥90% of cases (BM-ACC-05). |
+| FR-ISL-05 | Suggest repairs: words with the weight pattern needed at a broken position, closed-class swaps (اک/ایک, پہ/پر, نہ/نہیں) and reordering within a small window. | [Should]{.badge} | Every suggestion fits on rescan; nothing is applied without the user. |
 | FR-ISL-06 | Check qafiya and radif across a ghazal. | [Later]{.badge} | Rule specification signed off; golden ghazals pass. |
+| FR-ISL-07 | Tell a probable typo from a metre error: an unknown word whose close spelling scans is reported as "probably a typo of X"; never auto-corrected. | [Should]{.badge} | Typo benchmark from the noise and corruption sets; no automatic replacement. |
 | **Data and curation** |  |  |  |
 | FR-LEX-01 | *Withdrawn in 0.2.0*: word lookup as a user-facing feature (deferred, [§@sec-intro]). | [Superseded]{.badge} | – |
 | FR-LEX-02 | Keep all prosody data as reviewed text files in git; every change goes through a pull request with lint and behaviour diff. | [Must]{.badge} | CI blocks merges with lint errors or unacknowledged behaviour changes. |
@@ -67,6 +68,7 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-13 | Partial outage | Scanning works when the API or database is down | Fault injection |
 | QR-14 | Contributor experience | Clone to green tests in ≤3 commands; CI ≤10 min | CI timing |
 | QR-15 | Static output | ≤400 deployed files; one HTML page per metre plus fixed pages; no page per word, example, poet or language | BM-SIZ-04, CI |
+| QR-16 | Refusing what is broken | Share of broken and non-verse inputs given *fits* is below the best tool in the spot checks ([§@sec-ev-tools]), measured on a larger set | BM-ACC-07 |
 
 ## Constraints
 
@@ -79,6 +81,8 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | C-05 | Corpora contain only public-domain poetry with a citation per line; legacy user input is never committed. | Copyright, privacy |
 | C-06 | No personal data, no accounts, no share links. | ADR-011 |
 | C-07 | No automated querying of proprietary services. | Terms of use |
+| C-08 | No LLMs or other generative models in the engine or its data path. Learned statistics are allowed when compiled to fixed integer tables. No model output becomes shipped data, gold labels or a suggestion without a deterministic check and review. | Determinism; [App. @sec-evidence] |
+| C-09 | Input is Urdu script. Latin tokens and digits produce diagnostics, never weights. Roman-script input is not planned. | ADR-023 |
 
 ## Assumptions
 
@@ -87,5 +91,5 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | A-01 | A prosody expert can review about 50 disputed items per batch. | RSK-01 mitigation |
 | A-02 | The legacy engine classes can run headless against the MySQL dump. | Windows runner (WP-ORC-01) |
 | A-03 | Browsers support Web Workers, ES2022 and Cache Storage. | Static notice |
-| A-04 | Pritchett's metre labels for Ghalib can serve as test truth. | Expert labels (OQ-08) |
+| A-04 | Pritchett's metre labels for Ghalib and the handbook's exercise key (24 ghazals, 226 lines) can serve as test truth. | Expert labels (OQ-08) |
 | A-05 | The 10,000 most frequent entries cover most tokens in classical verse. | Affects lexicon splitting only |

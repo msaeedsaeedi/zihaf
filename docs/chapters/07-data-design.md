@@ -19,13 +19,15 @@ Field-level formats for every file are in [Appendix @sec-formats].
 
 ## Lexicon {#sec-lexicon-tsv}
 
-One row per reading, one file per initial letter, rows sorted by word and homograph number so diffs stay small. Each row keeps a stable ID that records its origin (`m:`, `p:`, `v:`, `e:` for the four legacy tables, `n:` for new entries), so provenance survives every later edit. Weights are not stored for ordinary rows; they are computed from the syllable split by the build, using the same rules the engine documents. Only exceptions store weights directly.
+One row per reading, one file per initial letter, rows sorted by word and homograph number so diffs stay small. Each row keeps a stable ID that records its origin (`m:`, `p:`, `v:`, `e:` for the four legacy tables, `n:` for new entries), so provenance survives every later edit. Weights are not stored for ordinary rows; they are computed from the syllable split by the build, using the same rules the engine documents. Only exceptions store weights directly. Rows also carry the word's origin (imported from the legacy `language` column), a reading prior written by the cost-learning job, and an empty, reserved rime-key field for the later rhyme stage, so the format need not change then (ADR-006).
+
+**Coverage pack.** The 1,133 spellings that Ghalib's diwan sends to the unknown-word heuristics, mostly inflected verbs (چاہیے، سمجھتے، رکھتا) and ں spellings (خوں، جاں), are generated as candidate rows and reviewed by a person before they are added ([§@sec-ev-ghalib]).
 
 Lint rules L-01–L-12 ([App. @sec-formats]) block any malformed row: wrong column count, duplicate IDs, a key that changes under normalisation, a syllable split that does not spell the key, a dangling parent, a placeholder value, or a syllable no weight rule can classify. Disagreement with the legacy weight computation is a warning listed in the build report.
 
 ## Metre catalogue
 
-Feet are named once; each metre lists its feet, family, zihafat, caesura positions, allowed variants, group (regular, rubai, Hindi, zamzama) and example lines from the golden corpus. Each metre also stores its full pattern, so a round-trip test proves equality with legacy `Meters.cs`. Catalogue lint (L-20–L-26) also lists anomalies found in the legacy arrays instead of silently fixing them; 14 metre IDs appear more than once in legacy (LD-16).
+Feet are named once; each metre lists its feet, family, zihafat, caesura positions, allowed variants, group (regular, rubai, Hindi, zamzama) and example lines from the golden corpus. Each metre also stores its full pattern, so a round-trip test proves equality with legacy `Meters.cs`. Catalogue lint (L-20–L-26) also lists anomalies found in the legacy arrays instead of silently fixing them; 14 metre IDs appear more than once in legacy (LD-16). Each metre also carries its family, its frequency class (common, occasional, rare) and its other names ([§@sec-compile]).
 
 ## Corpora {#sec-corpora}
 
@@ -37,6 +39,13 @@ Feet are named once; each metre lists its feet, family, zihafat, caesura positio
 | Differential | 10–20k unlabelled public-domain lines for oracle comparison and performance. | yes |
 | Private | Legacy `inputdata` lines; local oracle runs only. | never |
 | Generated | Synthetic in-metre lines and corrupted lines ([§@sec-generated]); rebuilt from fixed seeds. | no |
+| Spot-check set | The 50 lines used to test other tools, in seven groups including broken and non-verse lines (`docs/evidence/r4-testset.json`). Expected metres unverified until the expert answers. | yes |
+| Trusted broken set | Lines every tested engine rejects, plus a sample checked by a person. | yes |
+| Pritchett's exercises | The handbook's 24 exercise ghazals and answer key (226 lines), if permission is given (OQ-08). | if permitted |
+
+Ghalib's diwan for the labelled and self-training corpora comes from Urdu Wikisource [@R44], kept as a separate CC BY-SA data set with attribution per page. Lines that fit their poem's metre in exactly one reading make a further test set, but they come from one engine's lexicon and rules, so they are correct only relative to that engine ([§@sec-ev-ghalib]).
+
+**Gold format.** Test data is annotated independently of the engine's internals, so it survives engine changes: per word (weights, allowed alternatives), per line (taqti, metre family, licences used), per poem (metre, irregular lines), and expert disagreements where they exist.
 
 Only poets in the public domain in both Pakistan and India are admitted (C-05).
 

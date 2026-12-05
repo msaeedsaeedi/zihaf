@@ -21,6 +21,7 @@ Likelihood (L) and impact (I); reviewed when a milestone closes.
 | RSK-13 | Nastaliq is slow or heavy on low-end phones. | [Med]{.badge} | [Med]{.badge} | Font subsets; Naskh for dense views; measured in BM-INT-02. |
 | RSK-14 | 30% of legacy entries have no language, so final-vowel flexibility may be wrong for Arabic and Persian words among them. | [Med]{.badge} | [Med]{.badge} | Report affected words; expert batches prioritise frequent ones; language inference as a later data task. |
 | RSK-15 | New toolchain majors are young: Bun 1.4 (rewritten in Rust), TypeScript 7 (programmatic API stable only from 7.1), Oxfmt (pre-1.0). | [Med]{.badge} | [Low]{.badge} | Versions pinned; engine uses only web-standard APIs and runs on Node too; cross-runtime golden run in CI; Biome or Node remain drop-in fallbacks. |
+| RSK-16 | No expert is found soon, so the handbook's provisional answers stay in place and some are wrong for Urdu practice. | [Med]{.badge} | [Med]{.badge} | Every provisional default is marked in the rules and the question sheet; benchmarks report results with and without the disputed licences; launch still needs expert sign-off. |
 
 ## Known technical debt
 

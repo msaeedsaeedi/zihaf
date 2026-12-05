@@ -7,6 +7,7 @@
 | 0.1.0 | 2 Dec 2026 | First complete draft (working title "Qalam"). |
 | 0.2.0 | 3 Dec 2026 | Renamed to Zihaf. Word lookup removed from scope (deferred). Code listings moved out of the architecture chapters into reference appendices A–C as field tables. Legacy facts re-verified against the source; corrections in [§@sec-legacy-data]. Prose shortened; diagrams redrawn; new theme. |
 | 0.3.0 | 4 Dec 2026 | Architecture review 1. Toolchain moved to TypeScript 7, Bun, Oxlint/Oxfmt, Astro 7 with Preact islands, MCP SDK v2 (ADR-017, ADR-018). One Worker for site, API and MCP (ADR-019). Static output budget of 400 files, no per-word or per-language pages (ADR-020, QR-15). One operation registry (ADR-021). Report triage by hourly batch (ADR-022). Focused v1 scope approved by the maintainer (ADR-023). Five packages instead of eight. Trunk-based development with one CI gate (ADR-024). |
+| 0.4.0 | 5 Dec 2026 | Research findings applied. New appendix F (evidence) with sources, sample sizes and the test set in `docs/evidence/`. No generative models (C-08); Urdu script only (C-09). Hindi metre a Must. Reading and metre priors, metre families, per-metre extra short, implied izafat, result levels with "not sure", islah against the poem's or a pinned metre, over-acceptance benchmark (QR-16). Amendments to ADR-006, ADR-008, ADR-023. |
 
 ## Status {.unnumbered}
 
@@ -21,7 +22,8 @@ This document is the project's source of truth, so every factual statement has a
 | Legacy code and data | Read from `sayedzeeshan/Aruuz` at commit `058fcd6`; row counts and data-quality figures computed by script from `DB/AruuzDB.sql`; cited line numbers checked on 3 Dec 2026. | [Verified]{.badge} |
 | Cloudflare free-plan limits | Request, CPU and D1 limits checked against Cloudflare documentation on 3 Dec 2026 [@R17; @R18]; 20,000 static files per version, 64 MiB script size and 1 s start-up checked on 4 Dec 2026 [@R17; @R35; @R36]. | [Verified]{.badge} |
 | Tool versions | Major lines as of 4 Dec 2026 from vendor announcements and release pages: TypeScript 7.0 [@R30], Bun 1.4 [@R32], Astro 7 [@R33], MCP specification 2026-07-28 and TypeScript SDK v2 [@R34], Oxlint type-aware rules [@R31]. Exact minor versions are pinned when code starts. | [Verified]{.badge} / [Unverified]{.badge} |
-| Peer projects and competitors | From their public pages as of 2 Dec 2026; not independently tested. | [Unverified]{.badge} |
+| Peer projects and competitors | Public pages as of 2 Dec 2026; four tools spot-checked by hand on ≤50 lines on 4 Dec 2026 ([App. @sec-evidence]). Small samples: indications, not rankings. | [Unverified]{.badge} |
+| Research findings | Primary sources read in full; one run of Aruuz-Nigar over Ghalib's diwan; method and scripts in [App. @sec-evidence] and `docs/evidence/`. | [Verified]{.badge} for what was measured |
 | Performance, size, accuracy | Design estimates; nothing has been built or measured yet. | [Target]{.badge} |
 | Prosody rules and examples | Follow the legacy engine and Pritchett [@R1]; authoritative only after expert sign-off. | [Unverified]{.badge} |
 

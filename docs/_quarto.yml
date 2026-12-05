@@ -47,6 +47,7 @@ book:
     - appendices/c-unicode-normalisation.md
     - appendices/d-traceability.md
     - appendices/e-references.md
+    - appendices/f-evidence.md
 
 crossref:
   sec-prefix: "§"
