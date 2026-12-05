@@ -8,6 +8,7 @@
 | 0.2.0 | 3 Dec 2026 | Renamed to Zihaf. Word lookup removed from scope (deferred). Code listings moved out of the architecture chapters into reference appendices A–C as field tables. Legacy facts re-verified against the source; corrections in [§@sec-legacy-data]. Prose shortened; diagrams redrawn; new theme. |
 | 0.3.0 | 4 Dec 2026 | Architecture review 1. Toolchain moved to TypeScript 7, Bun, Oxlint/Oxfmt, Astro 7 with Preact islands, MCP SDK v2 (ADR-017, ADR-018). One Worker for site, API and MCP (ADR-019). Static output budget of 400 files, no per-word or per-language pages (ADR-020, QR-15). One operation registry (ADR-021). Report triage by hourly batch (ADR-022). Focused v1 scope approved by the maintainer (ADR-023). Five packages instead of eight. Trunk-based development with one CI gate (ADR-024). |
 | 0.4.0 | 5 Dec 2026 | Research findings applied. New appendix F (evidence) with sources, sample sizes and the test set in `docs/evidence/`. No generative models (C-08); Urdu script only (C-09). Hindi metre a Must. Reading and metre priors, metre families, per-metre extra short, implied izafat, result levels with "not sure", islah against the poem's or a pinned metre, over-acceptance benchmark (QR-16). Amendments to ADR-006, ADR-008, ADR-023. |
+| 0.4.1 | 5 Dec 2026 | Benchmark at scale added to the Evidence appendix: urdubahr.com's in-page engine and Aruuz-Nigar on 3,260 Ghalib lines, 1,000 broken lines and 1,000 prose sentences, with the scripts in `docs/evidence/tools/`. QR-16 now states a concrete bar. |
 
 ## Status {.unnumbered}
 

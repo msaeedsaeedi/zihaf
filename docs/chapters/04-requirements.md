@@ -68,7 +68,7 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-13 | Partial outage | Scanning works when the API or database is down | Fault injection |
 | QR-14 | Contributor experience | Clone to green tests in ≤3 commands; CI ≤10 min | CI timing |
 | QR-15 | Static output | ≤400 deployed files; one HTML page per metre plus fixed pages; no page per word, example, poet or language | BM-SIZ-04, CI |
-| QR-16 | Refusing what is broken | Share of broken and non-verse inputs given *fits* is below the best tool in the spot checks ([§@sec-ev-tools]), measured on a larger set | BM-ACC-07 |
+| QR-16 | Refusing what is broken | On the scale benchmark's inputs ([§@sec-ev-scale]), all at once: more than 88% of Ghalib's lines given *fits*, under 27.5% of broken lines and under 10.7% of prose (urdubahr.com's engine at cost ≤ 2) | BM-ACC-07 |
 
 ## Constraints
 

@@ -60,7 +60,7 @@ Generators use fixed seeds; every CI run rebuilds the same sets.
 | BM-ACC-04 | G2P top-1 and top-3 | held-out 10% of lexicon | beats legacy heuristics |
 | BM-ACC-05 | Islah localisation | corruption corpus | top-3 metre ≥95%; word rank 1 ≥90% |
 | BM-ACC-06 | Oracle agreement | differential, parity profile | all agreed or classified |
-| BM-ACC-07 | Over-acceptance: share of broken and non-verse inputs given *fits* | trusted broken set, corruption corpus, prose | QR-16 |
+| BM-ACC-07 | Over-acceptance: share of broken and non-verse inputs given *fits* | trusted broken set, corruption corpus, prose; the scale benchmark's Ghalib, broken and prose sets ([§@sec-ev-scale]) | QR-16 |
 | BM-ACC-08 | Noise robustness: verdict unchanged under realistic web noise (joined words, Arabic letters, ZWNJ, misplaced marks, ۓ) | noised golden lines | reported; no regressions |
 | BM-ACC-09 | Full-line taqti: every syllable's weight right | golden lines | reported |
 | BM-ACC-10 | Reading recall: the right reading is among those shown | golden lines | reported |
