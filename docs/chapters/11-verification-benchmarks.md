@@ -31,9 +31,11 @@ The 2015 engine is the executable definition of "parity".
 
 Every disagreement is classified as a *legacy bug* (new behaviour kept, rule decided), a *new bug* (fixed) or an *expert decision*.
 
+**A second reference.** Aruuz-Nigar [@R23] is run locally as a black box on the same corpora and its disagreements are classified the same way. Its code is GPL-3.0 and is never imported or read into Zihaf. Web tools are never part of CI (C-07); they are compared only by hand on small samples, as in [§@sec-ev-tools].
+
 ## Expert workflow {#sec-expert-workflow}
 
-Expert time is the scarcest resource (RSK-01), so review is by exception. The expert never reviews code or data files. CI exports a review sheet per batch of about 50 items: oracle disagreements, disputed rules, golden candidates and sampled explanations, each with old and new verdicts and the rules involved. The maintainer pre-triages obvious cases. Decisions are imported back into the rule specification, golden corpus and defect log by script.
+Expert time is the scarcest resource (RSK-01), so review is by exception. The expert never reviews code or data files. CI exports a review sheet per batch of about 50 items: oracle disagreements, disputed rules, golden candidates and sampled explanations, each with old and new verdicts and the rules involved. The maintainer pre-triages obvious cases. Decisions are imported back into the rule specification, golden corpus and defect log by script. The first batch is the question sheet in `docs/evidence/expert-questions.md`: licence costs, word weights, metre classes, the Hindi metre boundary and the broken test lines. Until it is answered, the handbook's answers are provisional defaults.
 
 ## Generated corpora {#sec-generated}
 
@@ -52,12 +54,17 @@ Generators use fixed seeds; every CI run rebuilds the same sets.
 
 | ID | Metric | Dataset | Target or gate |
 |--------------------|----------------------------------------|------------------------------------------------------------------|------------------------------|
-| BM-ACC-01 | Line top-1 metre accuracy | golden, in-metre lines | ≥99% (QR-01) |
+| BM-ACC-01 | Line top-1 metre accuracy, scored by metre family | golden, in-metre lines | ≥99% (QR-01) |
 | BM-ACC-02 | Ghazal metre accuracy | labelled divans | ≥99.5% |
 | BM-ACC-03 | Per-word weight accuracy | golden words | reported per rule |
 | BM-ACC-04 | G2P top-1 and top-3 | held-out 10% of lexicon | beats legacy heuristics |
 | BM-ACC-05 | Islah localisation | corruption corpus | top-3 metre ≥95%; word rank 1 ≥90% |
 | BM-ACC-06 | Oracle agreement | differential, parity profile | all agreed or classified |
+| BM-ACC-07 | Over-acceptance: share of broken and non-verse inputs given *fits* | trusted broken set, corruption corpus, prose | QR-16 |
+| BM-ACC-08 | Noise robustness: verdict unchanged under realistic web noise (joined words, Arabic letters, ZWNJ, misplaced marks, ۓ) | noised golden lines | reported; no regressions |
+| BM-ACC-09 | Full-line taqti: every syllable's weight right | golden lines | reported |
+| BM-ACC-10 | Reading recall: the right reading is among those shown | golden lines | reported |
+| BM-ACC-11 | Typo detection (FR-ISL-07) | corruption corpus with spelling errors | reported |
 | BM-SPD-01 | Time per stage | micro-benchmarks | reported |
 | BM-SPD-02 | One line, exact | differential sample | QR-04 |
 | BM-SPD-03 | 12-couplet ghazal, scan and islah | labelled sample | reported |
@@ -67,6 +74,10 @@ Generators use fixed seeds; every CI run rebuilds the same sets.
 | BM-SIZ-01..03 | Engine, lexicon, font size | build output | QR-06 |
 | BM-SIZ-04 | Deployed file count | build output | QR-15 |
 | BM-WRK-01 | Work counters | all corpora | fail if +10% vs `main` |
+
+## Measuring improvements
+
+The evaluation harness is built with the first, simplest engine, before the improvements. Each improvement (reading priors, metre prior, poem context, learned costs, implied izafat) is then added as a switch and measured on and off, so its effect is a number, not an assumption. Learned costs are trained on one poet and tested on another. Every benchmark result is stored with the commit that produced it.
 
 ## Work counters instead of time {#sec-work-counters}
 

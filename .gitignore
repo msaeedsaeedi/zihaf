@@ -25,3 +25,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local research scratch (the research phase ended 2026-12-05; its notes are in git history)
+/research/

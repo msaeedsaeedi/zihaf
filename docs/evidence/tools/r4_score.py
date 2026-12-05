@@ -1,6 +1,6 @@
 """Score an engine's JSONL output on the R4 test set at metre-family level.
 
-Usage: python3 -I r4_score.py data/r4-testset.json OUT.jsonl
+Usage: python3 -I r4_score.py docs/evidence/r4-testset.json OUT.jsonl
 A result counts as the expected metre when its name starts with the expected name
 (e.g. "... محذوف مقطوع" counts for "... محذوف"); any Hindi metre counts for "بحرِ ہندی".
 """

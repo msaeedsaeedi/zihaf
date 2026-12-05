@@ -3,7 +3,7 @@
 Usage: python3 -I r5_analyse.py RESULTS.jsonl MISMATCHES_OUT.json [--family]
 --family groups metre names into rough families: it drops the ending and first-foot words
 (سالم، محذوف، مقطوع، مسکن، مقصور، مسبغ، مذال، ابتر), so that e.g. "رمل مثمن مخبون محذوف مقطوع" and
-"رمل مثمن سالم مخبون محذوف" count as one metre. A crude stand-in for the families in note 12 (E6).
+"رمل مثمن سالم مخبون محذوف" count as one metre. A crude stand-in for the metre families of ch. 6.
 Lines that are editorial notes (variant readings: نسخۂ حمیدیہ etc.) are dropped.
 """
 import collections, json, re, statistics, sys

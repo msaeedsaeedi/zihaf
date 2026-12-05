@@ -11,3 +11,5 @@ status: accepted
 **Consequences.** D1 holds only reports and the audit log; no opt-in flow to design (OQ-06); milestone MS-6 shrinks to remote MCP and static agent files.
 
 **Approved.** By the maintainer, 4 December 2026.
+
+**Amended 5 December 2026.** Also out of scope: Roman-script input (C-09), an index of known or published lines (no originality check), and social features, challenges or gamification. Hindi and zamzama metres move into v1 as a Must (FR-TAQ-09).

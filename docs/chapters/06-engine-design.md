@@ -37,6 +37,8 @@ A line is a *lattice* of possible weight sequences. A metre is a set of fixed we
 | Ranking | Among matching paths, the one with the lowest total cost: a shortest-path problem [@R10]. |
 | Islah | Lowest path cost plus a weighted edit distance to the pattern (@sec-islah). |
 
+**No reading exists to make a metre fit.** A reading enters the lattice only from the lexicon, the unknown-word model or a rule, and no rule depends on the target metre (property test). Costs rank readings; they never make an unlicensed reading valid. No generative model takes part (C-08).
+
 ## Pipeline
 
 ::: {#fig-pipeline}
@@ -70,10 +72,11 @@ Every behaviour belongs to a numbered rule in the rule specification (`docs/pros
 
 Input is brought to a canonical form while keeping a map from every output position back to the input, so the UI can highlight the original text.
 
-1. Apply Unicode NFC; map Arabic letter forms to Urdu forms ([App. @sec-unicode]).
-2. Remove tatweel, direction marks and honorific signs; keep ZWNJ as an in-word boundary.
-3. Detach diacritics from letters and keep them as *constraints* on letter positions (FR-TAQ-05), not as part of the lookup key.
-4. Split words on whitespace and punctuation; mark digits and Latin text as not scanned. A line longer than 120 words is reported, not scanned.
+1. Apply Unicode NFC; map Arabic letter forms to Urdu forms ([App. @sec-unicode]). Fold the composed letter ۓ (U+06D3) to ئے for lookup: 166 tokens of Ghalib's diwan on Wikisource use it ([§@sec-ev-ghalib]).
+2. Remove tatweel, direction marks and honorific signs; keep ZWNJ as an in-word boundary. Drop stray tokens that carry no syllable: the qit'a mark ق standing alone, a lone ھ or ں, typographic quotes.
+3. Detach diacritics from letters and keep them as *constraints* on letter positions (FR-TAQ-05), not as part of the lookup key. A mark that fits no reading of its word (a zer typed on the wrong letter) is dropped with a diagnostic instead of removing every reading.
+4. Split words on whitespace and punctuation; mark digits and Latin text as not scanned (C-09). A line longer than 120 words is reported, not scanned.
+5. Every request has a work budget (words per line, lines per request, lattice states visited). When it runs out, the engine returns a diagnostic, never an out-of-memory error.
 
 Normalisation is idempotent, never fails, and its position map is monotone (property tests).
 
@@ -84,8 +87,13 @@ Each word gets a list of readings, in the same source order as legacy (R-LEX-001
 1. **Exception**: a fixed weight override replaces all other readings.
 2. **Base entries**: every homograph of the word.
 3. **Plural and variant derivation**: strip a known suffix (ات, اں, وں, یں, …), find the base, apply the derivation's weight rule.
-4. **Compound split**: a word that splits into two known words, with a cost penalty.
-5. **Model guess**: if nothing matched, up to five guessed readings with costs; the word is flagged as unknown (@sec-g2p).
+4. **Compound split**: a token that splits into two known words, with a cost penalty. This also repairs two words typed without a space (ہےکس), a common cause of failure in the spot checks ([§@sec-ev-tools]).
+5. **Noon-ghunna variant**: a token ending in ں whose ن form is in the lexicon (خوں، جاں، امتحاں) gets that entry with the noon-ghunna weight.
+6. **Model guess**: if nothing matched, up to five guessed readings with costs; the word is flagged as unknown (@sec-g2p).
+
+**Reading priors.** Every reading carries an integer prior cost, learned like a licence cost (@sec-ranking). Where the metre cannot choose between two readings, only the prior can; Tiryaki's ablation lost 49 points of full-line accuracy with flat priors [@R37].
+
+**Closed lists are reviewed data:** flexible monosyllables (بھی، تو، کا، کی، ہے…), always-long words (تا، گو، یا، کیا) and always-short words (بہ، کہ، نہ), the final cluster rule (دوست `=-`{.wt}, never `==`{.wt}), optional tashdid, spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں), glides (ہوئی `-x`{.wt}), silent و after خ, and an exceptions table. Defaults follow the handbook [@R1]; the expert decides the disputed ones (`docs/evidence/expert-questions.md`, A6, A9, A10).
 
 **Diacritic constraints.** A reading survives only if every typed mark appears at the same letter in the entry's vowelled form. Entries without a vowelled form survive with a cost penalty. Constraints only ever remove readings.
 
@@ -120,9 +128,10 @@ Cross-word rules change two neighbouring words together, so independent per-word
 | R-CRW-011 Izafat, vowel-final | word ends in a long vowel and carries izafat | an izafat syllable `x`{.wt} is appended: شوخیِ `==`{.wt} → `=-=`{.wt} |
 | R-CRW-020 Ataf | next token is و | as R-CRW-010; the conjunction adds no syllable |
 | R-CRW-030 Alif-wasl | word ends in a consonant; next word starts with a droppable alif | last `=`{.wt} becomes `-`{.wt}; the consonant opens the next word |
+| R-CRW-012 Implied izafat | no zer typed; a noun followed by an adjective or noun | as R-CRW-010/011, at a cost: دل ناداں is also read دلِ ناداں |
 | R-CRW-040 Arabic article | next word begins with ال in an Arabic phrase | alif silent; ل joins the previous syllable or assimilates |
 
-Each rule is optional: it adds edges and never removes the plain reading. Exact conditions are fixed in the rule specification; this table states intent.
+Each rule is optional: it adds edges and never removes the plain reading. Exact conditions are fixed in the rule specification; this table states intent. Every licence has a non-zero cost, so none wins a tie for free: the handbook notes that grafting happens "less than half the time" [@R1]. Implied izafat matters because most typed text omits the zer, and no tool tested scanned دل ناداں as Ghalib's metre ([§@sec-ev-tools]). Its cost and conditions are provisional until the expert answers A4 and A5.
 
 ::: {#fig-lattice}
 ![](../figures/engine-lattice.typ)
@@ -134,7 +143,13 @@ Lattice for دل اب. The plain path gives `==`{.wt}; the alif-wasl path gives 
 
 ### Catalogue compilation (build time) {#sec-compile}
 
-Each metre is expanded into its patterns: as written, with an extra final short, with a short at each caesura, and both (R-MTR-001..004). Patterns are numbered, and for every syllable position the build stores *bitsets*, one bit per pattern: which patterns have a short there, which have a long, which have a caesura after it, and which end there. The 152 legacy metres give about 600 patterns, so one bitset is 19 machine words; at 300 metres, 38. All masks together stay under 30 KB.
+Each metre is expanded into its patterns: as written, with an extra final short, with a short at each caesura, and both (R-MTR-001..004). The extra short is a **per-metre flag**: the handbook allows it at the line end in every metre except ہزج مثمن سالم, and at a caesura only in eight metres [@R1; @R39]. Patterns are numbered, and for every syllable position the build stores *bitsets*, one bit per pattern: which patterns have a short there, which have a long, which have a caesura after it, and which end there. The 152 legacy metres give about 600 patterns, so one bitset is 19 machine words; at 300 metres, 38. All masks together stay under 30 KB.
+
+**Families.** Metres with identical or near-identical patterns form a family: one pattern under two names, ending variants (محذوف, مقطوع, مقصور), free foot swaps, and the handbook's five pairs that differ only by the next-to-last long becoming two shorts. A family is shown with all its names, the most common first. Choosing within a family is never an error, in the result or in benchmarks (Kurt and Kara's only metre errors were such a pair [@R38]).
+
+**Frequency class.** Each metre is *common*, *occasional* or *rare*. Until the expert classifies the catalogue, the handbook's 37 metres are common and the rest rare [@R1].
+
+**Sanity checks.** The build rejects a pattern with three shorts in a row or a final short, a Hindi pattern that breaks the pairing rule, or a rubai pattern whose first two syllables or last are not long [@R1]. The same checks prune repairs.
 
 ### Exact matching
 
@@ -156,6 +171,9 @@ All patterns are tested in one pass. Each lattice state holds the bitset of patt
 
 ### Hindi and zamzama metres
 
+The specification is the handbook's model of Mir's metre: eight feet, each long optionally replaced by two shorts (not the eighth), an optional caesura, shorts in pairs [@R1]. Tests include Mir's lines and, as negative tests, prose and broken lines, which one tested tool accepted as Hindi metre ([§@sec-ev-tools]). A single line that fits only a Hindi metre gets a hedge: one line proves little.
+
+
 In these metres a long may be replaced by two shorts, so lengths vary and position masks do not apply. Each such metre is compiled to a Glushkov automaton (one state per pattern position) and simulated with state bitsets [@R6; @R7]; the same OR-merge argument holds. The 11 metres fit in 11 machine words and run as a second track in the same traversal.
 
 ## Stage 6: ranking {#sec-ranking}
@@ -166,7 +184,7 @@ Parity
 : All costs zero; ties broken in legacy order.
 
 Improved
-: Each licence costs its negative log relative frequency in classical usage, learned from metre-labelled public-domain verse.
+: Three kinds of cost, each a negative log relative frequency learned from metre-labelled public-domain verse: **licence costs**, **reading priors** (@sec-readings) and a **metre prior** from the frequency class. Licence costs may depend on word origin, position (line end, caesura, mid-line) and function words; the conditions stay few. Origin follows the handbook: Indic verb forms shorten more readily than Persian or Arabic words [@R1].
 
 ::: {.steps title="Learning licence costs (expectation–maximisation)"}
 1. Start from lines with a known metre (Ghalib, labelled from Pritchett [@R2]; later the golden corpus) and equal costs.
@@ -175,7 +193,11 @@ Improved
 4. Repeat until costs stop changing; the result is a reviewed data file, like any other data change.
 :::
 
-Final tie-break: total cost, then lexicon order, then rule order. Costs learned from classical verse may disfavour modern usage (RSK-08); smoothing and a cost ceiling limit this.
+**Learning protocol.** Learn only on lines that fit their poem's metre exactly; keep islah edit costs fixed and out of learning, because learned together they absorb what licences should explain [@R37]; give every cost a floor. Self-training on public-domain diwans uses only poems with a clear dominant metre, drops near-tied lines, uses only lines whose words are all in the lexicon, and is checked on a hand-reviewed set that includes broken lines. Costs are learned on one poet and tested on another. Ghalib alone gives about 526 usable lines ([§@sec-ev-ghalib]): enough for licence costs, not for per-word priors, so more diwans come first.
+
+Final tie-break: total cost, then lexicon order, then rule order.
+
+**Result levels.** A line *fits* when its best match is in a common or occasional metre with a clear margin; it is *not sure* when it fits only a rare metre, or when two readings or metres are close; it *does not fit* when nothing matches; it is *not checked* when a diagnostic prevents scanning (digits, Latin text, budget). Close alternatives are listed, never hidden. The margin is shown in words (clear, close), not as a probability, until it is calibrated against expert labels. Costs learned from classical verse may disfavour modern usage (RSK-08); smoothing and a cost ceiling limit this.
 
 ## Stage 7: islah {#sec-islah}
 
@@ -184,7 +206,11 @@ Islah is a cascade, so the expensive step sees only a few candidates.
 1. **Length filter.** Drop patterns whose length differs from every lattice path by more than the edit budget (default 3).
 2. **Approximate pass.** The matcher is extended with one bitset layer per error count, in the style of Wu and Manber [@R5]: from layer $j$, a substitution, an extra syllable or a missing syllable moves to layer $j{+}1$. One traversal gives each pattern's minimum error count.
 3. **Weighted alignment.** For each surviving pattern, a dynamic program finds the cheapest alignment with prosodic costs: a mismatch on a flexible syllable is cheap, one a licence could explain is cheaper than one nothing explains, insertions and deletions are expensive. Each operation records its word, syllable and rule IDs.
-4. **Diagnosis.** Operations are grouped by word and turned into messages (@sec-explanations).
+4. **Diagnosis.** Operations are grouped by word and turned into messages (@sec-explanations). When several minimal fixes tie, all of them and their places are reported; a tie is never reduced to one "broken word". Unit-cost edit distance produced 2–8-way ties in the spot checks ([§@sec-ev-tools]).
+
+**Target first.** The pattern a line is diagnosed against comes from the poem (Stage 8) or from a metre the user pinned. A single line with no context gets a hedged diagnosis: a metre guessed from one broken line was usually wrong in the spot checks.
+
+**Typo or metre error** (FR-ISL-07). An unknown word whose close spelling (a dot-group confusion, a joined or split word, a missing madd or hamza) is in the lexicon and scans is reported as "probably a typo of X"; a rare valid word with a common neighbour gets both explanations. Nothing is corrected automatically. The user may say whether the text is *a classical poem* (prefer the typo explanation: a copying error is more likely than a line out of metre [@R1]) or *my own verse* (prefer the metre explanation).
 
 The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, so oracle comparisons are like for like.
 
@@ -194,14 +220,19 @@ The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, s
 2. The dominant metre minimises the total score; its margin over the runner-up is reported as confidence.
 3. Lines that do not match it are diagnosed against it alone. "Nearest metres: A, B, C" becomes "line 7, word 3: one short syllable too many" (FR-ISL-04).
 4. If no fixed-length metre dominates, test for free verse: all lines built from the same foot.
+5. With the metre chosen, each flexible syllable is settled by its column: long if the other lines have long there, short if short. A two-line poem may stay ambiguous; eight lines are usually enough [@R1]. Confidence says so.
 
 ## Repair suggestions {#sec-repair}
 
 The build also writes an index from weight strings to lexicon words, ordered by corpus frequency. When a diagnosis says a word should weigh `=-=`{.wt}, candidates come from one index lookup, and each candidate line is rescanned to confirm it fits in context. Suggestions are part of the islah result only; there is no separate word-search feature.
 
+Beyond one-word swaps: closed-class swaps (اک/ایک, پہ/پر, نہ/نہیں, مجھ/مجھے) and reordering of words within a small window, each rescanned, returned as a deterministic k-best list. Synonym swaps wait for a synonym list Zihaf may ship.
+
 ## Explanations {#sec-explanations}
 
 Explanations are generated from rule IDs, never written per case. Each rule has a message template in Urdu and English with parameters for the word and the weights before and after. A diagnosis combines the edit ("a long syllable where the metre needs a short"), the word, and the messages of the rules on the edges involved. Templates are data files reviewed by the expert (QR-12).
+
+Explanations try causes in the handbook's order for a line that doesn't fit: grafting, tashdid, izafat, irregular words, misspelling, ن/ں, و/ی/ے as vowel or consonant [@R1] (provisional until the expert confirms). The same templates explain each syllable's weight in the taqti grid.
 
 ## Determinism and errors {#sec-determinism}
 
@@ -223,6 +254,10 @@ Per stage, one ten-word line in Bun. All values [Target]{.badge}; replaced by me
 | Ranking | 30 µs | matched patterns only |
 | Islah, one broken line | 1 ms | cascade |
 | Engine start-up | 20 ms | typed-array views, no parsing |
+
+## Future: rhyme stage {#sec-future-rhyme}
+
+After v1 (FR-ISL-06), a Stage 9 checks qafiya and radif: each reading gets a rime key (its ending as sounds, with vowel quality), the radif is the majority suffix, and faults are graded as error, warning or fine. The lexicon reserves the rime-key field now (@sec-lexicon-tsv). A rhyme list that ignores vowels pairs دل with چل, which is the error to avoid.
 
 ## Future: generated catalogue {#sec-future-generative}
 

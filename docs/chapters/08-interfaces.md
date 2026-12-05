@@ -27,3 +27,16 @@ Interfaces around the engine. Every channel returns the same result schema. Dash
 - **Bounded work.** API and MCP limits (24 lines, 4,000 characters, islah budget 2) are sized to the free plan's 10 ms CPU limit and adjusted from measurements (WP-API-02). If useful requests cannot fit, that is a scaling trigger ([§@sec-scaling]).
 - **Caching.** API results are cached under a hash of the normalised input, versions and configuration.
 - **Experimental APIs wait.** WebMCP is in a Chrome origin trial and has already changed its entry point [Unverified]{.badge}; it and Cloudflare's Code Mode are deferred until after v1 (ADR-023).
+
+## Web app views {#sec-web-views}
+
+The taqti and islah views follow what works in the tools tested ([§@sec-ev-tools]) and add what they lack.
+
+- **What is being scanned.** The user picks the form (ghazal, nazm, free verse), optionally pins a metre, and may say whether the text is a classical poem or their own verse ([§@sec-islah]). Auto is the default.
+- **Result levels.** *Fits*, *not sure*, *does not fit*, *not checked* with its reason; close alternatives are listed. Urdu wording is set with the expert.
+- **Taqti grid.** Words over syllable cells (each showing its letters, from the lexicon's syllable split), feet as bands, flexible syllables dotted, breaks in red, missing syllables as empty cells. Each cell explains its weight on hover or tap, and a tap lets the user choose another reading (FR-TAQ-06). On a broken word: the rules behind its weight and the repairs that fit.
+- **Poems** open on "where it breaks". A notation switch shows `= -` or `2 1`.
+- **A diacritics bar** by the input (zer, izafat, tashdid, khari zabar…), and a hint on ambiguous words: adding a mark chooses the reading. Vowelled input added 13 points of full-line accuracy in Tiryaki's study [@R37].
+- **Examples in the same metre** on results and metre pages, only from corpora Zihaf may ship.
+- **Not in scope:** Roman input, an originality check against published lines, share links, social features (ADR-023, ADR-011).
+

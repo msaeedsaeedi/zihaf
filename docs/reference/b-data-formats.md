@@ -11,11 +11,13 @@ UTF-8 TSV with a header row; one file per initial letter (ASCII file names); row
 | `sense` | integer ≥0 | Homograph number; replaces legacy digit suffixes. |
 | `muarrab` | text | Vowelled form; may be empty. |
 | `syllables` | text | Syllable split with diacritics, joined by `+`. |
-| `language` | enumeration | Legacy values kept (Arabic, Persian, Sanskrit, …) plus `unknown`. |
+| `language` | enumeration | Word origin. Legacy values kept (Arabic, Persian, Sanskrit, …); about 70% of legacy rows have one. Others are `unknown`, never guessed. |
 | `kind` | enumeration | base, plural, variation, exception. |
 | `parent` | id | Base entry for plurals and variations; empty otherwise. |
 | `codes` | weights | Only for exceptions: the fixed weight string. |
 | `freq` | integer | Corpus frequency, generated. |
+| `prior` | integer ≥0 | Reading prior cost, written by the cost-learning job; 0 until learned. |
+| `rime` | text | Reserved for the rime key of the rhyme stage; empty in v1. |
 | `note` | text | For reviewers; never shipped. |
 
 | id | key | sense | syllables | language | kind | codes |
@@ -32,7 +34,7 @@ UTF-8 TSV with a header row; one file per initial letter (ASCII file names); row
 | Rule | Check | Level |
 |------------|----------------------------------------------------------------------------------------------------------------------------------|--------------|
 | **Lexicon** |  |  |
-| L-01 | UTF-8 without BOM, LF endings, header row, exactly 11 columns. | error |
+| L-01 | UTF-8 without BOM, LF endings, header row, exactly 13 columns. | error |
 | L-02 | `id` well-formed and unique across all files. | error |
 | L-03 | `key` is unchanged by normalisation. | error |
 | L-04 | Letters of `syllables` (without diacritics and `+`) spell `key`. | error |
@@ -60,11 +62,13 @@ UTF-8 TSV with a header row; one file per initial letter (ASCII file names); row
 | `id` | Stable kebab-case ID, e.g. `ramal-musamman-mahzuf` |
 | `legacy_index` | Position in the legacy arrays |
 | `name` | Urdu and English names |
-| `family`, `zihafat` | Family and list of alterations |
+| `aliases` | Other names for the same pattern in other traditions or tools, shown after the main name |
+| `family`, `zihafat` | Family ID (variants that are never an error between each other) and list of alterations |
+| `frequency` | common, occasional or rare; enters the metre prior |
 | `feet` | Foot IDs, defined once in the feet file with their weights and names |
 | `pattern` | Full pattern, must equal the concatenated feet |
 | `caesura` | Foot boundaries carrying a caesura |
-| `variants` | Whether an extra final short and a caesura short are allowed |
+| `variants` | Whether an extra final short and a caesura short are allowed, per metre |
 | `group` | regular, rubai, hindi, zamzama |
 | `usage`, `examples` | Legacy usage flag; golden-corpus line IDs |
 

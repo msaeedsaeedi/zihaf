@@ -1,6 +1,6 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026; other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
@@ -98,4 +98,28 @@ R35
 
 R36
 : Cloudflare changelog. Worker startup time limit increased to 1 second, 10 October 2025. <https://developers.cloudflare.com/changelog/2025-10-10-increased-startup-time/>
+
+R37
+: M. E. Tiryaki. A lattice-based HMM approach to aruz scansion of Ottoman poetry. arXiv:2611.12691, 2026. <https://arxiv.org/abs/2611.12691>; code <https://github.com/MehmetETiryaki/aruz-paper>
+
+R38
+: A. Kurt and M. Kara. An algorithm for the detection and analysis of arud meter in Diwan poetry. *Turkish Journal of Electrical Engineering & Computer Sciences* 20(6), 2012.
+
+R39
+: Abbas and Asif. Computing prosody to detect the Arud meter in Punjabi ghazal. *Sādhanā* 45:246, 2020.
+
+R40
+: Zaman et al. UPMVM: an Urdu poetry metre verification model. *International Journal of Interactive Multimedia and Artificial Intelligence* 9(6), 2025. <https://revistas.unir.net/index.php/ijimai/article/view/855>
+
+R41
+: Chandojñānam (Sanskrit metre identification). Paper arXiv:2209.14924; code <https://github.com/sanskrit-coders/chandas>
+
+R42
+: arooz.org, Urdu metre checker. <https://arooz.org>
+
+R43
+: Bahr, Urdu metre handbook and scanner. <https://urdubahr.com>. Author not named.
+
+R44
+: Urdu Wikisource. Diwan-e-Ghalib (ghazals). <https://ur.wikisource.org>
 :::

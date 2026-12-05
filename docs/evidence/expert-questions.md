@@ -1,16 +1,16 @@
-# Research phase 9: questions for an ustad (R6)
+# Questions for the prosody expert
 
-Status: draft, 2026-12-04. The questions an expert in Urdu prosody must settle before the architecture review. They come from the research notes (04, 06, 07, 09, 10). Each says why we ask and what the answer changes in the engine. The expert is not yet named (OQ-03).
+Status: draft, 2026-12-04; provisional answers added 2026-12-04. The questions a prosody expert must settle before the engine rules are signed off. Each says why we ask and what the answer changes in the engine. The evidence behind each question is in the Evidence appendix of the architecture document (`docs/appendices/f-evidence.md`). The expert is not yet named (OQ-03).
 
-**How to use this sheet.** Part 1 is needed before the architecture review (about an hour). Part 2 is for the qafiya work (D2, not v1) and can wait. Short answers are fine. Examples from your own reading are worth more than a yes or no. Where you disagree with the framing of a question, say so.
+**How to use this sheet.** Part 1 is needed before the engine rules are signed off (about an hour). Part 2 is for the qafiya work, which is not in v1, and can wait. Short answers are fine. Examples from your own reading are worth more than a yes or no. Where you disagree with the framing of a question, say so.
 
-**Provisional answers.** Until an expert answers, the engine uses Pritchett & Khaliq's handbook (*Urdu Meter: A Practical Handbook*) as its default. Where the handbook answers a question, its answer is given below in a quoted block, with the section. These are **defaults, not settled**: please correct them. Where the handbook is silent, the block says *needs an expert*. Sources: 09 §2, and the handbook's chapters 1, 2, 4 and 6 (read 2026-12-04; chapter 3 and the glossary not yet read).
+**Provisional answers.** Until an expert answers, the engine uses Pritchett & Khaliq's handbook (*Urdu Meter: A Practical Handbook*) as its default. Where the handbook answers a question, its answer is given below in a quoted block, with the section. These are **defaults, not settled**: please correct them. Where the handbook is silent, the block says *needs an expert*. Source: the handbook's chapters 1, 2, 4 and 6 (read 2026-12-04; chapter 3 and the glossary not yet read).
 
-**Notation:** `=` long, `-` short, `x` can be read either way. Line IDs (C01, T04, B13…) refer to our test set, `data/r4-testset.json`.
+**Notation:** `=` long, `-` short, `x` can be read either way. Line IDs (C01, T04, B13…) refer to our test set, `docs/evidence/r4-testset.json`.
 
 ---
 
-## Part 1: needed before the architecture review
+## Part 1: needed before the rules are signed off
 
 ### A. Licences: how acceptable is each one?
 
@@ -31,7 +31,7 @@ Pritchett & Khaliq say a final ی/ے/ہ after a consonant is "almost always" fle
 | صبا | Arabic | |
 | دریا | Persian | |
 
-*Changes:* whether licence costs depend on origin (04 §1.2, 09 §2). If they do, we label words by origin.
+*Changes:* whether licence costs depend on origin (Evidence appendix; Pritchett [2.2]). If they do, we label words by origin.
 
 > **Provisional (Pritchett & Khaliq §2.1–2.2):** yes. Word-final ی/ے/ہ after a consonant is "almost always" flexible, و/ا "often"; Indic verb forms more than Persian or Arabic words. Familiar imperatives are always long. The handbook gives no per-word verdicts like the table's, so *fine / tolerated / fault* **needs an expert**.
 
@@ -54,7 +54,7 @@ Pritchett & Khaliq say a final ی/ے/ہ after a consonant is "almost always" fle
 **A3. Is there a "tolerated flaw" category?**
 Our idea is three verdicts per line: *fits*, *fits, but uses a disliked licence*, *does not fit*. Would a learner understand the middle one? Which licences from A2 would put a line in it?
 
-*Changes:* the result types (04 §2.5, 10 §4 point 4).
+*Changes:* the result types (ch. 8, result levels).
 
 > **Provisional (Pritchett & Khaliq):** not addressed. **Needs an expert.**
 
@@ -84,7 +84,7 @@ Our idea is three verdicts per line: *fits*, *fits, but uses a disliked licence*
 
 *Changes:* R-MTR-002 and the caesura rules.
 
-> **Provisional (Pritchett & Khaliq §6.1–6.3):** the extra short is "permitted in all the meters except #26" of the handbook's 37. At a caesura it may appear in metres #2, #4, #7, #20, #21, #22, #25 and #36. Hindi metre and rubai allow it. Metre #26 is ہزج مثمن سالم, so this is the same exception as in Abbas & Asif's list (09 §5). Are there others?
+> **Provisional (Pritchett & Khaliq §6.1–6.3):** the extra short is "permitted in all the meters except #26" of the handbook's 37. At a caesura it may appear in metres #2, #4, #7, #20, #21, #22, #25 and #36. Hindi metre and rubai allow it. Metre #26 is ہزج مثمن سالم, so this is the same exception as in Abbas & Asif's list (Evidence appendix). Are there others?
 
 **A8. Rubai.** Pritchett counts 24 rubai forms: 12 genuine, and 12 that differ only by the unscanned final short. Do you agree that the extra-final-short rule produces the other 12? *Closes OQ-04.*
 
@@ -118,7 +118,7 @@ Our idea is three verdicts per line: *fits*, *fits, but uses a disliked licence*
 
 Please scan both. Is Pritchett's model a fair spec? It has eight feet, each long optionally replaced by two shorts (not the eighth), an optional caesura, and syncopation allowed. And the reverse: what must a line have **not** to count as Hindi metre? Rekhta accepts plain prose as بحرِ ہندی.
 
-> **Provisional (Pritchett & Khaliq §6.2):** the model above is the handbook's, with the filter that shorts come in pairs, with at most one long between the two shorts of a pair. urdubahr, which implements it, scans both T04 and T05 (13 §2). The boundary with prose is not given. **The scansion of T04/T05 and the boundary need an expert.**
+> **Provisional (Pritchett & Khaliq §6.2):** the model above is the handbook's, with the filter that shorts come in pairs, with at most one long between the two shorts of a pair. urdubahr, which implements it, scans both T04 and T05 (Evidence appendix). The boundary with prose is not given. **The scansion of T04/T05 and the boundary need an expert.**
 
 **B2. One pattern, two names.** `21212222121222` is called ہزج مثمن اشتر by one tool and مقتضب مثمن مطوی مقطوع by another (T02 سادگی و پرکاری، بے خودی و ہشیاری; T07). Which name should we show first? Should we show both?
 
@@ -181,13 +181,13 @@ Also: are the expected metres of the 25 clean and tricky lines correct (`meter` 
 
 > **Provisional:** none. The handbook doesn't cover these lines. **Needs an expert.** C3, C5, Part 2 and Part 3 also need an expert.
 
-**C5. Rating later.** Would you rate about 50 explanations and 50 repair suggestions as *acceptable* or *not*, with a one-line reason? This is a rating task, not a model answer to match (04 §6). It sets QR-12.
+**C5. Rating later.** Would you rate about 50 explanations and 50 repair suggestions as *acceptable* or *not*, with a one-line reason? This is a rating task, not a model answer to match (ch. 11). It sets QR-12.
 
 ---
 
-## Part 2: qafiya and radif (later, D2)
+## Part 2: qafiya and radif (later, not v1)
 
-These set the rhyme rules. The engine will store each word's ending as sounds (a "rime key", 07 §3) and grade faults as *error*, *warning* or *OK*.
+These set the rhyme rules. The engine will store each word's ending as sounds (a "rime key", ch. 7, rime key) and grade faults as *error*, *warning* or *OK*.
 
 **D1. Letters that sound alike.** In Urdu practice, do these rhyme freely: س/ص/ث, ز/ذ/ض/ظ, ت/ط, ح/ہ?
 
