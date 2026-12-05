@@ -1,13 +1,12 @@
 name: pr-title
 
-# PRs are squash-merged, so the PR title becomes the commit on main.
-# This checks it against Conventional Commits with the same script as the
-# local commit-msg hook. It is a separate workflow because it must re-run when
-# the title is edited, and an "edited" trigger on ci.yml would rebuild
-# everything (or, if skipped, let the `ci` check pass without its jobs).
+# PRs are squash-merged, so the PR title becomes the commit on main. The ci
+# job checks the title on every push; this workflow re-checks it only when the
+# title is edited, which would otherwise not run any check. It uses the same
+# script as the local commit-msg hook.
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [edited]
 
 permissions:
   contents: read
@@ -19,6 +18,7 @@ concurrency:
 jobs:
   pr-title:
     name: pr-title
+    if: github.event.changes.title
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

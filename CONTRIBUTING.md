@@ -75,10 +75,9 @@ Rules (checked by [`.githooks/commit-msg`](.githooks/commit-msg) locally and by 
 
 ## CI
 
-Two checks gate every PR:
+One check gates every PR: **`ci`** (`.github/workflows/ci.yml`), a single job per push. It checks the PR title against Conventional Commits and builds the PDF if `docs/` changed; a PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`; to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
 
-- **`ci`** (`.github/workflows/ci.yml`). Each job inside it runs only when its area changed. A docs-only PR builds just the PDF, and a PR that touches nothing relevant finishes in seconds. After a merge, only the affected jobs run again, to produce canonical artefacts such as the PDF.
-- **`pr-title`** (`.github/workflows/pr-title.yml`). Checks the PR title against Conventional Commits, and re-runs when you edit the title.
+Editing the PR title re-runs just the title check (`.github/workflows/pr-title.yml`).
 
 ## Issues
 
