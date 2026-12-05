@@ -75,7 +75,7 @@ Arabic article
 : In Arabic phrases the alif of ال is silent (فی الحال, *fil-hāl*).
 
 Extra final short
-: A line may end with one short syllable beyond the pattern.
+: A line may end with one short syllable beyond the pattern. The handbook allows it in every metre but one, so the catalogue records it per metre.
 
 Caesura
 : Some metres have a caesura (`+`{.wt}); no word may straddle it, and a short syllable may be added there.

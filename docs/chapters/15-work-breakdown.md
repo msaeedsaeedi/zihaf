@@ -26,14 +26,14 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-03 | Weight assignment | Build-time port of `assignCode`; parity report | ENG-02 | QR-01 |
 | WP-ENG-04 | Lattice | Cross-word rules; carry states | ENG-03 | FR-TAQ-01 |
 | WP-ENG-05 | Catalogue compiler, matcher | Catalogue artefact; matcher ([§@sec-matcher]); counters | DAT-03, ENG-04 | FR-TAQ-01/03 |
-| WP-ENG-06 | Hindi and zamzama | Automaton track | ENG-05 | FR-TAQ-09 |
+| WP-ENG-06 | Hindi and zamzama | Automaton track; Mir lines pass, prose and broken lines fail | ENG-05 | FR-TAQ-09 |
 | WP-ENG-07 | Poem level | Dominant metre, outliers, rubai, free verse | ENG-05 | FR-TAQ-02/08/10 |
-| WP-ENG-08 | Islah | Error layers, alignment, deviations | ENG-05 | FR-ISL-01..04 |
-| WP-ENG-09 | Cost learning | EM job; improved profile | ENG-05, DAT-05 | ADR-008 |
+| WP-ENG-08 | Islah | Error layers, alignment, deviations, ties, typo check | ENG-05 | FR-ISL-01..04, FR-ISL-07 |
+| WP-ENG-09 | Cost learning | EM job for licence costs, reading priors and metre prior; improved profile | ENG-05, DAT-05 | ADR-008 |
 | WP-ENG-10 | Unknown-word model | Training; model artefact; BM-ACC-04 | ENG-02 | FR-TAQ-07 |
 | WP-ENG-11 | Explanations | Templates; bilingual output | ENG-08 | QR-12 |
 | WP-ENG-12 | Public API and CLI | Engine API; operation registry; JSON Schema; CLI | ENG-05 | FR-DEV-01 |
-| WP-ENG-13 | Repair suggestions | Pattern index; rescans | ENG-08 | FR-ISL-05 |
+| WP-ENG-13 | Repair suggestions | Pattern index; closed-class swaps; reordering; rescans | ENG-08 | FR-ISL-05 |
 | **Quality** |  |  |  |  |
 | WP-QA-01 | Behaviour diff | CI comment listing changed results | ENG-12 | QR-02 |
 | WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR; built with the first matcher so each later improvement is measured on and off | ENG-05 | QR-03..06, QR-16 |
@@ -43,8 +43,8 @@ Work is broken down by component, not by time. Each work package produces a veri
 | **Web** |  |  |  |  |
 | WP-WEB-01 | Site skeleton | Astro 7, Preact, design tokens, fonts, RTL, in-place i18n | OPS-01 | FR-UI-01 |
 | WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
-| WP-WEB-03 | Taqti view | Results, feet, reading picker | WEB-02 | FR-TAQ-01..07 |
-| WP-WEB-04 | Islah view | Alignment, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05 |
+| WP-WEB-03 | Taqti view | Result levels, syllable grid with per-cell explanations, feet, reading picker, diacritics bar ([§@sec-web-views]) | WEB-02 | FR-TAQ-01..07 |
+| WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |
 | WP-WEB-05 | Metre pages | Generated pages with examples | DAT-03, WEB-01 | FR-MTR-01 |
 | WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
 | WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
@@ -70,7 +70,7 @@ Milestones. The critical path (blue) runs through the oracle and the exact match
 
 | ID | Capability | Exit criteria |
 |------------|------------------------------|------------------------------------------------------------------------------------------------------------------|
-| MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; golden v0 started; cleaning report reviewed. |
+| MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; golden v0 started; cleaning report reviewed; first expert batch (the question sheet) sent. |
 | MS-2 | Exact parity | Parity-profile matcher agrees with the oracle on the differential corpus or every difference is classified; CLI scan works. |
 | MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured. |
 | MS-4 | Islah and launch | Islah, poem-level diagnosis, expert-reviewed explanations; no disputed rule; public launch. |

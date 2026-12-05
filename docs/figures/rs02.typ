@@ -13,6 +13,6 @@
     (2, 2, [scan the edited line]),
     (2, 3, [store]),
     (from: 2, to: 1, label: [result; stale requests dropped], kind: "reply"),
-    (from: 1, to: 0, label: [weights, feet], kind: "reply"),
+    (from: 1, to: 0, label: [verdict, weights, feet], kind: "reply"),
   ),
 )

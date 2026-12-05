@@ -13,6 +13,7 @@ System context. Dashed boxes are external systems.
 | Goal | Approach | Where |
 |------------------------------|------------------------------------------------------------------------------------------------------|------------------------|
 | Correctness | Numbered rule specification; legacy engine as differential oracle; golden and generated corpora; behaviour diff on every PR. | [§@sec-rulefamilies], [Ch. @sec-verification] |
+| Refusing what is broken | Metre prior and *not sure* result level; Hindi-metre negative tests; islah against the poem's or a pinned metre. | [§@sec-ranking], [§@sec-islah] |
 | Explainability | Rule IDs on every lattice edge; explanations generated from them; islah in poem context. | [§@sec-explanations] |
 | Interactive speed | Engine in a Web Worker; zero-parse binary lexicon; all metres matched in one bit-parallel pass; per-line cache. | [§@sec-matcher] |
 | Small, fast toolchain | TypeScript 7 native compiler; Bun for install, scripts, tests and CLI; Rust-based lint, format and bundling. | ADR-017, ADR-018 |

@@ -39,6 +39,7 @@
 | Metre family | Metres whose patterns are identical or differ only by accepted variants; choosing within a family is never an error. |
 | Metre prior | Cost from a metre's frequency class, so that a line fitting only a rare metre is *not sure*. |
 | Reading prior | Learned cost of a word's reading, independent of the metre. |
+| Result level | *Fits*, *not sure*, *does not fit* or *not checked*: the verdict shown for a line ([§@sec-ranking]). |
 | Over-acceptance | Calling a broken line or prose *fits*; measured by BM-ACC-07. |
 | Bitset | Fixed-width set of patterns stored in `Uint32Array` words. |
 | Glushkov automaton | NFA with one state per pattern position and no $\varepsilon$-transitions; simulated with bitsets. |
