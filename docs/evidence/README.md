@@ -13,4 +13,4 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 
 The scripts are plain Python 3 with no dependencies. Run them with `python3 -I`. Engine outputs and lexicon-derived files are not committed: they embed third-party data.
 
-The full research notes (4–5 December 2026) are in git history: see the commits before the one that removed `research/`.
+The full research notes (4–5 December 2026) are kept at the git tag `research-notes-2026-12`.
