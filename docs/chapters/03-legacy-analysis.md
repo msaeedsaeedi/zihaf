@@ -94,7 +94,7 @@ From public pages as of 2 December 2026. Four tools were spot-checked by hand on
 | aruuz.com | Live successor of the 2015 code; taqti, islah, Android app. | Origin; possible collaborator (OQ-01). |
 | Aruuz Nigar | GPL-3.0 Python port of Aruuz with qafiya checks and an MCP server. Run locally on Ghalib's diwan and the spot-check set. | Peer and second reference engine, black box only; its code cannot be copied into a GPL-2.0-only project. Invite to the benchmark. |
 | arooz.org | Poetry site with a metre checker (server side, sign-in after three checks), rhyme dictionary, lessons. Says "not sure" when only a rare metre fits. | Its result levels and taqti grid informed [§@sec-web-views]. |
-| urdubahr.com | Teaching site built on Pritchett and Khan's handbook; Hindi metre; per-syllable explanations. Author not named. | Passed Mir's Hindi metre in the spot check; informed the Hindi hedge and the explanation grid. |
+| urdubahr.com | Teaching site built on Pritchett and Khan's handbook; Hindi metre; per-syllable explanations. Author not named. | Passed Mir's Hindi metre in the spot check; informed the Hindi hedge and the explanation grid. Its in-page engine, run locally on thousands of lines, is sound but lenient at the site's cutoff; at a stricter one it sets the QR-16 bar ([§@sec-ev-scale]). |
 
 ::: {.keybox title="Positioning"}
 Zihaf competes on the engine, not on content: measured correctness, explanations, live speed, offline use and open access. The gaps users will notice first (metre count, Devanagari, qafiya) are planned for v1.x.

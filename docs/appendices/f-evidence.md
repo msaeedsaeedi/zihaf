@@ -3,7 +3,7 @@
 The design choices that cite this appendix rest on a short research phase (4–5 December 2026). This appendix says what was read or run, how, and how far each result can be trusted. The test set, the scripts and the questions for the expert are in `docs/evidence/`, so anyone can rerun the checks.
 
 ::: {.keybox title="How much to trust these numbers"}
-The tool tests are **small spot checks**: one run per tool, by hand, on 50 lines or fewer, on the dates given. The expected metres in the test set were set by the maintainer, not by an expert. A difference of one or two lines between tools is noise. Use these results to see **what kinds of failure exist**, not to rank the tools. Web tools change without notice. Nothing here measures Zihaf, which is not built yet.
+The tool tests in [§@sec-ev-tools] are **small spot checks**: one run per tool, by hand, on 50 lines or fewer, on the dates given. The benchmark in [§@sec-ev-scale] is larger (thousands of lines) but still has no expert labels. The expected metres in the test set were set by the maintainer, not by an expert. A difference of one or two lines between tools is noise. Use these results to see **what kinds of failure exist**, not to rank the tools. Web tools change without notice. Nothing here measures Zihaf, which is not built yet.
 :::
 
 ## Prior work read in full {#sec-ev-papers}
@@ -30,6 +30,8 @@ The tool tests are **small spot checks**: one run per tool, by hand, on 50 lines
 | Broken lines accepted (lower is better) | 3 of 15 | 10 of 15 | 7 of 15 | 3 of 7 |
 | Non-verse accepted (lower is better) | 1 of 5 | 4 of 5 | 2 of 5 | 0 of 2 |
 | Says when it is unsure | yes | no | no | yes |
+
+urdubahr.com was checked by hand on 7 of the broken lines. Its engine, run later on all 15 ([§@sec-ev-scale]), accepts 10 of them at the site's own cutoff.
 
 What the checks suggest, with the sample sizes in mind:
 
@@ -61,6 +63,44 @@ What it shows:
 - **Self-training is possible but small.** Clear poems give 880 lines that fit their poem's metre in exactly one way (526 with every word in the lexicon). These lines are correct **relative to Aruuz-Nigar's lexicon and rules**. They suit learning costs and regression tests, not comparing tools: Aruuz-Nigar scores 100% on them by construction.
 - The family grouping in the analysis is a rough stand-in (it drops ending names), not the catalogue's families.
 
+## Benchmark at scale {#sec-ev-scale}
+
+**Question.** How often do existing engines accept genuine verse, and how often do they accept input that isn't verse? Spot checks of 15 broken lines can't say; this run uses thousands.
+
+**Inputs** (5 December 2026):
+
+- **Verse:** Ghalib's diwan from Wikisource, 3,260 lines.
+- **Broken lines:** 1,000 Ghalib lines with one word dropped, added or replaced (`make_broken.py`, fixed seed).
+- **Prose:** 1,000 sentences of 6–14 words from 40 large Urdu Wikipedia articles (`fetch_prose.py`).
+
+**Engines:**
+
+- **urdubahr.com:** its scansion engine, which runs entirely in the page, run locally in an isolated context (`ub_run.mjs`). Its code states no licence, so it was only run, never copied into Zihaf or committed.
+- **Aruuz-Nigar:** run through its Python API. It takes about 3 s per line on input that doesn't fit, so it ran on the first 300 broken lines and 300 prose sentences; its verse figures come from the full diwan run in [§@sec-ev-ghalib].
+
+| | urdubahr, site cutoff (cost ≤ 5) | urdubahr, cost ≤ 2 | Aruuz-Nigar |
+|----|---:|---:|---:|
+| Ghalib lines accepted | 93.9% | 88.0% | 82.1% |
+| Broken lines accepted (lower is better) | 63.9% | 27.5% | 36.0% |
+| Prose accepted (lower is better) | 34.1% | 10.7% | 11.0% |
+| Broken lines accepted in the poem's own metre | 15.4% | – | 6.3% |
+| Median time per line | 3.8 ms (Node) | 3.8 ms | 267 ms (CPython) |
+
+**What it shows:**
+
+- **urdubahr's engine is sound.** At a stricter cutoff (cost ≤ 2) it accepts more verse than Aruuz-Nigar while accepting fewer broken lines and as little prose. At the site's own cutoff it is lenient: it calls a third of the prose verse. Of the 341 prose sentences it accepts, 195 fit only its Hindi-metre matcher; without Hindi metre the figure is 15.5%.
+- **No single-line verdict is reliable.** Even at the stricter cutoff, more than a quarter of the broken lines fit some metre. Measured against the poem's own metre, only 6–15% get through. This is the main evidence for diagnosing against the poem's or a pinned metre and for the *not sure* level ([§@sec-ranking], [§@sec-islah]).
+- **The bar for Zihaf:** on these inputs, beat urdubahr at cost ≤ 2 on all three rates at once (QR-16).
+
+**Limits:**
+
+- *Accepted* means some metre fit. Nothing here is checked against expert labels, so it is not accuracy.
+- Ghalib is partly in-sample for urdubahr: its izafat model states it was trained on Ghalib and Mir.
+- A few "broken" lines may still scan, for example when a replacement word happens to have the same weight. Both engines faced the same lines.
+- The prose is encyclopaedic and rich in names, so it is harder than everyday sentences.
+- Aruuz-Nigar's broken and prose rates rest on 300 inputs each, so they are accurate to a few percentage points.
+- urdubahr's engine crashed on 12 Ghalib lines with stray punctuation; they count as not accepted.
+
 ## Legacy lexicon {#sec-ev-lexicon}
 
 The legacy lexicon as shipped with Aruuz-Nigar: 79,943 base rows, 12,361 plurals, 3,206 variants, 838 exceptions. About 70% of base rows carry a language-of-origin label. 22.7% of Ghalib's tokens have more than one candidate weight.
@@ -77,7 +117,8 @@ The legacy lexicon as shipped with Aruuz-Nigar: 79,943 base rows, 12,361 plurals
 | Islah against the poem's or a pinned metre; honest ties | [§@sec-islah] | spot checks; Chandojñānam |
 | Lexicon origin, reading prior, reserved rime key; coverage pack | [Ch. @sec-data], ADR-006 | Ghalib run; lexicon |
 | Result levels including "not sure"; taqti grid | [Ch. @sec-interfaces] | arooz.org and urdubahr.com interfaces |
-| Over-acceptance, noise and family-level benchmarks | [Ch. @sec-verification] | spot checks |
+| Over-acceptance, noise and family-level benchmarks; the QR-16 bar | [Ch. @sec-verification], QR-16 | spot checks; benchmark at scale |
+| Diagnosis against the poem's or a pinned metre | [§@sec-islah] | benchmark at scale |
 | Roman input, a known-line index and social features out of scope | ADR-023 | maintainer decision |
 
 ## Open items
