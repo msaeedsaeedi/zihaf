@@ -8,6 +8,8 @@ status: accepted
 
 **Decision.** Astro 7 static output, built with Vite 8 and Rolldown. Islands use Preact with signals for shared editor state. Astro files hold layout only; logic lives in typed modules.
 
-**Consequences.** Smaller first load (QR-05, QR-06); React-style components stay familiar to contributors. Whether `astro check` runs on TypeScript 7 is open (OQ-11).
+**Consequences.** Smaller first load (QR-05, QR-06); React-style components stay familiar to contributors. `astro check` does not run on TypeScript 7.0 (OQ-11, closed).
 
 **Rejected.** React islands (size); SolidJS (smaller contributor pool); a hand-built Vite site (loses content collections and image handling).
+
+**Amended 6 December 2026.** The toolchain spike (`docs/evidence/toolchain-spike/`) confirmed Astro 7.4, Preact 11 and signals with a static build. `apps/web` pins TypeScript 6 as a dev dependency for `astro check` only; the rest of the workspace uses TypeScript 7. Revisit when TypeScript 7.1 and `@astrojs/ts-content-mapper` are stable.

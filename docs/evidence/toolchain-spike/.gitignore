@@ -1,0 +1,4 @@
+node_modules
+.tsbuild
+apps/web/dist
+apps/web/.astro
