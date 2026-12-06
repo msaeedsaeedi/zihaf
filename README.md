@@ -16,11 +16,12 @@ An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagno
 | Path | Contents |
 |---|---|
 | [`packages/engine/`](packages/engine/) | The engine (`@zihaf/engine`): so far the matching kernel prototype and its reference matcher |
+| [`tools/oracle/`](tools/oracle/) | The 2015 Aruuz engine run unchanged in Docker, as the parity oracle |
 | [`docs/`](docs/) | Software architecture document (Markdown → PDF with Quarto, built in Docker); see [docs/README.md](docs/README.md) |
 | [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
 | [`.githooks/`](.githooks/) | Local Git hooks (Conventional Commits check) |
 
-The code is a Bun workspace; `apps/` and `tools/` will join `packages/` as described in the architecture document (§5.5). To check it: `bun install && bun run check`.
+The code is a Bun workspace; `apps/` will join `packages/` and `tools/` as described in the architecture document (§5.5). To check it: `bun install && bun run check`.
 
 ## Read the architecture document
 

@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Legacy oracle (WP-ORC-01). Use ./run.sh rather than calling this directly.
+name: zihaf-oracle
+services:
+  db:
+    build: db
+    environment:
+      MYSQL_ROOT_PASSWORD: oracle
+    # Local only: no published port.
+    healthcheck:
+      test: ["CMD", "mysql", "-uroot", "-poracle", "-e", "SELECT COUNT(*) FROM test.mastertable"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  engine:
+    build: engine
+    environment:
+      ARUUZ_DB: "Server=db;port=3306;Database=test;Uid=root;pwd=oracle"
+    depends_on:
+      db:
+        condition: service_healthy

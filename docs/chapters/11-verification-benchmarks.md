@@ -23,10 +23,10 @@ People trust the verdict on their poetry, so verification is part of the archite
 
 The 2015 engine is the executable definition of "parity".
 
-1. **Harness.** The engine classes (`Scansion.cs`, `codeTree.cs`, `patternTree.cs`, `Meters.cs`, `StateMachine.cs`, parts of `HelperClasses.cs`) compiled into a console program with shims for the web framework and connection string. No logic changes. Lines in, JSON out.
+1. **Harness.** The engine classes (`Scansion.cs`, `codeTree.cs`, `patternTree.cs`, `Meters.cs`, `StateMachine.cs`, `HelperClasses.cs`) compiled with Mono 6.12 into a console program; the only shim is the connection string. No logic changes. Lines in, JSON out, in three modes: exact per line, islah per line, whole poem (`tools/oracle/`, `run.sh`). Sources and dump are fetched at the pinned commit and checked by hash. About 0.2 s per line, deterministic.
 2. **Database.** MySQL 5.6 loaded from the dump with the default `utf8_general_ci` collation, because lookup folding depends on it ([§@sec-legacy-data]).
 3. **Validation.** The four Ghalib ghazals stored with metre names in the legacy `poetry` table, plus about 50 lines chosen with the expert, must reproduce, or each difference is explained.
-4. **Fallback.** If the classes cannot run on Linux, a Windows runner with .NET Framework 4.x.
+4. **Fallback.** Not needed: the classes compile and run unchanged under Mono on Linux (6 December 2026).
 5. **Caching.** Outputs are stored per corpus line with the oracle build hash, so CI does not need MySQL on every run.
 
 Every disagreement is classified as a *legacy bug* (new behaviour kept, rule decided), a *new bug* (fixed) or an *expert decision*.
