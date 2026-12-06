@@ -38,6 +38,7 @@ book:
         - chapters/14-risks.md
         - chapters/15-work-breakdown.md
         - chapters/16-open-questions.md
+        - chapters/17-research-plan.md
   appendices:
     - reference/a-result-schema.md
     - reference/b-data-formats.md

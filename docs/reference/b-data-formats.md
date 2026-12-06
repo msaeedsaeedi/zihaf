@@ -79,7 +79,7 @@ Every rule uses the same fields so tooling can parse the specification and CI ca
 | Field | Content |
 |----------------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | ID and title | e.g. R-CRW-030 Alif-wasl |
-| Status | legacy-only, confirmed, disputed or decided |
+| Status | proposed, legacy-only, confirmed, disputed or decided |
 | Profiles | parity, improved, or both |
 | Source | Legacy file and line; published source and section; expert note and date |
 | Statement | The rule in one or two sentences |

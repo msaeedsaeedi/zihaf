@@ -13,3 +13,5 @@ status: accepted
 **Approved.** By the maintainer, 4 December 2026.
 
 **Amended 5 December 2026.** Also out of scope: Roman-script input (C-09), an index of known or published lines (no originality check), and social features, challenges or gamification. Hindi and zamzama metres move into v1 as a Must (FR-TAQ-09).
+
+**Amended 6 December 2026.** Remote MCP and static agent files are v1, so they move from MS-6 into MS-4; MS-6 now holds only the post-v1 agent work (WebMCP, Code Mode).

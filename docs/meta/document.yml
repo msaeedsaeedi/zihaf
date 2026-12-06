@@ -10,9 +10,9 @@ subtitle: |-
   rebuilt from Aruuz by Sayed Zeeshan Asghar (2014–15)
 tagline: شعر کی تقطیع اور اصلاح کا ایک کھلا، قابلِ وضاحت نظام
 id: ZHF-SAD-001
-version: 0.4.1
+version: 0.5.0
 status: Draft for review
-date: 5 December 2026
+date: 6 December 2026
 owner: Saeed (maintainer)
 licence: GPL-2.0-only
 structure: arc42 template; views per ISO/IEC/IEEE 42010; requirements per ISO/IEC/IEEE 29148
