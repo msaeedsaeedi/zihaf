@@ -2,9 +2,9 @@
 
 | ID | Question | Owner | Needed by |
 |------------|--------------------------------------------------------------------------------------|------------------------------|----------------------------|
-| OQ-01 | Original author: collaboration or independent rebuild? Dictionary provenance and redistribution terms? "Or later" licence grant? Preferred credit? | Maintainer; S. Z. Asghar (contacted 2 Dec 2026) | MS-4; affects ADR-014 |
+| OQ-01 | Original author: collaboration or independent rebuild? Dictionary provenance and redistribution terms? "Or later" licence grant? Preferred credit? | Maintainer; S. Z. Asghar (contacted 2 Dec 2026) | Courtesy; no longer blocking (ADR-025); affects ADR-014 |
 | OQ-02 | *Closed 3 Dec 2026*: product name is Zihaf. Domain still open. | Maintainer | Before MS-3 preview |
-| OQ-03 | Who is the prosody expert, and at what cadence? The first batch of questions is ready (`docs/evidence/expert-questions.md`). | Maintainer | MS-1 |
+| OQ-03 | Who is the prosody expert, and at what cadence? The first batch of questions is ready (`docs/evidence/expert-questions.md`); the expert is approached with a working prototype (ADR-026). | Maintainer | MS-3 |
 | OQ-04 | Support all 24 classical rubai metres or legacy's 12? *Provisional:* the handbook's other 12 differ only by the unscanned final short, which R-MTR-002 already produces [@R1]; closes when the expert agrees. | Expert | MS-4 |
 | OQ-05 | Keep legacy fuzzy thresholds as user-visible behaviour, or only in parity? | Expert, maintainer | MS-4 |
 | OQ-06 | *Closed 4 Dec 2026*: no unknown-word opt-in in v1 (ADR-023). | Maintainer | MS-3 |

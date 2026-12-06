@@ -35,7 +35,7 @@ Every disagreement is classified as a *legacy bug* (new behaviour kept, rule dec
 
 ## Expert workflow {#sec-expert-workflow}
 
-Expert time is the scarcest resource (RSK-01), so review is by exception. The expert never reviews code or data files. CI exports a review sheet per batch of about 50 items: oracle disagreements, disputed rules, golden candidates and sampled explanations, each with old and new verdicts and the rules involved. The maintainer pre-triages obvious cases. Decisions are imported back into the rule specification, golden corpus and defect log by script. The first batch is the question sheet in `docs/evidence/expert-questions.md`: licence costs, word weights, metre classes, the Hindi metre boundary and the broken test lines. Until it is answered, the handbook's answers are provisional defaults.
+Expert time is the scarcest resource (RSK-01), so review is by exception. The expert never reviews code or data files. CI exports a review sheet per batch of about 50 items: oracle disagreements, disputed rules, golden candidates and sampled explanations, each with old and new verdicts and the rules involved. The maintainer pre-triages obvious cases. Decisions are imported back into the rule specification, golden corpus and defect log by script. The expert is approached with a working preview (ADR-026); the first batch is the question sheet in `docs/evidence/expert-questions.md`: licence costs, word weights, metre classes, the Hindi metre boundary and the broken test lines. Until it is answered, the handbook's answers are provisional defaults.
 
 ## Generated corpora {#sec-generated}
 

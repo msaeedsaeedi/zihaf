@@ -78,10 +78,10 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 
 | ID | Capability | Exit criteria |
 |------------|------------------------------|------------------------------------------------------------------------------------------------------------------|
-| MS-0 | Architecture baseline | (1) Rule specification v1: every rule family has entries, each with a status; disputed rules are marked provisional, not blocking. (2) Data provenance: OQ-01 answered, or the rebuilt-lexicon strategy formally adopted. (3) Exact matching proven: the reference matcher and the bit-parallel prototype agree under property tests (WP-ENG-14). (4) Toolchain spike passes (WP-OPS-04, OQ-11). (5) This document has no known inconsistency and is released as version 1.0; later changes go through ADRs. |
-| MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; golden v0 started; cleaning report reviewed; first expert batch (the question sheet) sent. |
+| MS-0 | Architecture baseline | (1) Rule specification v1: every rule family has entries, each with a status; disputed rules are marked provisional, not blocking. (2) Data provenance: decided by ADR-025 (inherited data under the upstream GPL-2.0, origin IDs kept). (3) Exact matching proven: the reference matcher and the bit-parallel prototype agree under property tests (WP-ENG-14). (4) Toolchain spike passes (WP-OPS-04, OQ-11). (5) This document has no known inconsistency and is released as version 1.0; later changes go through ADRs. |
+| MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; golden v0 started (maintainer-labelled from published sources, ADR-026); cleaning report reviewed. |
 | MS-2 | Exact parity | Parity-profile matcher agrees with the oracle on the differential corpus or every difference is classified; CLI scan works. |
-| MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured. |
+| MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured; the expert approached with the preview and the first batch (ADR-026). |
 | MS-4 | Islah and v1 launch | Islah, poem-level diagnosis, expert-reviewed explanations; no disputed rule; static agent files and remote MCP (ADR-023); npm packages at 1.0; public launch. |
 | MS-5 | Coverage | Catalogue expansion, qafiya and radif, Devanagari input. |
 | MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation (ADR-023). Static agent files and remote MCP moved into MS-4 on 6 December 2026, because they are in v1 scope. |
@@ -91,7 +91,7 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 Packages are published from CI with provenance ([Ch. @sec-runtime]). Two conditions govern the first publication:
 
 - **Code readiness.** `0.x` pre-releases may start after MS-2 (exact parity, CLI works); `1.0` ships with the public launch at MS-4.
-- **Data rights.** `@zihaf/data` carries the lexicon, so nothing that contains converted Aruuz data is published, to npm or anywhere, until OQ-01 is answered or the lexicon is rebuilt from sources with known terms. `@zihaf/engine` alone is useless without it, so in practice the first publication waits for both.
+- **Data rights.** `@zihaf/data` carries the lexicon converted from Aruuz and is published under GPL-2.0-only with credit (ADR-025).
 
 The package names are reserved on npm early, with an empty placeholder, so the scope cannot be taken.
 
