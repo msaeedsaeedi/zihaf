@@ -7,7 +7,7 @@ Defects found in the 2015 code, verified at commit `058fcd6`. Engine defects bec
 | LD-01 | De-duplication loop adds duplicate branches. | `Scansion.cs:340--358` | engine | Readings are sets; regression test |
 | LD-02 | Likely index typo: `stripped[2]` where `[1]` was meant. | `Scansion.cs:753` | engine | Expert decision; rule + test |
 | LD-03 | Diacritic table (11 marks) lacks U+0657 and U+064C. | `HelperClasses.cs:520` | engine | R-NRM rules ([App. @sec-unicode]) |
-| LD-04 | No normalisation of Arabic vs Urdu letter forms. | `Lines` constructor | engine | R-NRM-010.. |
+| LD-04 | No normalisation of Arabic vs Urdu letter forms. | `HelperClasses.cs:544--576` | engine | R-NRM-010.. |
 | LD-05 | API scans only the first line (loop `break`s after one line). | `DefaultController.cs` | API | New API scans all lines |
 | LD-06 | One DB connection and a 13-way `LIKE` query per word. | `Scansion.cs:1665--1720` | perf | Removed (ADR-006) |
 | LD-07 | Reading tree enumerated per metre (exponential). | `codeTree.cs` | perf | Removed (ADR-007) |
@@ -19,4 +19,6 @@ Defects found in the 2015 code, verified at commit `058fcd6`. Engine defects bec
 | LD-13 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
 | LD-14 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
 | LD-15 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
+| LD-16 | Caesura check is partial: only a word ending one syllable past the caesura is tested; longer words cross it unchecked. | `codeTree.cs:533--550` | engine | R-MTR-010 full check (improved profile) |
+| LD-17 | Izafat and ataf overwrite the previous word's codes, so the plain reading is lost. | `Scansion.cs:3822--3967` | engine | Lattice keeps both readings (R-CRW-010, R-CRW-020) |
 | \* LD-16 | 14 values repeat in the metre ID array (e.g. 1–6, 35, 36, 103). | `Meters.cs:16` | data | Listed by catalogue lint L-26 |

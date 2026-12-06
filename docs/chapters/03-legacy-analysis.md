@@ -31,12 +31,12 @@ aruuz.com is still online and has an Android app [Unverified]{.badge}, so the li
 Legacy pipeline. Weights are computed at request time from syllable splits fetched from MySQL.
 :::
 
-1. **Word lookup**, first hit wins: `exceptions` (weight codes stored directly); `mastertable` (syllable split in `Taqti`, one query with 13 `LIKE` alternatives); `plurals`; `variations`; then compound splitting and letter-count heuristics (`lengthOneScan` … `lengthFiveScan`).
+1. **Word lookup**, first hit wins: `exceptions` (weight codes stored directly); `mastertable` (syllable split in `Taqti`, one query with 13 `LIKE` alternatives); `plurals`; `variations`; then suffix derivation from a known stem (13 suffix groups), letter-count heuristics (`lengthOneScan` … `lengthFiveScan`), compound splitting, and finally `---`{.wt}.
 2. **Weight codes** are computed at request time (`assignCode`). A final long vowel becomes flexible (`x`{.wt}) unless the word is marked Arabic, or Persian and ending in alif, in which case it stays long.
-3. **Line rules** add alternative readings for the Arabic article, izafat, ataf and alif-wasl (`taqtiWordGraft`).
-4. **Exact matching** walks a tree of every reading combination against each metre in four forms: as written, extra final short, short at the caesura, both.
+3. **Line rules** for the Arabic article, izafat and ataf overwrite the previous word's codes (LD-17); alif-wasl adds alternative readings (`taqtiWordGraft`).
+4. **Exact matching** walks a tree of every reading combination against each metre in four forms: as written, extra final short, short at the caesura, both. Hindi and zamzama metres are checked separately by small state machines and a total length in morae. The caesura check is partial (LD-16).
 5. **Fuzzy matching** (islah) compares reading strings to metre patterns by Levenshtein distance. The threshold `errorParam` is set per call site: 2 in most controllers, 4, 6 or 0 in others, 7 in one path in `Scansion.cs`. There is no qafiya or radif logic.
-6. **Poem level**: the metre covering the most lines wins.
+6. **Poem level**: fixed-metre mode lists every metre that some line matches. Free verse keeps the foot pattern with the best score; islah keeps the metre with the lowest mean distance and scans again against it with threshold 7.
 
 ## Data inventory {#sec-legacy-data}
 

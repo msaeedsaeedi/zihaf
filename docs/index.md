@@ -16,6 +16,7 @@
 | 1.0.0 | 6 Dec 2026 | Architecture baseline (MS-0). All five conditions met: rule specification v1 skeleton with statuses; data provenance by ADR-025; exact matching proven against the reference matcher (WP-ENG-14); toolchain spike passed (OQ-11); no known inconsistency. ADR-014 accepted; `AUTHORS` added. From this version, design changes go through ADRs. |
 | 1.0.1 | 6 Dec 2026 | Oracle harness built (WP-ORC-01): the legacy classes run unchanged under Mono against MySQL 5.6; the Windows fallback is not needed. |
 | 1.0.2 | 6 Dec 2026 | Oracle validated (WP-ORC-02): 35 of 37 lines of the stored Ghalib ghazals reproduce their metre, both misses explained as lexicon gaps; case-insensitive table names needed. |
+| 1.0.3 | 6 Dec 2026 | Rule specification extracted (WP-DAT-04): every rule cites its legacy line or source; legacy pipeline corrected (suffix derivation, overwriting line rules, poem level); LD-16, LD-17. |
 
 ## Status {.unnumbered}
 
