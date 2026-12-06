@@ -11,7 +11,8 @@
     "fmt": "oxfmt packages package.json tsconfig.json tsconfig.base.json",
     "fmt:check": "oxfmt --check packages package.json tsconfig.json tsconfig.base.json",
     "test": "bun test",
-    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun test"
+    "lint:data": "bun packages/data/scripts/lint-data.ts",
+    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun test && bun run lint:data"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

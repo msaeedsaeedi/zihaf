@@ -29,6 +29,10 @@ One row per reading, one file per initial letter, rows sorted by word and homogr
 
 Lint rules L-01–L-12 ([App. @sec-formats]) block any malformed row: wrong column count, duplicate IDs, a key that changes under normalisation, a syllable split that does not spell the key, a dangling parent, a placeholder value, or a syllable no weight rule can classify. Disagreement with the legacy weight computation is a warning listed in the build report.
 
+::: {.notebox title="Implementation note (WP-DAT-02)"}
+`bun run lint:data` runs L-01–L-11 over the lexicon in about two seconds, in CI with the code checks. Two rules changed when they met the data. Legacy writes syllables as they are pronounced (آئس → آ+اِس; izafat adds ے; tashdid doubles a letter), so L-04 aligns syllables and key under a closed list of pronunciation conventions; letter-for-letter equality failed on 31,019 rows. Plurals, variations and exceptions share sense 0 with the base word, so L-05 numbers senses among base rows only. The lint found 1,198 legacy rows to review: 1,101 whose syllables do not spell the key (mostly wrong letters, missing syllables, or a language name in the column), 87 with a syllable no weight rule can classify, and the 10 children of held entries. They are listed in `data/lexicon/lint-baseline.tsv` until a reviewed fix; any new finding fails the build. One base row had a sense gap after its homograph was held; the migration now renumbers senses. L-12 needs the weight rules and comes with WP-ENG-03.
+:::
+
 ## Metre catalogue
 
 Feet are named once; each metre lists its feet, family, zihafat, caesura positions, allowed variants, group (regular, rubai, Hindi, zamzama) and example lines from the golden corpus. Each metre also stores its full pattern, so a round-trip test proves equality with legacy `Meters.cs`. Catalogue lint (L-20–L-27) also lists anomalies found in the legacy arrays instead of silently fixing them; 14 metre IDs appear more than once in legacy (LD-16). Each metre also carries its family, its frequency class (common, occasional, rare) and its other names ([§@sec-compile]).

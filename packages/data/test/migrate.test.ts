@@ -136,4 +136,30 @@ describe("WP-DAT-01: migration", () => {
     const p = migrate(t).rows.find((r) => r.id === "p:1");
     expect(p).toMatchObject({ parent: "", note: "parent m:5 is held for review" });
   });
+  test("L-05: senses are renumbered from 0 when a homograph is held", () => {
+    const t = new Map(readTables(DUMP, TABLES));
+    t.set("mastertable", [
+      [10, "\u062F\u06CC\u067E", "NF", "NF", null, "\0", "\0"],
+      [
+        11,
+        "\u062F\u06CC\u067E 1",
+        "\u062F\u0650\u06CC\u067E",
+        "\u062F\u0650\u06CC\u067E",
+        "",
+        "\0",
+        "\0",
+      ],
+      [12, "\u062F\u0644 1", "\u062F\u0650\u0644", "\u062F\u0650\u0644", "", "\0", "\0"],
+      [13, "\u062F\u0644 2", "\u062F\u0650\u0644", "\u062F\u0650 + \u0644", "", "\0", "\0"],
+    ]);
+    t.set("plurals", []);
+    t.set("variations", []);
+    const { rows, report } = migrate(t);
+    expect(rows.filter((r) => r.kind === "base").map((r) => [r.id, r.sense])).toEqual([
+      ["m:12", 0],
+      ["m:13", 1],
+      ["m:11", 0],
+    ]);
+    expect(report.steps["sense renumbered after a held or dropped homograph"]).toBe(3);
+  });
 });

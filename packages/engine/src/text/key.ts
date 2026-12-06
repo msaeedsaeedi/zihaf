@@ -10,7 +10,7 @@ import { normalise } from "./normalise.ts";
 export function lexiconKey(word: string): string {
   let key = "";
   for (const ch of normalise(word).text) {
-    if (/\p{M}/u.test(ch) || ch === "‌") continue;
+    if (/\p{M}/u.test(ch) || ch === "\u200C") continue;
     key += ch === "ۓ" ? "ئے" : ch;
   }
   return key.replace(/\p{White_Space}+/gu, " ").trim();

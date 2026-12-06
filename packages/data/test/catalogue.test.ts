@@ -51,7 +51,7 @@ const errorsFor = (ms: readonly Metre[], feet?: readonly Foot[]): string[] =>
 
 describe("WP-DAT-03: legacy reader", () => {
   const SRC = [
-    "﻿namespace Aruuz.Models { public class Meters {",
+    "\uFEFFnamespace Aruuz.Models { public class Meters {",
     "static public int numMeters = 2;",
     "static public int numVariedMeters = 0;",
     "static public int numRubaiMeters = 1;",
@@ -356,7 +356,7 @@ describe("WP-DAT-03: TSV reader rejects malformed files", () => {
       /19 columns, expected 18/,
     );
     expect(() => readFeet(feetText.replace("\n", "\r\n"))).toThrow(/CR/);
-    expect(() => readFeet(`﻿${feetText}`)).toThrow(/byte-order mark/);
+    expect(() => readFeet(`${String.fromCharCode(0xfeff)}${feetText}`)).toThrow(/byte-order mark/);
     expect(() => readFeet(feetText.slice(0, -1))).toThrow(/final newline/);
     expect(() => readFeet(feetText.replace("mafuulun\t0", "mafuulun\tzero"))).toThrow(
       /not an integer/,

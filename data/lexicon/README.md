@@ -11,3 +11,5 @@ Zihaf's word list: one row per reading, one TSV file per initial letter (`u0627.
 **Held entries.** A plural or variation whose entry is held keeps its row, with an empty `parent`; its note names the held entry.
 
 **Parity order.** Legacy reads homographs in table-ID order, which differs from `sense` order for 25 keys. The parity build sorts a key's base rows by the number in `id`. Legacy also adds variations only for the *first* base row of a key (`Scansion.cs:1754`); 219 variations here hang off a later homograph and are reached only by their own word.
+
+**Lint.** `bun run lint:data` checks every file against L-01–L-11 (App. B). `lint-baseline.tsv` lists the legacy rows that still break L-04, L-08 or L-09, waiting for a reviewed fix; the lint reports them without failing. When you fix a row, delete its baseline line: an entry that no longer fires is an error. New findings cannot be baselined without a reviewer's agreement (`--write-baseline`).
