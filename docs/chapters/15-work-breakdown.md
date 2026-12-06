@@ -1,6 +1,6 @@
 # Work breakdown and milestones {#sec-wbs}
 
-Work is broken down by component, not by time. Each work package produces a verifiable deliverable and names the requirements it serves, so it maps to one epic in the tracker. Milestones are capability gates, not dates.
+Work is broken down by component, not by time. Each work package produces a verifiable deliverable and names the requirements it serves, so it maps to one epic in the tracker (WP-OPS-05). Milestones are capability gates, not dates.
 
 ## Work packages
 
@@ -10,6 +10,8 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-GOV-01 | Licence and attribution | NOTICE, AUTHORS; ADR-014 decided | – | C-01 |
 | WP-OPS-01 | Repository and CI | Bun workspace; Oxlint, Oxfmt, type check, tests, build, file budget, secret scan; previews | – | QR-14/15 |
 | WP-DOC-01 | Contributor docs | CONTRIBUTING, AGENTS.md, templates | OPS-01 | QR-14 |
+| WP-OPS-04 | Toolchain spike | TypeScript 7, Bun, Astro 7, Preact and Zod in one throwaway workspace; type check, lint, test and build pass; OQ-11 closed | – | ADR-017/018 |
+| WP-OPS-05 | Issue backlog | One tracker issue per work package with dependencies, milestone and acceptance criteria | – | ADR-024 |
 | **Oracle and data** |  |  |  |  |
 | WP-ORC-01 | Oracle harness | Docker image; JSON output; MySQL 5.6 | – | QR-01 |
 | WP-ORC-02 | Oracle validation | 4 Ghalib ghazals and 50 lines explained | ORC-01 | QR-01 |
@@ -25,7 +27,8 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-02 | Lexicon build and read | Trie artefact; size measured | DAT-01, ENG-01 | QR-06 |
 | WP-ENG-03 | Weight assignment | Build-time port of `assignCode`; parity report | ENG-02 | QR-01 |
 | WP-ENG-04 | Lattice | Cross-word rules; carry states | ENG-03 | FR-TAQ-01 |
-| WP-ENG-05 | Catalogue compiler, matcher | Catalogue artefact; matcher ([§@sec-matcher]); counters | DAT-03, ENG-04 | FR-TAQ-01/03 |
+| WP-ENG-14 | Reference matcher | Brute-force path enumeration over small lattices; property-test generators for variable-length readings, licences and caesuras | – | FR-TAQ-01, ADR-007 |
+| WP-ENG-05 | Catalogue compiler, matcher | Catalogue artefact; bit-parallel matcher ([§@sec-matcher]) that agrees with the reference matcher; counters | DAT-03, ENG-04, ENG-14 | FR-TAQ-01/03 |
 | WP-ENG-06 | Hindi and zamzama | Automaton track; Mir lines pass, prose and broken lines fail | ENG-05 | FR-TAQ-09 |
 | WP-ENG-07 | Poem level | Dominant metre, outliers, rubai, free verse | ENG-05 | FR-TAQ-02/08/10 |
 | WP-ENG-08 | Islah | Error layers, alignment, deviations, ties, typo check | ENG-05 | FR-ISL-01..04, FR-ISL-07 |
@@ -40,6 +43,11 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-03 | Generated corpora | Tiling and corruption generators | ENG-05 | FR-ISL-01/04 |
 | WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
 | WP-QA-05 | Public benchmark | After v1 (ADR-023): datasets, scoring script, docs | QA-03, DAT-05 | – |
+| **Research** |  |  |  |  |
+| WP-RES-01 | Evaluation protocol | Research questions, metrics, baselines and the development/test split, fixed before the matcher is tuned ([Ch. @sec-research]) | DAT-05 | – |
+| WP-RES-02 | Annotation agreement | Second annotator on a sample of the golden corpus; agreement report | DAT-05, OQ-03 | QR-01 |
+| WP-RES-03 | Evaluation run | One scripted run on the held-out test part; results frozen with engine, data and config hashes | MS-2, RES-01 | – |
+| WP-RES-04 | Paper | Draft, artefact release and submission to the venue chosen under OQ-16 | RES-03 | – |
 | **Web** |  |  |  |  |
 | WP-WEB-01 | Site skeleton | Astro 7, Preact, design tokens, fonts, RTL, in-place i18n | OPS-01 | FR-UI-01 |
 | WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
@@ -65,18 +73,28 @@ Work is broken down by component, not by time. Each work package produces a veri
 ::: {#fig-milestones}
 ![](../figures/milestones.typ)
 
-Milestones. The critical path (blue) runs through the oracle and the exact matcher.
+Milestones. The critical path (blue) runs from the architecture baseline through the oracle and the exact matcher. The research track's evaluation and paper follow exact parity.
 :::
 
 | ID | Capability | Exit criteria |
 |------------|------------------------------|------------------------------------------------------------------------------------------------------------------|
+| MS-0 | Architecture baseline | (1) Rule specification v1: every rule family has entries, each with a status; disputed rules are marked provisional, not blocking. (2) Data provenance: OQ-01 answered, or the rebuilt-lexicon strategy formally adopted. (3) Exact matching proven: the reference matcher and the bit-parallel prototype agree under property tests (WP-ENG-14). (4) Toolchain spike passes (WP-OPS-04, OQ-11). (5) This document has no known inconsistency and is released as version 1.0; later changes go through ADRs. |
 | MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; golden v0 started; cleaning report reviewed; first expert batch (the question sheet) sent. |
 | MS-2 | Exact parity | Parity-profile matcher agrees with the oracle on the differential corpus or every difference is classified; CLI scan works. |
 | MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured. |
-| MS-4 | Islah and launch | Islah, poem-level diagnosis, expert-reviewed explanations; no disputed rule; public launch. |
+| MS-4 | Islah and v1 launch | Islah, poem-level diagnosis, expert-reviewed explanations; no disputed rule; static agent files and remote MCP (ADR-023); npm packages at 1.0; public launch. |
 | MS-5 | Coverage | Catalogue expansion, qafiya and radif, Devanagari input. |
-| MS-6 | Agents | Static agent files and remote MCP (WebMCP and Code Mode after v1, ADR-023). |
+| MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation (ADR-023). Static agent files and remote MCP moved into MS-4 on 6 December 2026, because they are in v1 scope. |
+
+## Releases and npm
+
+Packages are published from CI with provenance ([Ch. @sec-runtime]). Two conditions govern the first publication:
+
+- **Code readiness.** `0.x` pre-releases may start after MS-2 (exact parity, CLI works); `1.0` ships with the public launch at MS-4.
+- **Data rights.** `@zihaf/data` carries the lexicon, so nothing that contains converted Aruuz data is published, to npm or anywhere, until OQ-01 is answered or the lexicon is rebuilt from sources with known terms. `@zihaf/engine` alone is useless without it, so in practice the first publication waits for both.
+
+The package names are reserved on npm early, with an empty placeholder, so the scope cannot be taken.
 
 ## Parallel streams
 
-After MS-1, three streams run with little coordination: engine (WP-ENG-01..08); data and rules (WP-DAT-04/05 and expert batches); web skeleton and metre pages (WP-WEB-01, WP-WEB-05, WP-AGT-01). Good first issues come mostly from the second stream.
+MS-0 needs no code beyond the spike and the reference matcher, and runs alongside WP-ORC-01, WP-ORC-02 and WP-DAT-01 (local only). After MS-1, four streams run with little coordination: engine (WP-ENG-01..08); data and rules (WP-DAT-04/05 and expert batches); web skeleton and metre pages (WP-WEB-01, WP-WEB-05, WP-AGT-01); research (WP-RES-01..04). Good first issues come mostly from the second stream.

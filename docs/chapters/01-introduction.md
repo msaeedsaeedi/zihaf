@@ -62,4 +62,4 @@ Privacy (QR-10) is a constraint, not a ranked goal: no design may send poem text
 
 ## Name and attribution
 
-Zihaf ([زحاف]{.ur}, the systematic alteration of a metrical foot) is a fork of `github.com/sayedzeeshan/Aruuz` and stays under GPL-2.0 (ADR-014). The original author is credited in `NOTICE`, on the site and in this document. Because aruuz.com is still maintained, the relationship between the two projects is agreed with him before public launch (OQ-01).
+Zihaf ([زحاف]{.ur}, the systematic alteration of a metrical foot) is an independent rebuild of `github.com/sayedzeeshan/Aruuz`: new code, written from scratch, that derives its prosody rules, metre catalogue and lexicon from his work and therefore stays under GPL-2.0 (ADR-014). It is not a fork: the repository does not carry the upstream history or source, and the oracle builds the original engine from upstream at a pinned commit. The original author is credited in `NOTICE`, on the site and in this document. Because aruuz.com is still maintained, the relationship between the two projects is agreed with him before public launch (OQ-01).

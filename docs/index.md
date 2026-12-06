@@ -9,6 +9,7 @@
 | 0.3.0 | 4 Dec 2026 | Architecture review 1. Toolchain moved to TypeScript 7, Bun, Oxlint/Oxfmt, Astro 7 with Preact islands, MCP SDK v2 (ADR-017, ADR-018). One Worker for site, API and MCP (ADR-019). Static output budget of 400 files, no per-word or per-language pages (ADR-020, QR-15). One operation registry (ADR-021). Report triage by hourly batch (ADR-022). Focused v1 scope approved by the maintainer (ADR-023). Five packages instead of eight. Trunk-based development with one CI gate (ADR-024). |
 | 0.4.0 | 5 Dec 2026 | Research findings applied. New appendix F (evidence) with sources, sample sizes and the test set in `docs/evidence/`. No generative models (C-08); Urdu script only (C-09). Hindi metre a Must. Reading and metre priors, metre families, per-metre extra short, implied izafat, result levels with "not sure", islah against the poem's or a pinned metre, over-acceptance benchmark (QR-16). Amendments to ADR-006, ADR-008, ADR-023. |
 | 0.4.1 | 5 Dec 2026 | Benchmark at scale added to the Evidence appendix: urdubahr.com's in-page engine and Aruuz-Nigar on 3,260 Ghalib lines, 1,000 broken lines and 1,000 prose sentences, with the scripts in `docs/evidence/tools/`. QR-16 now states a concrete bar. |
+| 0.5.0 | 6 Dec 2026 | Phase 0, first pass, after an external review. Lattice state now includes the syllable offset, with a reference matcher before the kernel (ADR-007 amended, WP-ENG-14). Registry split: operation table in the engine, Zod schemas in the worker (ADR-021 amended). Engine defaults and channel ceilings for the islah budget. Provenance stated as an independent rebuild; no vendored legacy tree. Static agent files and remote MCP moved into MS-4 (ADR-023 amended). New MS-0 architecture baseline, toolchain spike and issue backlog. Rule specification skeleton (`docs/prosody/rules.md`) and *proposed* status. Planned assets marked as planned. Development and test split. New research chapter ([Ch. @sec-research]), WP-RES-01..04, OQ-16, OQ-17. |
 
 ## Status {.unnumbered}
 
@@ -27,6 +28,7 @@ This document is the project's source of truth, so every factual statement has a
 | Research findings | Primary sources read in full; one run of Aruuz-Nigar over Ghalib's diwan; method and scripts in [App. @sec-evidence] and `docs/evidence/`. | [Verified]{.badge} for what was measured |
 | Performance, size, accuracy | Design estimates; nothing has been built or measured yet. | [Target]{.badge} |
 | Prosody rules and examples | Follow the legacy engine and Pritchett [@R1]; authoritative only after expert sign-off. | [Unverified]{.badge} |
+| Research venue dates | Reported by the maintainer on 6 Dec 2026 ([§@sec-research-venues]). | [Unverified]{.badge} |
 
 ## Reviewers {.unnumbered}
 

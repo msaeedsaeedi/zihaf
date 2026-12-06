@@ -31,7 +31,7 @@ A line is a *lattice* of possible weight sequences. A metre is a set of fixed we
 | Concept | Meaning |
 |------|--------------------------------|
 | Reading | One possible weight string of a word over {`-`{.wt}, `=`{.wt}, `x`{.wt}}, with an integer cost, a source and rule IDs. |
-| Lattice | Directed acyclic graph. Vertices are word boundaries, each paired with a small carry state for cross-word rules; every edge is one reading of one word. |
+| Lattice | Directed acyclic graph. A vertex is a word boundary together with the number of syllables consumed so far and a small carry state for cross-word rules; every edge is one reading of one word. |
 | Pattern | One fully expanded form of a metre (for example, with an extra final short), with its caesura positions. |
 | Exact match | A path whose weights equal the pattern position by position (`x`{.wt} matches both) and that puts no word across a caesura. |
 | Ranking | Among matching paths, the one with the lowest total cost: a shortest-path problem [@R10]. |
@@ -49,7 +49,7 @@ Engine pipeline. Stages 1–7 run per line; stage 7 only for lines without an ex
 
 ## Rule families {#sec-rulefamilies}
 
-Every behaviour belongs to a numbered rule in the rule specification (`docs/prosody/rules.md`; format in [App. @sec-formats]).
+Every behaviour belongs to a numbered rule in the rule specification (`docs/prosody/rules.md`; format in [App. @sec-formats]). The specification exists as a skeleton: every family has an index of its rules and a status, and full entries are added as WP-DAT-04 extracts them.
 
 | Family | Stage | Covers |
 |----|------|--------------------------|
@@ -64,7 +64,7 @@ Every behaviour belongs to a numbered rule in the rule specification (`docs/pros
 | R-ISL | Islah | edit operations and costs, thresholds, diagnosis |
 | R-POEM | Poem | dominant metre, rubai mixing, free verse |
 
-**Lifecycle.** A rule is *legacy-only* (extracted from code, unchecked), *confirmed* (agrees with sources and the expert), *disputed* (expert disagrees with legacy) or *decided* (dispute resolved, with a test). Launch requires no disputed rule.
+**Lifecycle.** A rule is *proposed* (new in Zihaf, unreviewed), *legacy-only* (extracted from code, unchecked), *confirmed* (agrees with sources and the expert), *disputed* (expert disagrees with legacy) or *decided* (dispute resolved, with a test). Engine code may be built against proposed and legacy-only rules; launch requires no disputed rule.
 
 **Profiles.** The `parity` profile reproduces legacy exactly and is used against the oracle. The `improved` profile applies decided fixes and learned costs. Both run the same code.
 
@@ -120,7 +120,7 @@ Acceptance
 
 ## Stage 4: lattice and cross-word rules {#sec-lattice}
 
-Cross-word rules change two neighbouring words together, so independent per-word lists are not enough. Each word boundary carries a small state: *plain*, *consonant carried* (the previous word gave its final consonant to this one) or *vowel carried* (an izafat or ataf vowel becomes this word's first syllable).
+Cross-word rules change two neighbouring words together, so independent per-word lists are not enough. Each word boundary carries a small *carry state*: *plain*, *consonant carried* (the previous word gave its final consonant to this one) or *vowel carried* (an izafat or ataf vowel becomes this word's first syllable).
 
 | Rule | When | Effect |
 |-------|---------|--------------------|
@@ -133,10 +133,12 @@ Cross-word rules change two neighbouring words together, so independent per-word
 
 Each rule is optional: it adds edges and never removes the plain reading. Exact conditions are fixed in the rule specification; this table states intent. Every licence has a non-zero cost, so none wins a tie for free: the handbook notes that grafting happens "less than half the time" [@R1]. Implied izafat matters because most typed text omits the zer, and no tool tested scanned دل ناداں as Ghalib's metre ([§@sec-ev-tools]). Its cost and conditions are provisional until the expert answers A4 and A5.
 
+**Syllable offset.** Readings of one word differ in length: plain دل is `=`{.wt}, one syllable; with izafat (R-CRW-010) it is `-x`{.wt}, two. Two paths that reach the same word boundary after a different number of syllables must be compared with different positions of every pattern. A lattice vertex is therefore the triple (word boundary, syllable offset, carry state), and paths merge only when all three agree. The offset is bounded by the longest pattern, so this adds no more than a factor of about 30 to the state count, and in practice far less: a boundary is reached at only a few offsets.
+
 ::: {#fig-lattice}
 ![](../figures/engine-lattice.typ)
 
-Lattice for دل اب. The plain path gives `==`{.wt}; the alif-wasl path gives `-=`{.wt}. Both stay in the lattice.
+Lattice for دل اب. The plain path gives `==`{.wt}; the alif-wasl path gives `-=`{.wt}. Both stay in the lattice; both reach the end at offset 2, so they meet in one vertex.
 :::
 
 ## Stage 5: matching {#sec-matcher}
@@ -153,28 +155,30 @@ Each metre is expanded into its patterns: as written, with an extra final short,
 
 ### Exact matching
 
-All patterns are tested in one pass. Each lattice state holds the bitset of patterns still consistent with some path that reaches it.
+All patterns are tested in one pass. Each lattice state (word boundary, syllable offset, carry state; @sec-lattice) holds the bitset of patterns still consistent with some path that reaches it.
 
 ::: {.steps title="Bit-parallel matching of all metres"}
 1. Give the start state the full bitset: every pattern is alive.
 2. Visit states in topological order; skip states whose bitset is empty.
-3. For each reading leaving the state, take a copy of the bitset and, syllable by syllable, keep only patterns with that weight at that position; inside a word, also drop patterns with a caesura there. Stop early if the copy becomes empty.
-4. Merge (bitwise OR) the surviving copy into the state where the reading ends.
-5. At the end of the line, the patterns alive and ending at that length are the matches.
+3. For each reading leaving the state, take a copy of the bitset and, syllable by syllable starting at the state's offset, keep only patterns with that weight at that position; inside a word, also drop patterns with a caesura there. Stop early if the copy becomes empty.
+4. Merge (bitwise OR) the surviving copy into the state where the reading ends: the next boundary, the old offset plus the reading's length, and the reading's carry state.
+5. At the end of the line, at each offset reached, the patterns alive and ending at that offset are the matches.
 :::
 
-**Why merging is exact.** A bit at a state means "some path to here fits this pattern so far". That property is closed under union over incoming paths, so OR-ing loses nothing, and no combination of readings is ever enumerated. Legacy's per-metre tree of combinations disappears.
+**Why merging is exact.** A bit at a state means "some path to here fits this pattern on its first *k* syllables", where *k* is the state's offset. All paths into one state share *k*, so the property is closed under union over them; OR-ing loses nothing, and no combination of readings is ever enumerated. Legacy's per-metre tree of combinations disappears. Merging paths of different lengths would not be exact, which is why the offset is part of the state.
 
-**Cost.** At most (words × carry states × positions) states, each relaxing a few readings at one bitset operation per syllable: a few hundred thousand word operations for a ten-word line, far fewer in practice because empty bitsets are pruned. The kernel counts states, edges and word operations; CI gates on these counts ([§@sec-work-counters]).
+**Reference matcher.** The argument above is checked, not only stated. A deliberately simple matcher enumerates every path of the lattice and compares it with every pattern. Property tests generate random lattices (readings of different lengths, cross-word licences, caesuras, Hindi substitutions) and require the bit-parallel kernel, the backward pass and the islah layers to agree with it exactly, both on the set of matches and on the cheapest path for each. The reference matcher is written before the kernel (WP-ENG-05) and stays in the test suite.
 
-**Feet and paths.** For each matched pattern, a backward pass over the same states recovers the cheapest path (@sec-ranking) and aligns the feet with its syllables.
+**Cost.** At most (words × offsets × carry states) states, each relaxing a few readings at one bitset operation per syllable: a few hundred thousand word operations for a ten-word line, far fewer in practice because empty bitsets are pruned. The kernel counts states, edges and word operations; CI gates on these counts ([§@sec-work-counters]).
+
+**Feet and paths.** For each matched pattern, a backward pass over the states whose bitset still has that pattern's bit recovers the cheapest path (@sec-ranking) and aligns the feet with its syllables. Because each state fixes its offset, the pattern position of every syllable on the path is known.
 
 ### Hindi and zamzama metres
 
 The specification is the handbook's model of Mir's metre: eight feet, each long optionally replaced by two shorts (not the eighth), an optional caesura, shorts in pairs [@R1]. Tests include Mir's lines and, as negative tests, prose and broken lines, which one tested tool accepted as Hindi metre ([§@sec-ev-tools]). A single line that fits only a Hindi metre gets a hedge: one line proves little.
 
 
-In these metres a long may be replaced by two shorts, so lengths vary and position masks do not apply. Each such metre is compiled to a Glushkov automaton (one state per pattern position) and simulated with state bitsets [@R6; @R7]; the same OR-merge argument holds. The 11 metres fit in 11 machine words and run as a second track in the same traversal.
+In these metres a long may be replaced by two shorts, so lengths vary and position masks do not apply. Each such metre is compiled to a Glushkov automaton (one state per pattern position) and simulated with state bitsets [@R6; @R7]. Here a bit already names a position in the pattern, so the OR-merge is exact even across offsets; the track still uses the same lattice states. The 11 metres fit in 11 machine words and run as a second track in the same traversal.
 
 ## Stage 6: ranking {#sec-ranking}
 

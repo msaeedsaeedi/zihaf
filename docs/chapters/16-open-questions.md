@@ -2,7 +2,7 @@
 
 | ID | Question | Owner | Needed by |
 |------------|--------------------------------------------------------------------------------------|------------------------------|----------------------------|
-| OQ-01 | Original author: collaboration or independent fork? Dictionary provenance and redistribution terms? "Or later" licence grant? Preferred credit? | Maintainer; S. Z. Asghar (contacted 2 Dec 2026) | MS-4; affects ADR-014 |
+| OQ-01 | Original author: collaboration or independent rebuild? Dictionary provenance and redistribution terms? "Or later" licence grant? Preferred credit? | Maintainer; S. Z. Asghar (contacted 2 Dec 2026) | MS-4; affects ADR-014 |
 | OQ-02 | *Closed 3 Dec 2026*: product name is Zihaf. Domain still open. | Maintainer | Before MS-3 preview |
 | OQ-03 | Who is the prosody expert, and at what cadence? The first batch of questions is ready (`docs/evidence/expert-questions.md`). | Maintainer | MS-1 |
 | OQ-04 | Support all 24 classical rubai metres or legacy's 12? *Provisional:* the handbook's other 12 differ only by the unscanned final short, which R-MTR-002 already produces [@R1]; closes when the expert agrees. | Expert | MS-4 |
@@ -17,3 +17,5 @@
 | OQ-13 | Report the five withheld legacy security issues (LD-08, LD-09, LD-13–LD-15) to the original author privately; publish details only after he confirms a fix or declines. | Maintainer | Now |
 | OQ-14 | Frequency class (common, occasional, rare) of each catalogue metre. Default until answered: the handbook's 37 are common, the rest rare. | Expert | WP-DAT-03 |
 | OQ-15 | A word-bigram table for ranking repairs would add about 200–400 KB. Ship it as a lazy download, or not at all? | Maintainer | WP-ENG-13 |
+| OQ-16 | Which venue for the first paper? Chosen once the held-out evaluation date is known; candidates in [§@sec-research-venues]. | Maintainer | WP-RES-04 |
+| OQ-17 | Who is the second annotator for the agreement study, and how is their time credited (acknowledgement or co-authorship)? | Maintainer, expert | WP-RES-02 |

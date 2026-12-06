@@ -34,7 +34,7 @@
 | Term | Meaning |
 |----------------------------------|--------------------------------------------------------------------------------------------------------------------------|
 | Reading | One possible syllable-weight string for a word, with cost, source and rule IDs. |
-| Lattice | DAG of readings over word boundaries with carry states ([§@sec-lattice]). |
+| Lattice | DAG of readings; a vertex is a word boundary with its syllable offset and carry state ([§@sec-lattice]). |
 | Pattern | One expanded variant of a metre as a fixed weight string, used by the matcher. |
 | Metre family | Metres whose patterns are identical or differ only by accepted variants; choosing within a family is never an error. |
 | Metre prior | Cost from a metre's frequency class, so that a line fitting only a rare metre is *not sure*. |

@@ -26,7 +26,7 @@ Zihaf uses **trunk-based development** (ADR-024 in the architecture document).
 
 - `main` is the only long-lived branch. It is protected, always releasable, and production deploys from it.
 - For every change, branch from `main` and give the branch a short-lived name whose prefix is a commit type: `feat/…`, `fix/…`, `docs/…`, `data/…`, `chore/…`, `ci/…`.
-- Open a pull request to `main`. Merging needs the `ci` and `pr-title` checks to pass and the branch to be up to date with `main`. PRs are squash-merged, and the branch is deleted after the merge.
+- Open a pull request to `main`. Merging needs the required `ci` check to pass and the branch to be up to date with `main`. (`pr-title` re-checks the title when you edit it; it is not a required check, because it does not run on every push.) PRs are squash-merged, and the branch is deleted after the merge.
 - **Epics** are GitHub issues with sub-issues, one per work package (`WP-…`). Each sub-issue lands as its own small PR to `main`. Unfinished features stay hidden behind a flag or unlinked in the UI until they are complete.
 - There is no `dev` branch. Every pull request gets its own preview deployment, which serves the purpose a staging branch would.
 - Releases are tags (`v…`) on `main`.

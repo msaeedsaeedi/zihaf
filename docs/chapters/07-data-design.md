@@ -4,6 +4,10 @@
 
 Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are derived from it in CI and never edited by hand. The database holds only operational data.
 
+::: {.notebox title="Planned, not yet built"}
+This chapter describes the target layout. As of version 0.5.0 nothing under `data/` or `packages/` exists; the rule specification exists as a skeleton (`docs/prosody/rules.md`), and the only committed test data is the spot-check set in `docs/evidence/`. The lexicon is converted locally (WP-DAT-01) and committed only once its redistribution terms are settled (OQ-01).
+:::
+
 | Data | Location | Format | Changed by |
 |----------------------------|--------------------------------------|------------------|------------------------------------------------------------------------|
 | Lexicon | `data/lexicon/` | TSV | PR with lint and behaviour diff |
@@ -31,7 +35,7 @@ Feet are named once; each metre lists its feet, family, zihafat, caesura positio
 
 ## Corpora {#sec-corpora}
 
-| Corpus | Content | Committed |
+| Corpus | Content | Committed (once built) |
 |----------------------|--------------------------------------------------------------------------------------------------------------|------------------------|
 | Golden | Expert-verified lines with metre, per-word weights, rules, citation and reviewer. At least 400 lines, 2–3 per metre, every rule exercised twice. | yes |
 | Labelled | Whole public-domain divans with one metre label per ghazal (seeded from Pritchett's Ghalib labels). | yes |
@@ -44,6 +48,8 @@ Feet are named once; each metre lists its feet, family, zihafat, caesura positio
 | Pritchett's exercises | The handbook's 24 exercise ghazals and answer key (226 lines), if permission is given (OQ-08). | if permitted |
 
 Ghalib's diwan for the labelled and self-training corpora comes from Urdu Wikisource [@R44], kept as a separate CC BY-SA data set with attribution per page. Lines that fit their poem's metre in exactly one reading make a further test set, but they come from one engine's lexicon and rules, so they are correct only relative to that engine ([§@sec-ev-ghalib]).
+
+**Development and test split.** The golden corpus and the labelled divans are split once, by poem, into a development part (about 70%) used for building, debugging and cost learning, and a held-out test part (about 30%) used only for the evaluations of [Ch. @sec-research]. The test part is committed with a hash list of its lines; CI fails if any test, cost-learning job or benchmark other than the scheduled evaluation reads it. A line fixed because of a test result moves to development and is replaced.
 
 **Gold format.** Test data is annotated independently of the engine's internals, so it survives engine changes: per word (weights, allowed alternatives), per line (taqti, metre family, licences used), per poem (metre, irregular lines), and expert disagreements where they exist.
 

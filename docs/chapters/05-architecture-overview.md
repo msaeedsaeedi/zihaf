@@ -71,8 +71,8 @@ Packages and allowed dependencies; arrows point from user to dependency. Dashed 
 
 Dependency rules, enforced in CI:
 
-1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs. Inside it, the readable *shell* may use the optimised *kernel*, never the reverse. The operation registry (ADR-021) lives in the engine as plain data.
+1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs. Inside it, the readable *shell* may use the optimised *kernel*, never the reverse. The operation table of the registry (ADR-021) lives in the engine as plain data; its Zod schemas live in `apps/worker`.
 2. The build scripts in `@zihaf/data` reuse the engine's shell, so keys are normalised and weights computed by the same code that reads them.
 3. Applications (`web`, `worker`, `cli`) depend on the engine and data, never on each other.
-4. Nothing depends on `tools/*` or `apps/*`. The original C\# tree is kept unchanged in `legacy/` for attribution and the oracle.
+4. Nothing depends on `tools/*` or `apps/*`. The original C\# code is not vendored: the oracle image fetches it from upstream at the pinned commit (`058fcd6`), so the repository holds no Aruuz source (`NOTICE`).
 5. Sources use only erasable TypeScript syntax, so Bun and Node run them without a build. Published packages are compiled once to ESM with declarations.

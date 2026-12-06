@@ -13,10 +13,17 @@
 | Configuration | Meaning | Default |
 |------------------------------|----------------------------------------------------------------------------------------------------|--------------------------|
 | `profile` | parity or improved | improved |
-| `islahBudget` | maximum edits considered | 3 |
+| `islahBudget` | maximum edits considered; a channel may set a lower ceiling (below) | 3 |
 | `maxReadingsPerWord` | cap on readings kept per word | 8 |
 | `metreGroups` | regular, rubai, hindi, zamzama | all |
 | `language` | language of messages | ur |
+
+**Defaults and channel ceilings.** The engine default applies wherever a caller does not set a value. Each channel's ceiling is part of the operation's limits in the registry (ADR-021) and is checked before the engine runs; a request above it is rejected with a problem-details error, never silently lowered.
+
+| Setting | Engine default | Web worker, CLI | HTTP API, remote MCP |
+|------------------------------|----------------|------------------|----------------------------|
+| `islahBudget` | 3 | ≤3 | ≤2 (Worker CPU limit) |
+| Lines per request | – | ≤200 | ≤24 |
 
 ## Worker messages (INT-03)
 

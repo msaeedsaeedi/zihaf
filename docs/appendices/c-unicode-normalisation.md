@@ -1,6 +1,6 @@
 # Unicode normalisation tables {#sec-unicode}
 
-Normative content lives in rules R-NRM-\*; this appendix is the reference table they cite. Entries marked [expert]{.badge}need an expert decision before the rule leaves *legacy-only*.
+Normative content lives in rules R-NRM-\*; this appendix is the reference table they cite. Entries marked [expert]{.badge}need an expert decision before the rule leaves *proposed*.
 
 ## Letter-form mapping (applied after NFC) {.unnumbered}
 

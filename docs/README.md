@@ -31,6 +31,7 @@ cross-references.
 | A requirement, risk, work package | `grep -rl 'FR-TAQ-01' docs` → its table row |
 | Revision history, basis of facts | `index.md` (document control) |
 | A diagram | `figures/*.typ` (Typst), included by the chapter as `![](../figures/….typ)` |
+| A prosody rule (`R-…`) | `prosody/rules.md` (normative; not part of the PDF) |
 | Chapter order and parts | `_quarto.yml` |
 | Title, version, status, date | `meta/document.yml` |
 

@@ -9,6 +9,7 @@
 | Data contributor | [Ch. @sec-data] | [App. @sec-formats]; [Ch. @sec-standards] |
 | Checking a claim | [App. @sec-evidence] and `docs/evidence/` | [App. @sec-refs] |
 | Planning the work | [Ch. @sec-requirements], -@sec-wbs, -@sec-risks | [App. @sec-trace] |
+| Research or evaluation | [Ch. @sec-research], -@sec-verification | [App. @sec-evidence] |
 
 ## Conventions {.unnumbered}
 
