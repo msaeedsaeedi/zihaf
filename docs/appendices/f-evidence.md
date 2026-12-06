@@ -3,7 +3,7 @@
 The design choices that cite this appendix rest on a short research phase (4–5 December 2026). This appendix says what was read or run, how, and how far each result can be trusted. The test set, the scripts and the questions for the expert are in `docs/evidence/`, so anyone can rerun the checks.
 
 ::: {.keybox title="How much to trust these numbers"}
-The tool tests in [§@sec-ev-tools] are **small spot checks**: one run per tool, by hand, on 50 lines or fewer, on the dates given. The benchmark in [§@sec-ev-scale] is larger (thousands of lines) but still has no expert labels. The expected metres in the test set were set by the maintainer, not by an expert. A difference of one or two lines between tools is noise. Use these results to see **what kinds of failure exist**, not to rank the tools. Web tools change without notice. Nothing here measures Zihaf, which is not built yet.
+The tool tests in [§@sec-ev-tools] are **small spot checks**: one run per tool, by hand, on 50 lines or fewer, on the dates given. The benchmark in [§@sec-ev-scale] is larger (thousands of lines) but still has no expert labels. The expected metres in the test set were set by the maintainer, not by an expert. A difference of one or two lines between tools is noise. Use these results to see **what kinds of failure exist**, not to rank the tools. Web tools change without notice. Nothing here measures Zihaf.
 :::
 
 ## Prior work read in full {#sec-ev-papers}

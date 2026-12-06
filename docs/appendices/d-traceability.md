@@ -1,10 +1,10 @@
 # Traceability matrix {#sec-trace}
 
-Each functional requirement maps to the work packages that implement it and the checks that verify it. The tracker links issues to these IDs; CI can generate this table from issue labels once the tracker exists.
+Each functional requirement maps to the work packages that implement it and the checks that verify it. The tracker links issues to these IDs: each work package is one GitHub issue with its milestone and dependencies. CI can later generate this table from them.
 
 | Requirement | Summary | Work packages | Verification |
 |--------------------|------------------------------------------------------------|------------------------------------|----------------------------------------|
-| FR-TAQ-01 | Scan a line, ranked, with result level | ENG-01..05, ENG-09, WEB-03 | BM-ACC-01, BM-ACC-07, BM-ACC-09, golden |
+| FR-TAQ-01 | Scan a line, ranked, with result level | ENG-01..05, ENG-09, ENG-14, WEB-03 | BM-ACC-01, BM-ACC-07, BM-ACC-09, golden |
 | FR-TAQ-02 | Scan a poem | ENG-07 | BM-ACC-02 |
 | FR-TAQ-03 | Feet alignment | ENG-05, WEB-03 | golden checks |
 | FR-TAQ-04 | Live rescanning | WEB-02 | BM-INT-01 |

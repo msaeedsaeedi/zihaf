@@ -13,10 +13,11 @@
 | 0.5.1 | 6 Dec 2026 | Data used under the upstream GPL-2.0 while the author has not replied (ADR-025); OQ-01 no longer blocks. Expert approached with a working preview at MS-3 (ADR-026); golden v0 maintainer-labelled and marked unreviewed. |
 | 0.5.2 | 6 Dec 2026 | Toolchain spike (WP-OPS-04): TypeScript 7.0, Bun 1.4, Oxlint, Oxfmt, Astro 7.4, Preact 11 and Zod 4 pass together; OQ-11 closed (`astro check` on TypeScript 6 in `apps/web`). ADR-018 amended. Rule for optional fields in engine types. |
 | 0.5.3 | 6 Dec 2026 | Reference matcher and prototype kernel (WP-ENG-14) in `packages/engine`: agreement on 10,000 random lattices, matches and cheapest paths; MS-0 condition 3 met. R-MTR-010 entry: a caesura needs a plain boundary. CI runs the code checks. |
+| 1.0.0 | 6 Dec 2026 | Architecture baseline (MS-0). All five conditions met: rule specification v1 skeleton with statuses; data provenance by ADR-025; exact matching proven against the reference matcher (WP-ENG-14); toolchain spike passed (OQ-11); no known inconsistency. ADR-014 accepted; `AUTHORS` added. From this version, design changes go through ADRs. |
 
 ## Status {.unnumbered}
 
-Draft for review. Items marked [TBD]{.badge} need a decision from a named person ([Chapter @sec-open]). Numbers marked [Target]{.badge} are planning estimates; each becomes binding only when the first benchmark run measures a baseline and an ADR records the budget.
+Baseline (version 1.0, MS-0). The design is fixed; a change to it needs an ADR, and every release adds a row above. Items marked [TBD]{.badge} need a decision from a named person ([Chapter @sec-open]). Numbers marked [Target]{.badge} are planning estimates; each becomes binding only when the first benchmark run measures a baseline and an ADR records the budget.
 
 ## Basis of facts {#sec-basis .unnumbered}
 
@@ -29,7 +30,7 @@ This document is the project's source of truth, so every factual statement has a
 | Tool versions | Major lines as of 4 Dec 2026 from vendor announcements and release pages: TypeScript 7.0 [@R30], Bun 1.4 [@R32], Astro 7 [@R33], MCP specification 2026-07-28 and TypeScript SDK v2 [@R34], Oxlint type-aware rules [@R31]. Exact versions that work together were checked by the toolchain spike on 6 Dec 2026 (`docs/evidence/toolchain-spike/`). | [Verified]{.badge} |
 | Peer projects and competitors | Public pages as of 2 Dec 2026; four tools spot-checked by hand on ≤50 lines on 4 Dec 2026 ([App. @sec-evidence]). Small samples: indications, not rankings. | [Unverified]{.badge} |
 | Research findings | Primary sources read in full; one run of Aruuz-Nigar over Ghalib's diwan; method and scripts in [App. @sec-evidence] and `docs/evidence/`. | [Verified]{.badge} for what was measured |
-| Performance, size, accuracy | Design estimates; nothing has been built or measured yet. | [Target]{.badge} |
+| Performance, size, accuracy | Design estimates. Only a correctness prototype of the matcher exists; nothing has been measured yet. | [Target]{.badge} |
 | Prosody rules and examples | Follow the legacy engine and Pritchett [@R1]; authoritative only after expert sign-off. | [Unverified]{.badge} |
 | Research venue dates | Reported by the maintainer on 6 Dec 2026 ([§@sec-research-venues]). | [Unverified]{.badge} |
 

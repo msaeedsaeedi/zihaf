@@ -2,7 +2,7 @@
 
 An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagnosis of metre errors), rebuilt from [Aruuz](https://github.com/sayedzeeshan/Aruuz) by Sayed Zeeshan Asghar.
 
-> **Status:** design phase. The architecture document is the source of truth; code has not started yet.
+> **Status:** architecture baseline done (document 1.0, MS-0). Engine development has started; nothing is released yet.
 
 ## What it will do
 
@@ -15,11 +15,12 @@ An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagno
 
 | Path | Contents |
 |---|---|
+| [`packages/engine/`](packages/engine/) | The engine (`@zihaf/engine`): so far the matching kernel prototype and its reference matcher |
 | [`docs/`](docs/) | Software architecture document (Markdown → PDF with Quarto, built in Docker); see [docs/README.md](docs/README.md) |
 | [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
 | [`.githooks/`](.githooks/) | Local Git hooks (Conventional Commits check) |
 
-Code will be added as a Bun workspace (`apps/`, `packages/`, `tools/`), as described in the architecture document (§5.5).
+The code is a Bun workspace; `apps/` and `tools/` will join `packages/` as described in the architecture document (§5.5). To check it: `bun install && bun run check`.
 
 ## Read the architecture document
 
