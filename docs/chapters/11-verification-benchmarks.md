@@ -8,7 +8,7 @@ People trust the verdict on their poetry, so verification is part of the archite
 |----------------------------|--------------------------------------------------------------------------------------------------|------------------------------|
 | Rule tests | One table-driven test per rule ID, examples from the specification | blocking |
 | Property tests | Normalisation idempotent; diacritics only remove readings; poem result consistent with line results; no input crashes | blocking |
-| Data lint | L-01–L-26 | blocking |
+| Data lint | L-01–L-27 | blocking |
 | Golden corpus | Expert-verified metre and per-word weights | 100% or approved deviation |
 | Labelled corpus | Metre per ghazal on whole divans | QR-01 threshold |
 | Oracle comparison | Legacy versus new engine on 10–20k lines | none unclassified at launch |

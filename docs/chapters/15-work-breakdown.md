@@ -17,7 +17,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ORC-02 | Oracle validation | 4 Ghalib ghazals and 50 lines explained | ORC-01 | QR-01 |
 | WP-DAT-01 | Migration tool | Lexicon files; cleaning report; reconciled counts | – | FR-LEX-02 |
 | WP-DAT-02 | Lexicon lint | L-01–L-12 in CI | DAT-01 | FR-LEX-02 |
-| WP-DAT-03 | Catalogue export | Feet and metre files; round-trip test; L-20–L-26 | – | FR-MTR-01 |
+| WP-DAT-03 | Catalogue export | Feet and metre files; round-trip test; L-20–L-27 | – | FR-MTR-01 |
 | WP-DAT-04 | Rule specification | Template; rules extracted per module | ORC-01 | QR-02 |
 | WP-DAT-05 | Corpora | Golden v0 (≥400 lines), labelled Ghalib, differential set, spot-check and trusted broken sets | DAT-03 | QR-01, QR-16 |
 | WP-DAT-07 | Lexicon coverage pack | Reviewed rows for the spellings Ghalib's diwan sends to heuristics; noon-ghunna rule | DAT-01 | FR-TAQ-07 |

@@ -151,7 +151,7 @@ Each metre is expanded into its patterns: as written, with an extra final short,
 
 **Families.** Metres with identical or near-identical patterns form a family: one pattern under two names, ending variants (محذوف, مقطوع, مقصور), free foot swaps, and the handbook's five pairs that differ only by the next-to-last long becoming two shorts. A family is shown with all its names, the most common first. Choosing within a family is never an error, in the result or in benchmarks (Kurt and Kara's only metre errors were such a pair [@R38]).
 
-**Frequency class.** Each metre is *common*, *occasional* or *rare*. Until the expert classifies the catalogue, the handbook's 37 metres are common and the rest rare [@R1].
+**Frequency class.** Each metre is *common*, *occasional* or *rare*. Until the expert classifies the catalogue, legacy's usage flag decides: its 13 unused metres are rare and the rest common. The handbook's 37 metres [@R1] are to be mapped onto the catalogue as a check on that default.
 
 **Sanity checks.** The build rejects a pattern with three shorts in a row or a final short, a Hindi pattern that breaks the pairing rule, or a rubai pattern whose first two syllables or last are not long [@R1]. The same checks prune repairs.
 

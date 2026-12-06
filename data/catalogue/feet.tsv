@@ -1,0 +1,38 @@
+id	legacy_index	group	pattern	name_ur	name_en	note
+mafuulun	0	regular	===	مفعولن	mafuulun	
+mustafilun	1	regular	==-=	مستفعلن	mustafilun	
+mafuul	2	regular	==-	مفعول	mafuul	
+filun	3	regular	==	فِعْلن	filun	
+faailaatun	4	regular	=-==	فاعلاتن	faailaatun	
+faailaatu	5	regular	=-=-	فاعلاتُ	faailaatu	
+faailun	6	regular	=-=	فاعلن	faailun	
+muftailun	7	regular	=--=	مفتَعِلن	muftailun	
+fil	8	regular	=-	فِعْل	fil	
+fi	9	regular	=	فِع	fi	
+mafaaiilun	10	regular	-===	مفاعیلن	mafaaiilun	
+mafaaiil	11	regular	-==-	مفاعیل	mafaaiil	
+fauulun	12	regular	-==	فعولن	fauulun	
+mafaailun	13	regular	-=-=	مفاعلن	mafaailun	
+fauul	14	regular	-=-	فعول	fauul	
+faal	15	regular	-=	فَعَل	faal	
+failaatun	16	regular	--==	فَعِلاتن	failaatun	
+mutafaailun	17	regular	--=-=	متَفاعلن	mutafaailun	
+failaat	18	regular	--=-	فَعِلات	failaat	
+failun	19	regular	--=	فَعِلن	failun	
+mafaailaatun	20	regular	-=-==	مَفاعلاتن	mafaailaatun	
+mafuulaatu	21	regular	===-	مفعولاتُ	mafuulaatu	
+mufaaalatun	22	regular	-=--=	مفاعِلَتن	mufaaalatun	
+mustafilaan	23	regular	==-=-	مستفعلان	mustafilaan	
+faailaataan	24	regular	=-==-	فاعلاتان	faailaataan	
+muftailaan	25	regular	=--=-	مفتَعِلان	muftailaan	
+mafaaiilaan	26	regular	-===-	مفاعیلان	mafaaiilaan	
+mafaailaan	27	regular	-=-=-	مفاعلان	mafaailaan	
+failaataan	28	regular	--==-	فَعِلاتان	failaataan	
+mutafaailaan	29	regular	--=-=-	متَفاعلان	mutafaailaan	
+mafaailaataan	30	regular	-=-==-	مَفاعلاتان	mafaailaataan	
+mufaaalataan	31	regular	-=--=-	مفاعِلَتان	mufaaalataan	
+hindi-filun		hindi	=(=)	فعلن	filun	
+hindi-filun-final		hindi	==	فعلن	filun	
+hindi-fa		hindi	=	فع	fa	
+zamzama-filun		zamzama	(=)=	فعلن	filun	
+zamzama-final		zamzama	(=)	فعلن	filun	One long, yet legacy names it فعلن, not فع (L-26).

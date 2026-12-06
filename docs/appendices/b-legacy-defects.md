@@ -19,6 +19,6 @@ Defects found in the 2015 code, verified at commit `058fcd6`. Engine defects bec
 | LD-13 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
 | LD-14 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
 | LD-15 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
-| LD-16 | Caesura check is partial: only a word ending one syllable past the caesura is tested; longer words cross it unchecked. | `codeTree.cs:533--550` | engine | R-MTR-010 full check (improved profile) |
+| \* LD-16 | 14 values repeat in the metre ID array (1–6, 8–12, 35, 36, 103), on 30 extra rows; 103 joins two unrelated metres. | `Meters.cs:16` | data | Kept as `legacy_id`; listed in `data/catalogue/anomalies.md` (L-26) |
 | LD-17 | Izafat and ataf overwrite the previous word's codes, so the plain reading is lost. | `Scansion.cs:3822--3967` | engine | Lattice keeps both readings (R-CRW-010, R-CRW-020) |
-| \* LD-16 | 14 values repeat in the metre ID array (e.g. 1–6, 35, 36, 103). | `Meters.cs:16` | data | Listed by catalogue lint L-26 |
+| LD-18 | Caesura check is partial: only a word ending one syllable past the caesura is tested; longer words cross it unchecked. | `codeTree.cs:533--550` | engine | R-MTR-010 full check (improved profile) |
