@@ -7,6 +7,6 @@
     "types": ["bun"],
     "rewriteRelativeImportExtensions": false
   },
-  "include": ["."],
+  "include": [".", "fixtures/*.json"],
   "references": [{ "path": ".." }]
 }
