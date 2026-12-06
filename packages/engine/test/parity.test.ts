@@ -36,3 +36,13 @@ describe("R-NRM-900: legacy line cleaning", () => {
     for (const line of fixture.lines) expect(words(line.text)).toEqual(line.words);
   });
 });
+
+describe("R-NRM-900: lookup keys (MS-1 review)", () => {
+  test("R-NRM-900: each of the 11 legacy marks leaves the key (HelperClasses.cs:520)", () => {
+    // The oracle confirms the set: a word of only one of these marks is dropped (fixture).
+    const marks = Array.from("ًٍَُِّْٰٖ٘ٔ");
+    for (const m of marks) expect(tokeniseParity(`د${m}ل`)[0]?.key).toBe("دل");
+    // LD-03: U+0657 and U+064C are not in the set and stay in the key.
+    for (const m of ["ٗ", "ٌ"]) expect(tokeniseParity(`د${m}ل`)[0]?.key).toBe(`د${m}ل`);
+  });
+});

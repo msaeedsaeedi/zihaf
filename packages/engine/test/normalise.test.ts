@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import fc from "fast-check";
 import { normalise } from "../src/index.ts";
-import { urduText } from "./text-arbitraries.ts";
+import { SEED, urduText } from "./text-arbitraries.ts";
 
 const RUNS = 10_000;
 const n = (s: string): string => normalise(s).text;
@@ -88,10 +88,13 @@ describe("normalise: properties (§6, stage 1)", () => {
     expect(normalise(r.text).text).toBe(r.text);
   };
   test(`total, idempotent, map monotone: ${RUNS} Urdu-like strings`, () => {
-    fc.assert(fc.property(urduText, check), { numRuns: RUNS });
+    fc.assert(fc.property(urduText, check), { numRuns: RUNS, seed: SEED });
   });
   test(`total, idempotent, map monotone: ${RUNS} arbitrary strings`, () => {
-    fc.assert(fc.property(fc.string({ unit: "binary", maxLength: 40 }), check), { numRuns: RUNS });
+    fc.assert(fc.property(fc.string({ unit: "binary", maxLength: 40 }), check), {
+      numRuns: RUNS,
+      seed: SEED,
+    });
   });
   test("agrees with whole-string NFC on Arabic text", () => {
     fc.assert(
@@ -99,7 +102,41 @@ describe("normalise: properties (§6, stage 1)", () => {
         const once = normalise(s).text;
         expect(normalise(once.normalize("NFC")).text).toBe(once);
       }),
-      { numRuns: RUNS },
+      { numRuns: RUNS, seed: SEED },
     );
+  });
+});
+
+// Added after the MS-1 test review: exact values from the rule text.
+describe("normalise: exact values (MS-1 review)", () => {
+  // The 15 consonants that form an aspirate with ھ in Urdu (R-NRM-013).
+  const ASPIRABLE = Array.from("بپتٹجچدڈرڑکگلمن");
+  test("R-NRM-013: ه after each of the 15 aspirable consonants is reported at its own position", () => {
+    expect(ASPIRABLE).toHaveLength(15);
+    for (const c of ASPIRABLE)
+      expect(normalise(`${c}ه`).diagnostics).toEqual([
+        { code: "nrm.heh_aspirate", rule: "R-NRM-013", from: 1, to: 2 },
+      ]);
+  });
+  test("R-NRM-013: not after other letters, and not across a space", () => {
+    for (const c of Array.from("اسشعفقوی")) expect(normalise(`${c}ه`).diagnostics).toEqual([]);
+    expect(normalise("پ ه").diagnostics).toEqual([]);
+  });
+  test("R-NRM-013: the reported range covers the marks on ه", () => {
+    // ه + hamza above composes to ۀ, then ۂ; the cluster is input [1, 3).
+    const r = normalise("پهٔ");
+    expect(r.text).toBe("پۂ");
+    expect(r.diagnostics).toEqual([
+      { code: "nrm.heh_aspirate", rule: "R-NRM-013", from: 1, to: 3 },
+    ]);
+  });
+  test("the offset map points each output unit at its input cluster", () => {
+    // Tatweel at 1 is removed; ي at 2 becomes ی; the zer at 3 stays in that cluster.
+    const r = normalise("دـيِ");
+    expect(r.text).toBe("دیِ");
+    expect([r.from, r.to]).toEqual([
+      [0, 2, 2],
+      [1, 4, 4],
+    ]);
   });
 });
