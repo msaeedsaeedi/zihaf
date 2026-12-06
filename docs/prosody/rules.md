@@ -1,6 +1,6 @@
 # Zihaf rule specification
 
-Status: skeleton v0.1, 6 December 2026. **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
+Status: v0.2, 6 December 2026 (WP-DAT-04). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
 
 This file is the normative source for engine behaviour (architecture document §6, "Rule families"). Every behaviour of the engine belongs to one rule here, and every rule has tests whose names contain its ID. If the engine and this file disagree, one of them is fixed in the same pull request.
 
@@ -18,160 +18,947 @@ This file is the normative source for engine behaviour (architecture document §
 
 The public launch (MS-4) needs no rule *disputed*. Engine code may be built against *proposed* and *legacy-only* rules. Those rules are provisional: the code must not depend on them in a way that a status change cannot reverse.
 
-**Entry format.** Each rule uses the fields of architecture document App. B, "Rule specification entry". The index tables below are the work list. A rule gets a full entry (like R-CRW-030 at the end) when WP-DAT-04 extracts it or when someone proposes it.
+**Entry format.** Each rule uses the fields of architecture document App. B, "Rule specification entry". The index tables below are the work list. Every rule the engine implements in MS-1 or MS-2 (WP-ENG-01 to -06 and -12) has a full entry under [Entries](#entries). The other rules get one when their work package starts.
 
-**Changing a rule.** You need a PR that changes the entry, its tests and its examples together. The behaviour diff lists every result that changes. Status changes need the expert. Model output is never a source (C-08).
+**Sources.** Legacy citations are `file:line` in `Aruuz.Website/Models/` at upstream commit `058fcd6`, the commit the oracle runs (`tools/oracle/`). A rule that is new in Zihaf cites the section of the architecture document or the ADR that introduced it, and the handbook where it applies. Model output is never a source (C-08).
 
-**Notation.** `=` long, `-` short, `x` either. "Handbook" means Pritchett & Khaliq, *Urdu Meter: A Practical Handbook* (reference R1). Question IDs (A4, A9, …) refer to `docs/evidence/expert-questions.md`.
+**Examples.** Examples marked *(oracle)* were run through `tools/oracle/run.sh fuzzy 8` (`aruuz@058fcd6+driver@2`) on 6 December 2026. That mode prints the reading chosen for the nearest metre, so a flexible `x` shows as the `=` or `-` it was resolved to. Other examples follow from the cited code.
+
+**Changing a rule.** You need a PR that changes the entry, its tests and its examples together. The behaviour diff lists every result that changes. Status changes need the expert.
+
+**Notation.** `=` long, `-` short, `x` either. "Handbook" means Pritchett & Khaliq, *Urdu Meter: A Practical Handbook* (reference R1). Question IDs (A4, B1, …) refer to `docs/evidence/expert-questions.md`. "Parity" and "improved" are the two engine profiles (ADR-008).
 
 ## Index
 
 ### R-NRM: normalisation
 
-New in Zihaf: legacy does not normalise (LD-04). The full character table is in architecture document App. C.
+Legacy cleans a few characters but does not unify letter forms (LD-04). The full character table is in architecture document App. C.
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-NRM-010 | Arabic yeh to Farsi yeh | proposed | – |
-| R-NRM-011 | Alef maksura to Farsi yeh | proposed | – |
-| R-NRM-012 | Arabic kaf to keheh | proposed | – |
-| R-NRM-013 | Heh to heh goal (aspirate contexts open) | proposed | App. C [expert] |
-| R-NRM-014 | Heh with yeh above to heh goal with hamza | proposed | – |
-| R-NRM-015 | Teh marbuta | proposed | App. C [expert] |
-| R-NRM-016 | Unify hamza on yeh | proposed | – |
-| R-NRM-017 | Fold ۓ (U+06D3) to ئے for lookup | proposed | – |
-| R-NRM-020 | Arabic-Indic to Urdu digits | proposed | – |
-| R-NRM-030 | Remove tatweel | proposed | – |
-| R-NRM-031 | Remove zero-width space, joiner, BOM | proposed | – |
-| R-NRM-032 | Remove direction marks | proposed | – |
-| R-NRM-033 | Remove honorific signs | proposed | – |
-| R-NRM-034 | Skip honorific ligature tokens | proposed | – |
-| R-NRM-040 | Diacritics become constraints at their letter | proposed | – |
-| R-NRM-041 | Drop a mark that fits no reading, with a diagnostic | proposed | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-NRM-010 | Arabic yeh to Farsi yeh | proposed | App. C | – |
+| R-NRM-011 | Alef maksura to Farsi yeh | proposed | App. C | – |
+| R-NRM-012 | Arabic kaf to keheh | proposed | App. C | – |
+| R-NRM-013 | Heh to heh goal (aspirate contexts open) | proposed | App. C | App. C [expert] |
+| R-NRM-014 | Heh with yeh above to heh goal with hamza | proposed | App. C; legacy decomposes ۂ, `HelperClasses.cs:572` | – |
+| R-NRM-015 | Teh marbuta | proposed | App. C | App. C [expert] |
+| R-NRM-016 | Unify hamza on yeh | proposed | App. C; legacy rewrites final ئ, `HelperClasses.cs:564` | – |
+| R-NRM-017 | Fold ۓ (U+06D3) to ئے for lookup | proposed | App. C | – |
+| R-NRM-018 | Alif with madda to آ | legacy-only | `HelperClasses.cs:571` | – |
+| R-NRM-020 | Arabic-Indic to Urdu digits | proposed | App. C | – |
+| R-NRM-030 | Remove tatweel | proposed | App. C | – |
+| R-NRM-031 | Remove zero-width space, joiner, BOM | legacy-only | `HelperClasses.cs:546` | – |
+| R-NRM-032 | Remove direction marks | proposed | App. C | – |
+| R-NRM-033 | Remove honorific signs | proposed | App. C; legacy removes some, `HelperClasses.cs:546` | – |
+| R-NRM-034 | Skip honorific ligature tokens | legacy-only | `HelperClasses.cs:546`, `:556` | – |
+| R-NRM-040 | Diacritics become constraints at their letter | proposed | §6 "Normaliser"; legacy strips 11 marks, `HelperClasses.cs:520–538` (LD-03) | – |
+| R-NRM-041 | Drop a mark that fits no reading, with a diagnostic | proposed | §6 "Normaliser" | – |
+| R-NRM-900 | Legacy line cleaning (parity profile) | legacy-only | `HelperClasses.cs:544–576` | – |
 
 ### R-TOK: tokenisation
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-TOK-010 | ZWNJ is an in-word boundary, removed from the key | proposed | – |
-| R-TOK-020 | Urdu punctuation separates tokens | proposed | – |
-| R-TOK-021 | ASCII punctuation, quotes and dashes separate tokens | proposed | – |
-| R-TOK-030 | Digits and Latin text are not scanned (C-09) | proposed | – |
-| R-TOK-031 | Drop stray non-syllabic tokens (lone ق, ھ, ں) | proposed | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-TOK-010 | ZWNJ is an in-word boundary, removed from the key | proposed | App. C; legacy deletes it, `HelperClasses.cs:546` | – |
+| R-TOK-020 | Urdu punctuation separates tokens | proposed | App. C; legacy deletes it, `HelperClasses.cs:546` | – |
+| R-TOK-021 | ASCII punctuation, quotes and dashes separate tokens | proposed | App. C; legacy deletes most and splits on `,` and space, `HelperClasses.cs:546–551` | – |
+| R-TOK-030 | Digits and Latin text are not scanned (C-09) | proposed | §4 C-09 | – |
+| R-TOK-031 | Drop stray non-syllabic tokens (lone ق, ھ, ں) | proposed | §6 "Tokeniser"; legacy drops only empty tokens, `HelperClasses.cs:555–557` | – |
 
 ### R-LEX: readings
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-LEX-001 | Source order: exception, base, derivation, compound, noon ghunna, model | legacy-only (order); new sources proposed | – |
-| R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | proposed | – |
-| R-LEX-020 | Plural and variant derivation by suffix | legacy-only | – |
-| R-LEX-030 | Compound split, with a penalty | proposed | – |
-| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں) | proposed | A9 |
-| R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only, handbook defaults | A6, A10 |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-LEX-001 | Source order: exception, base, derivation, compound, noon ghunna, model | legacy-only (order); new sources proposed | `Scansion.cs:1663–1837`, `:1839–3146`, `:3619–3735` | – |
+| R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | proposed | §6 "Readings"; legacy ignores diacritics in lookup, `Scansion.cs:1671` | – |
+| R-LEX-020 | Plural and variant derivation by suffix | legacy-only | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
+| R-LEX-030 | Compound split, with a penalty | legacy-only (split); penalty proposed | `Scansion.cs:3183–3260`, called `:3690–3692` | – |
+| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں) | proposed | Handbook §2; §6 "Readings" | A6 |
+| R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (flexible two-letter words); lists proposed | `Scansion.cs:682–697`; handbook §2.1 | A10 |
+| R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
 
 ### R-WGT: weights
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-WGT-010 | Syllable shapes to weights (`assignCode`) | legacy-only | – |
-| R-WGT-020 | Final long vowel is flexible unless Arabic, or Persian ending in alif | legacy-only | A1 |
-| R-WGT-030 | Final consonant cluster (دوست `=-`, never `==`) | legacy-only | – |
-| R-WGT-040 | Overlong syllables | legacy-only | – |
-| R-WGT-050 | Noon ghunna adds no weight; ں-final variant of a ن entry | proposed | – |
-| R-WGT-060 | Do-chashmi he adds no weight | legacy-only | – |
-| R-WGT-070 | Optional tashdid | proposed | – |
-| R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | proposed | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-WGT-010 | Syllable shapes to weights (`assignCode`) | legacy-only | `Scansion.cs:409–456`, `:668–1516` | – |
+| R-WGT-020 | Final long vowel is flexible unless Arabic, or Persian ending in alif | legacy-only | `Scansion.cs:457–518`, `:3677–3687` | A1 |
+| R-WGT-030 | Final consonant cluster (دوست `=-`, never `==`) | legacy-only | `Scansion.cs:698–1516` | – |
+| R-WGT-040 | Overlong syllables | legacy-only | `Scansion.cs:444–451`, `:698–1516` | A9 |
+| R-WGT-050 | Noon ghunna adds no weight; ں-final variant of a ن entry | legacy-only (ں, and ن with jazm); variant proposed | `Scansion.cs:413–414`, `:521–667`, `:1884–1920` | – |
+| R-WGT-060 | Do-chashmi he adds no weight | legacy-only | `Scansion.cs:413–414`, `:3647` | – |
+| R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional proposed | `Scansion.cs:3261–3305`, `:3647` | C1 |
+| R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | proposed | Handbook §2; §6 "Weights" | A9 |
 
 ### R-G2P: unknown words
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-G2P-001 | Joint-sequence model, top five readings with costs (ADR-009) | proposed | – |
-| R-G2P-900 | Legacy letter-count heuristics (parity profile only) | legacy-only | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-G2P-001 | Joint-sequence model, top five readings with costs | proposed | ADR-009 | – |
+| R-G2P-900 | Legacy letter-count heuristics (parity profile only) | legacy-only | `Scansion.cs:3641–3689`, `:668–1516` | – |
+| R-G2P-910 | Last resort `---` (parity profile only) | legacy-only | `Scansion.cs:3690–3724` | – |
 
 ### R-CRW: cross-word
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-CRW-010 | Izafat after a consonant-final word | legacy-only | A4 |
-| R-CRW-011 | Izafat after a vowel-final word | legacy-only | A4 |
-| R-CRW-012 | Implied izafat (no zer typed), at a cost | proposed | A4, A5 |
-| R-CRW-020 | Ataf | legacy-only | – |
-| R-CRW-030 | Alif-wasl | legacy-only | – |
-| R-CRW-040 | Arabic article | legacy-only | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-CRW-010 | Izafat after a consonant-final word | legacy-only | `Scansion.cs:253–264`, `:3822–3890` | – |
+| R-CRW-011 | Izafat after a vowel-final word | legacy-only | `Scansion.cs:3840–3862` | – |
+| R-CRW-012 | Implied izafat (no zer typed), at a cost | proposed | §6 "Cross-word"; handbook §3 | A5 |
+| R-CRW-020 | Ataf | legacy-only | `Scansion.cs:266–284`, `:3894–3967` | – |
+| R-CRW-030 | Alif-wasl | legacy-only | `Scansion.cs:3971–4002`, `:370–399` | A4 |
+| R-CRW-040 | Arabic article | legacy-only | `Scansion.cs:3749–3817` | – |
 
 ### R-MTR: metres
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-MTR-001 | Pattern as written | legacy-only | – |
-| R-MTR-002 | Extra final short (per-metre flag) | legacy-only; per-metre flag proposed | OQ-04 |
-| R-MTR-003 | Short at a caesura (per-metre flag) | legacy-only; per-metre flag proposed | – |
-| R-MTR-004 | Both variants together | legacy-only | – |
-| R-MTR-010 | No word across a caesura | legacy-only | – |
-| R-MTR-020 | Hindi and zamzama: a long may be two shorts (not the eighth foot), shorts in pairs | proposed | Hindi boundary questions |
-| R-MTR-030 | Rubai metre set | legacy-only | OQ-04 |
-| R-MTR-040 | Catalogue sanity checks (no three shorts, no final short, …) | proposed | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-MTR-001 | Pattern as written | legacy-only | `codeTree.cs:279–316`, `:524–531` | – |
+| R-MTR-002 | Extra final short (per-metre flag) | legacy-only; per-metre flag proposed | `codeTree.cs:270`, `:317–355` | A7, OQ-04 |
+| R-MTR-003 | Short at a caesura (per-metre flag) | legacy-only; per-metre flag proposed | `codeTree.cs:272`, `:395–433` | – |
+| R-MTR-004 | Both variants together | legacy-only | `codeTree.cs:271`, `:356–394` | – |
+| R-MTR-010 | No word across a caesura | legacy-only (partial); proposed (full) | `codeTree.cs:533–550` | A4 |
+| R-MTR-020 | Hindi and zamzama: a long may be two shorts | legacy-only (state machines); refinements proposed | `StateMachine.cs:9–23`, `patternTree.cs:18–454`, `codeTree.cs:140–183` | B1 |
+| R-MTR-030 | Rubai metre set | legacy-only | `Meters.cs:12`, `:419`, `:512` | A8, OQ-04 |
+| R-MTR-040 | Catalogue sanity checks (no three shorts, no final short, …) | proposed | §7 "Catalogue" | B2 |
+| R-MTR-050 | Common metres first; rare metres marked | legacy-only | `codeTree.cs:70–86`, `Meters.cs:21`, `Scansion.cs:4283–4297` | B4, OQ-14 |
 
 ### R-RNK: ranking
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-RNK-001 | Parity: all costs zero, legacy tie order | legacy-only | – |
-| R-RNK-010 | Licence costs, learned, with a floor and a ceiling | proposed | A1, A2 |
-| R-RNK-020 | Reading priors | proposed | – |
-| R-RNK-030 | Metre prior from frequency class | proposed | OQ-14 |
-| R-RNK-040 | Result levels: fits, not sure, does not fit, not checked | proposed | – |
-| R-RNK-050 | Final tie-break: cost, lexicon order, rule order | proposed | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-RNK-001 | Parity: all costs zero, legacy result order | legacy-only | `Scansion.cs:4232–4725`, `codeTree.cs:24–64`, `:812–915` | – |
+| R-RNK-010 | Licence costs, learned, with a floor and a ceiling | proposed | ADR-008; §6 "Ranking" | A1, A2 |
+| R-RNK-020 | Reading priors | proposed | §6 "Ranking" | – |
+| R-RNK-030 | Metre prior from frequency class | proposed | §6 "Ranking" | B4, OQ-14 |
+| R-RNK-040 | Result levels: fits, not sure, does not fit, not checked | proposed | §6 "Ranking"; App. A | E1 |
+| R-RNK-050 | Final tie-break: cost, lexicon order, rule order | proposed | §6 "Model"; `packages/engine/src/kernel/model.ts` | – |
 
 ### R-ISL: islah
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-ISL-001 | Parity: unit-cost Levenshtein and legacy thresholds | legacy-only | OQ-05 |
-| R-ISL-010 | Edit operations and prosodic costs | proposed | – |
-| R-ISL-020 | Target from the poem or a pinned metre; hedge a lone line | proposed | – |
-| R-ISL-030 | Report every tied minimal fix | proposed | – |
-| R-ISL-040 | Typo or metre error | proposed | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-ISL-001 | Parity: unit-cost Levenshtein and legacy thresholds | legacy-only | `codeTree.cs:475–523`, `:916–963`; `Scansion.cs:18`; `CreateController.cs:272–280` | OQ-05 |
+| R-ISL-002 | Parity: second pass against the poem's best metre | legacy-only | `Scansion.cs:4136–4231`, `:4956–4976` | – |
+| R-ISL-010 | Edit operations and prosodic costs | proposed | §6 "Islah" | C3 |
+| R-ISL-020 | Target from the poem or a pinned metre; hedge a lone line | proposed | §6 "Islah" | – |
+| R-ISL-030 | Report every tied minimal fix | proposed | §6 "Islah" | – |
+| R-ISL-040 | Typo or metre error | proposed | §6 "Islah" | C2 |
 
 ### R-POEM: poem
 
-| ID | Title | Status | Expert question |
-|---|---|---|---|
-| R-POEM-010 | Dominant metre with margin | proposed | – |
-| R-POEM-020 | Rubai mixing within the family | proposed | OQ-04 |
-| R-POEM-030 | Free verse: all lines from one foot | proposed | – |
-| R-POEM-040 | Flexible syllables settled by column | proposed | – |
+| ID | Title | Status | Source | Expert question |
+|---|---|---|---|---|
+| R-POEM-001 | Parity: list every metre that some line matches | legacy-only | `Scansion.cs:4238–4725` | – |
+| R-POEM-010 | Dominant metre with margin | proposed | §6 "Poem level" | – |
+| R-POEM-020 | Rubai mixing within the family | proposed | §6 "Poem level" | A8, OQ-04 |
+| R-POEM-030 | Free verse: all lines from one foot | legacy-only (foot scoring); rule proposed | `Scansion.cs:4008–4135`, `:4727–4839`, `codeTree.cs:1026–1184` | – |
+| R-POEM-040 | Flexible syllables settled by column | proposed | §6 "Poem level" | – |
 
 ## Entries
 
-### R-CRW-030 Alif-wasl
+Each entry follows App. B. Where a rule exists in both profiles, *Effect* describes the parity behaviour first.
 
-This is the model entry. The other entries follow its layout.
+### Normalisation
+
+#### R-NRM-010 Arabic yeh to Farsi yeh
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C, letter-form table. Legacy has no such mapping (LD-04). |
+| Statement | ي (U+064A) becomes ی (U+06CC) after NFC. |
+| Applies | Every occurrence, in lookup keys and in the displayed text. |
+| Effect | None on weights; the lookup finds the Urdu entry. |
+| Cost | None. |
+| Examples | علي → علی. Negative: ی and ے are not touched. |
+| Tests | WP-ENG-01; names contain `R-NRM-010`. |
+
+#### R-NRM-011 Alef maksura to Farsi yeh
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C, letter-form table. |
+| Statement | ى (U+0649) becomes ی (U+06CC). |
+| Applies | Every occurrence. Quranic spellings such as عیسیٰ keep their superscript alif (R-NRM-040). |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | مصطفى → مصطفی. |
+| Tests | WP-ENG-01; names contain `R-NRM-011`. |
+
+#### R-NRM-012 Arabic kaf to keheh
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C, letter-form table. |
+| Statement | ك (U+0643) becomes ک (U+06A9). |
+| Applies | Every occurrence. |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | كيا → کیا (with R-NRM-010). |
+| Tests | WP-ENG-01; names contain `R-NRM-012`. |
+
+#### R-NRM-013 Heh to heh goal
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C, letter-form table, marked [expert]. |
+| Statement | ه (U+0647) becomes ہ (U+06C1) by default. |
+| Applies | Every occurrence, until the expert decides the aspirate contexts. After a consonant that forms an aspirate (بھ، پھ، تھ, …) the right letter may be ھ (U+06BE); those cases stay ہ and get a diagnostic for now. |
+| Effect | None on weights by itself. Choosing ھ would remove a syllable (R-WGT-060), so the aspirate decision matters. |
+| Cost | None. |
+| Examples | كه → کہ. Open: پهر → پہر or پھر. |
+| Tests | WP-ENG-01; names contain `R-NRM-013`. |
+
+#### R-NRM-014 Heh with yeh above to heh goal with hamza
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both (parity: see R-NRM-900) |
+| Source | App. C. Legacy rewrites ۂ (U+06C2) as ہ + U+0654 in words of two or more characters, `HelperClasses.cs:572`, which then reads as izafat (R-CRW-010). |
+| Statement | ۀ (U+06C0) becomes ۂ (U+06C2). ۂ marks izafat after a final ہ. |
+| Applies | Every occurrence. |
+| Effect | None by itself; the izafat rules read the mark. |
+| Cost | None. |
+| Examples | خانۀ دل → خانۂ دل. |
+| Tests | WP-ENG-01; names contain `R-NRM-014`. |
+
+#### R-NRM-015 Teh marbuta
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C, marked [expert]. |
+| Statement | ة (U+0629) becomes ۃ (U+06C3). |
+| Applies | Every occurrence. Whether ۃ scans as ت or as silent ہ is open. |
+| Effect | Lookup only, until the expert decides. |
+| Cost | None. |
+| Examples | صلوة → صلوۃ. |
+| Tests | WP-ENG-01; names contain `R-NRM-015`. |
+
+#### R-NRM-016 Unify hamza on yeh
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both (parity: see R-NRM-900) |
+| Source | App. C. Legacy instead rewrites a *final* ئ as ی + U+0654, `HelperClasses.cs:564–568`, so that it reads as izafat (R-CRW-011). |
+| Statement | ی + U+0654 becomes ئ (U+0626), the form the lexicon uses. |
+| Applies | Inside a word. A word-final ئ before another word may also be izafat (شوخئ تحریر); the improved profile treats it as R-CRW-011 when the lexicon has the word without it. |
+| Effect | None by itself. |
+| Cost | None. |
+| Examples | آئیے spelt with U+06CC U+0654 → آئیے with U+0626. |
+| Tests | WP-ENG-01; names contain `R-NRM-016`. |
+
+#### R-NRM-017 Fold ۓ to ئے for lookup
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C. |
+| Statement | ۓ (U+06D3, NFC of ے + hamza) and ئے spell the same ending; lookup uses ئے. |
+| Applies | Lookup keys only; display keeps the input. |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | جاۓ and جائے find the same entry. |
+| Tests | WP-ENG-01; names contain `R-NRM-017`. |
+
+#### R-NRM-018 Alif with madda to آ
 
 | Field | Content |
 |---|---|
 | Status | legacy-only |
 | Profiles | both |
-| Source | Legacy `taqtiWordGraft` (file and line to be cited in WP-DAT-04); handbook §2 on grafting (R1) |
-| Statement | When a word ends in a consonant and the next word starts with an alif that can be dropped, the consonant may open the next word's first syllable. |
-| Applies | Previous reading ends in a closed syllable; next token begins with ا that the lexicon marks droppable; not across a caesura. |
-| Effect | The previous word's last `=` becomes `-`; the boundary carry state becomes *consonant carried*; the next word's first syllable starts with that consonant. The plain reading stays in the lattice. |
-| Cost | Parity: 0. Improved: learned key `licence.alif_wasl`, with a floor above 0, so it never wins a tie for free. |
-| Examples | دل اب: plain `= =`; grafted `- =` (both kept). Negative: no graft before a word starting with a consonant, or across a caesura. |
-| Tests | To be written with WP-ENG-04; test names contain `R-CRW-030`. |
+| Source | `HelperClasses.cs:571` (regex ا + U+0653 → آ, words of two or more characters). |
+| Statement | ا followed by the combining madda (U+0653) becomes آ (U+0622). |
+| Applies | Every occurrence. NFC already composes this pair, so this rule only documents that the result is the same as in legacy, including one-letter words, where legacy skips it. |
+| Effect | آ starts with a long syllable (R-WGT-010). |
+| Cost | None. |
+| Examples | آج spelt ا + U+0653 + ج → آج. |
+| Tests | WP-ENG-01; names contain `R-NRM-018`. |
 
-### R-MTR-010 No word across a caesura
+#### R-NRM-020 Arabic-Indic to Urdu digits
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (inside a word); proposed (carried boundaries) |
+| Status | proposed |
 | Profiles | both |
-| Source | Legacy matching (four forms per metre, §3); architecture document §6 "Model"; the boundary condition below was fixed while building the reference matcher (WP-ENG-14), 6 December 2026 |
+| Source | App. C. |
+| Statement | U+0660–0669 become U+06F0–06F9. |
+| Applies | Every occurrence. Digits are not scanned (R-TOK-030). |
+| Effect | None. |
+| Cost | None. |
+| Examples | ٣ → ۳. |
+| Tests | WP-ENG-01; names contain `R-NRM-020`. |
+
+#### R-NRM-030 Remove tatweel
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C. Legacy keeps tatweel, so a word with tatweel is not found in the lexicon. |
+| Statement | U+0640 is removed. |
+| Applies | Every occurrence. |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | دلـــ → دل. |
+| Tests | WP-ENG-01; names contain `R-NRM-030`. |
+
+#### R-NRM-031 Remove zero-width space, joiner, BOM
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `HelperClasses.cs:546` removes U+200B, U+200C, U+200D and U+FEFF. Zihaf keeps U+200C as a boundary marker instead (R-TOK-010). |
+| Statement | U+200B, U+200D and U+FEFF are removed. |
+| Applies | Every occurrence. |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | دل + U+200B + نشیں → دلنشیں as one token, as in legacy. |
+| Tests | WP-ENG-01; names contain `R-NRM-031`. |
+
+#### R-NRM-032 Remove direction marks
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C. Legacy keeps them, so the word is not found. |
+| Statement | U+200E, U+200F and U+061C are removed. |
+| Applies | Every occurrence. |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | Text pasted from a word processor with U+200F after each word scans like the plain text. |
+| Tests | WP-ENG-01; names contain `R-NRM-032`. |
+
+#### R-NRM-033 Remove honorific signs
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | App. C. Legacy removes the takhallus sign ؔ (U+0614) and the signs ؒ ؑ ؓ (U+0612, U+0611, U+0613), `HelperClasses.cs:546`, but not U+0610. |
+| Statement | U+0610–U+0614 are removed. |
+| Applies | Every occurrence. |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | غالبؔ → غالب. |
+| Tests | WP-ENG-01; names contain `R-NRM-033`. |
+
+#### R-NRM-034 Skip honorific ligature tokens
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `HelperClasses.cs:546` removes U+FDFA and U+FDFD; `:556` then drops the empty token. |
+| Statement | A token made only of U+FDFA or U+FDFD is skipped. |
+| Applies | Such tokens only. The ligature inside a longer token is removed as well. |
+| Effect | The token contributes no syllables. |
+| Cost | None. |
+| Examples | "محمد ﷺ" scans as محمد. |
+| Tests | WP-ENG-01; names contain `R-NRM-034`. |
+
+#### R-NRM-040 Diacritics become constraints at their letter
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved (parity: R-NRM-900) |
+| Source | §6 "Normaliser"; App. C, "Kept with special meaning". Legacy strips 11 marks before lookup, `HelperClasses.cs:520–538`, and misses U+0657 and U+064C (LD-03). |
+| Statement | Each mark in U+064B–U+065F and U+0670 is separated from its base letter and kept as a constraint at that letter's position. |
+| Applies | Every mark. The lookup key has no marks. |
+| Effect | None by itself; R-LEX-010 uses the constraints to remove readings. |
+| Cost | None. |
+| Examples | دِل has the constraint "zer at letter 1"; the key is دل. |
+| Tests | WP-ENG-01; names contain `R-NRM-040`. |
+
+#### R-NRM-041 Drop a mark that fits no reading
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | §6 "Normaliser". |
+| Statement | If no reading of the word agrees with a typed mark, the mark is ignored and the result carries a diagnostic naming it. |
+| Applies | After R-LEX-010 removes every reading. |
+| Effect | The word keeps all its readings. |
+| Cost | None; the diagnostic is shown to the user. |
+| Examples | A zabar typed on the wrong letter of دل keeps the reading `=` and reports the mark. |
+| Tests | WP-ENG-01; names contain `R-NRM-041`. |
+
+#### R-NRM-900 Legacy line cleaning (parity profile)
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | parity |
+| Source | `HelperClasses.cs:544–576` (`Lines` constructor and `Replace`). |
+| Statement | The parity profile cleans a line exactly as legacy did. |
+| Applies | Every line in the parity profile. |
+| Effect | (1) Delete `, " * ' - ۔ ، ? ! ؔ ؟ ‘ ( ) ؛ ; . ؒ ؎ = ؑ ؓ : ’`, U+200B–U+200D, U+FEFF, U+FDFD, U+FDFA (`:546`). (2) Split on `,` and space (`:549–551`). (3) Per token: a final ئ becomes ی + U+0654 (`:564–568`); in tokens of two or more characters, ا + U+0653 becomes آ and ۂ becomes ہ + U+0654 (`:569–573`). (4) Drop a token with no letters after removing the 11 legacy marks (`:555–557`). |
+| Cost | None. |
+| Examples | "دل، جان!" → tokens دل, جان. شوخئ → شوخیٔ, which then reads as izafat (R-CRW-011). |
+| Tests | WP-ENG-01 (parity tokeniser); names contain `R-NRM-900`. Differential tests against the oracle. |
+
+### Tokenisation
+
+#### R-TOK-010 ZWNJ is an in-word boundary
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved (parity deletes it, R-NRM-900) |
+| Source | App. C. |
+| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. |
+| Applies | Every occurrence. |
+| Effect | The compound splitter (R-LEX-030) tries this boundary first. |
+| Cost | None. |
+| Examples | دل‌نشیں is one token; the split دل + نشیں is tried first. |
+| Tests | WP-ENG-01; names contain `R-TOK-010`. |
+
+#### R-TOK-020 Urdu punctuation separates tokens
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved (parity deletes it without splitting, R-NRM-900) |
+| Source | App. C. |
+| Statement | ، ؛ ؟ ۔ (U+060C, U+061B, U+061F, U+06D4) end a token and are not scanned. |
+| Applies | Every occurrence. |
+| Effect | None on weights. A word boundary is never lost when the user omits the space after punctuation. |
+| Cost | None. |
+| Examples | دل،جان → دل, جان. In legacy the same input is one token, دلجان. |
+| Tests | WP-ENG-01; names contain `R-TOK-020`. |
+
+#### R-TOK-021 ASCII punctuation, quotes and dashes separate tokens
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved (parity: R-NRM-900) |
+| Source | App. C. |
+| Statement | ASCII punctuation, typographic quotes and dashes end a token and are not scanned. |
+| Applies | Every occurrence. |
+| Effect | None on weights. |
+| Cost | None. |
+| Examples | "دل-جان" → دل, جان. Legacy deletes `-` and gets دلجان. |
+| Tests | WP-ENG-01; names contain `R-TOK-021`. |
+
+#### R-TOK-030 Digits and Latin text are not scanned
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | Requirement C-09 (§4). |
+| Statement | A token of digits or Latin letters is kept in the display and skipped by the scanner, with a diagnostic. |
+| Applies | Tokens with no Arabic-script letter. |
+| Effect | The token contributes no syllables. |
+| Cost | None. |
+| Examples | "۲ دل" scans as دل and reports the digit. |
+| Tests | WP-ENG-01; names contain `R-TOK-030`. |
+
+#### R-TOK-031 Drop stray non-syllabic tokens
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | §6 "Tokeniser". Legacy drops only tokens with no letters (`HelperClasses.cs:555–557`) and scans a lone ھ or ں as a word. |
+| Statement | A token that is a lone ھ, ں or ق left over from a typing slip is dropped, with a diagnostic. |
+| Applies | One-letter tokens of these letters. |
+| Effect | No syllables. |
+| Cost | None. |
+| Examples | "دل ں" scans as دل. |
+| Tests | WP-ENG-01; names contain `R-TOK-031`. |
+
+### Readings
+
+#### R-LEX-001 Source order
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (order of the legacy sources); the noon-ghunna variant and the model are proposed |
+| Profiles | both |
+| Source | `Scansion.cs:1663–1837` (`findWord`), `:1839–3146` (`wordCode`), `:3619–3735` (`Scan`). |
+| Statement | A word's readings come from the first source that has any: exception, base entry, derivation, compound split, unknown-word model. |
+| Applies | Every token. |
+| Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010); for a row marked varied, the `variations` rows for its id replace it (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order and replaces (6) with the model (R-G2P-001). |
+| Cost | Parity: 0 for all. Improved: each source after (4) adds a learned cost (`lex.derived`, `lex.compound`, `lex.model`). |
+| Examples | A word in `exceptions` never reaches `mastertable`. ززززززز reaches step (6) and gets `---` *(oracle)*. |
+| Tests | WP-ENG-02; names contain `R-LEX-001`. |
+
+#### R-LEX-010 Diacritic constraints remove readings
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | §6 "Readings". Legacy ignores marks in lookup (`Scansion.cs:1671`) and uses them only in the letter-count heuristics. |
+| Statement | A reading whose vowelling disagrees with a typed mark is removed. An entry with no vowelling survives at a cost. |
+| Applies | Words with at least one typed mark (R-NRM-040). |
+| Effect | Fewer readings; if none is left, R-NRM-041. |
+| Cost | Improved: `lex.unvowelled` for a surviving entry with no vowelling. |
+| Examples | مِلک with zer keeps the reading of *milk* (property) and removes *mulk* (country) and *malik* (king). |
+| Tests | WP-ENG-02; names contain `R-LEX-010`. |
+
+#### R-LEX-020 Plural and variant derivation by suffix
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:1871–3146` (suffix regions), helpers `:1517–1662` and `:3165–3182`. |
+| Statement | A word not in the lexicon is tried as a known stem plus a suffix, and gets the stem's readings with the suffix's syllables. |
+| Applies | Words not found by steps (1)–(4) of R-LEX-001. Suffixes, in legacy order: ں (as ن, `:1884`), ئے (`:1921`), تا تے تی تیں (`:1978`), نا نے نی (`:2188`), ئیں (`:2348`), ا ے ی و ہ ؤ (`:2404`), ات یات ئیات (`:2516`), وں اں یں (`:2639`), ؤں (`:2741`), postfix نا (`:2844`), postfix ان (`:2904`), ئے تے تی تا نے ئی (`:2954`), ال (`:3052`). |
+| Effect | The derived word is marked modified, which turns off the Arabic and Persian final-long exception (R-WGT-020). |
+| Cost | Parity: 0. Improved: `lex.derived`. |
+| Examples | دلوں from دل + وں. |
+| Tests | WP-ENG-02; names contain `R-LEX-020`. |
+
+#### R-LEX-030 Compound split
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (split); the penalty is proposed |
+| Profiles | both |
+| Source | `Scansion.cs:3183–3260`, called from `:3690–3692`. |
+| Statement | A long unknown word is split into two known words and gets their joined readings. |
+| Applies | Parity: words of more than four letters that the heuristics could not weigh. Improved: any unknown word, trying ZWNJ boundaries first (R-TOK-010). |
+| Effect | Readings of the parts, concatenated. |
+| Cost | Parity: 0. Improved: `lex.compound`. |
+| Examples | تلستان gets `=-=-` *(oracle)*. |
+| Tests | WP-ENG-02; names contain `R-LEX-030`. |
+
+#### R-LEX-050 Closed lists of monosyllables
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (the two-letter rule); the lists are proposed |
+| Profiles | both |
+| Source | `Scansion.cs:682–697`, which cites handbook §2.1: "by treating ALL one-syllable words of the forms given above as potentially flexible one never makes errors in ascertaining the meter". |
+| Statement | A two-letter word ending in ا ی ے و ہ is flexible (`x`). A two-letter word starting with آ is `=-`; any other is `=`. |
+| Applies | Parity: two-letter words weighed by the heuristics or by `assignCode` (`:419–422`). Improved: the closed lists of handbook §2.1 (flexible: بھی، تو، تھا، کہ، …; always long; always short), which the expert reviews (A10). |
+| Effect | Code as above. ھ and ں are removed before letters are counted. |
+| Cost | Parity: 0. Improved: none for listed words; `wgt.flex_unlisted` for an unlisted word read short. |
+| Examples | کی `x`, ہے `x` *(oracle: resolved to `-` and `=`)*; دل `=`; آج `=-` *(oracle)*. |
+| Tests | WP-ENG-03; names contain `R-LEX-050`. |
+
+#### R-LEX-060 Three-letter words in final alif
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:1846–1870`. |
+| Statement | A known three-letter word ending in ا also gets the reading `-=` (or `==` if it starts with آ), unless its first reading is already that or ends in `x` instead. |
+| Applies | Words found in the lexicon, three letters after removing marks, ھ and ں. |
+| Effect | One extra reading. |
+| Cost | Parity: 0. Improved: `lex.alif_final` (A9). |
+| Examples | دوا, ہوا: `-=` *(oracle)*. |
+| Tests | WP-ENG-02; names contain `R-LEX-060`. |
+
+### Weights
+
+#### R-WGT-010 Syllable shapes to weights
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:409–456` (`assignCode`); letter-count scans `:668–1516`. |
+| Statement | A lexicon entry's syllabification (`taqti`, syllables joined by `+` or space) is weighed syllable by syllable. |
+| Applies | Every lexicon reading. |
+| Effect | After removing marks, ھ and ں: a one-letter syllable is `-` (`=` if آ); a two-letter syllable is `=` (`=-` if it starts with آ); three, four and five letters use `lengthThreeScan` … `lengthFiveScan` (`:698`, `:811`, `:1003`). A word of one or two letters skips the split and uses R-LEX-050. Then R-WGT-020 adjusts the last syllable. |
+| Cost | None. |
+| Examples | دشمن (دش+من) `==` *(oracle)*; باندھ `=-` *(oracle)*. |
+| Tests | WP-ENG-03; names contain `R-WGT-010`. |
+
+#### R-WGT-020 Final long vowel is flexible
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:457–518` (lexicon words), `:3677–3687` (heuristic words). |
+| Statement | A word-final `=` or `x` after ا ی ے و ہ ؤ becomes `x`. It stays `=` if the word is Arabic and ends in ا or ی, or Persian and ends in ا, and was not derived (R-LEX-020). |
+| Applies | Every reading ending in a long vowel letter. The language comes from the lexicon's language field. |
+| Effect | Last weight `x` or `=`. |
+| Cost | Parity: 0. Improved: shortening a final long adds `licence.final_short`; the Arabic and Persian exception becomes a cost, not a ban (A1). |
+| Examples | راجا `=x`; دنیا (Arabic) `==` *(oracle: both shown as `==`)*. Negative: دل is not affected. |
+| Tests | WP-ENG-03; names contain `R-WGT-020`. |
+
+#### R-WGT-030 Final consonant cluster
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:698–1516` (letter-count scans); lexicon syllabifications. |
+| Statement | Two consonants after a long vowel at word end form an overlong syllable `=-`, not `==`. |
+| Applies | Words ending in vowel letter + two consonants. |
+| Effect | `=-`; the final short may be dropped at line end (R-MTR-002). |
+| Cost | None. |
+| Examples | دوست `=-` *(oracle; read `==` before و by R-CRW-020)*. |
+| Tests | WP-ENG-03; names contain `R-WGT-030`. |
+
+#### R-WGT-040 Overlong syllables
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:444–451` (two-letter syllables starting with آ), `:698–1516`. |
+| Statement | A long vowel followed by a consonant in one syllable scans `=-`. |
+| Applies | Syllables such as کار، یار، آج. |
+| Effect | `=-`. Before a vowel-initial word the short can join it (R-CRW-030). |
+| Cost | None. |
+| Examples | کار `=-`, یار `=-`, آپ `=-` *(oracle)*. |
+| Tests | WP-ENG-03; names contain `R-WGT-040`. |
+
+#### R-WGT-050 Noon ghunna adds no weight
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (ں, and ن with jazm in the letter-count scans); the ں-final variant of a ن entry is proposed |
+| Profiles | both |
+| Source | `Scansion.cs:413–414` (ں removed before weighing), `:521–667` (`NoonGhunna`, called from `:807`, `:999`, `:1513`), `:1884–1920` (ں looked up as ن). |
+| Statement | ں never counts as a letter. ن with a typed jazm after a vowel letter is read as nasal and loses its syllable. |
+| Applies | ں everywhere. The ن case only for three- to five-letter words weighed by the letter-count scans, with jazm typed on that ن. |
+| Effect | Examples from the code: ہنس `=`, ہنسا `-=`, باندھ اونٹ `=-`. |
+| Cost | Parity: 0. Improved: the ں-final variant of a ن entry costs `lex.noon_variant`. |
+| Examples | جہاں = جہا for weighing. اونٹ `=-` *(oracle)*. |
+| Tests | WP-ENG-03; names contain `R-WGT-050`. |
+
+#### R-WGT-060 Do-chashmi he adds no weight
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:413–414`, `:3647`, and every letter-count scan. |
+| Statement | ھ (U+06BE) is removed before letters are counted. |
+| Applies | Everywhere. |
+| Effect | بھائی weighs as بائی. |
+| Cost | None. |
+| Examples | بھائی `=-` *(oracle)*, باندھ `=-` *(oracle)*. |
+| Tests | WP-ENG-03; names contain `R-WGT-060`. |
+
+#### R-WGT-070 Tashdid
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (always doubled, unknown words only); optional doubling proposed |
+| Profiles | both |
+| Source | `Scansion.cs:3261–3305` (`removeTashdid`), called from `:3647`. Handbook lists tashdid among the licences to try (C1). |
+| Statement | A letter with typed shadda is doubled: the first copy closes the syllable (jazm), the second opens the next (zabar). |
+| Applies | Parity: unknown words weighed by the letter-count scans. Improved: any word with typed shadda; the undoubled reading stays at a cost. |
+| Effect | One more closed syllable. |
+| Cost | Parity: 0. Improved: `licence.tashdid_dropped` for the undoubled reading. |
+| Examples | محبّت with shadda: مح-بت. |
+| Tests | WP-ENG-03; names contain `R-WGT-070`. |
+
+#### R-WGT-080 Glides and silent و
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | Handbook §2; §6 "Weights". Legacy has these only where the lexicon lists them. |
+| Statement | ئ between vowels is a glide (ہوئی `-x`). و after خ before ا or ی is silent (خواب `=-`, خود `=`). |
+| Applies | Unknown words and derived forms. |
+| Effect | Weights as stated. |
+| Cost | `wgt.glide`, `wgt.silent_waw`. |
+| Examples | ہوئی `-x`; legacy gives `==` *(oracle)*. |
+| Tests | WP-ENG-03; names contain `R-WGT-080`. |
+
+### Unknown words
+
+#### R-G2P-900 Legacy letter-count heuristics
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | parity |
+| Source | `Scansion.cs:3641–3689`; scans `:668–1516`. |
+| Statement | An unknown word of one to five letters (ھ and ں removed, shadda doubled) is weighed by letter count and typed marks. |
+| Applies | Words with no reading from R-LEX-001 steps (1)–(5). |
+| Effect | One letter: `-` (`=` for آ). Two: R-LEX-050. Three to five: `lengthThreeScan` … `lengthFiveScan`, with R-WGT-050. A final `=` after ا ی ے و ہ ؤ becomes `x` (`:3679–3686`). |
+| Cost | Parity: 0. |
+| Examples | The differential tests take their examples from the oracle. |
+| Tests | WP-ENG-03; names contain `R-G2P-900`. |
+
+#### R-G2P-910 Last resort `---`
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | parity |
+| Source | `Scansion.cs:3690–3724`. Legacy also writes the word to the `unassigned` table (`:3696–3718`); Zihaf logs nothing (C-05). |
+| Statement | A word that still has no reading gets `---`. |
+| Applies | Words of more than four letters with no heuristic code and no compound split, and any other word with an empty code. |
+| Effect | Code `---`. |
+| Cost | Parity: 0. |
+| Examples | ززززززز `---` *(oracle)*. |
+| Tests | WP-ENG-03; names contain `R-G2P-910`. |
+
+### Cross-word
+
+The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749–4002`). Izafat and ataf *replace* the previous word's codes; alif-wasl *adds* readings. The lattice keeps the plain reading in every case (§6 "Lattice"), so the improved profile differs from legacy here by design.
+
+#### R-CRW-010 Izafat after a consonant-final word
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `isIzafat` `Scansion.cs:253–264`; `:3822–3890`. |
+| Statement | A word ending in zer (U+0650), hamza (U+0654) or ۂ is in izafat: its last syllable gains a flexible vowel. |
+| Applies | The mark must be typed (implied izafat is R-CRW-012). Not at line end. |
+| Effect | Known two-letter word: `xx` (`:3834–3837`). Otherwise a final `-` becomes `x`; a final `=` or `x` becomes `-x` (`:3857–3866`). Unknown words the same, without the two-letter case (`:3870–3886`). Legacy replaces the plain code. |
+| Cost | Parity: 0. Improved: `licence.izafat_long` when the `x` is read long. |
+| Examples | غمِ دل: غمِ `xx`, read `-=` *(oracle)*; شبِ وصل: شبِ `-=` *(oracle)*. |
+| Tests | WP-ENG-04; names contain `R-CRW-010`. |
+
+#### R-CRW-011 Izafat after a vowel-final word
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:3840–3862`. |
+| Statement | After a long vowel, izafat adds a flexible syllable. |
+| Applies | Known words ending in ا or و with final `=`/`x`: becomes `=x`. Ending in ی: two readings, `…=x` and `…-x`. Ending in ے or ہ: `-x`. |
+| Effect | As stated. |
+| Cost | Parity: 0. Improved: as R-CRW-010. |
+| Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): شوخیٔ gets `=x` and `=-x`. زندگیِ دل: زندگیِ `=-=-` *(oracle)*. |
+| Tests | WP-ENG-04; names contain `R-CRW-011`. |
+
+#### R-CRW-012 Implied izafat
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | §6 "Cross-word"; handbook §3. |
+| Statement | Between two words where izafat is likely but no mark is typed, the izafat reading is added at a cost. |
+| Applies | A noun or adjective followed by a noun or adjective, by lexicon part of speech. Not before a particle. |
+| Effect | Same weights as R-CRW-010/011; the plain reading stays. |
+| Cost | `licence.izafat_implied` (A5). |
+| Examples | دل ناداں (B13): دلِ `-x` added. |
+| Tests | WP-ENG-04; names contain `R-CRW-012`. |
+
+#### R-CRW-020 Ataf
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:3894–3967`; `isConsonantPlusConsonant` `:266–284`. |
+| Statement | The conjunction و joins the previous word: it adds a short vowel to that word's last syllable and loses its own syllable. |
+| Applies | The token is exactly و and is not the first word. |
+| Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. |
+| Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long. |
+| Examples | دوست و دشمن: دوست `==`, و empty *(oracle)*; مے و مینا: مے `-=` *(oracle)*. |
+| Tests | WP-ENG-04; names contain `R-CRW-020`. |
+
+#### R-CRW-030 Alif-wasl
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:3971–4002` (`taqtiWordGraft`); the extra readings join the word's readings in `findMeter`, `:370–399`. Handbook §2 on grafting (R1). |
+| Statement | When a word ends in a consonant and the next word starts with ا or آ, the consonant may open the next word's first syllable. |
+| Applies | Previous word's last letter is not ا ی ے و ہ ؤ; next word starts with ا or آ. Legacy does not check the caesura (R-MTR-010) or whether the alif may be dropped. |
+| Effect | Parity: a final `=` becomes `-`, a final `-` is dropped; the result is added as an extra reading; the next word is unchanged. Improved: the boundary carry state becomes *consonant carried*; the plain reading stays. |
+| Cost | Parity: 0. Improved: learned key `licence.alif_wasl`, with a floor above 0, so it never wins a tie for free. |
+| Examples | دل اب: دل `-`, اب `=` *(oracle)*. دل آیا: دل `-`, آیا `==` *(oracle)*. Negative: کوئی اب, no graft after a vowel *(oracle)*. |
+| Tests | WP-ENG-04; names contain `R-CRW-030`. |
+
+#### R-CRW-040 Arabic article
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Scansion.cs:3749–3817`. |
+| Statement | When the next word starts with ال and the previous word ends in a typed zabar or paish, the ل of the article closes the previous word's last syllable and the article's alif is silent. |
+| Applies | The vowel mark must be typed on the previous word's last letter. |
+| Effect | Previous word: vowel-final, last weight becomes `=`; consonant-final two-letter word of two consonants becomes `…==`, other two-letter words `…=`; a final `=`/`x` becomes `-=`, a final `-` becomes `=`. Next word: first weight removed from every reading. |
+| Cost | Parity: 0. Improved: none (the article is spelt). |
+| Examples | دارُ السلام: دارُ `==`, السلام `-=-` *(oracle)*. Negative: فی الحال with no mark typed, no change *(oracle)*. |
+| Tests | WP-ENG-04; names contain `R-CRW-040`. |
+
+### Metres
+
+Legacy compares each reading path against four forms of every metre (`codeTree.cs:270–272`): as written (R-MTR-001), with an extra final short (R-MTR-002), with a short at the caesura and at the end (R-MTR-004), and with a short at the caesura (R-MTR-003). A caesura is `+` in the pattern; 9 of the 129 metres have one (`Meters.cs:153–282`).
+
+#### R-MTR-001 Pattern as written
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `codeTree.cs:279–316` (`checkCodeLength`), `:524–531` (`isMatch`). |
+| Statement | A line fits a metre if its weights, joined, have the pattern's length and agree at every position, where `x` agrees with both `=` and `-`. |
+| Applies | Every metre in the catalogue. |
+| Effect | Match or no match. |
+| Cost | None. |
+| Examples | The four Ghalib ghazals in `docs/evidence/oracle-validation.md`, 35/37 lines. |
+| Tests | `packages/engine/test/matcher.test.ts`; WP-ENG-05; names contain `R-MTR-001`. |
+
+#### R-MTR-002 Extra final short
+
+| Field | Content |
+|---|---|
+| Status | legacy-only; per-metre flag proposed |
+| Profiles | both |
+| Source | `codeTree.cs:270` (`meter + "-"`), `:317–355`. |
+| Statement | A line may end with one extra short syllable. |
+| Applies | Parity: every metre. Improved: metres whose catalogue entry allows it (A7). |
+| Effect | Pattern plus a final `-`. |
+| Cost | Parity: 0. Improved: `licence.final_short`. |
+| Examples | A line ending in دوست `=-` fits a metre ending `=`. |
+| Tests | WP-ENG-05; names contain `R-MTR-002`. |
+
+#### R-MTR-003 Short at a caesura
+
+| Field | Content |
+|---|---|
+| Status | legacy-only; per-metre flag proposed |
+| Profiles | both |
+| Source | `codeTree.cs:272` (`+` → `-`), `:395–433`. |
+| Statement | The first half-line of a metre with a caesura may end with one extra short. |
+| Applies | Metres with `+`. |
+| Effect | `-` inserted at the caesura. |
+| Cost | Parity: 0. Improved: `licence.caesura_short`. |
+| Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===`. |
+| Tests | WP-ENG-05; names contain `R-MTR-003`. |
+
+#### R-MTR-004 Both variants together
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `codeTree.cs:271` (`+` → `-`, plus final `-`), `:356–394`. |
+| Statement | R-MTR-002 and R-MTR-003 may apply in the same line. |
+| Applies | Metres with `+`. |
+| Effect | Both extra shorts. |
+| Cost | Sum of both costs. |
+| Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===-`. |
+| Tests | WP-ENG-05; names contain `R-MTR-004`. |
+
+#### R-MTR-010 No word across a caesura
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (the partial legacy check); proposed (the full check and carried boundaries) |
+| Profiles | parity: legacy check; improved: full check |
+| Source | `codeTree.cs:533–550` (legacy). The full condition was fixed while building the reference matcher (WP-ENG-14), 6 December 2026. |
 | Statement | A caesura after the first *c* syllables of a pattern needs a word boundary at syllable *c* whose carry state is plain. |
 | Applies | Every pattern with caesuras. Patterns with substitutable longs (R-MTR-020) carry no caesura in the current kernel. |
-| Effect | A path is rejected for that pattern if syllable *c* falls inside a reading, or at a boundary where a consonant or vowel is carried into the next word (alif-wasl, izafat, ataf), because the syllable then straddles the two words. |
+| Effect | Parity: legacy only rejects a word of two or more syllables that ends exactly one syllable after the caesura with a long; one ending there with a short is taken as R-MTR-003, and a word that runs further is not checked. Improved: a path is rejected if syllable *c* falls inside a reading, or at a boundary where a consonant or vowel is carried into the next word (alif-wasl, izafat, ataf). |
 | Cost | None: a hard constraint. |
-| Examples | `== / =` with caesura after 2: matches when the first word is `==`; fails when the first word ends at syllable 1, or when it carries into the second (needs an expert: A4, A5). |
+| Examples | `== / =` with caesura after 2: matches when the first word is `==`; fails when the first word ends at syllable 1, or when it carries into the second (A4). |
 | Tests | `packages/engine/test/matcher.test.ts`, "R-MTR-010: no word across a caesura, and none at a carried boundary"; random cases in the ADR-007 property tests. |
+
+#### R-MTR-020 Hindi and zamzama
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (the state machines); refinements proposed |
+| Profiles | both |
+| Source | `StateMachine.cs:9–23` (transition tables); `patternTree.cs:52–89` (the original Hindi and the zamzama machines run; a third Hindi machine is commented out), `:120–450` (lengths); `codeTree.cs:140–183`; names and patterns `Meters.cs:422–432`, `:515–524`. |
+| Statement | In the Hindi (mutaqarib-based) and zamzama (mutadarik-based) metres a long may be replaced by two shorts, so lines are checked by a state machine and a total length in morae, not by a fixed pattern. |
+| Applies | Every reading path, after the fixed metres. Each `x` is tried as `-` and `=` (`patternTree.cs:18–51`); a line-final `x` counts as `=` (`codeTree.cs:162–167`). |
+| Effect | A path fits if the machine accepts it and its morae (long 2, short 1) total one of the lengths for that metre (zamzama: 32/33, 24/25, 16/17, `patternTree.cs:130–177`; Hindi: 30/31, 22/23, 32/33, 14/15, 16/17, 10/11, 24/25, 8/9, `:323–450`). Improved, proposed: shorts come in pairs, and the eighth foot keeps its long (B1). |
+| Cost | Parity: 0. Improved: `licence.hindi_split` per split long. |
+| Examples | Ghazal 3 of the validation set: the poem mode also lists بحرِ ہندی/ متقارب مسدس مضاعف (`docs/evidence/oracle-validation.md`). |
+| Tests | WP-ENG-06; names contain `R-MTR-020`. |
+
+#### R-MTR-030 Rubai metre set
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `Meters.cs:12` (12 metres), `:419` (patterns), `:512` (names); searched after the regular metres, `codeTree.cs:84–86`. |
+| Statement | The 12 rubai patterns are checked like the other metres, and the result is labelled (رباعی). |
+| Applies | Every line, unless a metre is pinned. |
+| Effect | Match as R-MTR-001 to -004. |
+| Cost | None. Pritchett's other 12 forms differ only by the final short, which R-MTR-002 covers (A8). |
+| Examples | `==-/-==-/-==-/-=`. |
+| Tests | WP-ENG-05; names contain `R-MTR-030`. |
+
+#### R-MTR-040 Catalogue sanity checks
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | §7 "Catalogue". |
+| Statement | The catalogue export (WP-DAT-03) fails if a pattern has three shorts in a row, ends in a short, has a caesura at the start or end, or duplicates another pattern under a different name. |
+| Applies | Every catalogue entry, at build time. |
+| Effect | Build error, listing the entry. Known duplicates are kept with a note (B2). |
+| Cost | None. |
+| Examples | `21212222121222` has two names (B2). |
+| Tests | WP-DAT-03; names contain `R-MTR-040`. |
+
+#### R-MTR-050 Common metres first; rare metres marked
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | both |
+| Source | `codeTree.cs:70–86` (search order: usage 1, then usage 0, then rubai); `Meters.cs:21` (`usage`); `Scansion.cs:4283–4297` (label). |
+| Statement | Metres marked common are listed before rare ones; a rare metre's feet carry the label (غیر مستعمل وزن). |
+| Applies | Every match. |
+| Effect | Order and label only; nothing is removed. The improved profile turns the class into a prior (R-RNK-030). |
+| Cost | Parity: none. |
+| Examples | A line that fits a common and a rare metre lists the common one first. |
+| Tests | WP-ENG-05; names contain `R-MTR-050`. |
+
+### Ranking
+
+#### R-RNK-001 Parity order
+
+| Field | Content |
+|---|---|
+| Status | legacy-only |
+| Profiles | parity |
+| Source | `Scansion.cs:4232–4725`; reading tree `codeTree.cs:24–64`; traversal `:812–915`. |
+| Statement | The parity profile returns every (reading path, metre) match with cost 0, in legacy order. |
+| Applies | Parity profile. |
+| Effect | Order: by line, then reading paths in tree order (words left to right; each word's readings in lexicon order, graft readings last), then metres in search order (R-MTR-050). Hindi and zamzama matches follow the fixed metres. A word's repeated readings are partly collapsed (`Scansion.cs:337–399`, `codeTree.cs:24–64`). |
+| Cost | All 0. |
+| Examples | The behaviour diff (WP-QA-01) compares this order with the oracle. |
+| Tests | WP-ENG-05 and WP-QA-01; names contain `R-RNK-001`. |
+
+#### R-RNK-050 Final tie-break
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | both |
+| Source | §6 "Model"; `comparePaths` in `packages/engine/src/kernel/model.ts`. |
+| Statement | Equal-cost results are ordered by cost, then lexicon order of the readings, then rule order, so output is deterministic. |
+| Applies | Every result list. |
+| Effect | Total order. In the parity profile this reproduces R-RNK-001. |
+| Cost | None. |
+| Examples | Two zero-cost paths for the same metre: the one using the first lexicon reading of the first differing word comes first. |
+| Tests | `packages/engine/test/matcher.test.ts` (tie-break); names contain `R-RNK-050`. |
