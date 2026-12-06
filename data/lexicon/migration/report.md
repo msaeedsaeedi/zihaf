@@ -11,41 +11,46 @@ Rows read = rows written + rows dropped + rows held, per table. The tool fails i
 
 | Table | Read | Written | Dropped | Held |
 |---|---:|---:|---:|---:|
-| `mastertable` | 79,943 | 79,418 | 399 | 126 |
-| `plurals` | 12,361 | 12,272 | 89 | 0 |
-| `variations` | 3,206 | 3,205 | 1 | 0 |
-| `exceptions` | 838 | 829 | 7 | 2 |
-| **Total** | **96,348** | **95,724** | **496** | **128** |
+| `mastertable` | 79,943 | 79,386 | 399 | 158 |
+| `plurals` | 12,361 | 12,210 | 151 | 0 |
+| `variations` | 3,206 | 3,191 | 15 | 0 |
+| `exceptions` | 838 | 812 | 13 | 13 |
+| **Total** | **96,348** | **95,599** | **578** | **171** |
 
-95,724 rows in 35 files (one per initial letter).
+95,599 rows in 35 files (one per initial letter).
 
 ## Cleaning steps
 
 | Step | Rows |
 |---|---:|
-| exact duplicate dropped | 496 |
-| homograph digit suffix turned into sense | 4,101 |
+| duplicate after cleaning dropped | 7 |
+| exact duplicate dropped | 571 |
+| homograph digit suffix turned into sense | 4,099 |
 | language list | 8 |
 | language markup | 3 |
-| language missing | 23,897 |
+| language missing | 23,886 |
 | language whitespace | 1 |
-| leading or trailing white space trimmed | 88,480 |
+| leading or trailing white space trimmed | 88,433 |
 | no-break space in syllables treated as a separator | 1 |
-| parent moved to the kept duplicate | 75 |
+| parent held; link kept in the note | 10 |
 | spaces removed from exception codes | 252 |
 
 ## Keys changed by normalisation
 
-3 keys differ from the legacy word without its 11 marks and digit suffix, because the engine's normaliser (R-NRM-*) changed them. All are listed in `changed-keys.tsv`.
+2 keys differ from the legacy word without its 11 marks and digit suffix, because the engine's normaliser (R-NRM-*) changed them. All are listed in `changed-keys.tsv`.
 
 ## Held for review
 
 - NF placeholder: 126
+- character lost in the legacy dump (?): 30
+- digit inside the word: 1
 - invalid weight code: 2
+- legacy never found it: stored word has diacritics: 6
+- legacy never found it: stored word has surrounding space: 6
 
 These rows are not in the lexicon. They are listed in `held.tsv` for a reviewer to fix or drop.
 
 ## Parity notes
 
-12 rows were cleaned in a way that can change a parity-profile result (for example, a language value that legacy did not recognise and the lexicon now does). The behaviour diff (WP-QA-01) classifies the differences they cause; they are listed in `parity-notes.tsv`.
+140 rows were cleaned in a way that can change a parity-profile result (for example, a language value that legacy did not recognise and the lexicon now does). The behaviour diff (WP-QA-01) classifies the differences they cause; they are listed in `parity-notes.tsv`.
 

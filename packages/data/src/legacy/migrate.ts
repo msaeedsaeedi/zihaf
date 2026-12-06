@@ -4,7 +4,7 @@
 // Reconciliation is enforced: for every table, rows read = rows written +
 // rows dropped + rows held, or migrate() throws.
 
-import { lexiconKey, normalise, removeLegacyMarks } from "@zihaf/engine";
+import { LEGACY_MARKS, lexiconKey, normalise, removeLegacyMarks } from "@zihaf/engine";
 import type { Row, Value } from "./dump.ts";
 import { mapLanguage } from "./language.ts";
 
@@ -123,6 +123,24 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
     if (key !== legacy) changedKeys.push({ id, legacy, key });
     return { key, sense, note };
   };
+  /**
+   * Why legacy could never use this row, if it could not. Legacy looks a
+   * word up with its marks removed and no surrounding space, by LIKE without
+   * wildcards (`Scansion.cs:1671–1730`); utf8_general_ci does not ignore
+   * trailing spaces in LIKE. Such rows were dead in legacy, so holding them
+   * keeps parity and keeps unreviewed data out of the lexicon.
+   */
+  const unusable = (word: string): string | undefined => {
+    if (word.includes("?")) return "character lost in the legacy dump (?)";
+    if (word !== word.trim()) return "legacy never found it: stored word has surrounding space";
+    // Legacy strips its 11 marks from the input (LEGACY_MARKS) and has no
+    // way to type a stray mark such as a madda before a letter.
+    if (Array.from(word).some((c) => LEGACY_MARKS.has(c) || /\p{M}/u.test(c)))
+      return "legacy never found it: stored word has diacritics";
+    const m = HOMOGRAPH.exec(word);
+    if (/\d/u.test(m ? (m[1] ?? "") : word)) return "digit inside the word";
+    return undefined;
+  };
   const trimmed = (...fields: unknown[]): void => {
     if (fields.some((f) => typeof f === "string" && f !== f.trim()))
       step("leading or trailing white space trimmed");
@@ -134,6 +152,7 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
   const master = tables.get("mastertable") ?? [];
   const seen = new Map<string, string>();
   const redirect = new Map<string, string>();
+  const heldIds = new Set<string>();
   for (const r of master) {
     counts.mastertable.read++;
     const id = `m:${str(r[0])}`;
@@ -148,9 +167,12 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
     seen.set(dup, id);
     const word = str(r[1]);
     trimmed(r[1], r[2], r[3]);
-    if (str(r[2]).trim() === "NF" || str(r[3]).trim() === "NF") {
+    const why =
+      str(r[2]).trim() === "NF" || str(r[3]).trim() === "NF" ? "NF placeholder" : unusable(word);
+    if (why) {
       counts.mastertable.held++;
-      held.push({ table: "mastertable", id, word, reason: "NF placeholder" });
+      held.push({ table: "mastertable", id, word, reason: why });
+      heldIds.add(id);
       continue;
     }
     const { key, sense, note } = keyed(id, word);
@@ -191,25 +213,46 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
       counts[table].read++;
       const id = `${prefix}:${i + 1}`;
       const raw = `m:${str(r[0])}`;
-      parents.add(redirect.get(raw) ?? raw);
-      const sig = JSON.stringify(r);
+      const parent = redirect.get(raw) ?? raw;
+      parents.add(parent);
+      // Duplicates are judged after the parent moves to the kept twin, so
+      // two rows under twin parents become one.
+      const sig = JSON.stringify([parent, ...r.slice(1)]);
       if (dups.has(sig)) {
         counts[table].dropped++;
         step("exact duplicate dropped");
         return;
       }
       dups.add(sig);
-      const parent = redirect.get(raw) ?? raw;
-      if (parent !== raw) step("parent moved to the kept duplicate");
+      if (parent !== raw) {
+        step("parent moved to the kept duplicate");
+        // Legacy reads variations by the first matching entry's ID, so it
+        // never returned these through the entry (`Scansion.cs:1754–1761`).
+        if (table === "variations") {
+          parityNotes.push({
+            id,
+            note: `parent ${raw} was an exact duplicate of ${parent}; legacy never returned this variation through the entry`,
+          });
+        }
+      }
       trimmed(r[1], r[2], r[3]);
       const word = str(r[1]);
-      if (str(r[2]).trim() === "NF" || str(r[3]).trim() === "NF") {
+      const why =
+        str(r[2]).trim() === "NF" || str(r[3]).trim() === "NF" ? "NF placeholder" : unusable(word);
+      if (why) {
         counts[table].held++;
-        held.push({ table, id, word, reason: "NF placeholder" });
+        held.push({ table, id, word, reason: why });
         return;
       }
-      const { key, sense, note } = keyed(id, word);
-      const lang = table === "variations" && r[4] !== null ? mapLanguage(str(r[4])) : { value: "" };
+      const keyedRow = keyed(id, word);
+      const { key, sense } = keyedRow;
+      // A variation's own language is never used by legacy; keep it only as a note.
+      const own = table === "variations" && r[4] !== null ? `own language "${str(r[4])}"` : "";
+      // A child of a held entry stays (legacy also finds it by its own
+      // word), with no parent; the note keeps the link for the reviewer.
+      const orphan = heldIds.has(parent) ? `parent ${parent} is held for review` : "";
+      if (orphan) step("parent held; link kept in the note");
+      const note = [keyedRow.note, own, orphan].filter((x) => x !== "").join("; ");
       rows.push({
         id,
         key,
@@ -218,9 +261,9 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
         syllables: syllables(str(r[3])),
         // Empty: legacy gives these rows the language of the base rows found
         // with them (`Scansion.cs:1742`, `:1769–1772`), never their own.
-        language: lang.value,
+        language: "",
         kind,
-        parent,
+        parent: orphan ? "" : parent,
         codes: "",
         note,
       });
@@ -257,10 +300,21 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
       held.push({ table: "exceptions", id, word, reason: "no first weight code" });
       continue;
     }
+    const why = unusable(word);
+    if (why) {
+      counts.exceptions.held++;
+      held.push({ table: "exceptions", id, word, reason: why });
+      continue;
+    }
     const bad = codes.find((c) => !VALID_CODE.test(c));
     if (bad !== undefined) {
       counts.exceptions.held++;
       held.push({ table: "exceptions", id, word, reason: `invalid weight code "${bad}"` });
+      // Legacy used this row; holding it changes parity.
+      parityNotes.push({
+        id,
+        note: `held: invalid weight code "${bad}", which legacy used as it was`,
+      });
       continue;
     }
     const { key, sense, note } = keyed(id, word);
@@ -279,6 +333,44 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
     counts.exceptions.written++;
   }
 
+  // Rows that only become identical after cleaning (spaces in codes, trailing
+  // space in a word) are dropped too; the first in dump order stays.
+  const cleanSeen = new Set<string>();
+  const kept: LexRow[] = [];
+  for (const r of rows) {
+    const sig = JSON.stringify([
+      r.key,
+      r.sense,
+      r.muarrab,
+      r.syllables,
+      r.language,
+      r.kind,
+      r.parent,
+      r.codes,
+    ]);
+    if (cleanSeen.has(sig)) {
+      // TABLES is in id-prefix order: m, p, v, e.
+      const table = TABLES["mpve".indexOf(r.id[0] ?? "")];
+      if (!table) throw new Error(`migrate: bad id ${r.id}`);
+      counts[table].written--;
+      counts[table].dropped++;
+      step("duplicate after cleaning dropped");
+      continue;
+    }
+    cleanSeen.add(sig);
+    kept.push(r);
+  }
+  rows.length = 0;
+  rows.push(...kept);
+
+  // Held rows that legacy could use change parity results.
+  for (const h of held) {
+    if (h.reason === "NF placeholder")
+      parityNotes.push({ id: h.id, note: "held: NF placeholder, which legacy used as it was" });
+  }
+  // A last check of the bookkeeping. Every branch above updates exactly one
+  // bucket, so this guards edits to this function; missed rows are caught
+  // against the pinned counts in scripts/migrate-legacy.ts.
   for (const t of TABLES) {
     const c = counts[t];
     if (c.read !== c.written + c.dropped + c.held) {

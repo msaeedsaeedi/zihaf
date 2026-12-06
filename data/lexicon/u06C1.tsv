@@ -8,7 +8,6 @@ m:79610	ہائی کورٹ	0	ہائی کورْٹ	ہا+ای+کورْٹ	english	bas
 m:79611	ہائے	0	ہائے	ہا+اے	unknown	base				0		
 e:325	ہائے	0				exception		=x		0		
 e:652	ہائے	0				exception		=x|=-		0		
-e:817	ہائے	0				exception		=x		0		
 m:79612	ہائے غضب	0	ہائے غَضَب	ہا+اے+غَضَب	unknown	base				0		
 m:79613	ہائے کرنا	0	ہائے کَرْنا	ہا+اے+کَر+نا	unknown	base				0		
 m:79614	ہائے ہائے	0	ہائے ہائے	ہا+اے+ہا+اے	unknown	base				0		
@@ -224,7 +223,6 @@ p:12325	ہنسلیوں	0	ہَنسلِیوں	ہَنس+لِیوں		plural	m:79771	
 e:482	ہنسنا	0				exception		=x		0		
 e:369	ہنسو	0				exception		-x		0		
 e:438	ہنسی	0				exception		-x		0		
-e:484	ہنسی	0				exception		-x		0		
 m:79772	ہنڈیا	0	ہَنْڈِیا	ہَن+ڈِیا	hindi	base				0		
 m:79773	ہنگام	0	ہَنگام	ہَن+گام	persian	base				0		
 p:12327	ہنگاموں	0	ہَنْگاموں	ہَن+گزا+موں		plural	m:79774			0		
@@ -239,7 +237,6 @@ e:331	ہوئیں	0				exception		-x		0
 e:329	ہوئے	0				exception		-x		0		
 m:79776	ہوا	0	ہَوا	ہَوا	arabic	base				0		
 e:328	ہوا	0				exception		-x		0		
-e:363	ہوا	0				exception		-x		0		
 p:12329	ہواؤں	0	ہَواؤں	ہَوا+اوں		plural	m:79776			0		
 p:12328	ہوائیں	0	ہَوائیں	ہَوا+ایں		plural	m:79776			0		
 e:360	ہوتا	0				exception		=x		0		

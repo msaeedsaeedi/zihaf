@@ -28,9 +28,18 @@ const bytes = path
 const sha = createHash("sha256").update(bytes).digest("hex");
 if (sha !== DUMP_SHA256) throw new Error(`dump SHA-256 ${sha}, expected ${DUMP_SHA256}`);
 
+/** Row counts of the pinned dump, counted independently (MySQL COUNT(*) in the oracle database). */
+const EXPECTED_READ = { mastertable: 79_943, plurals: 12_361, variations: 3_206, exceptions: 838 };
+
 const { rows, report } = migrate(
   readTables(new TextDecoder("utf-8", { fatal: true }).decode(bytes), TABLES),
 );
+
+for (const t of TABLES) {
+  if (report.counts[t].read !== EXPECTED_READ[t]) {
+    throw new Error(`${t}: read ${report.counts[t].read} rows, the dump has ${EXPECTED_READ[t]}`);
+  }
+}
 
 await mkdir(REPORT, { recursive: true });
 for (const f of await readdir(OUT)) if (/^u[0-9A-F]{4,6}\.tsv$/.test(f)) await rm(join(OUT, f));

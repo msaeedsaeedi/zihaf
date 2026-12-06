@@ -2,7 +2,6 @@ id	key	sense	muarrab	syllables	language	kind	parent	codes	freq	prior	rime	note
 m:77535	گ	0	گ	گاف	persian	base				0		
 m:77536	گئی	0	گَئی	گَئی	sanskrit	base				0		
 e:256	گئی	0				exception		-x		0		
-e:458	گئی	0				exception		-x		0		
 m:77537	گئی بیتی	0	گَئی بِیتی	گَئی+بی+تی	unknown	base				0		
 m:77538	گئی گزری	0	گَئی گُزْری	گَئی+گُز+ری	unknown	base				0		
 m:77539	گئی گزری بات	0	گَئی گُزْری بات	گَئی+گُز+ری+بات	unknown	base				0		

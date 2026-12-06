@@ -86,11 +86,18 @@ export function parseValues(sql: string, start: number): { rows: Row[]; end: num
 /** All rows of the named tables, in dump order. */
 export function readTables(sql: string, tables: readonly string[]): Map<string, Row[]> {
   const out = new Map<string, Row[]>(tables.map((t) => [t, []]));
-  const re = /^INSERT INTO `([^`]+)` VALUES /gm;
+  // Every statement line that starts with INSERT is looked at. One for a
+  // wanted table in any form other than the plain extended INSERT this
+  // reader parses (column list, IGNORE, REPLACE, …) is an error, never
+  // silently skipped.
+  const re = /^(?:INSERT|REPLACE)\b[^\n]*/gm;
   for (let m = re.exec(sql); m; m = re.exec(sql)) {
-    const rows = out.get(m[1] ?? "");
+    const plain = /^INSERT INTO `([^`]+)` VALUES /.exec(m[0]);
+    const named = /`([^`]+)`/.exec(m[0])?.[1] ?? "";
+    const rows = out.get(plain?.[1] ?? named);
     if (!rows) continue;
-    const { rows: got, end } = parseValues(sql, m.index + m[0].length);
+    if (!plain) throw new Error(`dump: unsupported statement for ${named} at offset ${m.index}`);
+    const { rows: got, end } = parseValues(sql, m.index + plain[0].length);
     rows.push(...got);
     re.lastIndex = end;
   }

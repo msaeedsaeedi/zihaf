@@ -8,4 +8,6 @@ Zihaf's word list: one row per reading, one TSV file per initial letter (`u0627.
 
 **Migration report.** `migration/report.md` gives the reconciled counts and the cleaning steps. `migration/held.tsv` lists the rows held out for review, `migration/changed-keys.tsv` the keys the normaliser changed, and `migration/parity-notes.tsv` the rows whose cleaning can change a parity-profile result.
 
-**Parity order.** Legacy reads homographs in table-ID order, which differs from `sense` order for 25 keys. The parity build sorts a key's base rows by the number in `id`.
+**Held entries.** A plural or variation whose entry is held keeps its row, with an empty `parent`; its note names the held entry.
+
+**Parity order.** Legacy reads homographs in table-ID order, which differs from `sense` order for 25 keys. The parity build sorts a key's base rows by the number in `id`. Legacy also adds variations only for the *first* base row of a key (`Scansion.cs:1754`); 219 variations here hang off a later homograph and are reached only by their own word.

@@ -7,7 +7,22 @@ m:5402	mastertable	اپچ	NF placeholder
 m:6032	mastertable	اینڈنا	NF placeholder
 m:7158	mastertable	بانکا چھیلا	NF placeholder
 m:7437	mastertable	بحر	NF placeholder
+m:7558	mastertable	بد?ل	character lost in the legacy dump (?)
+m:7559	mastertable	بد?یا	character lost in the legacy dump (?)
+m:7560	mastertable	بد?یا دھر	character lost in the legacy dump (?)
+m:7561	mastertable	بد?یا ندھان	character lost in the legacy dump (?)
+m:7562	mastertable	بد?یا وان	character lost in the legacy dump (?)
+m:7563	mastertable	بد?یا ونٹ	character lost in the legacy dump (?)
+m:7564	mastertable	بد?یارتھی	character lost in the legacy dump (?)
+m:7565	mastertable	بد?یالے	character lost in the legacy dump (?)
+m:7566	mastertable	بد?یاں بھریاں	character lost in the legacy dump (?)
+m:7719	mastertable	بدخف?ت	character lost in the legacy dump (?)
+m:7756	mastertable	بدری?ت	character lost in the legacy dump (?)
+m:7787	mastertable	بدعت سی?ئہ	character lost in the legacy dump (?)
+m:7794	mastertable	بدعتی?ہ	character lost in the legacy dump (?)
+m:7979	mastertable	بدیعی?ہ	character lost in the legacy dump (?)
 m:8622	mastertable	برقی پتہ	NF placeholder
+m:8925	mastertable	بری 4 1	digit inside the word
 m:9028	mastertable	بسان	NF placeholder
 m:9051	mastertable	بسمل	NF placeholder
 m:9098	mastertable	بطلان	NF placeholder
@@ -20,6 +35,8 @@ m:9356	mastertable	بنی 2	NF placeholder
 m:9361	mastertable	بنی جان	NF placeholder
 m:9377	mastertable	بوالفضول	NF placeholder
 m:9378	mastertable	بوالہوس	NF placeholder
+m:9452	mastertable	بَڑَھئی	legacy never found it: stored word has diacritics
+m:9585	mastertable	بڑ?مچھا	character lost in the legacy dump (?)
 m:9809	mastertable	بگٹٹ	NF placeholder
 m:10124	mastertable	بھگندر	NF placeholder
 m:12387	mastertable	تشبیہ	NF placeholder
@@ -32,6 +49,10 @@ m:13893	mastertable	تمسک	NF placeholder
 m:13911	mastertable	تمنچہ	NF placeholder
 m:14248	mastertable	توسن	NF placeholder
 m:15248	mastertable	ثلاثی مجرد	NF placeholder
+m:15539	mastertable	جبری?ہ	character lost in the legacy dump (?)
+m:15540	mastertable	جبری?ہ 1	character lost in the legacy dump (?)
+m:15663	mastertable	جر?ت آموز	character lost in the legacy dump (?)
+m:15664	mastertable	جر?ت مند	character lost in the legacy dump (?)
 m:15957	mastertable	جلانتک	NF placeholder
 m:17072	mastertable	جھولنا 2	NF placeholder
 m:18153	mastertable	حرف تمنا	NF placeholder
@@ -91,6 +112,7 @@ m:24628	mastertable	دیدہ ریزی	NF placeholder
 m:24777	mastertable	دیپ	NF placeholder
 m:26834	mastertable	رم غزال	NF placeholder
 m:27328	mastertable	روحی	NF placeholder
+m:28054	mastertable	ریزہ چ?یں	character lost in the legacy dump (?)
 m:28362	mastertable	زبرجد	NF placeholder
 m:28565	mastertable	زرباف	NF placeholder
 m:28687	mastertable	زعم	NF placeholder
@@ -107,23 +129,44 @@ m:36786	mastertable	عزلت	NF placeholder
 m:38047	mastertable	غنچے	NF placeholder
 m:40175	mastertable	قدوہ	NF placeholder
 m:40176	mastertable	قدوۃ السالکین	NF placeholder
+m:40185	mastertable	قر?ت	character lost in the legacy dump (?)
 m:42118	mastertable	مار سیاہ	NF placeholder
 m:43353	mastertable	متون	NF placeholder
+m:43414	mastertable	مثبت ز?ندگی	character lost in the legacy dump (?)
+m:44666	mastertable	مد اللہ ظلالہ?	character lost in the legacy dump (?)
 m:45389	mastertable	مرغک	NF placeholder
 m:45711	mastertable	مزعوم	NF placeholder
 m:45807	mastertable	مسبب	NF placeholder
+m:49843	mastertable	ملامتی? الاصل	character lost in the legacy dump (?)
+m:50605	mastertable	من وجہ?	character lost in the legacy dump (?)
 m:54741	mastertable	مہیب	NF placeholder
+m:59147	mastertable	نسلا بعد نسلا?	character lost in the legacy dump (?)
 m:59539	mastertable	نصراللہ	NF placeholder
 m:61169	mastertable	نكٹائی	NF placeholder
+m:63348	mastertable	نگار? ارمنی	character lost in the legacy dump (?)
 m:64406	mastertable	وردہ	NF placeholder
 m:64447	mastertable	وسیم	NF placeholder
+m:66531	mastertable	پتھ?ر چٹ	character lost in the legacy dump (?)
 m:66606	mastertable	پخت و پز	NF placeholder
 m:68806	mastertable	پچنا	NF placeholder
+m:68922	mastertable	پڑھ?نی	character lost in the legacy dump (?)
 m:69848	mastertable	پیخال	NF placeholder
 m:70360	mastertable	پیچواں	NF placeholder
 m:72850	mastertable	چکی نامہ	NF placeholder
+m:75793	mastertable	کن ان?کھیوں سے	character lost in the legacy dump (?)
 m:79414	mastertable	گھڑونچی	NF placeholder
 m:79625	mastertable	ہاتھ لینا	NF placeholder
 m:79764	mastertable	ہمسایہ	NF placeholder
+e:17	exceptions	کِیا	legacy never found it: stored word has diacritics
+e:20	exceptions	الّاہ	legacy never found it: stored word has diacritics
+e:91	exceptions	تیوری 	legacy never found it: stored word has surrounding space
+e:98	exceptions	جرات 	legacy never found it: stored word has surrounding space
+e:105	exceptions	جوّ	legacy never found it: stored word has diacritics
+e:156	exceptions	روبہ 	legacy never found it: stored word has surrounding space
+e:309	exceptions	نگاہ 	legacy never found it: stored word has surrounding space
+e:402	exceptions	 دیوانہ	legacy never found it: stored word has surrounding space
+e:410	exceptions	الٰہ	legacy never found it: stored word has diacritics
 e:437	exceptions	بلا	invalid weight code "=X"
+e:612	exceptions	 جاؤں	legacy never found it: stored word has surrounding space
 e:621	exceptions	بیدا	invalid weight code "ٓ=x"
+e:689	exceptions	ٓآئینے	legacy never found it: stored word has diacritics
