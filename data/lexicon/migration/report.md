@@ -33,6 +33,7 @@ Rows read = rows written + rows dropped + rows held, per table. The tool fails i
 | leading or trailing white space trimmed | 88,433 |
 | no-break space in syllables treated as a separator | 1 |
 | parent held; link kept in the note | 10 |
+| sense renumbered after a held or dropped homograph | 1 |
 | spaces removed from exception codes | 252 |
 
 ## Keys changed by normalisation

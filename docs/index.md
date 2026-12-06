@@ -20,6 +20,7 @@
 | 1.0.4 | 6 Dec 2026 | Normaliser and tokeniser built (WP-ENG-01): property tests for idempotence, monotone position map and diacritic invariance; parity cleaning agrees with the oracle on 62 lines; rule R-TOK-040 (line budget). |
 | 1.0.5 | 6 Dec 2026 | Lexicon migrated (WP-DAT-01): 96,348 legacy rows reconcile to 95,599 written, 578 dropped, 171 held; cleaning report in `data/lexicon/migration/`; App. B lexicon format settled (file names, IDs for plurals and variations, multiple exception codes); R-LEX-001 corrected (variations are added, not substituted). |
 | 1.0.6 | 6 Dec 2026 | Metre catalogue exported (WP-DAT-03): 152 metres and 37 feet as TSV in `data/catalogue/` (planned as YAML in `data/metres/`), rebuilding the legacy arrays exactly; lint L-20–L-27 and R-MTR-040 checks with waivers for eight legacy entries; anomaly report; frequency defaults to the legacy usage flag (OQ-14). The caesura defect is renumbered LD-18, because LD-16 was already taken. |
+| 1.0.7 | 6 Dec 2026 | Lexicon lint (WP-DAT-02): L-01–L-11 in CI through `bun run lint:data`, also run for data-only pull requests; L-04 checks syllables against pronunciation conventions and L-05 numbers senses among base rows; 1,198 legacy findings baselined for review; L-12 moves to WP-ENG-03. |
 
 ## Status {.unnumbered}
 

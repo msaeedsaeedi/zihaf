@@ -363,6 +363,24 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
   rows.length = 0;
   rows.push(...kept);
 
+  // Senses of the base rows run from 0 without gaps (L-05): a held or
+  // dropped homograph leaves the others renumbered in sense order. Parity
+  // reads homographs by ID, not by sense, so results do not change.
+  const bases = new Map<string, LexRow[]>();
+  for (const r of rows)
+    if (r.kind === "base") (bases.get(r.key) ?? bases.set(r.key, []).get(r.key))?.push(r);
+  const renumbered = new Map<LexRow, number>();
+  for (const bs of bases.values())
+    [...bs].sort(compareRows).forEach((r, i) => {
+      if (r.sense !== i) renumbered.set(r, i);
+    });
+  rows.forEach((r, i) => {
+    const sense = renumbered.get(r);
+    if (sense === undefined) return;
+    step("sense renumbered after a held or dropped homograph");
+    rows[i] = { ...r, sense };
+  });
+
   // Held rows that legacy could use change parity results.
   for (const h of held) {
     if (h.reason === "NF placeholder")
@@ -385,7 +403,7 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
 export function compareRows(a: LexRow, b: LexRow): number {
   if (a.key !== b.key) return a.key < b.key ? -1 : 1;
   if (a.sense !== b.sense) return a.sense - b.sense;
-  const order = "mpve";
+  const order = "mpven";
   const ta = order.indexOf(a.id[0] ?? "");
   const tb = order.indexOf(b.id[0] ?? "");
   if (ta !== tb) return ta - tb;

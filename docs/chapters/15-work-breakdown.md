@@ -16,7 +16,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ORC-01 | Oracle harness | Docker image; JSON output; MySQL 5.6 | – | QR-01 |
 | WP-ORC-02 | Oracle validation | 4 Ghalib ghazals and 50 lines explained | ORC-01 | QR-01 |
 | WP-DAT-01 | Migration tool | Lexicon files; cleaning report; reconciled counts | – | FR-LEX-02 |
-| WP-DAT-02 | Lexicon lint | L-01–L-12 in CI | DAT-01 | FR-LEX-02 |
+| WP-DAT-02 | Lexicon lint | L-01–L-11 in CI; baseline of legacy findings | DAT-01 | FR-LEX-02 |
 | WP-DAT-03 | Catalogue export | Feet and metre files; round-trip test; L-20–L-27 | – | FR-MTR-01 |
 | WP-DAT-04 | Rule specification | Template; rules extracted per module | ORC-01 | QR-02 |
 | WP-DAT-05 | Corpora | Golden v0 (≥400 lines), labelled Ghalib, differential set, spot-check and trusted broken sets | DAT-03 | QR-01, QR-16 |
@@ -25,7 +25,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | **Engine** |  |  |  |  |
 | WP-ENG-01 | Normaliser, tokeniser | Rules and property tests | DAT-04 | FR-TAQ-05 |
 | WP-ENG-02 | Lexicon build and read | Trie artefact; size measured | DAT-01, ENG-01 | QR-06 |
-| WP-ENG-03 | Weight assignment | Build-time port of `assignCode`; parity report | ENG-02 | QR-01 |
+| WP-ENG-03 | Weight assignment | Build-time port of `assignCode`; parity report; lint L-12 | ENG-02 | QR-01 |
 | WP-ENG-04 | Lattice | Cross-word rules; carry states | ENG-03 | FR-TAQ-01 |
 | WP-ENG-14 | Reference matcher | Brute-force path enumeration over small lattices; property-test generators for variable-length readings, licences and caesuras | – | FR-TAQ-01, ADR-007 |
 | WP-ENG-05 | Catalogue compiler, matcher | Catalogue artefact; bit-parallel matcher ([§@sec-matcher]) that agrees with the reference matcher; counters | DAT-03, ENG-04, ENG-14 | FR-TAQ-01/03 |

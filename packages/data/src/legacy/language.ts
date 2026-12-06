@@ -33,6 +33,9 @@ const NAMES: Readonly<Record<string, string>> = {
   بنگلہ: "bengali",
 };
 
+/** The `language` enumeration (App. B); a base row holds one or more, comma-separated. */
+export const LANGUAGES: ReadonlySet<string> = new Set([...Object.values(NAMES), "unknown"]);
+
 export interface Language {
   /** Comma-separated enumeration values, or `unknown`. */
   readonly value: string;

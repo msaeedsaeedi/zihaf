@@ -116,7 +116,7 @@ export function metreLine(m: Metre): string {
 
 function rows(text: string, columns: readonly string[], file: string): string[][] {
   if (text.includes("\r")) throw new Error(`${file}: CR line ending`);
-  if (text.startsWith("﻿")) throw new Error(`${file}: byte-order mark`);
+  if (text.startsWith("\uFEFF")) throw new Error(`${file}: byte-order mark`);
   if (!text.endsWith("\n")) throw new Error(`${file}: no final newline`);
   const lines = text.slice(0, -1).split("\n");
   if (lines[0] !== columns.join("\t")) throw new Error(`${file}: header differs`);

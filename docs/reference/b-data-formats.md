@@ -11,7 +11,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | `sense` | integer ≥0 | Homograph number; replaces legacy digit suffixes. |
 | `muarrab` | text | Vowelled form; may be empty. |
 | `syllables` | text | Syllable split with diacritics, joined by `+` (legacy separated by `+` and spaces). Empty for exceptions. |
-| `language` | enumeration | Word origin. Legacy values kept (Arabic, Persian, Sanskrit, …); about 70% of legacy rows have one. Others are `unknown`, never guessed. Several origins are comma-separated (`arabic,persian`). Empty for plurals and variations: legacy gives them the language of the base rows found with them. |
+| `language` | enumeration | Word origin. Legacy values kept (Arabic, Persian, Sanskrit, …); about 70% of legacy rows have one. Others are `unknown`, never guessed. Several origins are comma-separated (`arabic,persian`). Empty for plurals, variations and exceptions: legacy gives plurals and variations the language of the base rows found with them, and exceptions have none. |
 | `kind` | enumeration | base, plural, variation, exception. |
 | `parent` | id | Base entry for plurals and variations; empty otherwise. |
 | `codes` | weights | Only for exceptions: one to three fixed weight strings, separated by `\|`, in legacy order. |
@@ -37,15 +37,15 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-01 | UTF-8 without BOM, LF endings, header row, exactly 13 columns. | error |
 | L-02 | `id` well-formed and unique across all files. | error |
 | L-03 | `key` is unchanged by normalisation. | error |
-| L-04 | Letters of `syllables` (without diacritics and `+`) spell `key`. | error |
-| L-05 | (`key`, `sense`) unique; senses numbered from 0 without gaps. | error |
-| L-06 | `language` and `kind` within their enumerations. | error |
+| L-04 | `syllables` spell `key` as pronounced: letters align one to one, or under the closed list of pronunciation conventions in `packages/data/src/lexicon/pronunciation.ts` (izafat ے, a doubled letter for tashdid, ئ written ا, silent و, ن as ں or م, the Arabic article assimilated, Arabic consonants by their Urdu sound). A base, plural or variation has syllables; an exception has none. | error |
+| L-05 | Among base rows, (`key`, `sense`) unique and senses numbered from 0 without gaps; plurals, variations and exceptions have sense 0. | error |
+| L-06 | `kind` within its enumeration; `language` a list of distinct enumeration values (or `unknown` alone) on base rows, empty on the others; `sense`, `freq` and `prior` are integers, `prior` set, `rime` empty. | error |
 | L-07 | `codes` present exactly for exceptions, over `-`{.wt} `=`{.wt} `x`{.wt}. | error |
 | L-08 | `parent` exists and is a base entry exactly for plurals and variations. | error |
-| L-09 | Every syllable maps to a weight under the weight rules. | error |
+| L-09 | Every syllable has a shape the weight rules classify: 1–5 letters once diacritics, ھ and ں are removed (legacy `assignCode` silently drops any other syllable, R-WGT-010). Words of one or two letters are weighed whole (R-LEX-050) and skip this check. | error |
 | L-10 | No placeholder values (`NF`, `?`, `TODO`) in shipped columns. | error |
 | L-11 | Row in the file of its initial letter; rows sorted. | error |
-| L-12 | Computed weights differ from the legacy computation. | warning |
+| L-12 | Computed weights differ from the legacy computation. Built with the weight rules (WP-ENG-03). | warning |
 | **Catalogue** |  |  |
 | L-20 | Patterns use only `-`{.wt} `=`{.wt} `/`{.wt} `+`{.wt}; `(=)` only in Hindi and zamzama metres and feet. | error |
 | L-21 | Feet exist, belong to the metre's group, and joined with the caesuras equal the pattern. | error |
@@ -55,6 +55,10 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-25 | Every metre has ≥2 examples before launch. | error at launch |
 | L-26 | Anomalies in the legacy arrays are listed (`anomalies.md`), not silently fixed; every waiver has a note and is still needed. | report; error for waivers |
 | L-27 | IDs kebab-case and unique; enumerations, `family`, `usage` and `legacy_index` well-formed. | error |
+
+**Running the lint.** `bun run lint:data` checks the lexicon and the catalogue; it is part of `bun run check`, which CI runs on every pull request that touches `packages/` or `data/`.
+
+**Lexicon baseline.** Legacy rows that break L-04, L-08 or L-09 are listed in `data/lexicon/lint-baseline.tsv` (`id`, `rule`) until a reviewed fix: a listed finding is reported, not an error. Any other finding is an error, and so is a baseline entry that no longer fires, so the list only shrinks. No other rule can be baselined.
 
 ## Metre catalogue
 
