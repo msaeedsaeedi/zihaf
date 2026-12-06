@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Exact matching of all patterns in one lattice pass (§6.9, ADR-007 amended).
+//
+// A state is (word boundary, syllable offset, carry state). It holds the
+// patterns still consistent with some path that reaches it: a bitset for the
+// fixed track and one automaton word per Hindi/zamzama pattern. Paths merge
+// (bitwise OR) only when all three coordinates agree, so the merge is exact.
+
+import { andInPlace, andNotInPlace, type Bitset, has, isEmpty, orInPlace } from "./bitset.ts";
+import { type Catalogue, step } from "./compile.ts";
+import { type Lattice, PLAIN } from "./model.ts";
+
+interface Live {
+  readonly fixed: Bitset;
+  readonly auto: Uint32Array;
+}
+
+/** Work counters (§11, "Work counters instead of time"). */
+export interface Counters {
+  states: number;
+  edges: number;
+}
+
+const key = (offset: number, carry: number): number => offset * 3 + carry;
+
+/** Indices of the patterns that match some path exactly, ascending. */
+export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters): number[] {
+  const { fixed, automata } = cat;
+  let states = new Map<number, Live>();
+  const start: Live = { fixed: fixed.all.slice(), auto: Uint32Array.from(automata, () => 1) };
+  states.set(key(0, PLAIN), start);
+
+  for (const edges of lattice) {
+    const next = new Map<number, Live>();
+    for (const [k, live] of states) {
+      const offset = Math.floor(k / 3);
+      const carry = k % 3;
+      if (counters) counters.states++;
+      for (const e of edges) {
+        if (e.from !== carry) continue;
+        if (counters) counters.edges++;
+        const f = live.fixed.slice();
+        const a = live.auto.slice();
+        let fixedAlive = !isEmpty(f);
+        let autoAlive = a.some((s) => s !== 0);
+        const len = e.weights.length;
+        for (let j = 0; j < len && (fixedAlive || autoAlive); j++) {
+          const pos = offset + j;
+          const w = e.weights[j] ?? "x";
+          if (fixedAlive) {
+            const lg = fixed.long[pos];
+            const sh = fixed.short[pos];
+            if (!lg || !sh) fixedAlive = false;
+            else if (w === "=") fixedAlive = andInPlace(f, lg);
+            else if (w === "-") fixedAlive = andInPlace(f, sh);
+            else {
+              const either = lg.slice();
+              orInPlace(either, sh);
+              fixedAlive = andInPlace(f, either);
+            }
+            // Inside a word, no caesura (R-MTR-010).
+            const c = fixed.caesuraAt[pos + 1];
+            if (fixedAlive && j < len - 1 && c) fixedAlive = andNotInPlace(f, c);
+          }
+          if (autoAlive) {
+            autoAlive = false;
+            for (let i = 0; i < a.length; i++) {
+              const au = automata[i];
+              const s = au ? step(au, a[i] ?? 0, w) : 0;
+              a[i] = s;
+              if (s !== 0) autoAlive = true;
+            }
+          }
+        }
+        // A caesura needs a plain boundary: drop patterns with one here
+        // when this reading carries into the next word (R-MTR-010).
+        const end = offset + len;
+        const c = fixed.caesuraAt[end];
+        if (fixedAlive && e.to !== PLAIN && c) fixedAlive = andNotInPlace(f, c);
+        if (!fixedAlive && !autoAlive) continue;
+        if (!fixedAlive) f.fill(0);
+        const nk = key(end, e.to);
+        const prev = next.get(nk);
+        if (prev) {
+          orInPlace(prev.fixed, f);
+          for (let i = 0; i < a.length; i++)
+            prev.auto[i] = ((prev.auto[i] ?? 0) | (a[i] ?? 0)) >>> 0;
+        } else next.set(nk, { fixed: f, auto: a });
+      }
+    }
+    states = next;
+  }
+
+  const out: number[] = [];
+  for (const [k, live] of states) {
+    if (k % 3 !== PLAIN) continue;
+    const ends = fixed.endsAt[Math.floor(k / 3)];
+    if (ends) {
+      fixed.index.forEach((orig, bit) => {
+        if (has(live.fixed, bit) && has(ends, bit)) out.push(orig);
+      });
+    }
+    automata.forEach((au, i) => {
+      if (((live.auto[i] ?? 0) & au.final) !== 0) out.push(au.index);
+    });
+  }
+  return [...new Set(out)].sort((x, y) => x - y);
+}

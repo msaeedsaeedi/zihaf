@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// WP-ENG-14: the bit-parallel kernel must agree with the reference matcher,
+// on the set of matches and on the cheapest path for each (ADR-007 amended).
+
+import { describe, expect, test } from "bun:test";
+import fc from "fast-check";
+import {
+  CONSONANT_CARRIED,
+  compile,
+  type Counters,
+  type Edge,
+  type Lattice,
+  matchAll,
+  type Pattern,
+  PLAIN,
+  scanExact,
+  VOWEL_CARRIED,
+} from "../src/index.ts";
+import { scanCase } from "./arbitraries.ts";
+import { referenceScan } from "./reference.ts";
+
+const RUNS = 10_000;
+const plain = (weights: string, cost = 0): Edge => ({
+  from: PLAIN,
+  to: PLAIN,
+  weights: weights.split("") as Edge["weights"],
+  cost,
+});
+const fixed = (tokens: string, caesuras: number[] = []): Pattern => ({
+  tokens: tokens.split("") as Pattern["tokens"],
+  caesuras,
+});
+
+describe("ADR-007: kernel agrees with the reference matcher", () => {
+  test(`exact matches, ${RUNS} random lattices`, () => {
+    fc.assert(
+      fc.property(scanCase, ({ lattice, patterns }) => {
+        const expected = referenceScan(lattice, patterns).map((m) => m.pattern);
+        expect(matchAll(lattice, compile(patterns))).toEqual(expected);
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  test(`cheapest path per match, ${RUNS} random lattices`, () => {
+    fc.assert(
+      fc.property(scanCase, ({ lattice, patterns }) => {
+        expect(scanExact(lattice, patterns)).toEqual(referenceScan(lattice, patterns));
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  test("the generated cases exercise what they claim to", () => {
+    const sample = fc.sample(scanCase, { numRuns: 2000, seed: 42 });
+    let withMatch = 0;
+    let hindiMatch = 0;
+    let caesuraMatch = 0;
+    let carriedMatch = 0;
+    let variableLength = 0;
+    for (const { lattice, patterns } of sample) {
+      const ms = referenceScan(lattice, patterns);
+      if (ms.length > 0) withMatch++;
+      if (lattice.some((es) => new Set(es.map((e) => e.weights.length)).size > 1)) variableLength++;
+      for (const m of ms) {
+        const p = patterns[m.pattern];
+        if (p?.tokens.includes("L")) hindiMatch++;
+        if ((p?.caesuras.length ?? 0) > 0) caesuraMatch++;
+        if (m.path.some((ei, w) => (lattice[w]?.[ei]?.to ?? PLAIN) !== PLAIN)) carriedMatch++;
+      }
+    }
+    expect(withMatch).toBeGreaterThan(sample.length * 0.5);
+    expect(variableLength).toBeGreaterThan(sample.length * 0.5);
+    expect(hindiMatch).toBeGreaterThan(100);
+    expect(caesuraMatch).toBeGreaterThan(100);
+    expect(carriedMatch).toBeGreaterThan(100);
+  });
+});
+
+describe("worked examples", () => {
+  test("R-CRW-010: دل as = or -x keeps both offsets apart", () => {
+    // Plain دل is one syllable; with izafat it is two. Merging the two paths
+    // at the boundary would compare اب with the wrong pattern position.
+    const lattice: Lattice = [
+      [plain("="), { from: PLAIN, to: PLAIN, weights: ["-", "x"], cost: 3 }],
+      [plain("=")],
+    ];
+    const patterns = [fixed("=="), fixed("-=="), fixed("-=-")];
+    expect(scanExact(lattice, patterns)).toEqual([
+      { pattern: 0, cost: 0, path: [0, 0] },
+      { pattern: 1, cost: 3, path: [1, 0] },
+    ]);
+  });
+
+  test("R-CRW-030: alif-wasl path dl·ab reaches the same state as the plain path", () => {
+    const lattice: Lattice = [
+      [plain("="), { from: PLAIN, to: CONSONANT_CARRIED, weights: ["-"], cost: 2 }],
+      [plain("="), { from: CONSONANT_CARRIED, to: PLAIN, weights: ["="], cost: 0 }],
+    ];
+    expect(scanExact(lattice, [fixed("=="), fixed("-=")])).toEqual([
+      { pattern: 0, cost: 0, path: [0, 0] },
+      { pattern: 1, cost: 2, path: [1, 1] },
+    ]);
+  });
+
+  test("R-MTR-010: no word across a caesura, and none at a carried boundary", () => {
+    const lattice: Lattice = [
+      [plain("=="), { from: PLAIN, to: VOWEL_CARRIED, weights: ["=", "="], cost: 0 }],
+      [plain("="), { from: VOWEL_CARRIED, to: PLAIN, weights: ["="], cost: 0 }],
+    ];
+    expect(matchAll(lattice, compile([fixed("===", [2])]))).toEqual([0]); // plain boundary at 2
+    expect(matchAll(lattice, compile([fixed("===", [1])]))).toEqual([]); // inside the first word
+    const carriedOnly: Lattice = [
+      [{ from: PLAIN, to: VOWEL_CARRIED, weights: ["=", "="], cost: 0 }],
+      [{ from: VOWEL_CARRIED, to: PLAIN, weights: ["="], cost: 0 }],
+    ];
+    expect(matchAll(carriedOnly, compile([fixed("===", [2])]))).toEqual([]);
+  });
+
+  test("R-MTR-020: a substitutable long accepts = or two shorts", () => {
+    const hindi: Pattern = { tokens: ["L", "="], caesuras: [] };
+    expect(matchAll([[plain("==")]], compile([hindi]))).toEqual([0]);
+    expect(matchAll([[plain("--=")]], compile([hindi]))).toEqual([0]);
+    expect(matchAll([[plain("-=")]], compile([hindi]))).toEqual([]);
+    // Two shorts split across words still count as one long.
+    expect(matchAll([[plain("-")], [plain("-=")]], compile([hindi]))).toEqual([0]);
+  });
+
+  test("work counters count states and edges", () => {
+    const counters: Counters = { states: 0, edges: 0 };
+    matchAll([[plain("="), plain("-")], [plain("=")]], compile([fixed("==")]), counters);
+    // The "-" reading kills "==" at once, so only one state survives word 1.
+    expect(counters).toEqual({ states: 2, edges: 3 });
+  });
+});
+
+// The defect the review found: merging states by word boundary alone. A
+// matcher that keeps only the first offset per boundary must be caught.
+function matchWithoutOffsetKey(lattice: Lattice, patterns: readonly Pattern[]): number[] {
+  let offset = 0;
+  let live = new Set(patterns.map((_, i) => i));
+  for (const edges of lattice) {
+    let nextOffset: number | undefined;
+    const nextLive = new Set<number>();
+    for (const e of edges) {
+      for (const i of live) {
+        const p = patterns[i];
+        if (p && e.weights.every((w, k) => w === "x" || w === p.tokens[offset + k]))
+          nextLive.add(i);
+      }
+      nextOffset ??= offset + e.weights.length;
+    }
+    offset = nextOffset ?? offset;
+    live = nextLive;
+  }
+  return [...live].filter((i) => patterns[i]?.tokens.length === offset).sort((a, b) => a - b);
+}
+
+test("ADR-007: the property test catches a matcher that merges across offsets", () => {
+  const plainOnly = scanCase.map(({ lattice, patterns }) => ({
+    lattice: lattice.map((es) => es.map((e) => ({ ...e, from: PLAIN, to: PLAIN }))),
+    patterns: patterns.filter((p) => !p.tokens.includes("L")).map((p) => ({ ...p, caesuras: [] })),
+  }));
+  const result = fc.check(
+    fc.property(plainOnly, ({ lattice, patterns }) => {
+      expect(matchWithoutOffsetKey(lattice, patterns)).toEqual(
+        referenceScan(lattice, patterns).map((m) => m.pattern),
+      );
+    }),
+    { numRuns: 2000, seed: 7 },
+  );
+  expect(result.failed).toBe(true);
+});
