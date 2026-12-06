@@ -10,6 +10,20 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `tools/r4_score.py` | Scores an engine's JSONL output on the test set at metre-family level. |
 | `tools/r5_analyse.py` | Ambiguity and self-training numbers from an engine's JSONL over a corpus (`--family` groups metre names roughly). |
 | `tools/lexicon_stats.py` | Lexicon coverage, homographs and origin labels over a corpus. |
+| `tools/make_broken.py` | Makes broken lines from a corpus: one word dropped, added or replaced, fixed seed. |
+| `tools/fetch_prose.py` | Urdu prose sentences from the full text of 40 large Urdu Wikipedia articles. |
+| `tools/ub_load.mjs`, `tools/ub_run.mjs` | Run urdubahr.com's engine locally over a corpus (the engine file itself is not included; see the comment in `ub_load.mjs`). |
+| `tools/compare.py`, `tools/sweep.py` | Compare two engines on verse, broken lines and prose; sweep urdubahr's acceptance cutoff. |
+
+**Rerunning the scale benchmark** (Evidence appendix, "Benchmark at scale"):
+
+1. `python3 -I tools/fetch_ghalib.py WORK` → `WORK/ghalib.json`.
+2. `python3 -I tools/make_broken.py WORK/ghalib.json WORK/broken.json 1000` and `python3 -I tools/fetch_prose.py WORK/prose.json 1000`.
+3. `node tools/ub_run.mjs ub_engine.js CORPUS.json OUT.jsonl` for each corpus (outputs `ub_ghalib.jsonl`, `ub_broken.jsonl`, `ub_prose.jsonl`).
+4. Aruuz-Nigar through its Python API (`Scansion`, `match_line_to_meters`), one JSONL line per input with its exact matches (`nigar_broken.jsonl`, `nigar_prose.jsonl`, and the Ghalib file). The runner is not committed because it imports GPL-3.0 code.
+5. `python3 -I tools/compare.py WORK GHALIB_NIGAR.jsonl` and `python3 -I tools/sweep.py WORK`.
+
+Wikipedia text is CC BY-SA and is used here for private evaluation only; it is not committed.
 
 The scripts are plain Python 3 with no dependencies. Run them with `python3 -I`. Engine outputs and lexicon-derived files are not committed: they embed third-party data.
 
