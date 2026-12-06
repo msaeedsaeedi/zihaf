@@ -5,13 +5,13 @@
 Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are derived from it in CI and never edited by hand. The database holds only operational data.
 
 ::: {.notebox title="Planned, not yet built"}
-This chapter describes the target layout. Built so far: the lexicon, converted by WP-DAT-01 into `data/lexicon/` under the upstream GPL-2.0 (ADR-025), and the rule specification (`docs/prosody/rules.md`). Everything else under `data/` and `packages/data/dist/` is planned.
+This chapter describes the target layout. Built so far: the lexicon, converted by WP-DAT-01 into `data/lexicon/` under the upstream GPL-2.0 (ADR-025), the metre catalogue, exported by WP-DAT-03 into `data/catalogue/`, and the rule specification (`docs/prosody/rules.md`). Everything else under `data/` and `packages/data/dist/` is planned.
 :::
 
 | Data | Location | Format | Changed by |
 |----------------------------|--------------------------------------|------------------|------------------------------------------------------------------------|
 | Lexicon | `data/lexicon/` | TSV | PR with lint and behaviour diff |
-| Feet and metres | `data/metres/` | YAML | PR with expert review |
+| Feet and metres | `data/catalogue/` | TSV | PR with lint and expert review |
 | Rule specification | `docs/prosody/rules.md` | Markdown | PR; expert for status changes |
 | Ranking costs | `data/costs.yaml` (licences, metre prior); reading priors in the lexicon | YAML, TSV | Cost-learning job, reviewed PR |
 | Messages | `data/messages/` | YAML | PR with expert review |
@@ -31,7 +31,11 @@ Lint rules L-01–L-12 ([App. @sec-formats]) block any malformed row: wrong colu
 
 ## Metre catalogue
 
-Feet are named once; each metre lists its feet, family, zihafat, caesura positions, allowed variants, group (regular, rubai, Hindi, zamzama) and example lines from the golden corpus. Each metre also stores its full pattern, so a round-trip test proves equality with legacy `Meters.cs`. Catalogue lint (L-20–L-26) also lists anomalies found in the legacy arrays instead of silently fixing them; 14 metre IDs appear more than once in legacy (LD-16). Each metre also carries its family, its frequency class (common, occasional, rare) and its other names ([§@sec-compile]).
+Feet are named once; each metre lists its feet, family, zihafat, caesura positions, allowed variants, group (regular, rubai, Hindi, zamzama) and example lines from the golden corpus. Each metre also stores its full pattern, so a round-trip test proves equality with legacy `Meters.cs`. Catalogue lint (L-20–L-27) also lists anomalies found in the legacy arrays instead of silently fixing them; 14 metre IDs appear more than once in legacy (LD-16). Each metre also carries its family, its frequency class (common, occasional, rare) and its other names ([§@sec-compile]).
+
+::: {.notebox title="Implementation note (WP-DAT-03)"}
+The export (`packages/data/scripts/export-catalogue.ts`) wrote 152 metres (129 regular, 12 rubai, 8 Hindi, 3 zamzama) and 37 feet (the 32 legacy feet and five Hindi and zamzama feet that legacy names only in `specialMetersAfail`) to `data/catalogue/`. The files rebuild every legacy array exactly; the test compares against a digest pinned from `Meters.cs`, which is not committed. The only edit is one trailing space in a name. Legacy's seven "varied" metres are not exported: `numVariedMeters` is 0, so legacy never searches them, and each repeats a regular pattern. Eight legacy entries break a check (two end in a short, three pairs share a pattern) and stay for parity, each with a waiver and a note; the lint fails on any other finding and on a stale waiver. Families follow legacy's shared IDs, except that ID 103 joins two unrelated metres. Frequency defaults to legacy's usage flag (13 rare) until the expert classifies the catalogue (OQ-14); the handbook's list of 37 is not yet mapped to legacy entries. `data/catalogue/anomalies.md` is the L-26 report.
+:::
 
 ## Corpora {#sec-corpora}
 

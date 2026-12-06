@@ -19,6 +19,7 @@
 | 1.0.3 | 6 Dec 2026 | Rule specification extracted (WP-DAT-04): every rule cites its legacy line or source; legacy pipeline corrected (suffix derivation, overwriting line rules, poem level); LD-16, LD-17. |
 | 1.0.4 | 6 Dec 2026 | Normaliser and tokeniser built (WP-ENG-01): property tests for idempotence, monotone position map and diacritic invariance; parity cleaning agrees with the oracle on 62 lines; rule R-TOK-040 (line budget). |
 | 1.0.5 | 6 Dec 2026 | Lexicon migrated (WP-DAT-01): 96,348 legacy rows reconcile to 95,599 written, 578 dropped, 171 held; cleaning report in `data/lexicon/migration/`; App. B lexicon format settled (file names, IDs for plurals and variations, multiple exception codes); R-LEX-001 corrected (variations are added, not substituted). |
+| 1.0.6 | 6 Dec 2026 | Metre catalogue exported (WP-DAT-03): 152 metres and 37 feet as TSV in `data/catalogue/` (planned as YAML in `data/metres/`), rebuilding the legacy arrays exactly; lint L-20–L-27 and R-MTR-040 checks with waivers for eight legacy entries; anomaly report; frequency defaults to the legacy usage flag (OQ-14). The caesura defect is renumbered LD-18, because LD-16 was already taken. |
 
 ## Status {.unnumbered}
 

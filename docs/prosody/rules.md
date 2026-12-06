@@ -1,6 +1,6 @@
 # Zihaf rule specification
 
-Status: v0.3, 6 December 2026 (WP-DAT-04; WP-ENG-01 tests linked). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
+Status: v0.4, 6 December 2026 (WP-DAT-04; WP-ENG-01 and WP-DAT-03 tests linked). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
 
 This file is the normative source for engine behaviour (architecture document §6, "Rule families"). Every behaviour of the engine belongs to one rule here, and every rule has tests whose names contain its ID. If the engine and this file disagree, one of them is fixed in the same pull request.
 
@@ -927,12 +927,12 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Status | proposed |
 | Profiles | both |
 | Source | §7 "Catalogue". |
-| Statement | The catalogue export (WP-DAT-03) fails if a pattern has three shorts in a row, ends in a short, has a caesura at the start or end, or duplicates another pattern under a different name. |
+| Statement | The catalogue lint (WP-DAT-03) fails if a pattern has three shorts in a row (`three-shorts`), ends in a short (`final-short`), has a caesura at the start or end (`caesura-edge`), is a rubai pattern that does not start with two longs and end in one (`rubai-shape`), or has the weights of another metre under a different name (`duplicate`) [@R1]. |
 | Applies | Every catalogue entry, at build time. |
-| Effect | Build error, listing the entry. Known duplicates are kept with a note (B2). |
+| Effect | Build error, listing the entry. A legacy entry kept for parity names the check in its `waive` column with a note; it is then listed, not an error (L-26). Eight legacy entries are waived: two end in مفعولاتُ, three pairs share a pattern (`data/catalogue/anomalies.md`). |
 | Cost | None. |
-| Examples | `21212222121222` has two names (B2). |
-| Tests | WP-DAT-03; names contain `R-MTR-040`. |
+| Examples | `21212222121222` has two names (B2), kept as an alias. `===-` at the end of منسرح مثمن سالم is a waived final short. |
+| Tests | `packages/data/test/catalogue.test.ts`; names contain `R-MTR-040`. |
 
 #### R-MTR-050 Common metres first; rare metres marked
 

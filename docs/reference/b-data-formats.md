@@ -47,30 +47,45 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-11 | Row in the file of its initial letter; rows sorted. | error |
 | L-12 | Computed weights differ from the legacy computation. | warning |
 | **Catalogue** |  |  |
-| L-20 | Patterns use only `-`{.wt} `=`{.wt} `/`{.wt} `+`{.wt} (and parentheses for Hindi groups). | error |
-| L-21 | Concatenated feet equal the pattern. | error |
+| L-20 | Patterns use only `-`{.wt} `=`{.wt} `/`{.wt} `+`{.wt}; `(=)` only in Hindi and zamzama metres and feet. | error |
+| L-21 | Feet exist, belong to the metre's group, and joined with the caesuras equal the pattern. | error |
 | L-22 | Metre IDs unique. | error |
-| L-23 | No two metres with the same pattern and group. | error |
+| L-23 | No two metres with the same weights in one group, unless both waive it. | error |
 | L-24 | Every example ID exists in the golden corpus. | error |
 | L-25 | Every metre has ≥2 examples before launch. | error at launch |
-| L-26 | Anomalies in the legacy arrays are listed, not silently fixed. | report |
+| L-26 | Anomalies in the legacy arrays are listed (`anomalies.md`), not silently fixed; every waiver has a note and is still needed. | report; error for waivers |
+| L-27 | IDs kebab-case and unique; enumerations, `family`, `usage` and `legacy_index` well-formed. | error |
 
-## Metre catalogue entry
+## Metre catalogue
 
-| Field | Content |
+UTF-8 TSV with a header row, in `data/catalogue/`: `feet.tsv` and `metres.tsv`, rows in legacy order. Lists inside a cell are separated by `|`. Patterns use the legacy notation: `=`{.wt} long, `-`{.wt} short, `/` between feet, `+` at a caesura, and in Hindi and zamzama metres `(=)` for a long that may be two shorts (R-MTR-020).
+
+| Column (`feet.tsv`) | Content |
 |------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `id` | Stable kebab-case ID, e.g. `ramal-musamman-mahzuf` |
-| `legacy_index` | Position in the legacy arrays |
-| `name` | Urdu and English names |
-| `aliases` | Other names for the same pattern in other traditions or tools, shown after the main name |
-| `family`, `zihafat` | Family ID (variants that are never an error between each other) and list of alterations |
-| `frequency` | common, occasional or rare; enters the metre prior |
-| `feet` | Foot IDs, defined once in the feet file with their weights and names |
-| `pattern` | Full pattern, must equal the concatenated feet |
-| `caesura` | Foot boundaries carrying a caesura |
-| `variants` | Whether an extra final short and a caesura short are allowed, per metre |
+| `id` | Stable kebab-case ID, the romanised name (`mafaaiilun`; ā → aa, ī → ii, ū → uu) |
+| `legacy_index` | Position in the legacy `feet` array; empty for the five Hindi and zamzama feet, which legacy names only through `specialMetersAfail` |
+| `group` | regular (used by regular and rubai metres), hindi, zamzama |
+| `pattern`, `name_ur`, `name_en` | Weights and names |
+| `note` | For reviewers |
+
+| Column (`metres.tsv`) | Content |
+|------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `id` | Stable kebab-case ID from the romanised name, e.g. `ramal-musamman-makhbun-mahzuf`; rubai IDs start `rubai-`; a repeated name is numbered (`-2`, `-3`) in legacy order |
+| `legacy_index` | Position in legacy's search order: 129 regular, then 12 rubai, then 11 Hindi and zamzama metres (0–151) |
+| `legacy_id` | The ID legacy reports: `Meters.id` for regular metres, −2 for rubai, −2 − k for the k-th special metre. Parity groups results by it. |
 | `group` | regular, rubai, hindi, zamzama |
-| `usage`, `examples` | Legacy usage flag; golden-corpus line IDs |
+| `name_ur`, `name_en`, `aliases` | Legacy name, its romanisation, other names for the same pattern in other traditions or tools |
+| `family` | ID of the family's first metre; variants within a family are never an error between each other. Derived from `legacy_id`, except where legacy gives one ID to unrelated metres. |
+| `zihafat` | Romanised alterations from the name (سالم omitted) |
+| `frequency` | common, occasional or rare; enters the metre prior. Default until the expert classifies (OQ-14): legacy `usage` 0 is rare, everything else common. |
+| `feet` | Foot IDs |
+| `caesura` | Foot counts after which a caesura falls |
+| `pattern` | Full pattern; must equal the feet joined with `/` and `+` |
+| `variants` | `final_short` (R-MTR-002) and `caesura_short` (R-MTR-003) where the improved profile allows them; parity allows both everywhere |
+| `usage` | Legacy usage flag (0 or 1); empty outside regular metres |
+| `examples` | Golden-corpus line IDs |
+| `waive` | Lint findings accepted for a legacy entry: `L-23` or `R-MTR-040:<check>` |
+| `note` | For reviewers; required with `waive` |
 
 ## Rule specification entry
 
