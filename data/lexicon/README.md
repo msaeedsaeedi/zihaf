@@ -1,0 +1,11 @@
+# Lexicon
+
+Zihaf's word list: one row per reading, one TSV file per initial letter (`u0627.tsv` is ا). The columns are defined in the architecture document, App. B, "Lexicon rows".
+
+**Origin.** Converted from the Aruuz database dump (`DB/AruuzDB.sql`, upstream commit `058fcd6`) by Sayed Zeeshan Asghar, under the GPL-2.0 (ADR-025; see `NOTICE`). Each row's `id` names the legacy table it came from: `m:` mastertable, `p:` plurals, `v:` variations, `e:` exceptions, `n:` new.
+
+**Regenerating.** `bun packages/data/scripts/migrate-legacy.ts [AruuzDB.sql]` rewrites the `u*.tsv` files and `migration/`. It is deterministic. After the first reviewed edit to these files the tool is kept only for reproducibility; changes are made here, by pull request (§7).
+
+**Migration report.** `migration/report.md` gives the reconciled counts and the cleaning steps. `migration/held.tsv` lists the rows held out for review, `migration/changed-keys.tsv` the keys the normaliser changed, and `migration/parity-notes.tsv` the rows whose cleaning can change a parity-profile result.
+
+**Parity order.** Legacy reads homographs in table-ID order, which differs from `sense` order for 25 keys. The parity build sorts a key's base rows by the number in `id`.

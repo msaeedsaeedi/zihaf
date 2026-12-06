@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from "bun:test";
 import fc from "fast-check";
-import { MAX_WORDS, tokenise } from "../src/index.ts";
+import { lexiconKey, MAX_WORDS, normalise, tokenise } from "../src/index.ts";
 import { urduText } from "./text-arbitraries.ts";
 
 // Vowel marks only: hamza above or below and madda can form a new letter
@@ -106,7 +106,11 @@ describe("tokenise: properties", () => {
       fc.property(
         urduText,
         fc.array(fc.tuple(fc.nat(), fc.constantFrom(...VOWEL_MARKS))),
-        (s, adds) => {
+        (raw, adds) => {
+          // Start from normalised text: in raw text a removed tatweel can sit
+          // between a letter and its madda, and an inserted mark would then
+          // block their composition into a new letter.
+          const s = normalise(raw).text;
           const before = keys(s);
           let t = s;
           for (const [pos, mark] of adds) {
@@ -151,6 +155,15 @@ describe("tokenise: properties", () => {
               .join(" "),
           ).tokens.map((t) => t.key),
         );
+      }),
+      { numRuns: RUNS },
+    );
+  });
+  test(`lexiconKey agrees with the tokeniser on single words (${RUNS} runs)`, () => {
+    fc.assert(
+      fc.property(urduText, (s) => {
+        const words = tokenise(s).tokens.filter((t) => t.scan);
+        for (const w of words) expect(lexiconKey(w.text)).toBe(w.key);
       }),
       { numRuns: RUNS },
     );

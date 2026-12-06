@@ -18,6 +18,7 @@
 | 1.0.2 | 6 Dec 2026 | Oracle validated (WP-ORC-02): 35 of 37 lines of the stored Ghalib ghazals reproduce their metre, both misses explained as lexicon gaps; case-insensitive table names needed. |
 | 1.0.3 | 6 Dec 2026 | Rule specification extracted (WP-DAT-04): every rule cites its legacy line or source; legacy pipeline corrected (suffix derivation, overwriting line rules, poem level); LD-16, LD-17. |
 | 1.0.4 | 6 Dec 2026 | Normaliser and tokeniser built (WP-ENG-01): property tests for idempotence, monotone position map and diacritic invariance; parity cleaning agrees with the oracle on 62 lines; rule R-TOK-040 (line budget). |
+| 1.0.5 | 6 Dec 2026 | Lexicon migrated (WP-DAT-01): 96,348 legacy rows reconcile to 95,724 written, 496 dropped, 128 held; cleaning report in `data/lexicon/migration/`; App. B lexicon format settled (file names, IDs for plurals and variations, multiple exception codes); R-LEX-001 corrected (variations are added, not substituted). |
 
 ## Status {.unnumbered}
 

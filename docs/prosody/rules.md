@@ -511,7 +511,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Source | `Scansion.cs:1663–1837` (`findWord`), `:1839–3146` (`wordCode`), `:3619–3735` (`Scan`). |
 | Statement | A word's readings come from the first source that has any: exception, base entry, derivation, compound split, unknown-word model. |
 | Applies | Every token. |
-| Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010); for a row marked varied, the `variations` rows for its id replace it (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order and replaces (6) with the model (R-G2P-001). |
+| Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010), in table-ID order; if the first of these rows is marked varied, the `variations` rows for its id are added after them (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order and replaces (6) with the model (R-G2P-001). |
 | Cost | Parity: 0 for all. Improved: each source after (4) adds a learned cost (`lex.derived`, `lex.compound`, `lex.model`). |
 | Examples | A word in `exceptions` never reaches `mastertable`. ززززززز reaches step (6) and gets `---` *(oracle)*. |
 | Tests | WP-ENG-02; names contain `R-LEX-001`. |
@@ -610,7 +610,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both |
 | Source | `Scansion.cs:457–518` (lexicon words), `:3677–3687` (heuristic words). |
 | Statement | A word-final `=` or `x` after ا ی ے و ہ ؤ becomes `x`. It stays `=` if the word is Arabic and ends in ا or ی, or Persian and ends in ا, and was not derived (R-LEX-020). |
-| Applies | Every reading ending in a long vowel letter. The language comes from the lexicon's language field. |
+| Applies | Every reading ending in a long vowel letter. The language is that of any `mastertable` row found for the word so far (`Scansion.cs:1742`); plural and variation rows have none of their own. |
 | Effect | Last weight `x` or `=`. |
 | Cost | Parity: 0. Improved: shortening a final long adds `licence.final_short`; the Arabic and Persian exception becomes a cost, not a ban (A1). |
 | Examples | راجا `=x`; دنیا (Arabic) `==` *(oracle: both shown as `==`)*. Negative: دل is not affected. |
