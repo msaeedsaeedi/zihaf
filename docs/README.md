@@ -2,9 +2,10 @@
 
 The single reference document for Zihaf, the rebuild of the Aruuz taqti/islah
 engine. It covers context, requirements, architecture, engine design, data,
-interfaces, quality, decisions, risks and work breakdown. Once reviewed, this
-document is the source of truth: when the code and the document disagree, one
-of them gets fixed in the same pull request.
+interfaces, quality, decisions, risks and work breakdown. Since version 1.0
+(6 December 2026) it is the baseline and the source of truth: when the code and
+the document disagree, one of them gets fixed in the same pull request, and a
+design change needs an ADR.
 
 The source is Markdown, built into a PDF by [Quarto](https://quarto.org) and
 [Typst](https://typst.app) with the document theme in `theme/`.
@@ -66,7 +67,8 @@ cross-references.
 - IDs (`FR-`, `QR-`, `ADR-`, `RSK-`, `WP-`, `LD-`, `OQ-`) are stable and never
   reused. A withdrawn item stays in place, marked superseded.
 - For each release, bump `version` in `meta/document.yml` and add a row to the
-  revision history.
+  revision history: patch for corrections, minor for a new or amended ADR,
+  major only for a redesign.
 
 ## Markdown conventions
 
