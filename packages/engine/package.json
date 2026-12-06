@@ -1,0 +1,11 @@
+{
+  "name": "@zihaf/engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Urdu taqti' and islah engine (pre-release; not published).",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

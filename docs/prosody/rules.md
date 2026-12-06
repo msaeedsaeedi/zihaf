@@ -161,3 +161,17 @@ This is the model entry. The other entries follow its layout.
 | Cost | Parity: 0. Improved: learned key `licence.alif_wasl`, with a floor above 0, so it never wins a tie for free. |
 | Examples | دل اب: plain `= =`; grafted `- =` (both kept). Negative: no graft before a word starting with a consonant, or across a caesura. |
 | Tests | To be written with WP-ENG-04; test names contain `R-CRW-030`. |
+
+### R-MTR-010 No word across a caesura
+
+| Field | Content |
+|---|---|
+| Status | legacy-only (inside a word); proposed (carried boundaries) |
+| Profiles | both |
+| Source | Legacy matching (four forms per metre, §3); architecture document §6 "Model"; the boundary condition below was fixed while building the reference matcher (WP-ENG-14), 6 December 2026 |
+| Statement | A caesura after the first *c* syllables of a pattern needs a word boundary at syllable *c* whose carry state is plain. |
+| Applies | Every pattern with caesuras. Patterns with substitutable longs (R-MTR-020) carry no caesura in the current kernel. |
+| Effect | A path is rejected for that pattern if syllable *c* falls inside a reading, or at a boundary where a consonant or vowel is carried into the next word (alif-wasl, izafat, ataf), because the syllable then straddles the two words. |
+| Cost | None: a hard constraint. |
+| Examples | `== / =` with caesura after 2: matches when the first word is `==`; fails when the first word ends at syllable 1, or when it carries into the second (needs an expert: A4, A5). |
+| Tests | `packages/engine/test/matcher.test.ts`, "R-MTR-010: no word across a caesura, and none at a carried boundary"; random cases in the ADR-007 property tests. |

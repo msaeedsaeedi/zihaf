@@ -12,6 +12,7 @@
 | 0.5.0 | 6 Dec 2026 | Phase 0, first pass, after an external review. Lattice state now includes the syllable offset, with a reference matcher before the kernel (ADR-007 amended, WP-ENG-14). Registry split: operation table in the engine, Zod schemas in the worker (ADR-021 amended). Engine defaults and channel ceilings for the islah budget. Provenance stated as an independent rebuild; no vendored legacy tree. Static agent files and remote MCP moved into MS-4 (ADR-023 amended). New MS-0 architecture baseline, toolchain spike and issue backlog. Rule specification skeleton (`docs/prosody/rules.md`) and *proposed* status. Planned assets marked as planned. Development and test split. New research chapter ([Ch. @sec-research]), WP-RES-01..04, OQ-16, OQ-17. |
 | 0.5.1 | 6 Dec 2026 | Data used under the upstream GPL-2.0 while the author has not replied (ADR-025); OQ-01 no longer blocks. Expert approached with a working preview at MS-3 (ADR-026); golden v0 maintainer-labelled and marked unreviewed. |
 | 0.5.2 | 6 Dec 2026 | Toolchain spike (WP-OPS-04): TypeScript 7.0, Bun 1.4, Oxlint, Oxfmt, Astro 7.4, Preact 11 and Zod 4 pass together; OQ-11 closed (`astro check` on TypeScript 6 in `apps/web`). ADR-018 amended. Rule for optional fields in engine types. |
+| 0.5.3 | 6 Dec 2026 | Reference matcher and prototype kernel (WP-ENG-14) in `packages/engine`: agreement on 10,000 random lattices, matches and cheapest paths; MS-0 condition 3 met. R-MTR-010 entry: a caesura needs a plain boundary. CI runs the code checks. |
 
 ## Status {.unnumbered}
 

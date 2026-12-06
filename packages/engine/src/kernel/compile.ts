@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Catalogue compilation (§6.9, "Catalogue compilation"). Fixed-length
+// patterns become per-position bitsets; patterns with substitutable longs
+// (Hindi, zamzama) become small automata simulated with one machine word each.
+
+import { type Bitset, full, set, words } from "./bitset.ts";
+import type { Pattern } from "./model.ts";
+
+/** Fixed-length track: bit p of each mask refers to fixed pattern p. */
+export interface FixedTrack {
+  /** Original catalogue index of each fixed pattern. */
+  readonly index: readonly number[];
+  readonly all: Bitset;
+  /** Per syllable position k: patterns with a long / short at k. */
+  readonly long: readonly Bitset[];
+  readonly short: readonly Bitset[];
+  /** Per syllable count k: patterns with a caesura after k syllables. */
+  readonly caesuraAt: readonly Bitset[];
+  /** Per syllable count k: patterns of length exactly k. */
+  readonly endsAt: readonly Bitset[];
+}
+
+/**
+ * Automaton track. Automaton state 2t means "at the start of token t",
+ * 2t + 1 "after the first short of an `L` at token t"; 2n is final. A step
+ * is three shifts and masks, so all states of one pattern move together.
+ */
+export interface Automaton {
+  readonly index: number;
+  /** States that move to the next token on a long. */
+  readonly onLong: number;
+  /** States at a short token, or halfway through an `L`: next token on a short. */
+  readonly onShort: number;
+  /** States at an `L` token: halfway on a short. */
+  readonly toMid: number;
+  readonly final: number;
+}
+
+export interface Catalogue {
+  readonly size: number;
+  readonly fixed: FixedTrack;
+  readonly automata: readonly Automaton[];
+}
+
+/** Longest automaton pattern: 2n + 1 states must fit in 32 bits. */
+export const MAX_AUTOMATON_TOKENS = 15;
+
+export function compile(patterns: readonly Pattern[]): Catalogue {
+  const fixedIndex: number[] = [];
+  const automata: Automaton[] = [];
+  patterns.forEach((p, i) => {
+    if (p.tokens.includes("L")) {
+      if (p.caesuras.length > 0)
+        throw new Error(`pattern ${i}: caesuras with substitutable longs are not supported`);
+      if (p.tokens.length > MAX_AUTOMATON_TOKENS)
+        throw new Error(`pattern ${i}: too long for the automaton track`);
+      automata.push(automaton(i, p));
+    } else fixedIndex.push(i);
+  });
+
+  const n = fixedIndex.length;
+  const maxLen = Math.max(0, ...fixedIndex.map((i) => patterns[i]?.tokens.length ?? 0));
+  const blank = (): Bitset => new Uint32Array(words(n));
+  const long = Array.from({ length: maxLen }, blank);
+  const short = Array.from({ length: maxLen }, blank);
+  const caesuraAt = Array.from({ length: maxLen + 1 }, blank);
+  const endsAt = Array.from({ length: maxLen + 1 }, blank);
+  fixedIndex.forEach((orig, bit) => {
+    const p = patterns[orig];
+    if (!p) return;
+    p.tokens.forEach((t, k) => set(t === "=" ? (long[k] as Bitset) : (short[k] as Bitset), bit));
+    for (const c of p.caesuras) {
+      if (c > 0 && c < p.tokens.length) set(caesuraAt[c] as Bitset, bit);
+    }
+    set(endsAt[p.tokens.length] as Bitset, bit);
+  });
+  return {
+    size: patterns.length,
+    fixed: { index: fixedIndex, all: full(n), long, short, caesuraAt, endsAt },
+    automata,
+  };
+}
+
+function automaton(index: number, p: Pattern): Automaton {
+  let onLong = 0;
+  let onShort = 0;
+  let toMid = 0;
+  p.tokens.forEach((t, k) => {
+    const at = 1 << (2 * k);
+    const mid = 1 << (2 * k + 1);
+    if (t === "=") onLong |= at;
+    if (t === "-") onShort |= at;
+    if (t === "L") {
+      onLong |= at;
+      toMid |= at;
+      onShort |= mid;
+    }
+  });
+  return {
+    index,
+    onLong: onLong >>> 0,
+    onShort: onShort >>> 0,
+    toMid: toMid >>> 0,
+    final: (1 << (2 * p.tokens.length)) >>> 0,
+  };
+}
+
+/** One automaton step on a syllable weight; `x` takes both branches. */
+export function step(a: Automaton, s: number, w: "=" | "-" | "x"): number {
+  let next = 0;
+  if (w !== "-") next |= (s & a.onLong) << 2;
+  if (w !== "=") {
+    // From the start of a short token: two states on. Halfway through an L: one.
+    const atShort = s & a.onShort & 0x55555555;
+    const midShort = s & a.onShort & 0xaaaaaaaa;
+    next |= (atShort << 2) | (midShort << 1) | ((s & a.toMid) << 1);
+  }
+  return next >>> 0;
+}

@@ -18,6 +18,8 @@ Then branch, commit, push and open a pull request:
 git switch -c fix/short-description
 ```
 
+For code, install [Bun](https://bun.sh) 1.4 and run `bun install && bun run check` before you push.
+
 Your editor picks up formatting from [`.editorconfig`](.editorconfig) (UTF-8, LF, 2 spaces, final newline). Most editors support it natively or with a plugin.
 
 ## Branches
@@ -75,7 +77,7 @@ Rules (checked by [`.githooks/commit-msg`](.githooks/commit-msg) locally and by 
 
 ## CI
 
-One check gates every PR: **`ci`** (`.github/workflows/ci.yml`), a single job per push. It checks the PR title against Conventional Commits and builds the PDF if `docs/` changed; a PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`; to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
+One check gates every PR: **`ci`** (`.github/workflows/ci.yml`), a single job per push. It checks the PR title against Conventional Commits, runs `bun run check` (type check, lint, format, tests) if code or workspace config changed, and builds the PDF if `docs/` changed; a PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`; to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
 
 Editing the PR title re-runs just the title check (`.github/workflows/pr-title.yml`).
 
