@@ -1,0 +1,43 @@
+# Legacy oracle
+
+The 2015 Aruuz engine, run unchanged, as the executable definition of "parity" (WP-ORC-01, ADR-010, architecture document §11 "Legacy oracle").
+
+You need Docker. Nothing else.
+
+```bash
+tools/oracle/run.sh exact < lines.txt > out.jsonl
+```
+
+| Mode | What it runs | Output |
+|---|---|---|
+| `exact` | Each input line on its own, fixed metres. Same flags as the site's taqti controller (fuzzy off, free verse off). | One JSON object per input line |
+| `fuzzy [N]` | Each line on its own, islah, `errorParam` N (default 4, which the site used below four lines). | One JSON object per input line |
+| `poem` | All lines together, fixed metres. | One JSON object |
+| `down` | Stops and deletes the database container and volume. | – |
+
+The first run builds two images and loads the dump into MySQL (about two minutes). Later runs start in a few seconds. Scanning takes about 0.2 s per line, because the legacy code opens a MySQL connection for each word lookup. Repeated runs give byte-identical output.
+
+## Output
+
+Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@1`). An empty line gives `"results": []`.
+
+- **`exact`**: one result per matched metre: `meter` (legacy name), `feet`, `words` (`word`, `code`, `muarrab` for the chosen reading) and `feetList`.
+- **`fuzzy`**: one result per candidate metre: `meter`, `score` (legacy edit distance), `feet`, `words` (`word`, `code`, `original`, `error`), `meterSyllables`, `codeSyllables`.
+
+Codes use the legacy notation: `=` long, `-` short, `x` flexible.
+
+## How it is built
+
+- **`db/`**: MySQL 5.6 with the dump `DB/AruuzDB.sql` at commit `058fcd6`, checked by SHA-256. The server runs utf8 with `utf8_general_ci`, the dump's default, because lookup folding depends on the collation.
+- **`engine/`**: Mono 6.12. Six legacy files (`Scansion.cs`, `codeTree.cs`, `patternTree.cs`, `Meters.cs`, `HelperClasses.cs`, `StateMachine.cs`) are downloaded at the same commit, each checked by SHA-256, and compiled with MySql.Data 6.6.5, the version the site referenced.
+  - `Shim.cs` replaces the one web dependency, the controller holding the connection string.
+  - `Driver.cs` calls the legacy classes the way the 2015 controllers did and writes JSON.
+  - No legacy logic is changed.
+- Base images are pinned by digest.
+
+Nothing from Aruuz is committed here. The dump also holds site data with personal information. It stays inside the local database container, and the driver only reads the lexicon tables through the legacy code. Never commit oracle output for the private `inputdata` lines (C-05).
+
+## Assumptions
+
+- The original server's character set was utf8. The dump declares utf8 for every table, and the site served Urdu correctly. If oracle results ever look like encoding failures, check this first.
+- The oracle reproduces the 2015 code, not the live aruuz.com (§3).
