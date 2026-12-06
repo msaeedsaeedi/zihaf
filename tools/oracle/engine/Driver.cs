@@ -21,7 +21,7 @@ using Aruuz.Models;
 
 public static class Driver
 {
-    const string Oracle = "aruuz@058fcd6+driver@1";
+    const string Oracle = "aruuz@058fcd6+driver@2";
 
     public static int Main(string[] args)
     {
@@ -66,7 +66,8 @@ public static class Driver
         sb.Append("{\"n\":").Append(n).Append(",\"text\":").Append(Str(text));
         try
         {
-            sb.Append(",\"results\":").Append(body());
+            string results = body();
+            sb.Append(",\"results\":").Append(results);
         }
         catch (Exception e)
         {

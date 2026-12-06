@@ -10,5 +10,7 @@ ADD --checksum=sha256:fce73b822453c412ed79a3071486341ffb38e61d9a1d4bb689ede245d9
 RUN chmod 644 /docker-entrypoint-initdb.d/aruuz.sql
 
 # utf8 with utf8_general_ci, the dump's default, because lookup folding
-# depends on the collation (§3, "Data inventory").
-CMD ["mysqld", "--character-set-server=utf8", "--collation-server=utf8_general_ci", "--skip-name-resolve"]
+# depends on the collation (§3, "Data inventory"). Case-insensitive table
+# names as on the original Windows server: the legacy code queries both
+# `Plurals` and `plurals`.
+CMD ["mysqld", "--character-set-server=utf8", "--collation-server=utf8_general_ci", "--lower-case-table-names=1", "--skip-name-resolve"]

@@ -14,6 +14,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `tools/fetch_prose.py` | Urdu prose sentences from the full text of 40 large Urdu Wikipedia articles. |
 | `tools/ub_load.mjs`, `tools/ub_run.mjs` | Run urdubahr.com's engine locally over a corpus (the engine file itself is not included; see the comment in `ub_load.mjs`). |
 | `tools/compare.py`, `tools/sweep.py` | Compare two engines on verse, broken lines and prose; sweep urdubahr's acceptance cutoff. |
+| `oracle-validation.md` | Oracle validation report (WP-ORC-02): the stored Ghalib ghazals and the spot-check set, with each difference explained. Regenerate with `python3 -I tools/oracle/validate.py`. |
 | `toolchain-spike/` | Throwaway workspace from the toolchain spike (WP-OPS-04): TypeScript 7, Bun, Oxlint, Oxfmt, Astro 7, Preact and Zod together; findings in its README. |
 
 **Rerunning the scale benchmark** (Evidence appendix, "Benchmark at scale"):
