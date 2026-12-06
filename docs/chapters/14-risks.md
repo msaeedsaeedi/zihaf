@@ -7,7 +7,7 @@ Likelihood (L) and impact (I); reviewed when a milestone closes.
 | ID | Risk | L | I | Mitigation |
 |-------------|-------------------------------------------------------------|:---------:|:---------:|------------------------------------------------------------|
 | RSK-01 | Expert has little time; reviews become the bottleneck. | [High]{.badge} | [High]{.badge} | Review by exception in batches ([§@sec-expert-workflow]); generated corpora and Pritchett labels reduce manual labelling. |
-| RSK-02 | Dictionary provenance or licence is restrictive. | [Med]{.badge} | [High]{.badge} | Ask the author (OQ-01); keep per-entry origin IDs; be ready to rebuild disputed parts. |
+| RSK-02 | Dictionary provenance or licence is restrictive. | [Med]{.badge} | [High]{.badge} | Use under the upstream GPL-2.0 (ADR-025); ask the author (OQ-01); keep per-entry origin IDs; be ready to rebuild disputed parts. |
 | RSK-03 | Original author objects to a competing rebuild. | [Med]{.badge} | [Med]{.badge} | Contact before launch; offer collaboration; credit prominently. |
 | RSK-04 | Legacy classes do not build or run headless. | [Med]{.badge} | [High]{.badge} | Shims only; Windows runner fallback. |
 | RSK-05 | Oracle collation differs from what production used. | [Med]{.badge} | [Med]{.badge} | MySQL 5.6 with the dump's default collation; validate on the stored Ghalib ghazals. |

@@ -5,7 +5,7 @@
 Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are derived from it in CI and never edited by hand. The database holds only operational data.
 
 ::: {.notebox title="Planned, not yet built"}
-This chapter describes the target layout. As of version 0.5.0 nothing under `data/` or `packages/` exists; the rule specification exists as a skeleton (`docs/prosody/rules.md`), and the only committed test data is the spot-check set in `docs/evidence/`. The lexicon is converted locally (WP-DAT-01) and committed only once its redistribution terms are settled (OQ-01).
+This chapter describes the target layout. As of version 0.5.0 nothing under `data/` or `packages/` exists; the rule specification exists as a skeleton (`docs/prosody/rules.md`), and the only committed test data is the spot-check set in `docs/evidence/`. The lexicon is converted by WP-DAT-01 and committed under the upstream GPL-2.0 (ADR-025).
 :::
 
 | Data | Location | Format | Changed by |
