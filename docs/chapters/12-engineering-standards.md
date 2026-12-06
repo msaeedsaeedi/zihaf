@@ -8,7 +8,7 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 |--------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | Toolchain | Bun only: `bun install`, `bun run`, `bun test`. One lockfile; shared versions in the root catalog; Bun version pinned. Clone to green is `bun install && bun test`. |
 | Type checking | TypeScript 7 native compiler with the strictest settings, including unchecked index access and exact optional properties. Erasable syntax only (no enums, namespaces or parameter properties) so sources run without a build; isolated declarations in published packages; ES2024 modules only. |
-| Lint and format | Oxlint with type-aware rules; Oxfmt; no `any` outside adapters; no default exports; no unused exports. |
+| Lint and format | Oxlint with type-aware rules; Oxfmt; no `any` outside adapters; no default exports; no unused exports. Optional fields in engine input types are written `field?: T \| undefined`, so schema output fits under `exactOptionalPropertyTypes`. |
 | Dependencies | The engine has none. Every runtime dependency elsewhere is listed with its reason in the package README; adding one needs maintainer approval. |
 | Domain values | Weights, rule IDs, metre IDs and entry IDs are distinct validated types. |
 | Determinism | No clocks, randomness, locale-dependent comparison or floating-point costs in the engine; every output list has a sort key. |

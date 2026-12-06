@@ -47,11 +47,11 @@ Versions are the current major lines as of December 2026 (basis in document cont
 |------------------------|------------------------------------------|------------------------------------------------------------------------------------------|
 | Language | TypeScript 7 (native compiler), strictest settings | One language for browser, Worker and tools; the Go-based compiler makes type-checking fast enough to run on every save. Go or Rust to WASM rejected (ADR-002). |
 | Toolchain | Bun 1.4: install, workspaces, scripts, tests, CLI runtime | One tool instead of pnpm, Node, tsx and Vitest; runs TypeScript directly, so internal packages need no build step (ADR-017). |
-| Lint, format | Oxlint (type-aware), Oxfmt | Fast Rust tools with one small config each; typescript-eslint does not yet support TypeScript 7. |
-| Site | Astro 7 (Vite 8, Rolldown), static output; Preact islands with signals | No JavaScript on content pages; island runtime of a few kilobytes instead of React's tens (ADR-018). |
+| Lint, format | Oxlint (type-aware through `oxlint-tsgolint`), Oxfmt | Fast Rust tools with one small config each; typescript-eslint does not yet support TypeScript 7. |
+| Site | Astro 7 (Vite 8, Rolldown), static output; Preact islands with signals; `astro check` on TypeScript 6 until 7.1 (OQ-11) | No JavaScript on content pages; island runtime of a few kilobytes instead of React's tens (ADR-018). |
 | Hosting | One Cloudflare Worker with static assets | Site, API and MCP deploy and roll back together (ADR-019). |
 | API | Hono 4 | Small typed router; runs in Workers and in Bun for tests. |
-| MCP | MCP TypeScript SDK v2, spec 2026-07-28 | The protocol is now stateless, matching a stateless Worker. |
+| MCP | MCP TypeScript SDK v2, spec 2026-07-28 | The protocol is now stateless, matching a stateless Worker. Version 2 ships as split packages (`@modelcontextprotocol/server`); the old `sdk` package is still 1.x. Checked at WP-AGT-02. |
 | Validation | Zod 4 at the API boundary | One schema per operation gives input checks, JSON Schema, OpenAPI and MCP tool schemas (ADR-021). The engine itself stays dependency-free. |
 | Operational data | Cloudflare D1 | Free tier sufficient; SQL migrations in the repo; plain prepared statements, no ORM. |
 | Bot protection | Turnstile, rate limiting | No puzzles; free. |

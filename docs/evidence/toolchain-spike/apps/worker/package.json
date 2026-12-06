@@ -1,0 +1,10 @@
+{
+  "name": "@zihaf/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@zihaf/engine": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
