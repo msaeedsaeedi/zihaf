@@ -17,6 +17,7 @@
 | 1.0.1 | 6 Dec 2026 | Oracle harness built (WP-ORC-01): the legacy classes run unchanged under Mono against MySQL 5.6; the Windows fallback is not needed. |
 | 1.0.2 | 6 Dec 2026 | Oracle validated (WP-ORC-02): 35 of 37 lines of the stored Ghalib ghazals reproduce their metre, both misses explained as lexicon gaps; case-insensitive table names needed. |
 | 1.0.3 | 6 Dec 2026 | Rule specification extracted (WP-DAT-04): every rule cites its legacy line or source; legacy pipeline corrected (suffix derivation, overwriting line rules, poem level); LD-16, LD-17. |
+| 1.0.4 | 6 Dec 2026 | Normaliser and tokeniser built (WP-ENG-01): property tests for idempotence, monotone position map and diacritic invariance; parity cleaning agrees with the oracle on 62 lines; rule R-TOK-040 (line budget). |
 
 ## Status {.unnumbered}
 

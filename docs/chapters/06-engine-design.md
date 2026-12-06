@@ -78,7 +78,9 @@ Input is brought to a canonical form while keeping a map from every output posit
 4. Split words on whitespace and punctuation; mark digits and Latin text as not scanned (C-09). A line longer than 120 words is reported, not scanned.
 5. Every request has a work budget (words per line, lines per request, lattice states visited). When it runs out, the engine returns a diagnostic, never an out-of-memory error.
 
-Normalisation is idempotent, never fails, and its position map is monotone (property tests).
+Normalisation is idempotent, never fails, and its position map is monotone (property tests). It works one cluster at a time (a letter and the marks after it), so NFC never moves a mark to another letter. Hamza and madda can compose with their letter into a new one (ئ، آ، ۂ), which changes the lookup key; vowel marks never change it. The parity profile skips all of this and cleans the line exactly as legacy did (R-NRM-900). Its words agree with the oracle on every test line.
+
+**Implementation.** `packages/engine/src/text/` (WP-ENG-01): `normalise`, `tokenise` and `tokeniseParity`. Each diagnostic names its rule.
 
 ## Stage 3: word readings {#sec-readings}
 

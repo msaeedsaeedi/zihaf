@@ -1,6 +1,6 @@
 # Zihaf rule specification
 
-Status: v0.2, 6 December 2026 (WP-DAT-04). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
+Status: v0.3, 6 December 2026 (WP-DAT-04; WP-ENG-01 tests linked). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
 
 This file is the normative source for engine behaviour (architecture document §6, "Rule families"). Every behaviour of the engine belongs to one rule here, and every rule has tests whose names contain its ID. If the engine and this file disagree, one of them is fixed in the same pull request.
 
@@ -64,6 +64,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-TOK-021 | ASCII punctuation, quotes and dashes separate tokens | proposed | App. C; legacy deletes most and splits on `,` and space, `HelperClasses.cs:546–551` | – |
 | R-TOK-030 | Digits and Latin text are not scanned (C-09) | proposed | §4 C-09 | – |
 | R-TOK-031 | Drop stray non-syllabic tokens (lone ق, ھ, ں) | proposed | §6 "Tokeniser"; legacy drops only empty tokens, `HelperClasses.cs:555–557` | – |
+| R-TOK-040 | Line budget: more than 120 words is reported, not scanned | proposed | §6 "Stages 1–2", step 4 | – |
 
 ### R-LEX: readings
 
@@ -173,7 +174,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights; the lookup finds the Urdu entry. |
 | Cost | None. |
 | Examples | علي → علی. Negative: ی and ے are not touched. |
-| Tests | WP-ENG-01; names contain `R-NRM-010`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-010`. |
 
 #### R-NRM-011 Alef maksura to Farsi yeh
 
@@ -187,7 +188,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | مصطفى → مصطفی. |
-| Tests | WP-ENG-01; names contain `R-NRM-011`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-011`. |
 
 #### R-NRM-012 Arabic kaf to keheh
 
@@ -201,7 +202,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | كيا → کیا (with R-NRM-010). |
-| Tests | WP-ENG-01; names contain `R-NRM-012`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-012`. |
 
 #### R-NRM-013 Heh to heh goal
 
@@ -215,7 +216,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights by itself. Choosing ھ would remove a syllable (R-WGT-060), so the aspirate decision matters. |
 | Cost | None. |
 | Examples | كه → کہ. Open: پهر → پہر or پھر. |
-| Tests | WP-ENG-01; names contain `R-NRM-013`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-013`. |
 
 #### R-NRM-014 Heh with yeh above to heh goal with hamza
 
@@ -229,7 +230,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None by itself; the izafat rules read the mark. |
 | Cost | None. |
 | Examples | خانۀ دل → خانۂ دل. |
-| Tests | WP-ENG-01; names contain `R-NRM-014`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-014`. |
 
 #### R-NRM-015 Teh marbuta
 
@@ -243,7 +244,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | Lookup only, until the expert decides. |
 | Cost | None. |
 | Examples | صلوة → صلوۃ. |
-| Tests | WP-ENG-01; names contain `R-NRM-015`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-015`. |
 
 #### R-NRM-016 Unify hamza on yeh
 
@@ -257,7 +258,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None by itself. |
 | Cost | None. |
 | Examples | آئیے spelt with U+06CC U+0654 → آئیے with U+0626. |
-| Tests | WP-ENG-01; names contain `R-NRM-016`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-016`. |
 
 #### R-NRM-017 Fold ۓ to ئے for lookup
 
@@ -271,7 +272,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | جاۓ and جائے find the same entry. |
-| Tests | WP-ENG-01; names contain `R-NRM-017`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-NRM-017`. |
 
 #### R-NRM-018 Alif with madda to آ
 
@@ -285,7 +286,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | آ starts with a long syllable (R-WGT-010). |
 | Cost | None. |
 | Examples | آج spelt ا + U+0653 + ج → آج. |
-| Tests | WP-ENG-01; names contain `R-NRM-018`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-018`. |
 
 #### R-NRM-020 Arabic-Indic to Urdu digits
 
@@ -299,7 +300,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None. |
 | Cost | None. |
 | Examples | ٣ → ۳. |
-| Tests | WP-ENG-01; names contain `R-NRM-020`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-020`. |
 
 #### R-NRM-030 Remove tatweel
 
@@ -313,7 +314,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | دلـــ → دل. |
-| Tests | WP-ENG-01; names contain `R-NRM-030`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-030`. |
 
 #### R-NRM-031 Remove zero-width space, joiner, BOM
 
@@ -327,7 +328,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | دل + U+200B + نشیں → دلنشیں as one token, as in legacy. |
-| Tests | WP-ENG-01; names contain `R-NRM-031`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-031`. |
 
 #### R-NRM-032 Remove direction marks
 
@@ -341,7 +342,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | Text pasted from a word processor with U+200F after each word scans like the plain text. |
-| Tests | WP-ENG-01; names contain `R-NRM-032`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-032`. |
 
 #### R-NRM-033 Remove honorific signs
 
@@ -355,7 +356,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | غالبؔ → غالب. |
-| Tests | WP-ENG-01; names contain `R-NRM-033`. |
+| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-033`. |
 
 #### R-NRM-034 Skip honorific ligature tokens
 
@@ -369,7 +370,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | The token contributes no syllables. |
 | Cost | None. |
 | Examples | "محمد ﷺ" scans as محمد. |
-| Tests | WP-ENG-01; names contain `R-NRM-034`. |
+| Tests | `packages/engine/test/normalise.test.ts` and `tokenise.test.ts`; names contain `R-NRM-034`. |
 
 #### R-NRM-040 Diacritics become constraints at their letter
 
@@ -379,11 +380,11 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | improved (parity: R-NRM-900) |
 | Source | §6 "Normaliser"; App. C, "Kept with special meaning". Legacy strips 11 marks before lookup, `HelperClasses.cs:520–538`, and misses U+0657 and U+064C (LD-03). |
 | Statement | Each mark in U+064B–U+065F and U+0670 is separated from its base letter and kept as a constraint at that letter's position. |
-| Applies | Every mark. The lookup key has no marks. |
+| Applies | Every mark left after NFC. Hamza above or below and madda may first compose with their letter (ئ، آ، ۂ، ؤ، إ) and so change the key; vowel marks never do (property test). A mark at the start of a token is reported (`nrm.orphan_mark`); other combining marks, such as Quranic annotation signs, are ignored and reported (`nrm.mark_ignored`). |
 | Effect | None by itself; R-LEX-010 uses the constraints to remove readings. |
 | Cost | None. |
 | Examples | دِل has the constraint "zer at letter 1"; the key is دل. |
-| Tests | WP-ENG-01; names contain `R-NRM-040`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-NRM-040`. |
 
 #### R-NRM-041 Drop a mark that fits no reading
 
@@ -397,7 +398,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | The word keeps all its readings. |
 | Cost | None; the diagnostic is shown to the user. |
 | Examples | A zabar typed on the wrong letter of دل keeps the reading `=` and reports the mark. |
-| Tests | WP-ENG-01; names contain `R-NRM-041`. |
+| Tests | WP-ENG-02 (needs readings); names contain `R-NRM-041`. |
 
 #### R-NRM-900 Legacy line cleaning (parity profile)
 
@@ -411,7 +412,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | (1) Delete `, " * ' - ۔ ، ? ! ؔ ؟ ‘ ( ) ؛ ; . ؒ ؎ = ؑ ؓ : ’`, U+200B–U+200D, U+FEFF, U+FDFD, U+FDFA (`:546`). (2) Split on `,` and space (`:549–551`). (3) Per token: a final ئ becomes ی + U+0654 (`:564–568`); in tokens of two or more characters, ا + U+0653 becomes آ and ۂ becomes ہ + U+0654 (`:569–573`). (4) Drop a token with no letters after removing the 11 legacy marks (`:555–557`). |
 | Cost | None. |
 | Examples | "دل، جان!" → tokens دل, جان. شوخئ → شوخیٔ, which then reads as izafat (R-CRW-011). |
-| Tests | WP-ENG-01 (parity tokeniser); names contain `R-NRM-900`. Differential tests against the oracle. |
+| Tests | `packages/engine/test/parity.test.ts`; names contain `R-NRM-900`. Agrees with the oracle on 62 lines (`test/fixtures/parity-oracle.json`). |
 
 ### Tokenisation
 
@@ -427,7 +428,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | The compound splitter (R-LEX-030) tries this boundary first. |
 | Cost | None. |
 | Examples | دل‌نشیں is one token; the split دل + نشیں is tried first. |
-| Tests | WP-ENG-01; names contain `R-TOK-010`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-010`. |
 
 #### R-TOK-020 Urdu punctuation separates tokens
 
@@ -441,7 +442,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. A word boundary is never lost when the user omits the space after punctuation. |
 | Cost | None. |
 | Examples | دل،جان → دل, جان. In legacy the same input is one token, دلجان. |
-| Tests | WP-ENG-01; names contain `R-TOK-020`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-020`. |
 
 #### R-TOK-021 ASCII punctuation, quotes and dashes separate tokens
 
@@ -455,7 +456,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | None on weights. |
 | Cost | None. |
 | Examples | "دل-جان" → دل, جان. Legacy deletes `-` and gets دلجان. |
-| Tests | WP-ENG-01; names contain `R-TOK-021`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-021`. |
 
 #### R-TOK-030 Digits and Latin text are not scanned
 
@@ -469,7 +470,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | The token contributes no syllables. |
 | Cost | None. |
 | Examples | "۲ دل" scans as دل and reports the digit. |
-| Tests | WP-ENG-01; names contain `R-TOK-030`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-030`. |
 
 #### R-TOK-031 Drop stray non-syllabic tokens
 
@@ -483,7 +484,21 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | No syllables. |
 | Cost | None. |
 | Examples | "دل ں" scans as دل. |
-| Tests | WP-ENG-01; names contain `R-TOK-031`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-031`. |
+
+#### R-TOK-040 Line budget
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | §6 "Stages 1–2", step 4 (work budget). Legacy has no limit, and its reading tree grows exponentially with line length (LD-07). |
+| Statement | A line with more than 120 scannable words is reported and not scanned. |
+| Applies | After tokenisation; digits and Latin tokens do not count. |
+| Effect | The line gets no readings; the diagnostic `tok.line_too_long` covers the whole line. |
+| Cost | None. |
+| Examples | 120 words scan; 121 do not. |
+| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-040`. |
 
 ### Readings
 
