@@ -19,7 +19,7 @@ The first run builds two images and loads the dump into MySQL (about two minutes
 
 ## Output
 
-Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@1`). An empty line gives `"results": []`.
+Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@2`). An empty line gives `"results": []`.
 
 - **`exact`**: one result per matched metre: `meter` (legacy name), `feet`, `words` (`word`, `code`, `muarrab` for the chosen reading) and `feetList`.
 - **`fuzzy`**: one result per candidate metre: `meter`, `score` (legacy edit distance), `feet`, `words` (`word`, `code`, `original`, `error`), `meterSyllables`, `codeSyllables`.
@@ -28,16 +28,24 @@ Codes use the legacy notation: `=` long, `-` short, `x` flexible.
 
 ## How it is built
 
-- **`db/`**: MySQL 5.6 with the dump `DB/AruuzDB.sql` at commit `058fcd6`, checked by SHA-256. The server runs utf8 with `utf8_general_ci`, the dump's default, because lookup folding depends on the collation.
+- **`db/`**: MySQL 5.6 with the dump `DB/AruuzDB.sql` at commit `058fcd6`, checked by SHA-256. The server runs utf8 with `utf8_general_ci`, the dump's default, because lookup folding depends on the collation. Table names are case-insensitive (`lower_case_table_names=1`), as on the original Windows server: the legacy code queries both `Plurals` and `plurals`.
 - **`engine/`**: Mono 6.12. Six legacy files (`Scansion.cs`, `codeTree.cs`, `patternTree.cs`, `Meters.cs`, `HelperClasses.cs`, `StateMachine.cs`) are downloaded at the same commit, each checked by SHA-256, and compiled with MySql.Data 6.6.5, the version the site referenced.
   - `Shim.cs` replaces the one web dependency, the controller holding the connection string.
   - `Driver.cs` calls the legacy classes the way the 2015 controllers did and writes JSON.
   - No legacy logic is changed.
 - Base images are pinned by digest.
 
-Nothing from Aruuz is committed here. The dump also holds site data with personal information. It stays inside the local database container, and the driver only reads the lexicon tables through the legacy code. Never commit oracle output for the private `inputdata` lines (C-05).
+Nothing from Aruuz is committed here. The dump also holds site data with personal information. It stays inside the local database container. The legacy code reads the lexicon tables and also records unknown words in the `unassigned` table. It reads that table only to avoid duplicate rows, so results don't depend on earlier runs. Never commit oracle output for the private `inputdata` lines (C-05).
 
 ## Assumptions
 
 - The original server's character set was utf8. The dump declares utf8 for every table, and the site served Urdu correctly. If oracle results ever look like encoding failures, check this first.
 - The oracle reproduces the 2015 code, not the live aruuz.com (§3).
+
+## Validation
+
+```bash
+python3 -I tools/oracle/validate.py > docs/evidence/oracle-validation.md
+```
+
+This runs the oracle on the four Ghalib ghazals stored with metre names in the legacy `poetry` table and on the spot-check set, and writes a Markdown report (WP-ORC-02). The committed report also has a hand-written section that explains each difference. Keep it when you regenerate the report.
