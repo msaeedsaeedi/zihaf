@@ -2,19 +2,19 @@
 
 ## Lexicon rows
 
-UTF-8 TSV with a header row; one file per initial letter (ASCII file names); rows sorted by key, then sense.
+UTF-8 TSV with a header row; one file per initial letter, named by its code point (`u0627.tsv`); rows sorted by key, then sense, then origin table (`m`, `p`, `v`, `e`) and number.
 
 | Column | Type | Rule |
 |--------------------|------------------------|----------------------------------------------------------------------------------------------------------------|
-| `id` | text | Origin prefix `m:` `p:` `v:` `e:` (legacy table) or `n:` (new), then a number. Never reused. |
+| `id` | text | Origin prefix `m:` `p:` `v:` `e:` (legacy table) or `n:` (new), then a number. Never reused. `m:` and `e:` keep the legacy ID; `p:` and `v:` number the rows in dump order, because the legacy tables have no row ID of their own. |
 | `key` | text | Normalised word without diacritics. |
 | `sense` | integer ≥0 | Homograph number; replaces legacy digit suffixes. |
 | `muarrab` | text | Vowelled form; may be empty. |
-| `syllables` | text | Syllable split with diacritics, joined by `+`. |
-| `language` | enumeration | Word origin. Legacy values kept (Arabic, Persian, Sanskrit, …); about 70% of legacy rows have one. Others are `unknown`, never guessed. |
+| `syllables` | text | Syllable split with diacritics, joined by `+` (legacy separated by `+` and spaces). Empty for exceptions. |
+| `language` | enumeration | Word origin. Legacy values kept (Arabic, Persian, Sanskrit, …); about 70% of legacy rows have one. Others are `unknown`, never guessed. Several origins are comma-separated (`arabic,persian`). Empty for plurals and variations: legacy gives them the language of the base rows found with them. |
 | `kind` | enumeration | base, plural, variation, exception. |
 | `parent` | id | Base entry for plurals and variations; empty otherwise. |
-| `codes` | weights | Only for exceptions: the fixed weight string. |
+| `codes` | weights | Only for exceptions: one to three fixed weight strings, separated by `\|`, in legacy order. |
 | `freq` | integer | Corpus frequency, generated. |
 | `prior` | integer ≥0 | Reading prior cost, written by the cost-learning job; 0 until learned. |
 | `rime` | text | Reserved for the rime key of the rhyme stage; empty in v1. |

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Stages 1–2: normalisation and tokenisation (WP-ENG-01).
 export type { Diagnostic, DiagnosticCode } from "./diagnostic.ts";
+export { lexiconKey } from "./key.ts";
 export { type Normalised, normalise } from "./normalise.ts";
 export {
   type Mark,

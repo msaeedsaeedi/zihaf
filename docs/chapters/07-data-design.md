@@ -5,7 +5,7 @@
 Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are derived from it in CI and never edited by hand. The database holds only operational data.
 
 ::: {.notebox title="Planned, not yet built"}
-This chapter describes the target layout. As of version 0.5.0 nothing under `data/` or `packages/` exists; the rule specification exists as a skeleton (`docs/prosody/rules.md`), and the only committed test data is the spot-check set in `docs/evidence/`. The lexicon is converted by WP-DAT-01 and committed under the upstream GPL-2.0 (ADR-025).
+This chapter describes the target layout. Built so far: the lexicon, converted by WP-DAT-01 into `data/lexicon/` under the upstream GPL-2.0 (ADR-025), and the rule specification (`docs/prosody/rules.md`). Everything else under `data/` and `packages/data/dist/` is planned.
 :::
 
 | Data | Location | Format | Changed by |
@@ -108,5 +108,6 @@ A one-off tool converts the MySQL dump into `data/` and is kept for reproducibil
 1. Parse the dump; skip excluded tables ([§@sec-legacy-data]).
 2. Map rows to lexicon columns; assign origin IDs; turn digit suffixes into homograph numbers.
 3. Normalise keys with the engine's normaliser; record every changed key.
-4. Write a cleaning report: 399 exact duplicates dropped, 4,134 homograph rows re-keyed, 126 `NF` placeholders held for review, 24,145 missing languages set to *unknown*, trailing whitespace trimmed in 79,815 rows.
-5. Reconcile counts per source table (79,943 / 12,361 / 3,206 / 838): rows read = rows written + rows dropped, or the tool fails.
+4. Write a cleaning report (`data/lexicon/migration/report.md`). Dropped: 571 exact duplicates (399 of them in `mastertable`; children of a dropped twin are compared under the kept twin) and 7 rows that only become identical after cleaning. Held for review: 126 `NF` placeholders, 30 words with a character lost in the dump (`?`), 12 rows legacy could never find because the stored word has surrounding space or diacritics, 1 word with a digit inside, and 2 exceptions with invalid weight codes. Ten children of held entries stay, without a parent, and a note names the entry. Also: 4,099 homograph rows re-keyed from digit suffixes to `sense`; 23,886 missing languages set to *unknown*; spaces removed from 252 exception codes, as legacy does; white space trimmed in 88,433 rows. The flags `isVaried` and `isPlural` are dropped, because they are true exactly when an entry has variation or plural rows; the tool checks this.
+5. Reconcile counts per source table (79,943 / 12,361 / 3,206 / 838 read; 95,599 rows written): rows read = rows written + rows dropped + rows held. The read counts must also equal the dump's pinned row counts, and an INSERT form the reader does not parse is an error, so no rows go missing silently.
+6. Record what may change parity: 12 language values legacy could not match (markup, lists, a trailing space), 128 held rows legacy did use (`NF` placeholders, invalid codes) and 2 keys changed by normalisation. The behaviour diff (WP-QA-01) classifies their effects.

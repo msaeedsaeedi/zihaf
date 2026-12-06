@@ -1,0 +1,11 @@
+{
+  "name": "@zihaf/data",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zihaf data tools: legacy migration now, artefact build later (not published).",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "dependencies": {
+    "@zihaf/engine": "workspace:*"
+  }
+}
