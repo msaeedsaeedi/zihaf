@@ -18,7 +18,7 @@
 
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { assignCode, guessCode, LegacyFault, removeAraab } from "@zihaf/engine";
+import { assignCode, csTrim, guessCode, LegacyFault, removeAraab } from "@zihaf/engine";
 import { type Context, legacyContexts } from "../src/legacy/contexts.ts";
 import { readTables } from "../src/legacy/dump.ts";
 import { migrate, TABLES } from "../src/legacy/migrate.ts";
@@ -152,10 +152,24 @@ const ids = (tables.get("mastertable") ?? []).map((r) => Number(r[0]));
 if (ids.some((id, i) => i > 0 && id <= (ids[i - 1] ?? 0)))
   throw new Error("mastertable is not in ascending ID order");
 const contexts = legacyContexts(tables, kept);
-const baseWords = new Set(contexts.filter((c) => c.id.startsWith("m:")).map((c) => c.word));
-const shadowed = contexts.filter(
-  (c) => c.via === "own" && !c.id.startsWith("m:") && baseWords.has(c.word),
-).length;
+// Own contexts legacy never reaches: findWord stops at the first table with
+// the word, in the order exceptions, mastertable, plurals, variations.
+const wordsOf = (prefix: string): Set<string> =>
+  new Set(contexts.filter((c) => c.via === "own" && c.id.startsWith(prefix)).map((c) => c.word));
+const exceptionWords = new Set(
+  (tables.get("exceptions") ?? []).map((r) => csTrim(String(r[1] ?? ""))),
+);
+const earlier: Record<string, Set<string>[]> = {
+  m: [exceptionWords],
+  p: [exceptionWords, wordsOf("m:")],
+  v: [exceptionWords, wordsOf("m:"), wordsOf("p:")],
+};
+const shadowed = { m: 0, p: 0, v: 0 } as Record<string, number>;
+for (const c of contexts) {
+  const t = c.id[0] ?? "";
+  if (c.via === "own" && (earlier[t] ?? []).some((ws) => ws.has(c.word)))
+    shadowed[t] = (shadowed[t] ?? 0) + 1;
+}
 const line = (c: Context): string => [c.word, c.taqti, c.languages.join("|"), "0"].join("\t");
 for (const c of contexts)
   if (/[\t\n|]/.test(c.word + c.taqti + c.languages.join("")))
@@ -292,7 +306,7 @@ const report: string[] = [
   "",
   "## Contexts",
   "",
-  `A reading is weighed with the word the reader typed and the languages found so far, so one row can weigh differently by how it is reached (\`packages/data/src/legacy/contexts.ts\`). ${count(contexts.filter((c) => c.via === "own").length)} contexts are rows reached by their own word; ${count(contexts.filter((c) => c.via === "parent").length)} are variations reached through the first base row of their parent's word. Of the own contexts, ${count(shadowed)} are plurals or variations whose word also has a base row: legacy finds the base row first and never weighs them this way, but they are kept, because the engine will read them by their own word.`,
+  `A reading is weighed with the word the reader typed and the languages found so far, so one row can weigh differently by how it is reached (\`packages/data/src/legacy/contexts.ts\`). ${count(contexts.filter((c) => c.via === "own").length)} contexts are rows reached by their own word; ${count(contexts.filter((c) => c.via === "parent").length)} are variations reached through the first base row of their parent's word. Legacy looks a word up in exceptions, then base rows, then plurals, then variations, and stops at the first table that has it, so some own contexts are never reached in legacy: ${count(shadowed.m ?? 0)} base rows, ${count(shadowed.p ?? 0)} plurals and ${count(shadowed.v ?? 0)} variations. They are kept, because the engine reads every row by its own word.`,
   "",
   "## L-12 on the lexicon",
   "",

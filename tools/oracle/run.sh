@@ -7,6 +7,7 @@
 #   tools/oracle/run.sh poem   < ghazal.txt > out.json
 #   tools/oracle/run.sh assign < readings.tsv > out.jsonl   # no database
 #   tools/oracle/run.sh words  < words.txt > out.jsonl
+#   tools/oracle/run.sh guess  < words.txt > out.jsonl     # empty lexicon
 #   tools/oracle/run.sh down   # stop and remove the database
 set -eu
 cd "$(dirname "$0")"
@@ -20,4 +21,8 @@ if [ "${1:-}" = assign ]; then
 fi
 docker compose build -q >&2
 docker compose up -d --wait db >&2
+if [ "${1:-}" = guess ]; then
+  # A database volume made before `guess` existed lacks the empty lexicon.
+  docker compose exec -T db mysql -uroot -poracle < db/empty.sql 2>/dev/null >&2
+fi
 exec docker compose run --rm -T engine "$@"

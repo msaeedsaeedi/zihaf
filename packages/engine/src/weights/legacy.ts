@@ -84,7 +84,7 @@ const isCsSpace = (c: string): boolean => {
   return WS_CODES.some(([a, b]) => n >= a && n <= b);
 };
 /** C# String.Trim(). */
-function csTrim(s: string): string {
+export function csTrim(s: string): string {
   let a = 0;
   let b = s.length;
   while (a < b && isCsSpace(s[a] as string)) a++;
@@ -550,9 +550,10 @@ export function removeTashdid(word: string): string {
 
 /**
  * The guesswork for a word with no lexicon reading (Scansion.cs:3641–3689),
- * R-G2P-900. Returns "" when the word has no letter-count rule (more than
- * five letters); legacy then tries a compound split (R-LEX-030, WP-ENG-02)
- * and falls back to `---` (R-G2P-910).
+ * R-G2P-900. Returns "" when no letter-count rule gives a code: more than
+ * five letters counted with ھ and ں, or a scan that sets none. Legacy then
+ * tries a compound split (R-LEX-030, WP-ENG-02) and falls back to `---`
+ * (R-G2P-910).
  */
 export function guessCode(word: string): string {
   const newWord = removeTashdid(dropHN(word));

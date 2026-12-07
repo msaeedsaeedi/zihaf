@@ -14,7 +14,7 @@ Random unknown words: 2,590 generated, scanned against an empty lexicon (oracle 
 
 ## Contexts
 
-A reading is weighed with the word the reader typed and the languages found so far, so one row can weigh differently by how it is reached (`packages/data/src/legacy/contexts.ts`). 94,787 contexts are rows reached by their own word; 2,971 are variations reached through the first base row of their parent's word. Of the own contexts, 1,731 are plurals or variations whose word also has a base row: legacy finds the base row first and never weighs them this way, but they are kept, because the engine will read them by their own word.
+A reading is weighed with the word the reader typed and the languages found so far, so one row can weigh differently by how it is reached (`packages/data/src/legacy/contexts.ts`). 94,787 contexts are rows reached by their own word; 2,971 are variations reached through the first base row of their parent's word. Legacy looks a word up in exceptions, then base rows, then plurals, then variations, and stops at the first table that has it, so some own contexts are never reached in legacy: 464 base rows, 489 plurals and 1,300 variations. They are kept, because the engine reads every row by its own word.
 
 ## L-12 on the lexicon
 

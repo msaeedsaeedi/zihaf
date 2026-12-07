@@ -2,6 +2,7 @@
 // Weights (WP-ENG-03): the build-time port of the legacy weight assignment.
 export {
   assignCode,
+  csTrim,
   type AssignInput,
   guessCode,
   LegacyFault,
