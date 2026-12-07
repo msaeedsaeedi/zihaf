@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // WP-ENG-03: the port of the legacy weight assignment. Test names carry the
-// rule ID. Two oracle fixtures (tools/oracle, modes `assign` and `words`,
+// rule ID. Two oracle fixtures (tools/oracle, modes `assign` and `guess`,
 // written by packages/data/scripts/weights-parity.ts) pin every branch the
 // random inputs reach, including inputs where the legacy code throws. The
 // rule examples below were also run through the oracle (`assign`).

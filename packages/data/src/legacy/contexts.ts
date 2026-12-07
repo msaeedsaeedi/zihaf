@@ -8,7 +8,9 @@
 // - own: the row found by its own word. A base row sees the languages of
 //   the base rows of its word up to and including itself, in table-ID order
 //   (`:1742`). A plural or variation is only reached by its own word when no
-//   base row has that word, so it sees no language at all.
+//   base row has that word, so it sees no language at all. Its own context is
+//   recorded even when a base row shadows it in legacy, because the engine
+//   reads every row by its own word.
 // - parent: a variation of the *first* base row of a word, read with that
 //   row's word and the languages of all its base rows (`:1752–1781`).
 //

@@ -47,7 +47,7 @@ Nothing from Aruuz is committed here. The dump also holds site data with persona
 
 ## Weight parity
 
-`bun packages/data/scripts/weights-parity.ts` runs `assign` on every lexicon reading of the pinned dump and on seeded random readings, and `words` on seeded random unknown words. It writes the legacy weights that lint L-12 compares with (`data/lexicon/migration/legacy-weights.tsv`), the engine's parity fixtures (`packages/engine/test/fixtures/weights-*.tsv`) and the report `docs/evidence/weights-parity.md` (WP-ENG-03).
+`bun packages/data/scripts/weights-parity.ts` runs `assign` on every lexicon reading of the pinned dump and on seeded random readings, and `guess` on seeded random unknown words. It writes the legacy weights that lint L-12 compares with (`data/lexicon/migration/legacy-weights.tsv`), the engine's parity fixtures (`packages/engine/test/fixtures/weights-*.tsv`) and the report `docs/evidence/weights-parity.md` (WP-ENG-03).
 
 ## Validation
 
