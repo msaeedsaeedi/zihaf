@@ -45,17 +45,40 @@ export interface Catalogue {
 /** Longest automaton pattern: 2n + 1 states must fit in 32 bits. */
 export const MAX_AUTOMATON_TOKENS = 15;
 
+/**
+ * Throws unless pattern `i` is one the kernel can match: at least one token,
+ * every token `=`, `-` or `L`, and caesuras in increasing order strictly
+ * inside the pattern. A pattern with an `L` has no caesuras and at most
+ * MAX_AUTOMATON_TOKENS tokens. Nothing is silently dropped or reinterpreted.
+ */
+export function checkPattern(p: Pattern, i: number): void {
+  const n = p.tokens.length;
+  if (n === 0) throw new Error(`pattern ${i}: no tokens`);
+  for (const t of p.tokens as readonly unknown[])
+    if (t !== "=" && t !== "-" && t !== "L")
+      throw new Error(`pattern ${i}: token ${JSON.stringify(t)} is not =, - or L`);
+  let prev = 0;
+  for (const c of p.caesuras) {
+    if (!Number.isInteger(c) || c <= prev || c >= n)
+      throw new Error(
+        `pattern ${i}: caesuras must be increasing integers from 1 to ${n - 1}, got ${JSON.stringify(p.caesuras)}`,
+      );
+    prev = c;
+  }
+  if (p.tokens.includes("L")) {
+    if (p.caesuras.length > 0)
+      throw new Error(`pattern ${i}: caesuras with substitutable longs are not supported`);
+    if (n > MAX_AUTOMATON_TOKENS) throw new Error(`pattern ${i}: too long for the automaton track`);
+  }
+}
+
 export function compile(patterns: readonly Pattern[]): Catalogue {
   const fixedIndex: number[] = [];
   const automata: Automaton[] = [];
   patterns.forEach((p, i) => {
-    if (p.tokens.includes("L")) {
-      if (p.caesuras.length > 0)
-        throw new Error(`pattern ${i}: caesuras with substitutable longs are not supported`);
-      if (p.tokens.length > MAX_AUTOMATON_TOKENS)
-        throw new Error(`pattern ${i}: too long for the automaton track`);
-      automata.push(automaton(i, p));
-    } else fixedIndex.push(i);
+    checkPattern(p, i);
+    if (p.tokens.includes("L")) automata.push(automaton(i, p));
+    else fixedIndex.push(i);
   });
 
   const n = fixedIndex.length;
@@ -69,9 +92,7 @@ export function compile(patterns: readonly Pattern[]): Catalogue {
     const p = patterns[orig];
     if (!p) return;
     p.tokens.forEach((t, k) => set(t === "=" ? (long[k] as Bitset) : (short[k] as Bitset), bit));
-    for (const c of p.caesuras) {
-      if (c > 0 && c < p.tokens.length) set(caesuraAt[c] as Bitset, bit);
-    }
+    for (const c of p.caesuras) set(caesuraAt[c] as Bitset, bit);
     set(endsAt[p.tokens.length] as Bitset, bit);
   });
   return {

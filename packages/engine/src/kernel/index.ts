@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-export { type Catalogue, compile, MAX_AUTOMATON_TOKENS } from "./compile.ts";
+export { type Catalogue, checkPattern, compile, MAX_AUTOMATON_TOKENS } from "./compile.ts";
 export { type Counters, matchAll } from "./match.ts";
 export * from "./model.ts";
 export { cheapestPath } from "./paths.ts";
