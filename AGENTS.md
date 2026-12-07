@@ -26,7 +26,18 @@ bun install && bun run check
 
 1. **Cite or add a rule for any behaviour change.** A change that alters results names its rule ID (`R-…`) from `docs/prosody/rules.md`, or adds or changes the entry in the same pull request. Tests for a rule carry its ID in their name.
 2. **Write the failing test first.** A bug fix starts with a test or golden line that fails without the fix. Tests must be able to fail: cover rejecting and error paths, boundaries and malformed input, and compare against an independent source (the oracle, a reference implementation, exact values) rather than restating the code. Do not write tests that pass by construction.
-3. **Never edit built artefacts or oracle output by hand.** Generated files say which script writes them (`data/lexicon/migration/`, `data/catalogue/` exports, `docs/evidence/*-parity.md`, `packages/*/test/fixtures/` oracle fixtures, `docs/build/`). Change the generator and run it again.
+3. **Never edit built artefacts or oracle output by hand.** Not every generated file says so in its header; these are generated. Change the generator and run it again:
+
+   | Files | Written by |
+   |---|---|
+   | `data/lexicon/migration/` (except `legacy-weights.tsv`) | `packages/data/scripts/migrate-legacy.ts` |
+   | `data/lexicon/migration/legacy-weights.tsv`, `packages/engine/test/fixtures/weights-*.tsv`, `docs/evidence/weights-parity.md` | `packages/data/scripts/weights-parity.ts` (oracle) |
+   | `data/lexicon/lint-baseline.tsv` | `bun packages/data/scripts/lint-data.ts --write-baseline`, only with a reviewer's agreement |
+   | `docs/evidence/oracle-validation.md` | `tools/oracle/validate.py` (its hand-written section is kept on regeneration) |
+   | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, mode `fuzzy 99` (see the test that reads it) |
+   | `docs/build/` | `docs/build.sh` |
+
+   The lexicon (`data/lexicon/u*.tsv`) and the catalogue (`data/catalogue/`) are the source now: change them by reviewed pull request, not by rerunning the legacy migration or export.
 4. **Run the checks before opening a pull request:** `bun run check`; the behaviour diff once it exists (WP-QA-01). Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.
 5. **Model output is never a prosody fact (C-08).** It does not become a rule, lexicon entry, golden line, metre or expert answer without a cited source or the prosody expert's review. Do not guess word origins, weights or metre names.
 6. **A human is the author of record.** You prepare changes; a person reviews, signs off and merges them.

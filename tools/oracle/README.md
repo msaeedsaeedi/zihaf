@@ -22,7 +22,7 @@ The first run builds two images and loads the dump into MySQL (about two minutes
 
 ## Output
 
-Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@3`; driver 3 added `assign` and `words` and left the other modes' output unchanged). An empty line gives `"results": []`.
+Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@3`; driver 3 added `assign`, `words` and `guess`; the other modes give the same results as driver 2). An empty line gives `"results": []`.
 
 - **`exact`**: one result per matched metre: `meter` (legacy name), `feet`, `words` (`word`, `code`, `muarrab` for the chosen reading) and `feetList`.
 - **`fuzzy`**: one result per candidate metre: `meter`, `score` (legacy edit distance), `feet`, `words` (`word`, `code`, `original`, `error`), `meterSyllables`, `codeSyllables`.

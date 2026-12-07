@@ -8,15 +8,19 @@
 // - own: the row found by its own word. A base row sees the languages of
 //   the base rows of its word up to and including itself, in table-ID order
 //   (`:1742`). A plural or variation is only reached by its own word when no
-//   base row has that word, so it sees no language at all. Its own context is
-//   recorded even when a base row shadows it in legacy, because the engine
-//   reads every row by its own word.
+//   base row has that word, so it sees no language at all.
+//
+// Every row's own context is recorded, even where legacy never reaches it
+// because a row earlier in its lookup order has the same word (an exception
+// before a base row, a base row before a plural, a plural before a
+// variation): the engine reads every row by its own word.
 // - parent: a variation of the *first* base row of a word, read with that
 //   row's word and the languages of all its base rows (`:1752–1781`).
 //
 // The lookup itself (LIKE under utf8_general_ci, homograph suffixes) is the
 // lexicon reader's concern (WP-ENG-02). Here words are matched exactly.
 
+import { csTrim } from "@zihaf/engine";
 import type { Row, Value } from "./dump.ts";
 
 export type Via = "own" | "parent";
@@ -27,20 +31,20 @@ export interface Context {
   readonly via: Via;
   /** `Words.word`: what the reader typed. */
   readonly word: string;
-  /** The row's `Taqti`, trimmed as `findWord` trims it. */
+  /** The row's `Taqti`, trimmed as `findWord` trims it (.NET Trim). */
   readonly taqti: string;
   /** Legacy `Language` values read so far, NULLs skipped (`:1744–1751`). */
   readonly languages: readonly string[];
 }
 
 const str = (v: Value | undefined): string => (v === null || v === undefined ? "" : String(v));
-const HOMOGRAPH = /^(.*?) (\d+)$/su;
+// Legacy queries the word and "word 1" … "word 12" exactly (Scansion.cs:1715–1728).
+const HOMOGRAPH = /^(.*) ([1-9]|1[0-2])$/su;
 
 /** What a reader types to reach a mastertable word: "word 3" is found as "word". */
 function typed(word: string): string {
   const m = HOMOGRAPH.exec(word);
-  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12) return m[1] ?? "";
-  return word;
+  return m ? (m[1] ?? "") : word;
 }
 
 /**
@@ -67,7 +71,7 @@ export function legacyContexts(
       if (r[4] !== null && r[4] !== undefined) languages.push(str(r[4]));
       const id = `m:${str(r[0])}`;
       if (keep.has(id))
-        out.push({ id, via: "own", word, taqti: str(r[3]).trim(), languages: [...languages] });
+        out.push({ id, via: "own", word, taqti: csTrim(str(r[3])), languages: [...languages] });
     }
   }
 
@@ -85,7 +89,7 @@ export function legacyContexts(
     for (const i of byParent.get(str(first[0])) ?? []) {
       const id = `v:${i + 1}`;
       if (keep.has(id))
-        out.push({ id, via: "parent", word, taqti: str(variations[i]?.[3]).trim(), languages });
+        out.push({ id, via: "parent", word, taqti: csTrim(str(variations[i]?.[3])), languages });
     }
   }
 
@@ -99,8 +103,8 @@ export function legacyContexts(
         out.push({
           id,
           via: "own",
-          word: str(r[1]).trim(),
-          taqti: str(r[3]).trim(),
+          word: csTrim(str(r[1])),
+          taqti: csTrim(str(r[3])),
           languages: [],
         });
     });

@@ -41,9 +41,13 @@ describe("WP-ENG-03: legacy weighing contexts", () => {
         m(11, "دنیا13", "دُن+یا", "عربی"),
         m(12, "سب", "سب", ""),
         m(13, "دنیا 13", "دُن+یا", "عربی"),
+        m(14, "دنیا1", "دُن+یا", "عربی"),
+        m(15, "دنیا 0", "دُن+یا", "عربی"),
+        m(16, "دنیا 01", "دُن+یا", "عربی"),
+        m(17, "ہوا", "\uFEFFہُ+وا\u0085", null),
       ],
     ],
-    ["plurals", [[3, "دنیائیں", "", "دُن+یا+ئیں"]]],
+    ["plurals", [[3, " دنیائیں\u0085", "", "\u00A0دُن+یا+ئیں "]]],
     [
       "variations",
       [
@@ -52,7 +56,21 @@ describe("WP-ENG-03: legacy weighing contexts", () => {
       ],
     ],
   ]);
-  const all = new Set(["m:5", "m:3", "m:9", "m:11", "m:12", "m:13", "p:1", "v:1", "v:2"]);
+  const all = new Set([
+    "m:5",
+    "m:3",
+    "m:9",
+    "m:11",
+    "m:12",
+    "m:13",
+    "m:14",
+    "m:15",
+    "m:16",
+    "m:17",
+    "p:1",
+    "v:1",
+    "v:2",
+  ]);
   const ctx = legacyContexts(tables, all);
   const find = (id: string, via = "own") => ctx.find((c) => c.id === id && c.via === via);
 
@@ -74,6 +92,11 @@ describe("WP-ENG-03: legacy weighing contexts", () => {
     expect(find("m:11")?.word).toBe("دنیا13");
     // Legacy queries "word 1" … "word 12" only (Scansion.cs:1715–1728).
     expect(find("m:13")?.word).toBe("دنیا 13");
+    expect(find("m:14")?.word).toBe("دنیا1");
+    expect(find("m:15")?.word).toBe("دنیا 0");
+    expect(find("m:16")?.word).toBe("دنیا 01");
+    // None of them added its Arabic to دنیا.
+    expect(find("m:9")?.languages).toEqual(["عربی", "فارسی"]);
   });
   test("R-LEX-001: variations come through the first row only, if it is varied", () => {
     // m:5 is first for دنیا and varied: its variation v:1 is read with the
@@ -88,9 +111,13 @@ describe("WP-ENG-03: legacy weighing contexts", () => {
     // v:2 hangs off m:3, which is not first: never read through the parent.
     expect(find("v:2", "parent")).toBeUndefined();
   });
+  test("WP-ENG-03: syllables and words are trimmed as .NET trims them", () => {
+    // U+0085 is .NET white space; U+FEFF is not and stays (it changes the weight).
+    expect(find("m:17")?.taqti).toBe("\uFEFFہُ+وا");
+  });
   test("R-LEX-001: plurals and variations by their own word see no language", () => {
-    expect(find("p:1")).toMatchObject({ word: "دنیائیں", languages: [] });
-    expect(find("v:1")).toMatchObject({ word: "دنیاں", languages: [] });
+    expect(find("p:1")).toMatchObject({ word: "دنیائیں", taqti: "دُن+یا+ئیں", languages: [] });
+    expect(find("v:1")).toMatchObject({ word: "دنیاں", taqti: "دُن+یاں", languages: [] });
     expect(find("v:2")).toMatchObject({ word: "دنی", taqti: "دُن+ی", languages: [] });
   });
   test("WP-ENG-03: rows outside the lexicon give no context but keep their languages", () => {
@@ -171,6 +198,20 @@ describe("WP-ENG-03: L-12 weights against legacy", () => {
         { id: "v:1", via: "parent", weight: "=" },
       ]),
     ).toEqual([]);
+    // Only variations are read through a parent (Scansion.cs:1752–1781).
+    const plural = [rows[0] as LexRow, { ...(rows[1] as LexRow), kind: "plural" as const }];
+    expect(msgs(plural, [{ id: "v:1", via: "parent", weight: "=" }])).toEqual([
+      "v:1 parent: no longer a variation with a parent",
+    ]);
+    // A plural read by its own word sees no language, even one wrongly set (L-06 rejects it).
+    const tagged = lex({
+      id: "p:1",
+      key: "دنیا",
+      kind: "plural",
+      parent: "m:1",
+      language: "arabic",
+    });
+    expect(msgs([lex({}), tagged], [{ id: "p:1", via: "own", weight: "=x" }])).toEqual([]);
     const orphan = [rows[0] as LexRow, { ...(rows[1] as LexRow), parent: "" }];
     expect(msgs(orphan, [{ id: "v:1", via: "parent", weight: "=" }])).toEqual([
       "v:1 parent: no longer a variation with a parent",
@@ -210,6 +251,7 @@ describe("WP-ENG-03: L-12 weights against legacy", () => {
     expect(() => readLegacyWeights("id\tvia\tweight\nm:1\tself\t=\n")).toThrow('via "self"');
     expect(() => readLegacyWeights("id\tvia\tweight\nm:1\town\t=y\n")).toThrow('weight "=y"');
     expect(() => readLegacyWeights("id\tvia\tweight\nm:1\town\n")).toThrow("three columns");
+    expect(() => readLegacyWeights("id\tvia\tweight\nm:1\town\t=\tx\n")).toThrow("three columns");
     expect(() => readLegacyWeights("id\tvia\tweight\nm:1\town\t=\nm:1\town\t-\n")).toThrow(
       "listed twice",
     );

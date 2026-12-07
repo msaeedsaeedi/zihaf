@@ -709,11 +709,11 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Status | legacy-only |
 | Profiles | parity |
 | Source | `Scansion.cs:3641–3689`; scans `:668–1516`. |
-| Statement | An unknown word of one to five letters (ھ and ں removed, shadda doubled) is weighed by letter count and typed marks. |
+| Statement | An unknown word of one to five letters is weighed by letter count and typed marks. Letters are counted with ھ and ں kept and marks (shadda included) left out; the scan then runs on the word with ھ and ں removed and shadda doubled (R-WGT-070). |
 | Applies | Words with no reading from R-LEX-001 steps (1)–(5). |
-| Effect | One letter: `-` (`=` for آ). Two: R-LEX-050. Three to five: `lengthThreeScan` … `lengthFiveScan`, with R-WGT-050. A final `=` after ا ی ے و ہ ؤ becomes `x` (`:3679–3686`). |
+| Effect | One letter: `-` (`=` for آ). Two: R-LEX-050. Three to five: `lengthThreeScan` … `lengthFiveScan`, with R-WGT-050. A final `=` after ا ی ے و ہ ؤ becomes `x` (`:3679–3686`). No code when the word has more than five letters, or when a scan sets none (some five-letter shapes with typed marks). |
 | Cost | Parity: 0. |
-| Examples | The differential tests take their examples from the oracle. |
+| Examples | *(oracle `guess`)* محبّت `-=-`; کھلا `-x`; ابھرتا and پھولوں have six letters with ھ and ں counted, so no code (then `---`); ببیَبب has five, but its scan sets no code. |
 | Tests | WP-ENG-03; names contain `R-G2P-900`. |
 
 #### R-G2P-910 Last resort `---`

@@ -77,7 +77,7 @@ describe("R-G2P-900: guesswork agrees with the oracle", () => {
     }
     expect(bad).toEqual([]);
     expect(rows.length).toBeGreaterThanOrEqual(1_000);
-    // R-G2P-910: words with no letter-count rule come back empty (legacy `---`).
+    // R-G2P-910: words no letter-count rule gives a code come back empty (legacy `---`).
     expect(rows.filter((r) => r[1] === "").length).toBeGreaterThan(10);
   });
 });
@@ -121,6 +121,15 @@ describe("weights: rule examples (oracle `assign`)", () => {
     expect(w("بھائی", "بھا+ئی")).toBe("=x");
     expect(w("بائی", "با+ئی")).toBe("=x");
   });
+  test("R-G2P-900: letters are counted with ھ and ں; the scan runs without them (oracle `guess`)", () => {
+    expect(guessCode("محبّت")).toBe("-=-");
+    expect(guessCode("کھلا")).toBe("-x");
+    // Six letters counted with ھ or ں: no rule, legacy `---` (R-G2P-910).
+    expect(guessCode("ابھرتا")).toBe("");
+    expect(guessCode("پھولوں")).toBe("");
+    // Five letters, but this scan sets no code.
+    expect(guessCode("ببیَبب")).toBe("");
+  });
   test("R-WGT-070: shadd doubles its letter", () => {
     expect(removeTashdid("محبّت")).toBe("محبْبَت");
     expect(removeTashdid("محبت")).toBe("محبت");
@@ -135,6 +144,14 @@ describe("weights: rule examples (oracle `assign`)", () => {
   test("R-WGT-010: syllables are trimmed as .NET Trim() trims (oracle)", () => {
     // U+0085 and U+2028 are white space to .NET; U+FEFF and U+200B are not,
     // so they stay in the first syllable and make it three letters.
+    // Every range of .NET's white-space table trims; U+180E, U+FEFF and U+200B do not.
+    for (const c of [
+      0x0b, 0x0c, 0x20, 0x85, 0xa0, 0x1680, 0x2000, 0x2005, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f,
+      0x3000,
+    ])
+      expect(w("باتا", `با+تا${String.fromCharCode(c)}`)).toBe("=x");
+    for (const c of [0x180e, 0xfeff, 0x200b])
+      expect(w("باتا", `با+تا${String.fromCharCode(c)}`)).toBe("==-");
     expect(w("باتا", "\u0085با+تا")).toBe("=x");
     expect(w("باتا", "با+تا\u2028")).toBe("=x");
     expect(w("باتا", "\uFEFFبا+تا")).toBe("-=x");
