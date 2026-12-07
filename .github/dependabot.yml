@@ -10,3 +10,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # Versions are pinned exactly; one grouped PR a month keeps them reviewed.
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    groups:
+      bun:
+        patterns: ["*"]
