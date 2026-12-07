@@ -5,6 +5,10 @@ docs/.cache/
 docs/index.typ
 docs/*.log
 
+# Temporaries the data scripts leave if a run is killed mid-write
+# (packages/data/src/write.ts: .<name>.<pid>.tmp beside the target)
+*.tmp
+
 # Dependencies and tool caches (code to come)
 node_modules/
 .turbo/
