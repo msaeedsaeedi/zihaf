@@ -1,6 +1,6 @@
 # Zihaf rule specification
 
-Status: v0.4, 6 December 2026 (WP-DAT-04; WP-ENG-01 and WP-DAT-03 tests linked). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
+Status: v0.5, 7 December 2026 (WP-DAT-04; WP-ENG-01, WP-DAT-03 and WP-ENG-03 tests linked). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
 
 This file is the normative source for engine behaviour (architecture document §6, "Rule families"). Every behaviour of the engine belongs to one rule here, and every rule has tests whose names contain its ID. If the engine and this file disagree, one of them is fixed in the same pull request.
 
@@ -597,10 +597,10 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Source | `Scansion.cs:409–456` (`assignCode`); letter-count scans `:668–1516`. |
 | Statement | A lexicon entry's syllabification (`taqti`, syllables joined by `+` or space) is weighed syllable by syllable. |
 | Applies | Every lexicon reading. |
-| Effect | After removing marks, ھ and ں: a one-letter syllable is `-` (`=` if آ); a two-letter syllable is `=` (`=-` if it starts with آ); three, four and five letters use `lengthThreeScan` … `lengthFiveScan` (`:698`, `:811`, `:1003`). A word of one or two letters skips the split and uses R-LEX-050. Then R-WGT-020 adjusts the last syllable. |
+| Effect | After removing marks, ھ and ں: a one-letter syllable is `-` (`=` if آ); a two-letter syllable is `=` (`=-` if it starts with آ); three, four and five letters use `lengthThreeScan` … `lengthFiveScan` (`:698`, `:811`, `:1003`). A word of one or two letters skips the split and uses R-LEX-050. Then R-WGT-020 adjusts the last syllable. A syllable of zero or more than five letters adds nothing (L-09 rejects it in the lexicon). Legacy quirks the port keeps: the length test and the final letter read the word the reader typed, not the row, so a variation reached through its parent is weighed with the parent's word, and a two-letter parent ignores the variation's syllables; where the legacy code indexes past the end of a string it throws, and the port throws the same exception. |
 | Cost | None. |
 | Examples | دشمن (دش+من) `==` *(oracle)*; باندھ `=-` *(oracle)*. |
-| Tests | WP-ENG-03; names contain `R-WGT-010`. |
+| Tests | WP-ENG-03; names contain `R-WGT-010`. Port: `packages/engine/src/weights/legacy.ts`; parity: `docs/evidence/weights-parity.md`. |
 
 #### R-WGT-020 Final long vowel is flexible
 

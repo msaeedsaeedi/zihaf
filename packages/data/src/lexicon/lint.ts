@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Lexicon lint L-01–L-11 (architecture document App. B, "Lint rules";
-// WP-DAT-02). L-12 compares computed weights with legacy and comes with
-// the weight rules (WP-ENG-03).
+// Lexicon lint L-01–L-12 (architecture document App. B, "Lint rules";
+// WP-DAT-02). L-12, computed weights against legacy, is in weights.ts
+// (WP-ENG-03) and only warns.
 
 import { lexiconKey } from "@zihaf/engine";
 import { LANGUAGES } from "../legacy/language.ts";
 import { COLUMNS, compareRows, fileFor, type Kind, type LexRow } from "../legacy/migrate.ts";
 import { spells } from "./pronunciation.ts";
+import { type LegacyWeight, lintWeights } from "./weights.ts";
 
 export interface LexIssue {
   readonly rule: string;
-  /** `baselined`: a known legacy finding listed in the baseline file. */
-  readonly level: "error" | "baselined";
+  /**
+   * `baselined`: a known legacy finding listed in the baseline file.
+   * `warning`: reported, never fails the lint (L-12).
+   */
+  readonly level: "error" | "baselined" | "warning";
   readonly id: string;
   readonly file: string;
   /** 1-based line in the file; 0 for a file-level finding. */
@@ -53,6 +57,7 @@ const weighed = (syllable: string): number =>
 export function lintLexicon(
   files: readonly LexFile[],
   baseline: readonly BaselineEntry[] = [],
+  legacyWeights?: readonly LegacyWeight[],
 ): LexIssue[] {
   const out: LexIssue[] = [];
   const known = new Set(baseline.map((b) => `${b.rule} ${b.id}`));
@@ -230,6 +235,20 @@ export function lintLexicon(
       const b = rs[i];
       if (a !== undefined && b !== undefined && compareRows(a, b) >= 0)
         add("L-11", b, `out of order after ${a.id}`);
+    }
+
+  // L-12: weights against legacy, as warnings.
+  if (legacyWeights !== undefined)
+    for (const f of lintWeights(rows, legacyWeights)) {
+      const r = byId.get(f.id);
+      out.push({
+        rule: "L-12",
+        level: "warning",
+        id: f.id,
+        file: r?.file ?? "migration/legacy-weights.tsv",
+        line: r?.line ?? 0,
+        message: f.message,
+      });
     }
 
   // Baseline: every entry must still be needed.

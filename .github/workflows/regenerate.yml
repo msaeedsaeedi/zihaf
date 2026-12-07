@@ -1,9 +1,10 @@
 name: regenerate
 
-# Rebuilds data/ from the pinned legacy files and fails if anything changes,
-# so the committed lexicon and catalogue are shown to be exactly what the
-# migration and export produce. Both scripts download their input from the
-# pinned upstream commit and check its SHA-256. Run by hand (Actions →
+# Rebuilds data/, the weight parity fixtures and report (WP-ENG-03) from the
+# pinned legacy files and fails if anything changes, so the committed files
+# are shown to be exactly what the scripts produce. The scripts download
+# their input from the pinned upstream commit and check its SHA-256; the
+# weight parity step builds and runs the legacy oracle in Docker. Run by hand (Actions →
 # regenerate → Run workflow), for example before a milestone closes; the
 # pinned inputs never change, so it does not run on a schedule.
 on:
@@ -16,7 +17,7 @@ jobs:
   regenerate:
     name: regenerate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,8 +34,12 @@ jobs:
           bun packages/data/scripts/export-catalogue.ts
           bun run lint:data
 
+      - name: Regenerate weight parity (oracle, Docker)
+        run: bun packages/data/scripts/weights-parity.ts
+
       - name: Compare with the committed data
         run: |
-          git status --porcelain -- data/
-          git diff --stat --exit-code -- data/
-          test -z "$(git status --porcelain -- data/)"
+          paths="data/ packages/engine/test/fixtures/ docs/evidence/weights-parity.md"
+          git status --porcelain -- $paths
+          git diff --stat --exit-code -- $paths
+          test -z "$(git status --porcelain -- $paths)"

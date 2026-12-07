@@ -7,32 +7,22 @@
 // commit. Either way its SHA-256 must match. Output is deterministic:
 // running the tool again on the same dump gives identical files.
 
-import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readTables } from "../src/legacy/dump.ts";
 import { COLUMNS, fileFor, migrate, TABLES, tsvLine } from "../src/legacy/migrate.ts";
+import { loadDump } from "../src/legacy/pinned.ts";
 import { renderReport } from "../src/legacy/report.ts";
 import { tsvTable, writeAll } from "../src/write.ts";
 
-const DUMP_URL =
-  "https://raw.githubusercontent.com/sayedzeeshan/Aruuz/058fcd6/Aruuz.Website/DB/AruuzDB.sql";
-const DUMP_SHA256 = "fce73b822453c412ed79a3071486341ffb38e61d9a1d4bb689ede245d9f2d9f8";
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const OUT = join(ROOT, "data", "lexicon");
 
-const path = process.argv[2];
-const bytes = path
-  ? new Uint8Array(await Bun.file(path).arrayBuffer())
-  : new Uint8Array(await (await fetch(DUMP_URL)).arrayBuffer());
-const sha = createHash("sha256").update(bytes).digest("hex");
-if (sha !== DUMP_SHA256) throw new Error(`dump SHA-256 ${sha}, expected ${DUMP_SHA256}`);
+const { text, sha } = await loadDump(process.argv[2]);
 
 /** Row counts of the pinned dump, counted independently (MySQL COUNT(*) in the oracle database). */
 const EXPECTED_READ = { mastertable: 79_943, plurals: 12_361, variations: 3_206, exceptions: 838 };
 
-const { rows, report } = migrate(
-  readTables(new TextDecoder("utf-8", { fatal: true }).decode(bytes), TABLES),
-);
+const { rows, report } = migrate(readTables(text, TABLES));
 
 for (const t of TABLES) {
   if (report.counts[t].read !== EXPECTED_READ[t]) {

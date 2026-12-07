@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Data lint for CI (WP-DAT-02, WP-DAT-03; FR-LEX-02): the lexicon (L-01–L-11)
-// and the metre catalogue (L-20–L-27, R-MTR-040). Exits non-zero on any error.
+// Data lint for CI (WP-DAT-02, WP-DAT-03, WP-ENG-03; FR-LEX-02): the lexicon
+// (L-01–L-12) and the metre catalogue (L-20–L-27, R-MTR-040). Exits non-zero
+// on any error; L-12 only warns.
 //
 //   bun packages/data/scripts/lint-data.ts                    check
+//   bun packages/data/scripts/lint-data.ts --warnings         also list the L-12 warnings
 //   bun packages/data/scripts/lint-data.ts --write-baseline   rewrite data/lexicon/lint-baseline.tsv
 //
 // The baseline lists legacy rows known to break L-04, L-08 or L-09 until a
@@ -17,12 +19,19 @@ import {
   readFeet,
   readMetres,
 } from "../src/catalogue/index.ts";
-import { baselineFile, type LexFile, lintLexicon, readBaseline } from "../src/lexicon/index.ts";
+import {
+  baselineFile,
+  type LexFile,
+  lintLexicon,
+  readBaseline,
+  readLegacyWeights,
+} from "../src/lexicon/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const LEX = join(ROOT, "data", "lexicon");
 const CAT = join(ROOT, "data", "catalogue");
 const BASELINE = join(LEX, "lint-baseline.tsv");
+const WEIGHTS = join(LEX, "migration", "legacy-weights.tsv");
 
 const files: LexFile[] = [];
 for (const name of (await readdir(LEX))
@@ -35,7 +44,11 @@ if (process.argv.includes("--write-baseline")) {
   console.log("wrote data/lexicon/lint-baseline.tsv");
 }
 
-const lex = lintLexicon(files, readBaseline(await Bun.file(BASELINE).text()));
+const lex = lintLexicon(
+  files,
+  readBaseline(await Bun.file(BASELINE).text()),
+  readLegacyWeights(await Bun.file(WEIGHTS).text()),
+);
 // Decoded strictly and with any byte-order mark kept, for the readers to reject.
 const text = async (path: string): Promise<string> =>
   new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
@@ -50,11 +63,15 @@ const catErrors = catalogueErrors(cat);
 for (const i of lexErrors)
   console.error(`data/lexicon/${i.file}:${i.line} ${i.rule} ${i.id}: ${i.message}`);
 for (const i of catErrors) console.error(`data/catalogue ${i.rule} ${i.id}: ${i.message}`);
+const warnings = lex.filter((i) => i.level === "warning");
+if (process.argv.includes("--warnings"))
+  for (const i of warnings)
+    console.log(`data/lexicon/${i.file}:${i.line} ${i.rule} ${i.id}: ${i.message}`);
 
 const count = (rule: string): number =>
   lex.filter((i) => i.level === "baselined" && i.rule === rule).length;
 console.log(
-  `lexicon: ${files.length} files, ${lexErrors.length} errors, baselined L-04 ${count("L-04")}, L-08 ${count("L-08")}, L-09 ${count("L-09")}`,
+  `lexicon: ${files.length} files, ${lexErrors.length} errors, baselined L-04 ${count("L-04")}, L-08 ${count("L-08")}, L-09 ${count("L-09")}, L-12 warnings ${warnings.length} (--warnings lists them)`,
 );
 console.log(
   `catalogue: ${catErrors.length} errors, ${cat.filter((i) => i.level === "waived").length} waived findings`,

@@ -13,13 +13,16 @@ tools/oracle/run.sh exact < lines.txt > out.jsonl
 | `exact` | Each input line on its own, fixed metres. Same flags as the site's taqti controller (fuzzy off, free verse off). | One JSON object per input line |
 | `fuzzy [N]` | Each line on its own, islah, `errorParam` N (default 4, which the site used below four lines). | One JSON object per input line |
 | `poem` | All lines together, fixed metres. | One JSON object |
+| `assign` | Legacy `assignCode` on one lexicon reading per line: word, syllables, languages joined by `\|`, and `1` if derived (`0` otherwise), separated by tabs. Needs no database. | One JSON object per input line; `results` is the weight string |
+| `words` | Each line on its own: every word's codes after lookup and guesswork, before the cross-word rules (which need two words). | One JSON object per input line; `results` lists `word`, `codes` and legacy `ids` (`-1` for guesswork) |
+| `guess` | As `words`, against an empty copy of the lexicon tables (database `empty`), so every word goes through the guesswork (R-G2P-900) and no lookup, suffix derivation or compound split applies. The per-word izafat rule still runs on a word ending in zer, hamza or ۂ. | As `words` |
 | `down` | Stops and deletes the database container and volume. | – |
 
 The first run builds two images and loads the dump into MySQL (about two minutes). Later runs start in a few seconds. Scanning takes about 0.2 s per line, because the legacy code opens a MySQL connection for each word lookup. Repeated runs give byte-identical output.
 
 ## Output
 
-Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@2`). An empty line gives `"results": []`.
+Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@3`; driver 3 added `assign` and `words` and left the other modes' output unchanged). An empty line gives `"results": []`.
 
 - **`exact`**: one result per matched metre: `meter` (legacy name), `feet`, `words` (`word`, `code`, `muarrab` for the chosen reading) and `feetList`.
 - **`fuzzy`**: one result per candidate metre: `meter`, `score` (legacy edit distance), `feet`, `words` (`word`, `code`, `original`, `error`), `meterSyllables`, `codeSyllables`.
@@ -41,6 +44,10 @@ Nothing from Aruuz is committed here. The dump also holds site data with persona
 
 - The original server's character set was utf8. The dump declares utf8 for every table, and the site served Urdu correctly. If oracle results ever look like encoding failures, check this first.
 - The oracle reproduces the 2015 code, not the live aruuz.com (§3).
+
+## Weight parity
+
+`bun packages/data/scripts/weights-parity.ts` runs `assign` on every lexicon reading of the pinned dump and on seeded random readings, and `guess` on seeded random unknown words. It writes the legacy weights that lint L-12 compares with (`data/lexicon/migration/legacy-weights.tsv`), the engine's parity fixtures (`packages/engine/test/fixtures/weights-*.tsv`) and the report `docs/evidence/weights-parity.md` (WP-ENG-03).
 
 ## Validation
 

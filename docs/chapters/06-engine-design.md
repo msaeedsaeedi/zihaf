@@ -99,7 +99,7 @@ Each word gets a list of readings, in the same source order as legacy (R-LEX-001
 
 **Diacritic constraints.** A reading survives only if every typed mark appears at the same letter in the entry's vowelled form. Entries without a vowelled form survive with a cost penalty. Constraints only ever remove readings.
 
-**Weights are precomputed.** The legacy `assignCode` logic runs at build time; the lexicon stores each reading's final weight string. Parity with legacy is checked over all entries on every lexicon build (WP-ENG-03).
+**Weights are precomputed.** The legacy `assignCode` logic, ported line by line (`packages/engine/src/weights/`), runs at build time; the lexicon stores each reading's final weight string. A reading's weight depends on how legacy reached it: the word the reader typed, and the languages of the base rows read so far. The port agrees with the oracle on every lexicon reading in each such context and on seeded random inputs, including the inputs where the legacy code throws (`docs/evidence/weights-parity.md`, WP-ENG-03). Lint L-12 weighs the lexicon as it is now and warns where a reading no longer weighs as it did in legacy.
 
 ## Unknown words {#sec-g2p}
 

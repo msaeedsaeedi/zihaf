@@ -15,6 +15,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `tools/ub_load.mjs`, `tools/ub_run.mjs` | Run urdubahr.com's engine locally over a corpus (the engine file itself is not included; see the comment in `ub_load.mjs`). |
 | `tools/compare.py`, `tools/sweep.py` | Compare two engines on verse, broken lines and prose; sweep urdubahr's acceptance cutoff. |
 | `oracle-validation.md` | Oracle validation report (WP-ORC-02): the stored Ghalib ghazals and the spot-check set, with each difference explained. Regenerate with `python3 -I tools/oracle/validate.py`. |
+| `weights-parity.md` | Weight parity report (WP-ENG-03): the port of legacy `assignCode` and the unknown-word guesswork against the oracle, and L-12 on the lexicon. Regenerate with `bun packages/data/scripts/weights-parity.ts`. |
 | `toolchain-spike/` | Throwaway workspace from the toolchain spike (WP-OPS-04): TypeScript 7, Bun, Oxlint, Oxfmt, Astro 7, Preact and Zod together; findings in its README. |
 
 **Rerunning the scale benchmark** (Evidence appendix, "Benchmark at scale"):
