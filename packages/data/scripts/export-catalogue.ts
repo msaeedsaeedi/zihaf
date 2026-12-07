@@ -26,6 +26,7 @@ import {
   renderAnomalies,
   toLegacy,
 } from "../src/catalogue/index.ts";
+import { writeAll } from "../src/write.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const OUT = join(ROOT, "data", "catalogue");
@@ -53,10 +54,13 @@ if (bad.length > 0) {
 const d = digest(want);
 if (d !== LEGACY_DIGEST) throw new Error(`legacy digest ${d}, expected ${LEGACY_DIGEST}`);
 
-await Bun.write(join(OUT, "feet.tsv"), feetFile(feet));
-await Bun.write(join(OUT, "metres.tsv"), metresFile(metres));
-await Bun.write(
-  join(OUT, "anomalies.md"),
-  renderAnomalies({ legacy, metres, cleanings, issues, sha, digest: d }),
+// All three files are built first and replaced together.
+await writeAll(
+  OUT,
+  new Map([
+    ["feet.tsv", feetFile(feet)],
+    ["metres.tsv", metresFile(metres)],
+    ["anomalies.md", renderAnomalies({ legacy, metres, cleanings, issues, sha, digest: d })],
+  ]),
 );
 console.log(`wrote ${feet.length} feet and ${metres.length} metres; legacy digest ${d}`);

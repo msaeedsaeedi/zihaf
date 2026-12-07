@@ -6,10 +6,12 @@ import { describe, expect, test } from "bun:test";
 import fc from "fast-check";
 import {
   CONSONANT_CARRIED,
+  cheapestPath,
   compile,
   type Counters,
   type Edge,
   type Lattice,
+  MAX_AUTOMATON_TOKENS,
   matchAll,
   type Pattern,
   PLAIN,
@@ -170,4 +172,69 @@ test("ADR-007: the property test catches a matcher that merges across offsets", 
     { numRuns: 2000, seed: 7 },
   );
   expect(result.failed).toBe(true);
+});
+
+describe("§6.9: compile and cheapestPath reject patterns they cannot match", () => {
+  const lat: Lattice = [[plain("=")], [plain("=")]];
+  const bad = (p: Pattern): string => {
+    const msgs = [
+      () => compile([fixed("="), p]),
+      () => cheapestPath(lat, [fixed("="), p], 1),
+      () => scanExact(lat, [fixed("="), p]),
+    ].map((f) => {
+      try {
+        f();
+        return "accepted";
+      } catch (e) {
+        return (e as Error).message;
+      }
+    });
+    // All three entry points give the same verdict.
+    expect(new Set(msgs).size).toBe(1);
+    return msgs[0] ?? "";
+  };
+
+  test("caesuras out of range, repeated, unordered or fractional", () => {
+    const range = "caesuras must be increasing integers from 1 to 1";
+    expect(bad(fixed("==", [2]))).toBe(`pattern 1: ${range}, got [2]`);
+    expect(bad(fixed("==", [0]))).toBe(`pattern 1: ${range}, got [0]`);
+    expect(bad(fixed("==", [-1]))).toBe(`pattern 1: ${range}, got [-1]`);
+    expect(bad(fixed("==", [0.5]))).toBe(`pattern 1: ${range}, got [0.5]`);
+    expect(bad(fixed("===", [1, 1]))).toContain("got [1,1]");
+    expect(bad(fixed("===", [2, 1]))).toContain("got [2,1]");
+    expect(bad(fixed("=", [1]))).toBe(
+      "pattern 1: caesuras must be increasing integers from 1 to 0, got [1]",
+    );
+  });
+
+  test("unknown tokens and empty patterns", () => {
+    expect(bad({ tokens: ["X" as "="], caesuras: [] })).toBe(
+      'pattern 1: token "X" is not =, - or L',
+    );
+    expect(bad({ tokens: ["=", "" as "="], caesuras: [] })).toBe(
+      'pattern 1: token "" is not =, - or L',
+    );
+    expect(bad({ tokens: [], caesuras: [] })).toBe("pattern 1: no tokens");
+  });
+
+  test("automaton limits at the boundary", () => {
+    const l = (n: number): Pattern => ({
+      tokens: Array.from({ length: n }, () => "L" as const),
+      caesuras: [],
+    });
+    expect(MAX_AUTOMATON_TOKENS).toBe(15);
+    expect(bad(l(MAX_AUTOMATON_TOKENS))).toBe("accepted");
+    expect(bad(l(MAX_AUTOMATON_TOKENS + 1))).toBe("pattern 1: too long for the automaton track");
+    expect(bad({ tokens: ["L", "="], caesuras: [1] })).toBe(
+      "pattern 1: caesuras with substitutable longs are not supported",
+    );
+  });
+
+  test("valid edges are accepted and still match", () => {
+    expect(bad(fixed("==", [1]))).toBe("accepted");
+    expect(bad(fixed("="))).toBe("accepted");
+    // A fixed pattern has no length limit; 16 syllables is a real metre length.
+    expect(bad(fixed("=".repeat(16), [8]))).toBe("accepted");
+    expect(scanExact(lat, [fixed("==", [1])])).toEqual([{ pattern: 0, cost: 0, path: [0, 0] }]);
+  });
 });

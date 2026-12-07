@@ -294,6 +294,11 @@ describe("WP-DAT-02: baseline", () => {
     expect(readBaseline(text)).toEqual([{ id: "m:1", rule: "L-04" }]);
     expect(() => readBaseline("id\n")).toThrow(/header/);
     expect(() => readBaseline("id\trule\nm:1\tL-04\tx\n")).toThrow(/two columns/);
+    expect(() => readBaseline("id\trule\nm:1\tL-04\nm:2\tL-04\nm:1\tL-04\n")).toThrow(
+      "lint-baseline.tsv:4: L-04 m:1 listed twice",
+    );
+    // The same row under two rules is two entries, not a repeat.
+    expect(readBaseline("id\trule\nm:1\tL-04\nm:1\tL-09\n")).toHaveLength(2);
   });
 });
 

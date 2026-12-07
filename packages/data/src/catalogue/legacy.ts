@@ -99,6 +99,10 @@ export function parseMeters(source: string): LegacyMeters {
   };
   same("regular", m.numMeters, m.meters.length, m.meterNames.length, m.id.length, m.usage.length);
   same("varied", m.metersVaried.length, m.metersVariedNames.length);
+  if (m.numVariedMeters < 0 || m.numVariedMeters > m.metersVaried.length)
+    throw new Error(
+      `Meters.cs: numVariedMeters ${m.numVariedMeters} is outside 0–${m.metersVaried.length}`,
+    );
   same("rubai", m.numRubaiMeters, m.rubaiMeters.length, m.rubaiMeterNames.length);
   same(
     "special",

@@ -42,6 +42,22 @@ describe("WP-DAT-01: dump reader", () => {
       readTables("INSERT INTO `exceptions` (`id`,`Word`) VALUES (1,'a');", TABLES),
     ).toThrow(/unsupported statement for exceptions/);
     expect(readTables("INSERT IGNORE INTO `iplog` VALUES (1);", TABLES).get("plurals")).toEqual([]);
+    // Unquoted, lower case, without INTO, or qualified by a database name:
+    // still the wanted table, so still an error.
+    for (const stmt of [
+      "INSERT INTO plurals VALUES (1,'a','b','c');",
+      "insert into `plurals` values (1,'a','b','c');",
+      "INSERT `plurals` VALUES (1,'a','b','c');",
+      "INSERT INTO `aruuz`.`plurals` VALUES (1,'a','b','c');",
+      "INSERT INTO plurals(`id`) VALUES (1);",
+    ])
+      expect(() => readTables(stmt, TABLES)).toThrow(
+        /unsupported statement for plurals at offset 0/,
+      );
+    // A table whose name only contains a wanted name is not wanted.
+    expect(readTables("INSERT INTO plurals_old VALUES (1);", TABLES).get("plurals")).toEqual([]);
+    // The plain form of an unwanted table is skipped, not parsed.
+    expect(readTables("INSERT INTO `iplog` VALUES (oops", TABLES).get("plurals")).toEqual([]);
   });
   test("REPLACE statements are read too, so an unparsed one fails", () => {
     expect(() =>
@@ -74,6 +90,12 @@ describe("WP-DAT-01: language mapping", () => {
     expect(mapLanguage("")).toEqual({ value: "unknown", cleaned: "missing" });
     expect(mapLanguage(null)).toEqual({ value: "unknown", cleaned: "missing" });
     expect(mapLanguage("xyz")).toEqual({ value: "unknown", cleaned: "unrecognised" });
+    // Nothing left after cleaning is missing, never an empty value.
+    for (const raw of ["<b></b>", ",", " ، + ", "<br/>,"])
+      expect(mapLanguage(raw)).toEqual({ value: "unknown", cleaned: "missing" });
+    // Object.prototype names are not languages.
+    for (const raw of ["constructor", "toString", "__proto__", "hasOwnProperty"])
+      expect(mapLanguage(raw)).toEqual({ value: "unknown", cleaned: "unrecognised" });
     expect(mapLanguage("\u0639\u0631\u0628\u06CC + \u0641\u0627\u0631\u0633\u06CC")).toEqual({
       value: "arabic,persian",
       cleaned: "list",

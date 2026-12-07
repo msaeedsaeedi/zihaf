@@ -262,10 +262,13 @@ const BASELINE_HEADER = "id\trule";
 export function readBaseline(text: string): BaselineEntry[] {
   const lines = text.replace(/\n$/, "").split("\n");
   if (lines[0] !== BASELINE_HEADER) throw new Error("lint-baseline.tsv: header differs");
+  const seen = new Set<string>();
   return lines.slice(1).map((l, i) => {
     const [id, rule, ...rest] = l.split("\t");
     if (id === undefined || rule === undefined || rest.length > 0)
       throw new Error(`lint-baseline.tsv:${i + 2}: expected two columns`);
+    if (seen.has(l)) throw new Error(`lint-baseline.tsv:${i + 2}: ${rule} ${id} listed twice`);
+    seen.add(l);
     return { id, rule };
   });
 }

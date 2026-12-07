@@ -8,18 +8,17 @@
 // running the tool again on the same dump gives identical files.
 
 import { createHash } from "node:crypto";
-import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { readTables } from "../src/legacy/dump.ts";
 import { COLUMNS, fileFor, migrate, TABLES, tsvLine } from "../src/legacy/migrate.ts";
 import { renderReport } from "../src/legacy/report.ts";
+import { tsvTable, writeAll } from "../src/write.ts";
 
 const DUMP_URL =
   "https://raw.githubusercontent.com/sayedzeeshan/Aruuz/058fcd6/Aruuz.Website/DB/AruuzDB.sql";
 const DUMP_SHA256 = "fce73b822453c412ed79a3071486341ffb38e61d9a1d4bb689ede245d9f2d9f8";
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const OUT = join(ROOT, "data", "lexicon");
-const REPORT = join(OUT, "migration");
 
 const path = process.argv[2];
 const bytes = path
@@ -41,42 +40,40 @@ for (const t of TABLES) {
   }
 }
 
-await mkdir(REPORT, { recursive: true });
-for (const f of await readdir(OUT)) if (/^u[0-9A-F]{4,6}\.tsv$/.test(f)) await rm(join(OUT, f));
+// Every file is built before any is written: a row that cannot be
+// serialised fails the run with the committed lexicon untouched.
 const files = new Map<string, string[]>();
 for (const r of rows) {
   const f = fileFor(r.key);
   const lines = files.get(f) ?? files.set(f, [COLUMNS.join("\t")]).get(f) ?? [];
   lines.push(tsvLine(r));
 }
-for (const [f, lines] of [...files].sort((a, b) => (a[0] < b[0] ? -1 : 1)))
-  await Bun.write(join(OUT, f), `${lines.join("\n")}\n`);
-
-const tsv = (header: string[], data: string[][]): string =>
-  `${[header, ...data].map((r) => r.join("\t")).join("\n")}\n`;
-await Bun.write(
-  join(REPORT, "held.tsv"),
-  tsv(
+const out = new Map<string, string>(
+  [...files]
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([f, lines]) => [f, `${lines.join("\n")}\n`]),
+);
+out.set(
+  "migration/held.tsv",
+  tsvTable(
     ["id", "table", "word", "reason"],
     report.held.map((h) => [h.id, h.table, h.word, h.reason]),
   ),
 );
-await Bun.write(
-  join(REPORT, "changed-keys.tsv"),
-  tsv(
+out.set(
+  "migration/changed-keys.tsv",
+  tsvTable(
     ["id", "legacy", "key"],
     report.changedKeys.map((c) => [c.id, c.legacy, c.key]),
   ),
 );
-await Bun.write(
-  join(REPORT, "parity-notes.tsv"),
-  tsv(
+out.set(
+  "migration/parity-notes.tsv",
+  tsvTable(
     ["id", "note"],
     report.parityNotes.map((p) => [p.id, p.note]),
   ),
 );
-await Bun.write(
-  join(REPORT, "report.md"),
-  renderReport(report, { sha, files: files.size, rows: rows.length }),
-);
+out.set("migration/report.md", renderReport(report, { sha, files: files.size, rows: rows.length }));
+await writeAll(OUT, out, /^u[0-9A-F]{4,6}\.tsv$/);
 console.log(`wrote ${rows.length} rows in ${files.size} files to data/lexicon/`);

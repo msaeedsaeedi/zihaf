@@ -8,6 +8,7 @@
 // (comparePaths); because all partial paths at one boundary have the same
 // length, comparing prefixes is exact.
 
+import { checkPattern } from "./compile.ts";
 import {
   comparePaths,
   type Lattice,
@@ -56,6 +57,7 @@ export function cheapestPath(
 ): Match | undefined {
   const p = patterns[index];
   if (!p) return undefined;
+  checkPattern(p, index);
   const k = (carry: number, pos: number): number => pos * 3 + carry;
   let states = new Map<number, Best>([[k(PLAIN, 0), { cost: 0, path: [] }]]);
 

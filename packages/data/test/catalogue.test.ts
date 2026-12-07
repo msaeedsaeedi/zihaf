@@ -93,6 +93,15 @@ describe("WP-DAT-03: legacy reader", () => {
       /feet lengths differ/,
     );
     expect(() => parseMeters(SRC.replace('{"v"}', '{"v", "w"}'))).toThrow(/varied lengths differ/);
+    expect(() => parseMeters(SRC.replace("numVariedMeters = 0", "numVariedMeters = 2"))).toThrow(
+      /numVariedMeters 2 is outside 0–1/,
+    );
+    expect(() => parseMeters(SRC.replace("numVariedMeters = 0", "numVariedMeters = -1"))).toThrow(
+      /numVariedMeters -1 is outside 0–1/,
+    );
+    expect(
+      parseMeters(SRC.replace("numVariedMeters = 0", "numVariedMeters = 1")).numVariedMeters,
+    ).toBe(1);
   });
   test("a comment, an escape or stray text inside an array is an error", () => {
     expect(() => parseMeters(SRC.replace('"-===/-===",', '"-===/-===", // x\n'))).toThrow(
@@ -414,6 +423,10 @@ describe("WP-DAT-03: export fails on legacy data it cannot place", () => {
     expect(() =>
       exportCatalogue({ ...base, feet: base.feet.slice(1), feetNames: base.feetNames.slice(1) }),
     ).toThrow(/expected 32 feet/);
+    // Searched varied metres would be lost and shift every later index.
+    expect(() => exportCatalogue({ ...base, numVariedMeters: 1 })).toThrow(
+      /numVariedMeters is 1; the export assumes legacy searches no varied metre/,
+    );
     expect(() => exportCatalogue(set("meters", 0, "-===/-=-=-="))).toThrow(
       /no regular foot "-=-=-="/,
     );
