@@ -128,6 +128,9 @@ describe("WP-DAT-02: L-04 syllables spell the key", () => {
       ["تشدد", "تَشَد+دُد"], // tashdid doubles
       ["گچھا", "گُچھ+چھا"], // a doubled aspirate
       ["الرحمن", "اَر+رَح+مان"], // the article assimilated
+      ["فی الحال", "فِل+حال"], // the article as ل
+      ["نورالسموات", "نُو+رُس+سَما+وات"], // mid-word, before its noun
+      ["نفس تحت الذات", "نَف+سے+تَح+تُز+ذات"], // assimilated, as sounded (ذ → ز)
       ["خواب", "خاب"], // silent و
       ["انبار", "اَم+بار"], // ن → م before ب
       ["ذکر", "زِکْر"], // ذ by its sound
@@ -143,6 +146,11 @@ describe("WP-DAT-02: L-04 syllables spell the key", () => {
       ["ترن", "سنسکرت"],
       ["پان", "13"],
       ["دل", "دِلم"],
+      ["خیال", "خی"], // ال ends the word: not the article
+      ["گالف", "گاف"], // the article is never silent
+      ["فی الحال", "فی+حال"],
+      ["الکتاب", "اب+کتاب"], // only ل or the next letter
+      ["ال کتاب", "اک+کتاب"], // the next letter must be in the same word
     ];
     for (const [k, s] of bad) expect(spells(k, s)).toBe(false);
     expect(one({ syllables: "دِر" })).toContain("L-04 m:1");
@@ -283,6 +291,6 @@ describe("WP-DAT-02: committed lexicon", () => {
     expect(issues.filter((i) => i.level === "error")).toEqual([]);
     const count = (rule: string): number => issues.filter((i) => i.rule === rule).length;
     // Pinned: a pull request that grows the baseline has to change these.
-    expect([count("L-04"), count("L-08"), count("L-09")]).toEqual([1101, 10, 87]);
+    expect([count("L-04"), count("L-08"), count("L-09")]).toEqual([1115, 10, 87]);
   });
 });

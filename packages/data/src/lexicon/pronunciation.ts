@@ -57,6 +57,12 @@ export const ADDED = new Set(["ے", "ی", "ا", "و"]);
 
 const ARTICLE = "ال";
 
+/** The article's ل as written before `next`: ل, or `next` as sounded. */
+const assimilates = (next: string, written: string): boolean =>
+  written === "ل" ||
+  written === next ||
+  SUBSTITUTIONS.some(([a, b]) => a === next && b === written);
+
 /** Letters of a syllable string: no marks, `+`, spaces or ZWNJ. */
 export const syllableLetters = (s: string): string[] =>
   Array.from(s).filter((c) => !/[\p{M}+\s\u200C]/u.test(c));
@@ -64,10 +70,20 @@ export const syllableLetters = (s: string): string[] =>
 /**
  * True if the syllables spell the key under the conventions above, plus:
  * a doubled letter or aspirate (tashdid), and the Arabic article ال
- * written as nothing, as ل, or as the assimilated letter.
+ * before a letter of the same word, written as ل or as that next letter
+ * (assimilated). It is never silent: a lost ل is a finding (گالف → گاف).
  */
 export function spells(key: string, syllables: string): boolean {
-  const k = Array.from(key).filter((c) => !/\s/u.test(c));
+  const chars = Array.from(key);
+  const k = chars.filter((c) => !/\s/u.test(c));
+  // Indices in k where a word begins (the article only stands there).
+  const starts = new Set<number>();
+  let w = 0;
+  chars.forEach((c, x) => {
+    if (/\s/u.test(c)) return;
+    if (x === 0 || /\s/u.test(chars[x - 1] ?? "")) starts.add(w);
+    w++;
+  });
   const s = syllableLetters(syllables);
   const n = k.length;
   const m = s.length;
@@ -91,7 +107,8 @@ export function spells(key: string, syllables: string): boolean {
           ok = true;
           break;
         }
-    if (!ok && at(k, i, ARTICLE)) ok = go(i + 2, j) || (j < m && go(i + 2, j + 1));
+    if (!ok && at(k, i, ARTICLE) && i + 2 < n && !starts.has(i + 2))
+      ok = j < m && assimilates(k[i + 2] ?? "", s[j] ?? "") && go(i + 2, j + 1);
     if (!ok && i < n && SILENT.has(k[i] ?? "")) ok = go(i + 1, j);
     if (!ok && j < m) {
       const c = s[j] ?? "";
