@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import fc from "fast-check";
 import { lexiconKey, MAX_WORDS, normalise, tokenise } from "../src/index.ts";
-import { urduText } from "./text-arbitraries.ts";
+import { SEED, urduText } from "./text-arbitraries.ts";
 
 // Vowel marks only: hamza above or below and madda can form a new letter
 // under NFC (\u0626, \u0622, \u06C2, \u0624), which is a different key.
@@ -127,7 +127,7 @@ describe("tokenise: properties", () => {
           expect(keys(t)).toEqual(before);
         },
       ),
-      { numRuns: RUNS },
+      { numRuns: RUNS, seed: SEED },
     );
   });
   test(`tokens are ordered, disjoint and inside the input; keys have no marks (${RUNS} runs)`, () => {
@@ -142,7 +142,7 @@ describe("tokenise: properties", () => {
           for (const m of t.marks) expect(m.at >= 0 && m.at < t.key.length).toBe(true);
         }
       }),
-      { numRuns: RUNS },
+      { numRuns: RUNS, seed: SEED },
     );
   });
   test("tokenising normalised text gives the same keys", () => {
@@ -156,7 +156,7 @@ describe("tokenise: properties", () => {
           ).tokens.map((t) => t.key),
         );
       }),
-      { numRuns: RUNS },
+      { numRuns: RUNS, seed: SEED },
     );
   });
   test(`lexiconKey agrees with the tokeniser on single words (${RUNS} runs)`, () => {
@@ -165,7 +165,74 @@ describe("tokenise: properties", () => {
         const words = tokenise(s).tokens.filter((t) => t.scan);
         for (const w of words) expect(lexiconKey(w.text)).toBe(w.key);
       }),
-      { numRuns: RUNS },
+      { numRuns: RUNS, seed: SEED },
     );
+  });
+});
+
+// Added after the MS-1 test review: exact values, each derived from the
+// rule text, App. C or Unicode, not from the implementation.
+describe("tokenise: exact values (MS-1 review)", () => {
+  test("R-TOK-031: only ھ, ں and ق are stray; و and other one-letter words are kept", () => {
+    expect(keys("دل و جان")).toEqual(["دل", "و", "جان"]);
+    expect(keys("ک ہ ے ی ا")).toEqual(["ک", "ہ", "ے", "ی", "ا"]);
+  });
+  test("R-TOK-040: digits and Latin text do not count towards the word budget", () => {
+    const line = `${Array(MAX_WORDS).fill(DIL).join(" ")} 12 abc`;
+    const r = tokenise(line);
+    expect(r.scan).toBe(true);
+    expect(codes(line).filter((c) => c.endsWith("tok.line_too_long"))).toEqual([]);
+  });
+  test("R-NRM-040: superscript alef and tanwin are kept as constraints (App. C: U+064B–U+065F, U+0670)", () => {
+    // موسیٰ: م و س ی + U+0670 on the fourth letter.
+    expect(tokenise("موسیٰ").tokens[0]).toMatchObject({ key: "موسی", marks: [{ at: 3, mark: "ٰ" }] });
+    // فوراً: tanwin fathatan U+064B, the lower end of the range, on the alef.
+    expect(tokenise("فوراً").tokens[0]).toMatchObject({ key: "فورا", marks: [{ at: 3, mark: "ً" }] });
+    // U+065F, the upper end of the range.
+    expect(tokenise("دٟل").tokens[0]).toMatchObject({ key: "دل", marks: [{ at: 0, mark: "ٟ" }] });
+    for (const s of ["موسیٰ", "فوراً", "دٟل"]) expect(tokenise(s).diagnostics).toEqual([]);
+  });
+  test("R-NRM-040: a mark just outside the range is ignored and reported", () => {
+    // U+06E1 is a combining mark (Mn) outside U+064B–U+065F and U+0670.
+    const r = tokenise("دلۡ");
+    expect(r.tokens[0]?.marks).toEqual([]);
+    // The cluster ل + mark is input [1, 3) (normalise maps a cluster as a whole).
+    expect(r.diagnostics).toEqual([
+      { code: "nrm.mark_ignored", rule: "R-NRM-040", from: 1, to: 3 },
+    ]);
+  });
+  test("R-TOK-010: a doubled ZWNJ marks one boundary; a leading or trailing one joins nothing", () => {
+    expect(tokenise("دل‌‌نشیں").tokens[0]).toMatchObject({ key: "دلنشیں", joins: [2] });
+    expect(tokenise("‌دل").tokens[0]).toMatchObject({ key: "دل", joins: [] });
+    expect(tokenise("دل‌").tokens[0]).toMatchObject({ key: "دل", joins: [] });
+  });
+  test("diagnostics carry the exact input range (UTF-16 offsets)", () => {
+    expect(tokenise("۲دل").diagnostics).toEqual([
+      { code: "tok.not_scanned", rule: "R-TOK-030", from: 0, to: 1 },
+    ]);
+    expect(tokenise("دل abc").diagnostics).toEqual([
+      { code: "tok.not_scanned", rule: "R-TOK-030", from: 3, to: 6 },
+    ]);
+    // 121 words of 2 letters and 120 spaces: 362 code units.
+    const long = Array(MAX_WORDS + 1)
+      .fill(DIL)
+      .join(" ");
+    expect(long.length).toBe(362);
+    expect(tokenise(long).diagnostics).toEqual([
+      { code: "tok.line_too_long", rule: "R-TOK-040", from: 0, to: 362 },
+    ]);
+    expect(tokenise("دل ں").diagnostics).toEqual([
+      { code: "tok.stray_dropped", rule: "R-TOK-031", from: 3, to: 4 },
+    ]);
+    expect(tokenise("َدل").diagnostics).toEqual([
+      { code: "nrm.orphan_mark", rule: "R-NRM-040", from: 0, to: 1 },
+    ]);
+  });
+  test("diagnostics from both stages are ordered by position", () => {
+    // tok.not_scanned at [0, 3) comes before the normaliser's ه at [5, 6).
+    expect(tokenise("abc پهر").diagnostics).toEqual([
+      { code: "tok.not_scanned", rule: "R-TOK-030", from: 0, to: 3 },
+      { code: "nrm.heh_aspirate", rule: "R-NRM-013", from: 5, to: 6 },
+    ]);
   });
 });

@@ -212,7 +212,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both |
 | Source | App. C, letter-form table, marked [expert]. |
 | Statement | ه (U+0647) becomes ہ (U+06C1) by default. |
-| Applies | Every occurrence, until the expert decides the aspirate contexts. After a consonant that forms an aspirate (بھ، پھ، تھ, …) the right letter may be ھ (U+06BE); those cases stay ہ and get a diagnostic for now. |
+| Applies | Every occurrence, until the expert decides the aspirate contexts. After one of the 15 consonants that form an aspirate (ب پ ت ٹ ج چ د ڈ ر ڑ ک گ ل م ن) the right letter may be ھ (U+06BE); those cases stay ہ and get a diagnostic for now. |
 | Effect | None on weights by itself. Choosing ھ would remove a syllable (R-WGT-060), so the aspirate decision matters. |
 | Cost | None. |
 | Examples | كه → کہ. Open: پهر → پہر or پھر. |
@@ -412,7 +412,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | (1) Delete `, " * ' - ۔ ، ? ! ؔ ؟ ‘ ( ) ؛ ; . ؒ ؎ = ؑ ؓ : ’`, U+200B–U+200D, U+FEFF, U+FDFD, U+FDFA (`:546`). (2) Split on `,` and space (`:549–551`). (3) Per token: a final ئ becomes ی + U+0654 (`:564–568`); in tokens of two or more characters, ا + U+0653 becomes آ and ۂ becomes ہ + U+0654 (`:569–573`). (4) Drop a token with no letters after removing the 11 legacy marks (`:555–557`). |
 | Cost | None. |
 | Examples | "دل، جان!" → tokens دل, جان. شوخئ → شوخیٔ, which then reads as izafat (R-CRW-011). |
-| Tests | `packages/engine/test/parity.test.ts`; names contain `R-NRM-900`. Agrees with the oracle on 62 lines (`test/fixtures/parity-oracle.json`). |
+| Tests | `packages/engine/test/parity.test.ts`; names contain `R-NRM-900`. Agrees with the oracle on 143 lines (`test/fixtures/parity-oracle.json`), including one per deleted character, .NET white-space character and diacritic. |
 
 ### Tokenisation
 
