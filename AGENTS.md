@@ -1,0 +1,42 @@
+# AGENTS.md
+
+Instructions for AI coding agents working in this repository. People read [CONTRIBUTING.md](CONTRIBUTING.md); everything there applies to agents too. This file states the non-negotiables (architecture document §12, "AI-assisted contributions").
+
+## What Zihaf is
+
+An engine and site for Urdu taqti' (metrical scansion) and islah, rebuilt from the 2015 Aruuz engine. The architecture document in [`docs/`](docs/) is the source of truth; [`docs/prosody/rules.md`](docs/prosody/rules.md) is the normative source for engine behaviour.
+
+## Setup and checks
+
+```bash
+bun install && bun run check
+```
+
+`bun run check` runs the type check, Oxlint, the Oxfmt check, `bun test` and the data lint (`bun run lint:data`). CI runs the same through the required `ci` check. Run `bun run fmt` to format. The legacy oracle (`tools/oracle/`, needs Docker) is the executable definition of parity; see its README.
+
+| Path | What |
+|---|---|
+| `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
+| `packages/data` | Data tools: legacy migration, catalogue export, lint. |
+| `data/` | Lexicon and metre catalogue (TSV), committed and linted. |
+| `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
+| `tools/oracle` | The 2015 engine run unchanged, for parity. |
+
+## Non-negotiables
+
+1. **Cite or add a rule for any behaviour change.** A change that alters results names its rule ID (`R-…`) from `docs/prosody/rules.md`, or adds or changes the entry in the same pull request. Tests for a rule carry its ID in their name.
+2. **Write the failing test first.** A bug fix starts with a test or golden line that fails without the fix. Tests must be able to fail: cover rejecting and error paths, boundaries and malformed input, and compare against an independent source (the oracle, a reference implementation, exact values) rather than restating the code. Do not write tests that pass by construction.
+3. **Never edit built artefacts or oracle output by hand.** Generated files say which script writes them (`data/lexicon/migration/`, `data/catalogue/` exports, `docs/evidence/*-parity.md`, `packages/*/test/fixtures/` oracle fixtures, `docs/build/`). Change the generator and run it again.
+4. **Run the checks before opening a pull request:** `bun run check`; the behaviour diff once it exists (WP-QA-01). Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.
+5. **Model output is never a prosody fact (C-08).** It does not become a rule, lexicon entry, golden line, metre or expert answer without a cited source or the prosody expert's review. Do not guess word origins, weights or metre names.
+6. **A human is the author of record.** You prepare changes; a person reviews, signs off and merges them.
+7. **Keep private data out.** Never commit the legacy dump, oracle output for the private `inputdata` lines (C-05), secrets, or personal data.
+
+## Conventions
+
+- Conventional Commits for commits and PR titles (`feat(engine): …`), lower case, imperative, no full stop; IDs in a `Refs:` footer (`Refs: WP-ENG-03, R-WGT-010`). See CONTRIBUTING.md, "Commits".
+- Trunk-based: branch from `main` (`feat/…`, `fix/…`, `docs/…`, `data/…`), one concern per pull request, squash-merged. Link the issue with `Closes #…` and fill in the pull request template.
+- TypeScript: strictest settings, erasable syntax only (no enums, namespaces or parameter properties), no `any`, no default exports. SPDX licence header in every source file. Shell scripts are POSIX `sh` (CI parses them with `sh -n`).
+- Comments explain why and cite rule IDs and legacy `file:line`; they do not restate the code.
+- If behaviour or design changes, update the affected part of `docs/` in the same pull request; a design change needs an ADR.
+- Write plainly: short sentences, no marketing language, no unverified claims about other tools.
