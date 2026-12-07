@@ -90,6 +90,7 @@ describe("WP-DAT-02: L-01 file format", () => {
     expect(messages(good)).toEqual([]);
     expect(messages(`${BOM_TEST}${good}`)).toEqual(["byte-order mark"]);
     expect(messages(`${good}${row({ id: "m:2", sense: "1" })}\r\n`)).toEqual(["CR line ending"]);
+    expect(messages(`${HEADER}\n${row({ note: "a\rb" })}\n`)).toEqual(["CR line ending"]);
     expect(messages(good.replace("muarrab", "muarab"))).toEqual(["header differs"]);
     expect(messages(good.slice(0, -1))).toEqual(["no final newline"]);
     expect(messages(`${HEADER}\n${row()}\textra\n`)).toEqual(["14 columns, expected 13"]);
@@ -128,9 +129,13 @@ describe("WP-DAT-02: L-04 syllables spell the key", () => {
       ["تشدد", "تَشَد+دُد"], // tashdid doubles
       ["گچھا", "گُچھ+چھا"], // a doubled aspirate
       ["الرحمن", "اَر+رَح+مان"], // the article assimilated
+      ["فی الحال", "فِل+حال"], // the article as ل
+      ["نورالسموات", "نُو+رُس+سَما+وات"], // mid-word, before its noun
+      ["نفس تحت الذات", "نَف+سے+تَح+تُز+ذات"], // assimilated, as sounded (ذ → ز)
       ["خواب", "خاب"], // silent و
       ["انبار", "اَم+بار"], // ن → م before ب
       ["ذکر", "زِکْر"], // ذ by its sound
+      ["قاضی", "قا+زی"], // ض by its sound
     ];
     for (const [k, s] of ok) expect(spells(k, s)).toBe(true);
   });
@@ -143,6 +148,11 @@ describe("WP-DAT-02: L-04 syllables spell the key", () => {
       ["ترن", "سنسکرت"],
       ["پان", "13"],
       ["دل", "دِلم"],
+      ["خیال", "خی"], // ال ends the word: not the article
+      ["گالف", "گاف"], // the article is never silent
+      ["فی الحال", "فی+حال"],
+      ["الکتاب", "اب+کتاب"], // only ل or the next letter
+      ["ال کتاب", "اک+کتاب"], // the next letter must be in the same word
     ];
     for (const [k, s] of bad) expect(spells(k, s)).toBe(false);
     expect(one({ syllables: "دِر" })).toContain("L-04 m:1");
@@ -162,8 +172,18 @@ describe("WP-DAT-02: L-05 senses", () => {
     expect(
       one({}, { id: "p:1", key: "دل", sense: "1", language: "", kind: "plural", parent: "m:1" }),
     ).toContain("L-05 p:1");
-    expect(one({ sense: "a" })).toContain("L-05 m:1");
     expect(one({}, { id: "p:1", language: "", kind: "plural", parent: "m:1" })).toEqual([]);
+  });
+  test("exact messages; a non-integer sense is L-06, not L-05", () => {
+    const msgs = (...rows: Cells[]): string[] =>
+      run([file(rows.map((r) => row(r)))])
+        .filter((i) => i.level === "error")
+        .map((i) => `${i.rule} ${i.id}: ${i.message}`);
+    expect(
+      msgs({}, { id: "p:1", key: "دل", sense: "1", language: "", kind: "plural", parent: "m:1" }),
+    ).toEqual(["L-05 p:1: a plural must have sense 0"]);
+    expect(msgs({ sense: "a" })).toEqual(['L-06 m:1: sense "a"']);
+    expect(msgs({ sense: "-1" })).toEqual(['L-06 m:1: sense "-1"']);
   });
 });
 
@@ -229,7 +249,13 @@ describe("WP-DAT-02: L-09 syllables a weight rule can classify", () => {
 
 describe("WP-DAT-02: L-10 placeholders", () => {
   test("NF, TODO, NULL or a question mark in a shipped column; the note may say anything", () => {
-    for (const c of [{ muarrab: "NF" }, { muarrab: "TODO" }, { muarrab: "د?ل" }, { freq: "NULL" }])
+    for (const c of [
+      { muarrab: "NF" },
+      { muarrab: "TODO" },
+      { muarrab: "د?ل" },
+      { freq: "NULL" },
+      { muarrab: "null" },
+    ])
       expect(one(c)).toContain("L-10 m:1");
     expect(one({ note: "TODO: check? NF" })).toEqual([]);
   });
@@ -243,6 +269,8 @@ describe("WP-DAT-02: L-11 files and order", () => {
     expect(errs([disorder])).toContain("L-11 m:1");
     const tables = file([row({ id: "p:1", language: "", kind: "plural", parent: "m:1" }), row()]);
     expect(errs([tables])).toContain("L-11 m:1");
+    // Two rows with the same sort key are out of order too (and L-02, L-05).
+    expect(errs([file([row(), row()])])).toEqual(["L-02 m:1", "L-05 m:1", "L-11 m:1"]);
   });
 });
 
@@ -283,6 +311,6 @@ describe("WP-DAT-02: committed lexicon", () => {
     expect(issues.filter((i) => i.level === "error")).toEqual([]);
     const count = (rule: string): number => issues.filter((i) => i.rule === rule).length;
     // Pinned: a pull request that grows the baseline has to change these.
-    expect([count("L-04"), count("L-08"), count("L-09")]).toEqual([1101, 10, 87]);
+    expect([count("L-04"), count("L-08"), count("L-09")]).toEqual([1115, 10, 87]);
   });
 });

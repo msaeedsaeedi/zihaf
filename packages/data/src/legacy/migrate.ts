@@ -94,11 +94,20 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
   const parityNotes: { id: string; note: string }[] = [];
 
   const clean = (s: string): string => normalise(s.trim()).text;
-  /** Legacy splits a syllable string on '+' and ' ' (`Scansion.cs:428–431`). */
-  const syllables = (taqti: string): string => {
-    if (/ /.test(taqti)) step("no-break space in syllables treated as a separator");
+  /**
+   * Legacy splits a syllable string on '+' and ' ' (`Scansion.cs:428–431`).
+   * A no-break space is split here too; legacy kept it inside a syllable.
+   */
+  const syllables = (id: string, taqti: string): string => {
+    if (/\u00a0/.test(taqti)) {
+      step("no-break space in syllables treated as a separator");
+      parityNotes.push({
+        id,
+        note: "a no-break space in the syllables is a separator here; legacy kept it inside a syllable",
+      });
+    }
     return taqti
-      .split(/[+\s ]+/u)
+      .split(/[+\s\u00a0]+/u)
       .filter((p) => p !== "")
       .map((p) => normalise(p).text)
       .join("+");
@@ -189,7 +198,7 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
       key,
       sense,
       muarrab: clean(str(r[2])),
-      syllables: syllables(str(r[3])),
+      syllables: syllables(id, str(r[3])),
       language: lang.value,
       kind: "base",
       parent: "",
@@ -258,7 +267,7 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
         key,
         sense,
         muarrab: clean(str(r[2])),
-        syllables: syllables(str(r[3])),
+        syllables: syllables(id, str(r[3])),
         // Empty: legacy gives these rows the language of the base rows found
         // with them (`Scansion.cs:1742`, `:1769–1772`), never their own.
         language: "",
@@ -298,6 +307,8 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
     if (str(r[2]).replaceAll(" ", "") === "") {
       counts.exceptions.held++;
       held.push({ table: "exceptions", id, word, reason: "no first weight code" });
+      // Legacy read the first code as it was (`Scansion.cs:1685`).
+      parityNotes.push({ id, note: "held: no first weight code, which legacy read as it was" });
       continue;
     }
     const why = unusable(word);
@@ -334,10 +345,23 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
   }
 
   // Rows that only become identical after cleaning (spaces in codes, trailing
-  // space in a word) are dropped too; the first in dump order stays.
-  const cleanSeen = new Set<string>();
+  // space in a word) are dropped too; the first in dump order stays. Rows
+  // are in table order, so a dropped base row's children, which come later,
+  // move to the kept row first and are then judged as duplicates there.
+  const cleanSeen = new Map<string, string>();
+  const moved = new Map<string, string>();
   const kept: LexRow[] = [];
-  for (const r of rows) {
+  for (const row of rows) {
+    const to = moved.get(row.parent);
+    if (to !== undefined) {
+      step("parent moved to the kept duplicate");
+      if (row.kind === "variation")
+        parityNotes.push({
+          id: row.id,
+          note: `parent ${row.parent} was a duplicate of ${to} after cleaning; legacy never returned this variation through the entry`,
+        });
+    }
+    const r = to === undefined ? row : { ...row, parent: to };
     const sig = JSON.stringify([
       r.key,
       r.sense,
@@ -348,7 +372,9 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
       r.parent,
       r.codes,
     ]);
-    if (cleanSeen.has(sig)) {
+    const first = cleanSeen.get(sig);
+    if (first !== undefined) {
+      if (r.kind === "base") moved.set(r.id, first);
       // TABLES is in id-prefix order: m, p, v, e.
       const table = TABLES["mpve".indexOf(r.id[0] ?? "")];
       if (!table) throw new Error(`migrate: bad id ${r.id}`);
@@ -357,7 +383,7 @@ export function migrate(tables: ReadonlyMap<string, readonly Row[]>): {
       step("duplicate after cleaning dropped");
       continue;
     }
-    cleanSeen.add(sig);
+    cleanSeen.set(sig, r.id);
     kept.push(r);
   }
   rows.length = 0;

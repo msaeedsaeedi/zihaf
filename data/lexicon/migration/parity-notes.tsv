@@ -7,6 +7,7 @@ m:17427	legacy language "سنسکرت، پراکرت" did not match R-WGT-020; n
 m:19581	legacy language "فارسی، ترکی" did not match R-WGT-020; now persian,turkish
 m:22969	legacy language "عربی + فارسی" did not match R-WGT-020; now arabic,persian
 m:30823	legacy language "<strong class="selflink">سنسکرت</strong>" did not match R-WGT-020; now sanskrit
+m:32971	a no-break space in the syllables is a separator here; legacy kept it inside a syllable
 m:36620	legacy language "<strong class="selflink">عربی</strong>" did not match R-WGT-020; now arabic
 m:37384	legacy language "عربی " did not match R-WGT-020; now arabic
 m:38315	legacy language "عربی، فارسی" did not match R-WGT-020; now arabic,persian

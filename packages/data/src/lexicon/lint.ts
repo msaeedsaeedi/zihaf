@@ -153,8 +153,7 @@ export function lintLexicon(
         add("L-09", r, `syllable letter counts ${counts.join(",")}; weights need 1–5`);
     }
 
-    // L-05: senses, collected below.
-    if (r.sense < 0) add("L-05", r, `sense "${r.cells[COLUMNS.indexOf("sense")]}"`);
+    // L-05: senses, collected below (a non-integer sense is L-06).
     (senses.get(r.key) ?? senses.set(r.key, []).get(r.key))?.push(r);
 
     // L-06: enumerations and numbers.
@@ -165,7 +164,7 @@ export function lintLexicon(
         add("L-06", r, `language "${r.language}"`);
       if (parts.length > 1 && parts.includes("unknown")) add("L-06", r, "unknown in a list");
     } else if (r.language !== "") add("L-06", r, `a ${r.kind} takes its base's language`);
-    for (const k of ["freq", "prior"] as const) {
+    for (const k of ["sense", "freq", "prior"] as const) {
       const v = r.cells[COLUMNS.indexOf(k)] ?? "";
       if (v !== "" && !INT.test(v)) add("L-06", r, `${k} "${v}"`);
     }
@@ -208,7 +207,7 @@ export function lintLexicon(
     for (const r of rs) {
       if (r.sense < 0) continue;
       if (r.kind !== "base") {
-        if (r.sense !== 0) add("L-05", r, `a ${r.kind} has sense 0`);
+        if (r.sense !== 0) add("L-05", r, `a ${r.kind} must have sense 0`);
         continue;
       }
       const other = bySense.get(r.sense);

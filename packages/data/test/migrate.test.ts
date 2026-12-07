@@ -3,7 +3,7 @@
 // shaped like the legacy one (the real dump is not committed).
 
 import { describe, expect, test } from "bun:test";
-import { parseValues, readTables } from "../src/legacy/dump.ts";
+import { parseValues, readTables, type Row } from "../src/legacy/dump.ts";
 import { mapLanguage } from "../src/legacy/language.ts";
 import { compareRows, fileFor, migrate, TABLES, tsvLine } from "../src/legacy/migrate.ts";
 
@@ -43,6 +43,17 @@ describe("WP-DAT-01: dump reader", () => {
     ).toThrow(/unsupported statement for exceptions/);
     expect(readTables("INSERT IGNORE INTO `iplog` VALUES (1);", TABLES).get("plurals")).toEqual([]);
   });
+  test("REPLACE statements are read too, so an unparsed one fails", () => {
+    expect(() =>
+      readTables("REPLACE INTO `plurals` (`a`) VALUES (1,'a','b','c');", TABLES),
+    ).toThrow(/unsupported statement for plurals/);
+  });
+  test("the \\Z escape, and a newline between rows", () => {
+    expect(parseValues("(1,'a\\Zb'),\n(2,'c');", 0).rows).toEqual([
+      [1, "a\x1ab"],
+      [2, "c"],
+    ]);
+  });
 });
 
 describe("WP-DAT-01: language mapping", () => {
@@ -63,6 +74,15 @@ describe("WP-DAT-01: language mapping", () => {
     expect(mapLanguage("")).toEqual({ value: "unknown", cleaned: "missing" });
     expect(mapLanguage(null)).toEqual({ value: "unknown", cleaned: "missing" });
     expect(mapLanguage("xyz")).toEqual({ value: "unknown", cleaned: "unrecognised" });
+    expect(mapLanguage("\u0639\u0631\u0628\u06CC + \u0641\u0627\u0631\u0633\u06CC")).toEqual({
+      value: "arabic,persian",
+      cleaned: "list",
+    });
+    // One unknown name makes the whole list unknown; nothing is guessed.
+    expect(mapLanguage("\u0639\u0631\u0628\u06CC\u060C xyz")).toEqual({
+      value: "unknown",
+      cleaned: "unrecognised",
+    });
   });
 });
 
@@ -161,5 +181,231 @@ describe("WP-DAT-01: migration", () => {
       ["m:11", 0],
     ]);
     expect(report.steps["sense renumbered after a held or dropped homograph"]).toBe(3);
+  });
+  /** The synthetic dump with some tables replaced. */
+  const withTables = (over: Record<string, readonly Row[]>): Map<string, readonly Row[]> => {
+    const t = new Map<string, readonly Row[]>(readTables(DUMP, TABLES));
+    for (const [k, v] of Object.entries(over)) t.set(k, v);
+    return t;
+  };
+  const base = (
+    id: number,
+    word: string,
+    taqti = "\u062F\u0650\u0644",
+    lang: string | null = "",
+  ): Row => [id, word, taqti, taqti, lang, "\0", "\0"];
+
+  test("NF in the syllables alone also holds the row", () => {
+    const { report } = migrate(
+      withTables({
+        mastertable: [[20, "\u062F\u0644", "\u062F\u0650\u0644", "NF", "", "\0", "\0"]],
+        plurals: [],
+        variations: [],
+      }),
+    );
+    expect(report.held.map((h) => [h.id, h.reason])).toContainEqual(["m:20", "NF placeholder"]);
+  });
+  test("a digit with no space before it becomes a sense, with a parity note", () => {
+    const { rows, report } = migrate(
+      withTables({ mastertable: [base(20, "\u062F\u06442")], plurals: [], variations: [] }),
+    );
+    expect(rows.find((r) => r.id === "m:20")).toMatchObject({ key: "\u062F\u0644", sense: 0 });
+    expect(report.parityNotes).toContainEqual({
+      id: "m:20",
+      note: 'legacy spelling "\u062F\u06442" has no space before the digit; legacy never finds it',
+    });
+  });
+  test("a variation keeps its own language only in the note", () => {
+    const { rows } = migrate(readTables(DUMP, TABLES));
+    expect(rows.find((r) => r.id === "v:1")?.note).toBe("");
+    const t = withTables({
+      variations: [
+        [
+          4,
+          "\u062F\u06CC\u0644",
+          "\u062F\u06CC\u0644",
+          "\u062F\u06CC\u0644",
+          "\u0639\u0631\u0628\u06CC",
+        ],
+      ],
+    });
+    expect(migrate(t).rows.find((r) => r.id === "v:1")).toMatchObject({
+      language: "",
+      note: 'own language "\u0639\u0631\u0628\u06CC"',
+    });
+  });
+  test("muarrab is normalised like the key", () => {
+    const { rows } = migrate(
+      withTables({
+        mastertable: [
+          [
+            20,
+            "\u0639\u0644\u06CC",
+            "\u0639\u064E\u0644\u064A",
+            "\u0639\u064E+\u0644\u06CC",
+            "",
+            "\0",
+            "\0",
+          ],
+        ],
+        plurals: [],
+        variations: [],
+      }),
+    );
+    expect(rows.find((r) => r.id === "m:20")?.muarrab).toBe("\u0639\u064E\u0644\u06CC");
+  });
+  test("language values cleaned of white space or split from a list get parity notes", () => {
+    const { report } = migrate(
+      withTables({
+        mastertable: [
+          base(20, "\u062F\u0644", "\u062F\u0650\u0644", "\u0639\u0631\u0628\u06CC "),
+          base(
+            21,
+            "\u06A9\u0644",
+            "\u06A9\u0644",
+            "\u0639\u0631\u0628\u06CC\u060C \u0641\u0627\u0631\u0633\u06CC",
+          ),
+          base(22, "\u0645\u0644", "\u0645\u0644", "\u0639\u0631\u0628\u06CC"),
+        ],
+        plurals: [],
+        variations: [],
+      }),
+    );
+    expect(report.parityNotes.filter((p) => p.id.startsWith("m:2"))).toEqual([
+      {
+        id: "m:20",
+        note: 'legacy language "\u0639\u0631\u0628\u06CC " did not match R-WGT-020; now arabic',
+      },
+      {
+        id: "m:21",
+        note: 'legacy language "\u0639\u0631\u0628\u06CC\u060C \u0641\u0627\u0631\u0633\u06CC" did not match R-WGT-020; now arabic,persian',
+      },
+    ]);
+  });
+  test("a no-break space splits syllables, with a parity note", () => {
+    const { rows, report } = migrate(
+      withTables({
+        mastertable: [base(20, "\u062F\u0644", "\u062F\u0650\u00A0\u0644")],
+        plurals: [],
+        variations: [],
+      }),
+    );
+    expect(rows.find((r) => r.id === "m:20")?.syllables).toBe("\u062F\u0650+\u0644");
+    expect(report.parityNotes).toContainEqual({
+      id: "m:20",
+      note: "a no-break space in the syllables is a separator here; legacy kept it inside a syllable",
+    });
+  });
+  test("exceptions with the same word and different codes are both kept", () => {
+    const { rows } = migrate(
+      withTables({
+        exceptions: [
+          [80, "\u062F\u0645", "=", null, null],
+          [81, "\u062F\u0645", "==", null, null],
+          [82, "\u062F\u0645", "= ", null, null], // the same as e:80 once cleaned
+        ],
+      }),
+    );
+    expect(rows.filter((r) => r.kind === "exception").map((r) => [r.id, r.codes])).toEqual([
+      ["e:80", "="],
+      ["e:81", "=="],
+    ]);
+  });
+  test("an exception with no first code is held, with a parity note", () => {
+    const { report } = migrate(withTables({ exceptions: [[80, "\u062F\u0645", "", "=", null]] }));
+    expect(
+      report.held.filter((h) => h.table === "exceptions").map((h) => [h.id, h.reason]),
+    ).toEqual([["e:80", "no first weight code"]]);
+    expect(report.parityNotes).toContainEqual({
+      id: "e:80",
+      note: "held: no first weight code, which legacy read as it was",
+    });
+  });
+  test("a base row dropped as a duplicate after cleaning hands its children to the kept row", () => {
+    const { rows, report } = migrate(
+      withTables({
+        mastertable: [
+          [20, "\u062F\u0644", "\u062F\u0650\u0644", "\u062F\u0650\u0644", "", "\0", "\u0001"],
+          [21, "\u062F\u0644", "\u062F\u0650\u0644 ", "\u062F\u0650\u0644", "", "\u0001", "\u0001"],
+        ],
+        plurals: [
+          [
+            20,
+            "\u062F\u0644\u0648\u06BA",
+            "\u062F\u0650\u0644\u0648\u06BA",
+            "\u062F\u0650+\u0644\u0648\u06BA",
+          ],
+          [
+            21,
+            "\u062F\u0644\u0648\u06BA",
+            "\u062F\u0650\u0644\u0648\u06BA",
+            "\u062F\u0650+\u0644\u0648\u06BA",
+          ],
+          [
+            21,
+            "\u062F\u0644\u06CC\u06BA",
+            "\u062F\u0650\u0644\u06CC\u06BA",
+            "\u062F\u0650+\u0644\u06CC\u06BA",
+          ],
+        ],
+        variations: [[21, "\u062F\u06CC\u0644", "\u062F\u06CC\u0644", "\u062F\u06CC\u0644", null]],
+        exceptions: [],
+      }),
+    );
+    expect(rows.map((r) => [r.id, r.parent])).toEqual([
+      ["m:20", ""],
+      ["p:1", "m:20"],
+      ["p:3", "m:20"],
+      ["v:1", "m:20"],
+    ]);
+    expect(report.parityNotes).toContainEqual({
+      id: "v:1",
+      note: "parent m:21 was a duplicate of m:20 after cleaning; legacy never returned this variation through the entry",
+    });
+    expect(report.counts.plurals).toEqual({ read: 3, written: 2, dropped: 1, held: 0 });
+    expect(report.counts.mastertable).toEqual({ read: 2, written: 1, dropped: 1, held: 0 });
+  });
+  test("L-05: renumbering follows sense order, not dump order", () => {
+    const { rows } = migrate(
+      withTables({
+        mastertable: [
+          base(20, "\u062F\u0644 2"),
+          base(21, "\u062F\u0644 1"),
+          [22, "\u062F\u0644", "NF", "NF", null, "\0", "\0"],
+        ],
+        plurals: [],
+        variations: [],
+        exceptions: [],
+      }),
+    );
+    expect(rows.map((r) => [r.id, r.sense])).toEqual([
+      ["m:21", 0],
+      ["m:20", 1],
+    ]);
+  });
+  test("L-05: a repeated sense is renumbered upwards too", () => {
+    const { rows } = migrate(
+      withTables({
+        mastertable: [
+          base(20, "\u062F\u0644 1", "\u062F\u0650\u0644"),
+          base(21, "\u062F\u0644 1", "\u062F\u064F\u0644"),
+          base(22, "\u062F\u0644 1", "\u062F\u064E\u0644"),
+        ],
+        plurals: [],
+        variations: [],
+        exceptions: [],
+      }),
+    );
+    expect(rows.map((r) => [r.id, r.sense])).toEqual([
+      ["m:20", 0],
+      ["m:21", 1],
+      ["m:22", 2],
+    ]);
+  });
+  test("a tab, newline or CR inside a value fails the TSV writer", () => {
+    const r = migrate(readTables(DUMP, TABLES)).rows[0];
+    if (!r) throw new Error("no rows");
+    for (const bad of ["a\tb", "a\nb", "a\rb"])
+      expect(() => tsvLine({ ...r, note: bad })).toThrow(/tab or newline in/);
   });
 });
