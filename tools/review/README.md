@@ -12,7 +12,7 @@ tools/review/run.sh
 tools/review/run.sh --pr 78
 ```
 
-The first form reviews `HEAD` against `origin/main`; the second reviews a pull request's diff (check out its head first, so the files the agent reads match the diff). `--base REF` reviews `HEAD` against any ref.
+The first form reviews `HEAD` against `origin/main`; the second reviews a pull request against its own base branch (check out its head first: the diff is of `HEAD`, and the script warns if `HEAD` is not the PR's head). `--base REF` reviews `HEAD` against any ref.
 
 The script prints the path of a JSON report in `.git/zihaf-review/` (never committed), next to the diff, the raw answer and opencode's log.
 
@@ -22,7 +22,7 @@ The script prints the path of a JSON report in `.git/zihaf-review/` (never commi
 | [`prompt.md`](prompt.md) | What to look for, what to skip, and the JSON answer format |
 | [`run.sh`](run.sh) | Builds the diff, runs the agent, extracts and checks the JSON |
 
-The default model is `opencode/deepseek-v4.1-flash-free`; set `ZIHAF_REVIEW_MODEL` to try another. The changed files are attached to the prompt, and the agent cannot run commands; it may read a few other files. A review takes a few minutes on the free tier; `ZIHAF_REVIEW_TIMEOUT` (seconds, default 600) caps it.
+The default model is `opencode/deepseek-v4.1-flash-free`; set `ZIHAF_REVIEW_MODEL` to try another. The changed files are attached to the prompt, and the agent cannot run commands; it may read a few other files. A review takes a few minutes on the free tier; `ZIHAF_REVIEW_TIMEOUT` (seconds, default 600) caps it. Files that changed by more than `ZIHAF_REVIEW_MAX_LINES` lines (default 2,000), or are binary, are left out of the diff and named in an attached note: generated data and fixtures made the 420 KB diff of #80 stall the free model.
 
 ## Report
 

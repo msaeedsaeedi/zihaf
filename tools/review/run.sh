@@ -8,7 +8,8 @@
 #
 # Prints the path of the JSON report. Reports are kept in .git/zihaf-review/,
 # so they are never committed. Override the model with ZIHAF_REVIEW_MODEL and
-# the time limit (seconds) with ZIHAF_REVIEW_TIMEOUT.
+# the time limit (seconds) with ZIHAF_REVIEW_TIMEOUT. Files changed by more
+# than ZIHAF_REVIEW_MAX_LINES lines (default 2000) are left out of the diff.
 set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -22,7 +23,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [ -n "$2" ] || { echo "$1 needs a value" >&2; exit 2; }
       if [ "$1" = --pr ]; then pr="$2"; else base="$2"; fi
       shift 2 ;;
-    -h|--help) sed -n '3,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,12p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -39,16 +40,36 @@ names="$out/$name.files"
 if [ -n "$pr" ]; then
   # The PR's own base, so the report records what was actually diffed.
   base="origin/$(gh pr view "$pr" --json baseRefName -q .baseRefName)"
-  gh pr diff "$pr" > "$diff"
-  gh pr diff "$pr" --name-only > "$names"
   if [ "$(git rev-parse HEAD)" != "$(gh pr view "$pr" --json headRefOid -q .headRefOid)" ]; then
-    echo "warning: HEAD is not the head of PR #$pr; file reads will not match the diff" >&2
+    echo "warning: HEAD is not the head of PR #$pr; the diff is of HEAD" >&2
   fi
-else
-  git fetch --quiet origin main 2>/dev/null || true
-  git diff "$base"...HEAD > "$diff"
-  # Unquoted names: git C-quotes non-ASCII paths in diff headers by default.
-  git -c core.quotePath=false diff --name-only "$base"...HEAD > "$names"
+fi
+git fetch --quiet origin "${base#origin/}" 2>/dev/null || true
+
+# Files with more changed lines than the limit (generated data, fixtures)
+# or binary are left out of the diff: a large diff stalls the free model.
+# They are named in a note so the reviewer knows what it did not see.
+limit="${ZIHAF_REVIEW_MAX_LINES:-2000}"
+skipped="$out/$name.skipped"
+git -c core.quotePath=false diff --numstat "$base"...HEAD \
+  | awk -F '\t' -v m="$limit" '$1 == "-" || $1 + $2 > m { print $3 }' > "$skipped"
+set --
+while IFS= read -r f; do
+  set -- "$@" ":(exclude,literal)$f"
+done < "$skipped"
+git diff "$base"...HEAD -- . "$@" > "$diff"
+# Unquoted names: git C-quotes non-ASCII paths in diff headers by default.
+git -c core.quotePath=false diff --name-only "$base"...HEAD -- . "$@" > "$names"
+note="$out/$name.note.md"
+if [ -s "$skipped" ]; then
+  {
+    echo "# Left out of this review"
+    echo
+    echo "These files changed by more than $limit lines or are binary (generated data, fixtures)."
+    echo "They are not in the diff. Do not report findings about their content."
+    echo
+    sed 's/^/- /' "$skipped"
+  } > "$note"
 fi
 
 if [ ! -s "$diff" ]; then
@@ -63,6 +84,7 @@ raw="$out/$name.md"
 # under 100 KB, so the agent reviews from context instead of exploring.
 # A redirected loop runs in this shell, so `set --` keeps its effect.
 set -- --file "$diff"
+[ -s "$skipped" ] && set -- "$@" --file "$note"
 while IFS= read -r f; do
   [ -f "$f" ] || continue
   [ "$(wc -c < "$f")" -le 102400 ] || continue
