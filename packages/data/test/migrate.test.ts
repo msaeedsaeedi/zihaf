@@ -326,7 +326,7 @@ describe("WP-DAT-01: migration", () => {
       withTables({
         mastertable: [
           [20, "\u062F\u0644", "\u062F\u0650\u0644", "\u062F\u0650\u0644", "", "\0", "\u0001"],
-          [21, "\u062F\u0644", "\u062F\u0650\u0644 ", "\u062F\u0650\u0644", "", "\0", "\u0001"],
+          [21, "\u062F\u0644", "\u062F\u0650\u0644 ", "\u062F\u0650\u0644", "", "\u0001", "\u0001"],
         ],
         plurals: [
           [
@@ -348,7 +348,7 @@ describe("WP-DAT-01: migration", () => {
             "\u062F\u0650+\u0644\u06CC\u06BA",
           ],
         ],
-        variations: [],
+        variations: [[21, "\u062F\u06CC\u0644", "\u062F\u06CC\u0644", "\u062F\u06CC\u0644", null]],
         exceptions: [],
       }),
     );
@@ -356,7 +356,12 @@ describe("WP-DAT-01: migration", () => {
       ["m:20", ""],
       ["p:1", "m:20"],
       ["p:3", "m:20"],
+      ["v:1", "m:20"],
     ]);
+    expect(report.parityNotes).toContainEqual({
+      id: "v:1",
+      note: "parent m:21 was a duplicate of m:20 after cleaning; legacy never returned this variation through the entry",
+    });
     expect(report.counts.plurals).toEqual({ read: 3, written: 2, dropped: 1, held: 0 });
     expect(report.counts.mastertable).toEqual({ read: 2, written: 1, dropped: 1, held: 0 });
   });

@@ -57,11 +57,12 @@ export const ADDED = new Set(["ے", "ی", "ا", "و"]);
 
 const ARTICLE = "ال";
 
-/** The article's ل as written before `next`: ل, or `next` as sounded. */
+/**
+ * The article's ل assimilated to `next`: written as `next` as sounded. (Written
+ * as ل it needs no rule: the alif is silent and ل matches itself.)
+ */
 const assimilates = (next: string, written: string): boolean =>
-  written === "ل" ||
-  written === next ||
-  SUBSTITUTIONS.some(([a, b]) => a === next && b === written);
+  written === next || SUBSTITUTIONS.some(([a, b]) => a === next && b === written);
 
 /** Letters of a syllable string: no marks, `+`, spaces or ZWNJ. */
 export const syllableLetters = (s: string): string[] =>
@@ -70,8 +71,8 @@ export const syllableLetters = (s: string): string[] =>
 /**
  * True if the syllables spell the key under the conventions above, plus:
  * a doubled letter or aspirate (tashdid), and the Arabic article ال
- * before a letter of the same word, written as ل or as that next letter
- * (assimilated). It is never silent: a lost ل is a finding (گالف → گاف).
+ * before a letter of the same word, written as that next letter
+ * (assimilated). Its ل is never silent: a lost ل is a finding (گالف → گاف).
  */
 export function spells(key: string, syllables: string): boolean {
   const chars = Array.from(key);
