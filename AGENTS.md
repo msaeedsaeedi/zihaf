@@ -33,7 +33,7 @@ bun install && bun run check
    | `data/lexicon/migration/` (except `legacy-weights.tsv`) | `packages/data/scripts/migrate-legacy.ts` |
    | `data/lexicon/migration/legacy-weights.tsv`, `packages/engine/test/fixtures/weights-*.tsv`, `docs/evidence/weights-parity.md` | `packages/data/scripts/weights-parity.ts` (oracle) |
    | `data/lexicon/lint-baseline.tsv` | `bun packages/data/scripts/lint-data.ts --write-baseline`, only with a reviewer's agreement |
-   | `docs/evidence/oracle-validation.md` | `tools/oracle/validate.py` (its hand-written section is kept on regeneration) |
+   | `docs/evidence/oracle-validation.md` | `tools/oracle/validate.py`, which prints only the generated part: copy the committed hand-written section back in by hand |
    | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, mode `fuzzy 99` (see the test that reads it) |
    | `docs/build/` | `docs/build.sh` |
 

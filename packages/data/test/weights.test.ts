@@ -61,6 +61,7 @@ describe("WP-ENG-03: legacy weighing contexts", () => {
     "m:5",
     "m:3",
     "m:9",
+    "m:10",
     "m:11",
     "m:12",
     "m:13",
@@ -96,8 +97,9 @@ describe("WP-ENG-03: legacy weighing contexts", () => {
     expect(find("m:14")?.word).toBe("دنیا1");
     expect(find("m:15")?.word).toBe("دنیا 0");
     expect(find("m:16")?.word).toBe("دنیا 01");
-    // None of them added its Arabic to دنیا.
+    // None of them added its Arabic to دنیا; "دنیا 12" is a homograph and sees all before it.
     expect(find("m:9")?.languages).toEqual(["عربی", "فارسی"]);
+    expect(find("m:10")).toMatchObject({ word: "دنیا", languages: ["عربی", "فارسی", "سنسکرت"] });
   });
   test("R-LEX-001: variations come through the first row only, if it is varied", () => {
     // m:5 is first for دنیا and varied: its variation v:1 is read with the
@@ -107,7 +109,7 @@ describe("WP-ENG-03: legacy weighing contexts", () => {
       via: "parent",
       word: "دنیا",
       taqti: "دُن+یاں",
-      languages: ["عربی", "فارسی"],
+      languages: ["عربی", "فارسی", "سنسکرت"],
     });
     // v:2 hangs off m:3, which is not first: never read through the parent.
     expect(find("v:2", "parent")).toBeUndefined();
