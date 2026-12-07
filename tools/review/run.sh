@@ -18,8 +18,10 @@ base="origin/main"
 pr=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --pr) pr="$2"; shift 2 ;;
-    --base) base="$2"; shift 2 ;;
+    --pr|--base)
+      [ $# -ge 2 ] && [ -n "$2" ] || { echo "$1 needs a value" >&2; exit 2; }
+      if [ "$1" = --pr ]; then pr="$2"; else base="$2"; fi
+      shift 2 ;;
     -h|--help) sed -n '3,11p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -32,15 +34,21 @@ out="$(git rev-parse --absolute-git-dir)/zihaf-review"
 mkdir -p "$out"
 name="${pr:+pr$pr-}$(git rev-parse --short HEAD)-$(date +%Y%m%dT%H%M%S)"
 diff="$out/$name.diff"
+names="$out/$name.files"
 
 if [ -n "$pr" ]; then
+  # The PR's own base, so the report records what was actually diffed.
+  base="origin/$(gh pr view "$pr" --json baseRefName -q .baseRefName)"
   gh pr diff "$pr" > "$diff"
+  gh pr diff "$pr" --name-only > "$names"
   if [ "$(git rev-parse HEAD)" != "$(gh pr view "$pr" --json headRefOid -q .headRefOid)" ]; then
     echo "warning: HEAD is not the head of PR #$pr; file reads will not match the diff" >&2
   fi
 else
-  git fetch --quiet origin main || true
+  git fetch --quiet origin main 2>/dev/null || true
   git diff "$base"...HEAD > "$diff"
+  # Unquoted names: git C-quotes non-ASCII paths in diff headers by default.
+  git -c core.quotePath=false diff --name-only "$base"...HEAD > "$names"
 fi
 
 if [ ! -s "$diff" ]; then
@@ -53,14 +61,14 @@ raw="$out/$name.md"
 
 # Attach the diff and the changed files that still exist, are text and are
 # under 100 KB, so the agent reviews from context instead of exploring.
-# Paths with spaces are skipped; the repository has none.
+# A redirected loop runs in this shell, so `set --` keeps its effect.
 set -- --file "$diff"
-for f in $(grep -E '^\+\+\+ b/' "$diff" | sed 's#^+++ b/##' | sort -u); do
+while IFS= read -r f; do
   [ -f "$f" ] || continue
   [ "$(wc -c < "$f")" -le 102400 ] || continue
   grep -Iq . "$f" 2>/dev/null || continue
   set -- "$@" --file "$f"
-done
+done < "$names"
 
 # --pure: no external plugins; the agent cannot run commands or edit (see opencode.json).
 status=0
