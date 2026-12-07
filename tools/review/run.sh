@@ -51,15 +51,17 @@ git fetch --quiet origin "${base#origin/}" 2>/dev/null || true
 # They are named in a note so the reviewer knows what it did not see.
 limit="${ZIHAF_REVIEW_MAX_LINES:-2000}"
 skipped="$out/$name.skipped"
-git -c core.quotePath=false diff --numstat "$base"...HEAD \
+# --no-renames: numstat prints a rename as `dir/{a => b}/f`, which matches
+# no path; as a delete and an add, each side is excluded by its own path.
+git -c core.quotePath=false diff --no-renames --numstat "$base"...HEAD \
   | awk -F '\t' -v m="$limit" '$1 == "-" || $1 + $2 > m { print $3 }' > "$skipped"
 set --
 while IFS= read -r f; do
   set -- "$@" ":(exclude,literal)$f"
 done < "$skipped"
-git diff "$base"...HEAD -- . "$@" > "$diff"
+git diff --no-renames "$base"...HEAD -- . "$@" > "$diff"
 # Unquoted names: git C-quotes non-ASCII paths in diff headers by default.
-git -c core.quotePath=false diff --name-only "$base"...HEAD -- . "$@" > "$names"
+git -c core.quotePath=false diff --no-renames --name-only "$base"...HEAD -- . "$@" > "$names"
 note="$out/$name.note.md"
 if [ -s "$skipped" ]; then
   {
@@ -73,6 +75,12 @@ if [ -s "$skipped" ]; then
 fi
 
 if [ ! -s "$diff" ]; then
+  if [ -s "$skipped" ]; then
+    # Only large or binary files changed: say so instead of failing silently.
+    cat "$note"
+    echo "only skipped files changed, nothing to review" >&2
+    exit 0
+  fi
   echo "empty diff, nothing to review" >&2
   exit 1
 fi
