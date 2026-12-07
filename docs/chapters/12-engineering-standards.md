@@ -57,7 +57,7 @@ Merged through a PR with all gates green; behaviour changes acknowledged and lis
 
 ## AI-assisted contributions
 
-Welcome under the same gates. `AGENTS.md` (planned, WP-DOC-01) will state the non-negotiables: cite or add a rule for any behaviour change; write the failing test first; never edit built artefacts or oracle caches; run lint and the behaviour diff before opening a PR. A human is the author of record. Model output is never accepted as a prosody fact: it does not become a rule, lexicon entry, golden line or expert answer without a cited source or the expert's review (C-08).
+Welcome under the same gates. `AGENTS.md` at the repository root (WP-DOC-01) states the non-negotiables: cite or add a rule for any behaviour change; write the failing test first; never edit built artefacts or oracle caches; run lint and the behaviour diff before opening a PR. A human is the author of record. Model output is never accepted as a prosody fact: it does not become a rule, lexicon entry, golden line or expert answer without a cited source or the expert's review (C-08).
 
 ## Governance
 

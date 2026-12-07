@@ -20,6 +20,8 @@ git switch -c fix/short-description
 
 For code, install [Bun](https://bun.sh) 1.4 and run `bun install && bun run check` before you push.
 
+Using an AI coding agent? Point it at [`AGENTS.md`](AGENTS.md); its rules apply to your pull request whoever wrote the code.
+
 Your editor picks up formatting from [`.editorconfig`](.editorconfig) (UTF-8, LF, 2 spaces, final newline). Most editors support it natively or with a plugin.
 
 ## Branches
