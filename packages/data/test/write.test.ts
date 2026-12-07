@@ -3,7 +3,7 @@
 // they were (review finding F-1, F-12), and reports serialise safely (F-13).
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { count, tsvTable, writeAll } from "../src/write.ts";
@@ -58,6 +58,59 @@ describe("writeAll", () => {
     );
     expect(failed).toBe(true);
     expect(await snapshot()).toEqual(before);
+  });
+
+  // migrate-legacy writes `migration/*.tsv` and `migration/report.md`; the
+  // temporary must sit beside its target, in a directory that may not exist yet.
+  const tree = async (): Promise<Record<string, string>> => {
+    const out: Record<string, string> = {};
+    for (const f of (await readdir(dir, { recursive: true })).sort())
+      if (!(await stat(join(dir, f))).isDirectory()) out[f] = await Bun.file(join(dir, f)).text();
+    return out;
+  };
+
+  test("writes nested paths, creating the directory, and leaves no temporaries", async () => {
+    await setup({ "u0627.tsv": "old a\n" });
+    await writeAll(
+      dir,
+      new Map([
+        ["u0627.tsv", "new a\n"],
+        ["migration/report.md", "report\n"],
+        ["migration/held.tsv", "held\n"],
+      ]),
+      /^u[0-9A-F]{4,6}\.tsv$/,
+    );
+    expect(await tree()).toEqual({
+      "migration/held.tsv": "held\n",
+      "migration/report.md": "report\n",
+      "u0627.tsv": "new a\n",
+    });
+  });
+
+  test("replaces nested files and keeps a nested file the run did not write", async () => {
+    await setup({ "migration/report.md": "old\n", "migration/notes.md": "keep\n" });
+    await writeAll(dir, new Map([["migration/report.md", "new\n"]]), /^u[0-9A-F]{4,6}\.tsv$/);
+    expect(await tree()).toEqual({
+      "migration/notes.md": "keep\n",
+      "migration/report.md": "new\n",
+    });
+  });
+
+  test("a failed write removes nested temporaries too", async () => {
+    await setup({ "migration/report.md": "old\n" });
+    const before = await tree();
+    const failed = await writeAll(
+      dir,
+      new Map([
+        ["migration/report.md", "new\n"],
+        ["migration/bad\0.tsv", "x\n"],
+      ]),
+    ).then(
+      () => false,
+      () => true,
+    );
+    expect(failed).toBe(true);
+    expect(await tree()).toEqual(before);
   });
 });
 
