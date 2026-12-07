@@ -45,7 +45,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-09 | Every syllable has a shape the weight rules classify: 1–5 letters once diacritics, ھ and ں are removed (legacy `assignCode` silently drops any other syllable, R-WGT-010). Words of one or two letters are weighed whole (R-LEX-050) and skip this check. | error |
 | L-10 | No placeholder values (`NF`, `?`, `TODO`) in shipped columns. | error |
 | L-11 | Row in the file of its initial letter; rows sorted. | error |
-| L-12 | Computed weights differ from the legacy computation. Built with the weight rules (WP-ENG-03). | warning |
+| L-12 | A reading's weight, computed by the port of legacy `assignCode` from the row as it is now, differs from the weight the legacy oracle gave it in the pinned dump (`data/lexicon/migration/legacy-weights.tsv`, one line per reading and lookup context). | warning |
 | **Catalogue** |  |  |
 | L-20 | Patterns use only `-`{.wt} `=`{.wt} `/`{.wt} `+`{.wt}; `(=)` only in Hindi and zamzama metres and feet. | error |
 | L-21 | Feet exist, belong to the metre's group, and joined with the caesuras equal the pattern. | error |

@@ -12,6 +12,14 @@
 //                               (as CreateController.Result2; N = errorParam,
 //                               default 4, which Result2 uses below four lines)
 //   oracle.exe poem             all lines together, fixed metres; one object
+//   oracle.exe assign           Scansion.assignCode on one lexicon reading per
+//                               line: word TAB taqti TAB languages (joined by
+//                               '|') TAB modified (0 or 1); no database
+//   oracle.exe words            each line on its own; every word's codes after
+//                               lookup and guesswork (Scan up to the cross-word
+//                               rules, which need two words)
+//   oracle.exe guess            as words, against the empty lexicon in the
+//                               database `empty`: every word is guessed
 
 using System;
 using System.Collections.Generic;
@@ -21,7 +29,7 @@ using Aruuz.Models;
 
 public static class Driver
 {
-    const string Oracle = "aruuz@058fcd6+driver@2";
+    const string Oracle = "aruuz@058fcd6+driver@3";
 
     public static int Main(string[] args)
     {
@@ -51,9 +59,23 @@ public static class Driver
                 output.WriteLine(Run(i + 1, text, body));
             }
         }
+        else if (mode == "assign" || mode == "words" || mode == "guess")
+        {
+            if (mode == "guess")
+                Aruuz.Controllers.TaqtiController.connectionString =
+                    Aruuz.Controllers.TaqtiController.connectionString.Replace("Database=test", "Database=empty");
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string text = lines[i];
+                Func<string> body;
+                if (mode == "assign") body = () => Assign(text);
+                else body = () => WordCodes(text);
+                output.WriteLine(Run(i + 1, text, body));
+            }
+        }
         else
         {
-            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem");
+            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem | assign | words | guess");
             return 2;
         }
         output.Flush();
@@ -157,6 +179,37 @@ public static class Driver
             sb.Append(",\"codeSyllables\":").Append(StrList(so.codeSyllables));
             sb.Append("}");
             parts.Add(sb.ToString());
+        }
+        return "[" + string.Join(",", parts) + "]";
+    }
+
+    // One reading through assignCode, as findWord calls it (Scansion.cs:1741).
+    static string Assign(string text)
+    {
+        string[] f = text.Split('\t');
+        if (f.Length != 4) throw new ArgumentException("expected word, taqti, languages, modified");
+        var w = new Words();
+        w.word = f[0];
+        w.taqti.Add(f[1]);
+        if (f[2].Length > 0) w.language.AddRange(f[2].Split('|'));
+        w.modified = f[3] == "1";
+        return Str(new Scansion().assignCode(w));
+    }
+
+    // Every word's codes as Scan leaves them before the cross-word rules.
+    // With one word on the line those rules do nothing.
+    static string WordCodes(string text)
+    {
+        var scn = NewScansion(false, 2);
+        scn.addLine(new Lines(text.Trim()));
+        if (scn.numLines == 0) return "[]";
+        scn.Scan(0);
+        var parts = new List<string>();
+        foreach (Words w in scn.lstLines[0].wordsList)
+        {
+            var ids = new List<string>();
+            foreach (int id in w.id) ids.Add(id.ToString());
+            parts.Add("{\"word\":" + Str(w.word) + ",\"codes\":" + StrList(w.code) + ",\"ids\":[" + string.Join(",", ids) + "]}");
         }
         return "[" + string.Join(",", parts) + "]";
     }

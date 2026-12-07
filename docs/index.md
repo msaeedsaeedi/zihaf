@@ -23,6 +23,7 @@
 | 1.0.7 | 6 Dec 2026 | Lexicon lint (WP-DAT-02): L-01–L-11 in CI through `bun run lint:data`, also run for data-only pull requests; L-04 checks syllables against pronunciation conventions and L-05 numbers senses among base rows; 1,198 legacy findings baselined for review; L-12 moves to WP-ENG-03. |
 | 1.0.8 | 6 Dec 2026 | MS-1 test review, engine text stage: parity fixture grows to 143 oracle lines (every deleted character, .NET white-space character and diacritic); exact-value tests for tokeniser and normaliser; R-NRM-013 lists its 15 consonants. |
 | 1.0.9 | 7 Dec 2026 | MS-1 review, data: the L-04 article rule no longer hides lost letters (1,212 legacy findings baselined); a non-integer sense is L-06; more migration parity notes; tests for every data mutant the review left alive, except two equivalent ones; CI checks the oracle scripts; a hand-run workflow regenerates `data/` and fails on any change. |
+| 1.0.10 | 7 Dec 2026 | Weight assignment (WP-ENG-03): legacy `assignCode`, the letter-count scans and the unknown-word guesswork ported line by line; the port agrees with the oracle on all 97,758 lexicon readings in every legacy lookup context and on 15,407 seeded random inputs, including those where legacy throws (`docs/evidence/weights-parity.md`). Lint L-12 compares the lexicon's weights with legacy's. Oracle driver 3 adds the `assign`, `words` and `guess` modes. |
 
 ## Status {.unnumbered}
 
