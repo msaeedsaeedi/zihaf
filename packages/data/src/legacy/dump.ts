@@ -86,17 +86,23 @@ export function parseValues(sql: string, start: number): { rows: Row[]; end: num
 /** All rows of the named tables, in dump order. */
 export function readTables(sql: string, tables: readonly string[]): Map<string, Row[]> {
   const out = new Map<string, Row[]>(tables.map((t) => [t, []]));
-  // Every statement line that starts with INSERT is looked at. One for a
-  // wanted table in any form other than the plain extended INSERT this
-  // reader parses (column list, IGNORE, REPLACE, …) is an error, never
-  // silently skipped.
-  const re = /^(?:INSERT|REPLACE)\b[^\n]*/gm;
+  // Every statement line that starts with INSERT or REPLACE, in any case, is
+  // looked at. One that names a wanted table, quoted or not, in any form
+  // other than the plain extended INSERT this reader parses (column list,
+  // IGNORE, REPLACE, no backticks, …) is an error, never silently skipped.
+  const re = /^(?:INSERT|REPLACE)\b[^\n]*/gim;
   for (let m = re.exec(sql); m; m = re.exec(sql)) {
     const plain = /^INSERT INTO `([^`]+)` VALUES /.exec(m[0]);
-    const named = /`([^`]+)`/.exec(m[0])?.[1] ?? "";
-    const rows = out.get(plain?.[1] ?? named);
+    if (!plain) {
+      // The statement head: everything before the column list or VALUES.
+      const head = m[0].split(/\(|\bVALUES?\b/i)[0] ?? "";
+      const words = new Set(head.split(/[^\w$]+/));
+      const named = tables.find((t) => words.has(t));
+      if (named) throw new Error(`dump: unsupported statement for ${named} at offset ${m.index}`);
+      continue;
+    }
+    const rows = out.get(plain[1] ?? "");
     if (!rows) continue;
-    if (!plain) throw new Error(`dump: unsupported statement for ${named} at offset ${m.index}`);
     const { rows: got, end } = parseValues(sql, m.index + plain[0].length);
     rows.push(...got);
     re.lastIndex = end;

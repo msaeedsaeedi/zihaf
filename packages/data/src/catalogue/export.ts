@@ -236,6 +236,12 @@ interface Raw {
 
 export function exportCatalogue(m: LegacyMeters): Exported {
   if (m.feet.length !== FOOT_IDS.length) throw new Error(`expected ${FOOT_IDS.length} feet`);
+  // Legacy searches the first numVariedMeters of metersVaried; the export
+  // keeps none of them, so it is only right while legacy searches none.
+  if (m.numVariedMeters !== 0)
+    throw new Error(
+      `numVariedMeters is ${m.numVariedMeters}; the export assumes legacy searches no varied metre`,
+    );
   const feet: Foot[] = [
     ...m.feet.map((pattern, i) => ({
       id: FOOT_IDS[i] ?? "",

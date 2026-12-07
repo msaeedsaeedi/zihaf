@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The cleaning report written next to the migrated lexicon (WP-DAT-01).
 
+import { count } from "../write.ts";
 import { type Report, TABLES } from "./migrate.ts";
 
 const byKey = (a: [string, number], b: [string, number]): number =>
@@ -10,7 +11,7 @@ export function renderReport(
   r: Report,
   meta: { sha: string; files: number; rows: number },
 ): string {
-  const fmt = (n: number): string => n.toLocaleString("en-GB");
+  const fmt = count;
   const out: string[] = [];
   out.push("# Lexicon migration report", "");
   out.push(
