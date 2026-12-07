@@ -64,7 +64,7 @@ describe("WP-DAT-03: legacy reader", () => {
     'static public string[] metersVaried = {"--=="}; // comment after the array',
     'static public string[] metersVeriedNames = {"v"};',
     'static public string[] rubaiMeters = {"==-/-=="};',
-    'static public string[] rubaiMeterNames = {"r"};',
+    'static public string[] rubaiMeterNames = {" r"};',
     'static public string[] specialMeters = {"=(=)/="};',
     'static public string[] specialMeterNames = {"s"};',
     'static public string[] specialMetersAfail = {"فعلن فع"};',
@@ -89,13 +89,20 @@ describe("WP-DAT-03: legacy reader", () => {
       /regular lengths differ/,
     );
     expect(() => parseMeters(SRC.replace("{1,0}", "{1}"))).toThrow(/regular lengths differ/);
+    expect(() => parseMeters(SRC.replace('{"-===", "=-="}', '{"-==="}'))).toThrow(
+      /feet lengths differ/,
+    );
+    expect(() => parseMeters(SRC.replace('{"v"}', '{"v", "w"}'))).toThrow(/varied lengths differ/);
   });
   test("a comment, an escape or stray text inside an array is an error", () => {
     expect(() => parseMeters(SRC.replace('"-===/-===",', '"-===/-===", // x\n'))).toThrow(
       /comment inside meters/,
     );
-    expect(() => parseMeters(SRC.replace('"r"', '"r\\"x"'))).toThrow(/unexpected text/);
+    expect(() => parseMeters(SRC.replace('" r"', '" r\\"x"'))).toThrow(/unexpected text/);
     expect(() => parseMeters(SRC.replace("{13,", "{13a,"))).toThrow(/non-integer in id/);
+    expect(() => parseMeters(SRC.replace('"-===/-===",', '"-===/-===", /* x */'))).toThrow(
+      /comment inside meters/,
+    );
   });
   test("a missing or repeated array is an error", () => {
     expect(() => parseMeters(SRC.replace(/static public string\[\] feetNames.*\n/, ""))).toThrow(
@@ -109,8 +116,10 @@ describe("WP-DAT-03: legacy reader", () => {
     const { meters, cleanings } = cleanLegacy(parseMeters(SRC));
     expect(meters.meterNames).toEqual(["ہزج مربع سالم", "رمل مربع"]);
     expect(meters.meters).toEqual(["-===/-===", "=-=+=-="]);
+    expect(meters.rubaiMeterNames).toEqual(["r"]);
     expect(cleanings).toEqual([
       { where: "meterNames[1]", before: " رمل مربع ", after: "رمل مربع" },
+      { where: "rubaiMeterNames[0]", before: " r", after: "r" },
     ]);
   });
 });
@@ -220,6 +229,8 @@ describe("WP-DAT-03: the round trip notices every change", () => {
       ),
     ).toBe(true);
     expect(changed(FEET, edit(at(0).id, { usage: 0 }))).toBe(true);
+    // A missing usage flag is written back as legacy's -1, never as a valid flag.
+    expect(toLegacy(FEET, edit(at(0).id, { usage: null })).usage[0]).toBe(-1);
   });
   test("a foot's weights or name", () => {
     const f = FEET.map((x) => (x.id === "fi" ? { ...x, pattern: "-" } : x));
@@ -319,6 +330,9 @@ describe("WP-DAT-03: catalogue lint rejects malformed entries", () => {
   });
   test("L-24 and L-25: examples must exist; fewer than two warn, and fail at launch", () => {
     expect(errorsFor(edit(m0.id, { examples: ["g:9"] }))).toContain(`L-24 ${m0.id}`);
+    // With no golden corpus given, every example is unknown.
+    const noGolden = lintCatalogue(FEET, edit(m0.id, { examples: ["g:1"] }), { launch: false });
+    expect(errors(noGolden).map((i) => `${i.rule} ${i.id}`)).toEqual([`L-24 ${m0.id}`]);
     const two = edit(m0.id, { examples: ["g:1", "g:2"] });
     expect(errorsFor(two)).toEqual([]);
     expect(lint(two).filter((i) => i.rule === "L-25" && i.id === m0.id)).toEqual([]);
@@ -347,6 +361,19 @@ describe("WP-DAT-03: catalogue lint rejects malformed entries", () => {
     const relabel = FEET.map((f) => (f.id === "hindi-fa" ? { ...f, legacyIndex: 40 } : f));
     expect(errorsFor(METRES, relabel)).toContain("L-27 hindi-fa");
   });
+  test("L-27 and L-20 on feet: ID, group, Urdu name, special notation", () => {
+    const foot = (id: string, patch: Partial<Foot>): string[] =>
+      errorsFor(
+        METRES,
+        FEET.map((f) => (f.id === id ? { ...f, ...patch } : f)),
+      ).filter((e) => !e.startsWith("L-21"));
+    expect(foot("hindi-fa", { nameUr: "" })).toEqual(["L-27 hindi-fa"]);
+    expect(foot("hindi-fa", { group: "other" as Foot["group"] })).toContain("L-27 hindi-fa");
+    expect(foot("hindi-fa", { id: "Hindi_Fa" })).toContain("L-27 Hindi_Fa");
+    // One optional weight in brackets, never two.
+    expect(foot("zamzama-final", { pattern: "(==)" })).toEqual(["L-20 zamzama-final"]);
+    expect(foot("zamzama-final", { pattern: "(=)" })).toEqual([]);
+  });
 });
 
 describe("WP-DAT-03: TSV reader rejects malformed files", () => {
@@ -354,6 +381,9 @@ describe("WP-DAT-03: TSV reader rejects malformed files", () => {
     expect(() => readMetres(metresText.replace("legacy_id", "legacyid"))).toThrow(/header/);
     expect(() => readMetres(metresText.replace(/\n([^\n]*)\n/, "\n$1\textra\n"))).toThrow(
       /19 columns, expected 18/,
+    );
+    expect(() => readMetres(metresText.replace(/\n([^\n]*)\t[^\t\n]*\n/, "\n$1\n"))).toThrow(
+      /17 columns, expected 18/,
     );
     expect(() => readFeet(feetText.replace("\n", "\r\n"))).toThrow(/CR/);
     expect(() => readFeet(`${String.fromCharCode(0xfeff)}${feetText}`)).toThrow(/byte-order mark/);
@@ -381,6 +411,9 @@ describe("WP-DAT-03: export fails on legacy data it cannot place", () => {
   });
 
   test("a foot that is not in the table", () => {
+    expect(() =>
+      exportCatalogue({ ...base, feet: base.feet.slice(1), feetNames: base.feetNames.slice(1) }),
+    ).toThrow(/expected 32 feet/);
     expect(() => exportCatalogue(set("meters", 0, "-===/-=-=-="))).toThrow(
       /no regular foot "-=-=-="/,
     );

@@ -53,5 +53,5 @@ These rows are not in the lexicon. They are listed in `held.tsv` for a reviewer 
 
 ## Parity notes
 
-140 rows were cleaned in a way that can change a parity-profile result (for example, a language value that legacy did not recognise and the lexicon now does). The behaviour diff (WP-QA-01) classifies the differences they cause; they are listed in `parity-notes.tsv`.
+141 rows were cleaned in a way that can change a parity-profile result (for example, a language value that legacy did not recognise and the lexicon now does). The behaviour diff (WP-QA-01) classifies the differences they cause; they are listed in `parity-notes.tsv`.
 
