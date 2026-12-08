@@ -1,0 +1,13 @@
+// One Worker serves the site, artefacts, API and MCP (ADR-019). Until the
+// Worker script exists (WP-API-01) it serves static assets only: the site
+// build in apps/web/dist. Previews: .github/workflows/preview.yml.
+{
+  "name": "zihaf",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "404-page"
+  }
+}
