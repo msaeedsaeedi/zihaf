@@ -18,9 +18,11 @@ bun install && bun run check
 |---|---|
 | `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
 | `packages/data` | Data tools: legacy migration, catalogue export, lint. |
+| `apps/web`, `apps/worker` | Site build (a placeholder until WP-WEB-01) and the Worker configuration; `bun run build`. |
 | `data/` | Lexicon and metre catalogue (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
 | `tools/oracle` | The 2015 engine run unchanged, for parity. |
+| `tools/ci`, `tools/review` | CI helpers (file budget) and the opencode review gate. |
 
 ## Non-negotiables
 
@@ -38,6 +40,7 @@ bun install && bun run check
    | `docs/evidence/oracle-validation.md` | `tools/oracle/validate.py`, which prints only the generated part: copy the committed hand-written section back in by hand |
    | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, mode `fuzzy 99` (see the test that reads it) |
    | `docs/build/` | `docs/build.sh` |
+   | `apps/web/dist/` | `apps/web/build.sh` (`bun run build`) |
 
    The lexicon (`data/lexicon/u*.tsv`) and the catalogue (`data/catalogue/`) are the source now: change them by reviewed pull request, not by rerunning the legacy migration or export.
 4. **Run the checks before opening a pull request:** `bun run check`; the behaviour diff once it exists (WP-QA-01). Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.

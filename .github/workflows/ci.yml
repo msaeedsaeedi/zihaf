@@ -7,9 +7,10 @@ name: ci
 # Run workflow).
 #
 # Steps run only when their area changed (docs/ builds the PDF; packages/,
-# data/ and workspace config run the code and data checks; tools/ checks the
-# oracle scripts' syntax), so a pull request that touches nothing relevant
-# finishes in seconds. The PR title is checked here on every push;
+# data/, apps/ and workspace config run the code and data checks and the site
+# build; tools/ checks the tool scripts), so a pull request that touches
+# nothing relevant finishes in seconds. The secret scan runs on every pull
+# request. The PR title is checked here on every push;
 # pr-title.yml re-checks it only when the title is edited.
 on:
   pull_request:
@@ -48,7 +49,7 @@ jobs:
           else
             echo "docs=false" >> "$GITHUB_OUTPUT"
           fi
-          if [ "$EVENT" != pull_request ] || printf '%s\n' "$files" | grep -qE '^(packages/|data/|package\.json$|bun\.lock$|bunfig\.toml$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$)'; then
+          if [ "$EVENT" != pull_request ] || printf '%s\n' "$files" | grep -qE '^(packages/|data/|apps/|package\.json$|bun\.lock$|bunfig\.toml$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$)'; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
@@ -59,9 +60,27 @@ jobs:
             echo "tools=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Full history, so the secret scan can read the pull request's commits.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      # Every commit the pull request adds (WP-OPS-01, §12). The binary is
+      # pinned by version and checksum; findings are printed redacted.
+      - name: Scan for secrets
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --log-opts="$BASE..HEAD" --redact --no-banner --exit-code 1 .
 
       - name: Check PR title
         if: github.event_name == 'pull_request'
@@ -85,15 +104,24 @@ jobs:
           bun install --frozen-lockfile
           bun run check
 
+      # The site build (lexicon artefact within QR-06, then apps/web/dist)
+      # and its file budget (QR-15: at most 400 files, ADR-020).
+      - name: Build
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          bun run build
+          bun run budget
+
       # The oracle runs locally in Docker (tools/oracle/README.md); CI checks
       # that its scripts still parse. The review script is tested with a fake
-      # opencode (tools/review/test.sh).
+      # opencode (tools/review/test.sh); the file budget with its own test.
       - name: Check tools
         if: steps.changes.outputs.tools == 'true'
         run: |
           find tools -name '*.sh' -print0 | xargs -0 -r -n1 sh -n
           find tools -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
           sh tools/review/test.sh
+          sh tools/ci/test.sh
 
       # Same image and script as a local build (docs/Dockerfile, docs/build.sh).
       # The script fails on Typst errors and unresolved references.

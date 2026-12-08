@@ -1,0 +1,93 @@
+name: preview
+
+# A preview of each pull request on Cloudflare (WP-OPS-01, ADR-019): the site
+# build is uploaded as a new version of the zihaf Worker, not deployed, with
+# the preview alias pr-<number>, so production is untouched. The URL is
+# posted on the pull request.
+#
+# Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as secrets of the
+# GitHub environment "preview", so no other job can read them; the token is
+# limited to Workers Scripts on one account (docs: ch. 12, "Previews").
+# Without them the job says so and passes. Pull requests from forks get no
+# secrets and are skipped. Not a required check.
+on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "data/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - id: secrets
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No preview: the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are not set in the preview environment (docs ch. 12, Previews)."
+          fi
+
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Build
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bun run budget
+
+      - name: Upload preview
+        id: upload
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        # set -o pipefail: without it, tee would hide a failed upload.
+        run: |
+          set -o pipefail
+          bunx wrangler@4.171.1 versions upload --config apps/worker/wrangler.jsonc \
+            --preview-alias "pr-$PR" --message "PR #$PR at $SHA" | tee "$RUNNER_TEMP/wrangler.log"
+          url="$(grep -oE "https://pr-$PR-[a-z0-9.-]+\.workers\.dev" "$RUNNER_TEMP/wrangler.log" | head -n 1)"
+          [ -n "$url" ] || { echo "::error::wrangler printed no preview URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post the URL
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none \
+            --body "Preview: $URL (commit $SHA)"

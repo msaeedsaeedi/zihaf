@@ -12,6 +12,8 @@
     "fmt:check": "oxfmt --check packages package.json tsconfig.json tsconfig.base.json",
     "test": "bun test",
     "lint:data": "bun packages/data/scripts/lint-data.ts",
+    "build": "bun packages/data/scripts/build-lexicon.ts && sh apps/web/build.sh",
+    "budget": "sh tools/ci/file-budget.sh apps/web/dist 400",
     "check": "bun run typecheck && bun run lint && bun run fmt:check && bun test && bun run lint:data"
   },
   "devDependencies": {
