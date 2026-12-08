@@ -128,6 +128,21 @@ max_attempts="${ZIHAF_REVIEW_MAX_ATTEMPTS:-3}"
 # see README); a listed model that is gone is skipped.
 available="$out/$name.models"
 OPENCODE_CONFIG="$here/opencode.json" opencode models > "$available" 2>/dev/null || true
+if ! [ -s "$available" ]; then
+  echo "warning: opencode listed no models; trying every candidate" >&2
+fi
+
+# Stops a run: TERM, then KILL if it is still there after 5 seconds.
+stop() {
+  kill "$1" 2>/dev/null || true
+  n=0
+  while kill -0 "$1" 2>/dev/null && [ "$n" -lt 5 ]; do
+    sleep 1
+    n=$((n + 1))
+  done
+  kill -9 "$1" 2>/dev/null || true
+  wait "$1" 2>/dev/null || true
+}
 
 # One attempt with one model. Returns 0 with a report in $json, 2 if the
 # model refused, 3 on timeout, 4 if opencode failed, 5 without a JSON report.
@@ -150,16 +165,14 @@ attempt() {
   while kill -0 "$pid" 2>/dev/null; do
     grep -q 'stream error.*agent=zihaf-review' "$log" && break
     if [ "$waited" -ge "${ZIHAF_REVIEW_TIMEOUT:-600}" ]; then
-      kill "$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
+      stop "$pid"
       return 3
     fi
     sleep 2
     waited=$((waited + 2))
   done
   if grep -q 'stream error.*agent=zihaf-review' "$log"; then
-    kill "$pid" 2>/dev/null || true
-    wait "$pid" 2>/dev/null || true
+    stop "$pid"
     return 2
   fi
   wait "$pid" || return 4
@@ -174,7 +187,7 @@ attempts=0
 used=""
 for model in $candidates; do
   [ "$attempts" -lt "$max_attempts" ] || break
-  if ! grep -qxF "$model" "$available"; then
+  if [ -s "$available" ] && ! grep -qxF "$model" "$available"; then
     echo "skip $model: opencode does not list it" >&2
     continue
   fi
