@@ -11,6 +11,7 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 | `spot-check.tsv` | The 50 lines used to test other tools (App. F); expected metres unverified | 50 |
 | `broken.tsv` | Trusted broken set: corrupted Ghalib lines (see below) | 612 |
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
+| `review/` | Sheets for a person to fill in; read by no code | |
 
 **Metre labels are not here yet.** The labelled Ghalib corpus and golden v0 take their metres from F. W. Pritchett's *A Desertful of Roses*, which is used as test truth only with her permission (OQ-08). Until then the Ghalib text carries no labels.
 
@@ -39,7 +40,7 @@ The poems are in the public domain: every poet died before 1915 (C-05). The text
 - **Lines.** A section's or `<poem>` block's lines, with markup removed and spaces collapsed. Dropped: lines with fewer than three Urdu words (headings such as غزل or ق, separators, dates), editorial notes (starting with `*` or naming a manuscript, نسخہ), and lines wholly in quotes (editors' markers). A few ghazals keep an odd number of lines because the page lacks a line.
 - **Differential set.** At most 3,500 lines per poet, whole poems in the order of their hash, so that the set stays within 10–20k lines (§7) and no poet dominates it.
 - **Split.** A Ghalib poem is held out if the first four bytes of SHA-256 of `zihaf-split-1\0<poem id>` are below 0.3 × 2³². The nine poems with a spot-check line stay in development, because tests read the spot-check set. That gives 71 of 272 poems (26%) held out. Only the fetch script and the data lint open `test/`; a test fails if any other code names it, and the lint fails if any other corpus line is a held-out line (L-34).
-- **Broken set.** `bun packages/data/scripts/broken-corpus.ts` (needs Docker) makes 1,000 corruptions of development lines with 6–14 words, seeded: one word dropped, added (a short word such as بھی, or a word from the corpus) or replaced by a word at least two letters longer or shorter. It keeps those the legacy oracle rejects (mode `exact`, no metre) although it accepts the line they came from. The oracle is the only engine run so far; other engines join when they are run (§11). The `checked` column records a person's check of a sample and is kept when the file is rebuilt.
+- **Broken set.** `bun packages/data/scripts/broken-corpus.ts` (needs Docker) makes 1,000 corruptions of development lines with 6–14 words, seeded: one word dropped, added (a short word such as بھی, or a word from the corpus) or replaced by a word at least two letters longer or shorter. It keeps those the legacy oracle rejects (mode `exact`, no metre) although it accepts the line they came from. The oracle is the only engine run so far; other engines join when they are run (§11). The `checked` column records a person's check of a sample and is kept when the file is rebuilt; the sheet for that check is `review/broken.tsv` (see `review/README.md`).
 
 ## Lint
 
