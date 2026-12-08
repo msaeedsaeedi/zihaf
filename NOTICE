@@ -23,5 +23,10 @@ This repository is not a fork of Aruuz and does not include its history.
 That history, and full credit for the original work, remain with the
 upstream repository.
 
+The poems in data/corpus/ are in the public domain. Their text is taken
+from Urdu Wikisource (https://ur.wikisource.org) and is licensed under
+CC BY-SA 4.0, separately from the code; data/corpus/sources.tsv lists
+every page and revision used.
+
 Bundled fonts (docs/fonts) are licensed under the SIL Open Font License 1.1.
 See docs/fonts/FONTS.md and docs/fonts/licences/.

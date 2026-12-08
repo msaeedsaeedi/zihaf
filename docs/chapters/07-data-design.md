@@ -15,7 +15,7 @@ This chapter describes the target layout. Built so far: the lexicon, converted b
 | Rule specification | `docs/prosody/rules.md` | Markdown | PR; expert for status changes |
 | Ranking costs | `data/costs.yaml` (licences, metre prior); reading priors in the lexicon | YAML, TSV | Cost-learning job, reviewed PR |
 | Messages | `data/messages/` | YAML | PR with expert review |
-| Corpora | `data/corpus/` | YAML | PR; citation required |
+| Corpora | `data/corpus/` | TSV | PR; citation required |
 | Artefacts | `packages/data/dist/` | binary, JSON | CI only |
 | Reports, audit log | D1 | SQL | Worker script only |
 
@@ -57,9 +57,9 @@ The export (`packages/data/scripts/export-catalogue.ts`) wrote 152 metres (129 r
 | Trusted broken set | Lines every tested engine rejects, plus a sample checked by a person. | yes |
 | Pritchett's exercises | The handbook's 24 exercise ghazals and answer key (226 lines), if permission is given (OQ-08). | if permitted |
 
-Ghalib's diwan for the labelled and self-training corpora comes from Urdu Wikisource [@R44], kept as a separate CC BY-SA data set with attribution per page. Lines that fit their poem's metre in exactly one reading make a further test set, but they come from one engine's lexicon and rules, so they are correct only relative to that engine ([§@sec-ev-ghalib]).
+Ghalib's diwan for the labelled and self-training corpora comes from Urdu Wikisource [@R44], and the differential set from the pages of ten classical poets there [@R45]. Both are kept in `data/corpus/` as a separate CC BY-SA data set, with every page and its pinned revision listed in `sources.tsv`. Since 8 December 2026 the directory holds Ghalib's text (3,188 lines in 272 ghazals), the differential set (19,265 lines, at most 3,500 per poet), the spot-check set and a trusted broken set of 612 lines: corruptions of development lines that the legacy oracle rejects although it accepts the line they came from; the oracle is the only engine run on it so far. Metre labels, and with them the labelled corpus and golden v0, wait for OQ-08. `data/corpus/README.md` says how each file is made. Lines that fit their poem's metre in exactly one reading make a further test set, but they come from one engine's lexicon and rules, so they are correct only relative to that engine ([§@sec-ev-ghalib]).
 
-**Development and test split.** The golden corpus and the labelled divans are split once, by poem, into a development part (about 70%) used for building, debugging and cost learning, and a held-out test part (about 30%) used only for the evaluations of [Ch. @sec-research]. The test part is committed with a hash list of its lines; CI fails if any test, cost-learning job or benchmark other than the scheduled evaluation reads it. A line fixed because of a test result moves to development and is replaced.
+**Development and test split.** The golden corpus and the labelled divans are split once, by poem, into a development part (about 70%) used for building, debugging and cost learning, and a held-out test part (about 30%) used only for the evaluations of [Ch. @sec-research]. The test part is committed with a hash list of its lines; CI fails if any test, cost-learning job or benchmark other than the scheduled evaluation reads it. A poem's part is fixed by a salted hash of its ID, so adding poems moves no other poem; a poem that holds a spot-check line stays in development, because tests read the spot-check set. The data lint fails if a held-out line appears in any other corpus (L-34), and a test fails if code other than the fetch script and the data lint names the held-out files. A line fixed because of a test result moves to development and is replaced.
 
 **Gold format.** Test data is annotated independently of the engine's internals, so it survives engine changes: per word (weights, allowed alternatives), per line (taqti, metre family, licences used), per poem (metre, irregular lines), and expert disagreements where they exist.
 

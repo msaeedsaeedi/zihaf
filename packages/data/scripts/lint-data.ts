@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Data lint for CI (WP-DAT-02, WP-DAT-03, WP-ENG-03; FR-LEX-02): the lexicon
-// (L-01–L-12) and the metre catalogue (L-20–L-27, R-MTR-040). Exits non-zero
-// on any error; L-12 only warns.
+// Data lint for CI (WP-DAT-02, WP-DAT-03, WP-DAT-05, WP-ENG-03; FR-LEX-02):
+// the lexicon (L-01–L-12), the metre catalogue (L-20–L-27, R-MTR-040) and the
+// corpora (L-30–L-35). Exits non-zero on any error; L-12 only warns.
 //
 //   bun packages/data/scripts/lint-data.ts                    check
 //   bun packages/data/scripts/lint-data.ts --warnings         also list the L-12 warnings
@@ -19,6 +19,7 @@ import {
   readFeet,
   readMetres,
 } from "../src/catalogue/index.ts";
+import { lintCorpus } from "../src/corpus/index.ts";
 import {
   baselineFile,
   type LexFile,
@@ -30,6 +31,7 @@ import {
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const LEX = join(ROOT, "data", "lexicon");
 const CAT = join(ROOT, "data", "catalogue");
+const CORPUS = join(ROOT, "data", "corpus");
 const BASELINE = join(LEX, "lint-baseline.tsv");
 const WEIGHTS = join(LEX, "migration", "legacy-weights.tsv");
 
@@ -58,6 +60,18 @@ const cat = lintCatalogue(
   readFeet(await text(join(CAT, "feet.tsv"))),
   readMetres(await text(join(CAT, "metres.tsv"))),
 );
+// The held-out lines are read here only to check the hash list and the
+// split (L-33, L-34); nothing is learned or scored from them (§7).
+const corpus = lintCorpus({
+  sources: await text(join(CORPUS, "sources.tsv")),
+  ghalib: await text(join(CORPUS, "ghalib.tsv")),
+  differential: await text(join(CORPUS, "differential.tsv")),
+  spotCheck: await text(join(CORPUS, "spot-check.tsv")),
+  broken: await text(join(CORPUS, "broken.tsv")),
+  testGhalib: await text(join(CORPUS, "test", "ghalib.tsv")),
+  testHashes: await text(join(CORPUS, "test", "hashes.txt")),
+});
+for (const i of corpus) console.error(`data/corpus/${i.file} ${i.rule}: ${i.message}`);
 const lexErrors = lex.filter((i) => i.level === "error");
 const catErrors = catalogueErrors(cat);
 for (const i of lexErrors)
@@ -76,4 +90,5 @@ console.log(
 console.log(
   `catalogue: ${catErrors.length} errors, ${cat.filter((i) => i.level === "waived").length} waived findings`,
 );
-if (lexErrors.length + catErrors.length > 0) process.exit(1);
+console.log(`corpus: ${corpus.length} errors`);
+if (lexErrors.length + catErrors.length + corpus.length > 0) process.exit(1);

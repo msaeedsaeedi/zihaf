@@ -122,4 +122,7 @@ R43
 
 R44
 : Urdu Wikisource. Diwan-e-Ghalib (ghazals). <https://ur.wikisource.org>
+
+R45
+: Urdu Wikisource. Author pages of Mir Taqi Mir, Dagh Dehlvi, Haidar Ali Atish, Nazeer Akbarabadi, Ibrahim Zauq, Momin Khan Momin, Mirza Rafi Sauda, Khwaja Mir Dard, Imam Bakhsh Nasikh and Amir Minai, and the poems they link to; fetched 8 December 2026, revisions in `data/corpus/sources.tsv`. <https://ur.wikisource.org>
 :::
