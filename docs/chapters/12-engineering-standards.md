@@ -40,6 +40,12 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 
 Trunk-based development (ADR-024). `main` is the only long-lived branch: protected, always releasable, and the source of production deploys. Each change lives on a short-lived branch and merges through a pull request that must pass the required check `ci` while up to date with `main`; merges are squashed, and the pull request title, which becomes the commit on `main`, follows Conventional Commits (checked inside `ci`, and again by `pr-title` when the title is edited; `pr-title` is not a required check). An epic is a tracker issue whose sub-issues land as separate small pull requests; unfinished features stay behind a flag. Each step of the CI job runs only when its area changed, so a docs-only change builds only the PDF. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`. Releases are tags on `main`.
 
+Inside `ci`, code and data changes run `bun run check`, then `bun run build` (which fails if the lexicon breaks QR-06) and the file budget (`bun run budget`, QR-15). Every pull request's commits are scanned for secrets by gitleaks, pinned by version and checksum, with findings redacted.
+
+### Previews {#sec-previews}
+
+The `preview` workflow uploads each same-repository pull request that touches the site, packages or data as a version of the `zihaf` Worker with the alias `pr-<number>` and posts the URL on the pull request. It is not a required check. It needs two repository secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN`, an API token made from Cloudflare's "Edit Cloudflare Workers" template and scoped to that account. Without them the job passes with a notice. Pull requests from forks get no secrets, so they get no preview. The first upload needs the Worker to exist: a maintainer runs `bunx wrangler deploy --config apps/worker/wrangler.jsonc` once.
+
 ## Done means
 
 Merged through a PR with all gates green; behaviour changes acknowledged and listed for the changelog; affected sections of this document and the rule specification updated in the same PR; the issue references the requirement IDs it serves.

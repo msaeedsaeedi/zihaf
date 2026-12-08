@@ -46,6 +46,8 @@ The agent lists tools and sends a whole ghazal in one call. Any Worker instance 
 
 Environments: *local* (local Worker and database, artefacts from the working tree), *preview* (one per pull request, used by end-to-end tests), *production* (from `main` after all gates; no manual deploys).
 
+Previews are versions of the same Worker, uploaded but not deployed, each reachable at its alias URL `pr-<number>-zihaf.<subdomain>.workers.dev` (workflow `preview`, §12). Version URLs are public unless Cloudflare Access protects them [Verified]{.badge}. Until the site (WP-WEB-01) and the Worker script (WP-API-01) exist, the Worker serves static assets only: a placeholder page and the data artefacts, built by `bun run build` into `apps/web/dist` (configuration `apps/worker/wrangler.jsonc`).
+
 ## Capacity on the free plan
 
 Pages, scripts, artefacts and fonts are static assets served without running the Worker script, and scanning in the browser makes no requests at all. Only reports, the public API and MCP run the script, against a limit of 100,000 requests per day [Verified]{.badge}. D1's free limits are 5 million rows read and 100,000 written per day, 5 GB per account [Verified]{.badge}; since September 2026 queries fail when they are exceeded.
@@ -63,7 +65,7 @@ Static sites grow by multiplication: pages × languages × formats. One page per
 | Agent and API files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest | 5 |
 | Artefacts | Lexicon, vowelled forms, catalogue, model, costs, messages; content-hashed | ≈6 |
 | Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
-| Total | CI fails above 400 (QR-15) | ≈210 |
+| Total | CI fails above 400 (QR-15; `tools/ci/file-budget.sh`) | ≈210 |
 
 Not generated: pages per word, example, poet, rule or language, and Markdown copies of pages. Anything that needs a view per word or per line is computed in the browser by the engine, which already has the data.
 
