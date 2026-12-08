@@ -1,0 +1,372 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// WP-ENG-02: lexicon build and read. Lookup order follows findWord and
+// wordCode (Scansion.cs:1663–1870); expected weights are ones the oracle gave
+// (`assign`, see packages/engine/test/weights.test.ts). The automaton is
+// checked against a plain sorted list of keys, the independent reference.
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import fc from "fast-check";
+import { openLexicon } from "@zihaf/engine";
+import type { LexRow } from "../src/legacy/migrate.ts";
+import {
+  alifFinal,
+  automaton,
+  brotliSize,
+  type BuiltReading,
+  compareLookups,
+  differenceCause,
+  encodeLexicon,
+  keyReadings,
+  type LegacyLookup,
+  legacyLookupsFile,
+  LEXICON_BUDGET,
+  readLegacyLookups,
+  readLexicon,
+} from "../src/lexicon/index.ts";
+
+const ROOT = join(import.meta.dir, "..", "..", "..");
+
+const row = (id: string, key: string, more: Partial<LexRow> = {}): LexRow => ({
+  id,
+  key,
+  sense: 0,
+  muarrab: "",
+  syllables: "",
+  language: "",
+  kind: id.startsWith("e:")
+    ? "exception"
+    : id.startsWith("p:")
+      ? "plural"
+      : id.startsWith("v:")
+        ? "variation"
+        : "base",
+  parent: "",
+  codes: "",
+  note: "",
+  ...more,
+});
+
+/** id, weight and flags of each reading, compactly. */
+const brief = (rs: readonly BuiltReading[] | undefined): string[] =>
+  (rs ?? []).map(
+    (r) =>
+      `${r.id || r.source} ${r.weight}${r.viaParent ? " parent" : ""}${r.shadowed ? " shadowed" : ""}`,
+  );
+
+describe("R-LEX-001: readings in legacy source order", () => {
+  test("R-LEX-001: an exception shadows every other source; its codes are readings", () => {
+    const k = keyReadings([
+      row("m:5", "تئیں", { syllables: "تَ+ئیں" }),
+      row("e:86", "تئیں", { codes: "-=|=|==" }),
+    ]);
+    expect(brief(k.get("تئیں"))).toEqual(["e:86 -=", "e:86 =", "e:86 ==", "m:5 -x shadowed"]);
+  });
+  test("R-LEX-001: base rows in ID order, not sense order; languages accumulate", () => {
+    // m:3 has no language, so it weighs =x; m:9 comes after the Arabic m:4
+    // and keeps its final long (R-WGT-020).
+    const k = keyReadings([
+      row("m:9", "دنیا", { sense: 0, syllables: "دُن+یا", language: "unknown" }),
+      row("m:4", "دنیا", { sense: 2, syllables: "دُن+یا", language: "arabic" }),
+      row("m:3", "دنیا", { sense: 1, syllables: "دُن+یا", language: "unknown" }),
+    ]);
+    expect(brief(k.get("دنیا"))).toEqual(["m:3 =x", "m:4 ==", "m:9 =="]);
+  });
+  test("R-LEX-001: only the first base row's variations are read through it", () => {
+    const rows = [
+      row("m:1", "دنیا", { syllables: "دُن+یا", language: "arabic" }),
+      row("m:2", "دنیا", { sense: 1, syllables: "دُن+یا" }),
+      row("v:7", "دنا", { parent: "m:1", syllables: "دُن+یا" }),
+      row("v:8", "دنی", { parent: "m:2", syllables: "دُن+یا" }),
+    ];
+    const k = keyReadings(rows);
+    // Through the Arabic parent the final stays long; by its own word, with
+    // no language, it is flexible.
+    expect(brief(k.get("دنیا"))).toEqual(["m:1 ==", "m:2 ==", "v:7 == parent"]);
+    // دنا is three letters in final alif, so R-LEX-060 adds -=.
+    expect(brief(k.get("دنا"))).toEqual(["v:7 =x", "alif-final -="]);
+    expect(brief(k.get("دنی"))).toEqual(["v:8 =x"]);
+  });
+  test("R-LEX-001: base rows shadow plurals, plurals shadow variations", () => {
+    const k = keyReadings([
+      row("v:2", "یاروں", { parent: "m:1", syllables: "یا+رو" }),
+      row("p:4", "یاروں", { parent: "m:1", syllables: "یا+روں" }),
+      row("m:1", "یار", { syllables: "یار" }),
+      row("p:5", "دلوں", { parent: "m:8", syllables: "دِ+لوں" }),
+      row("m:6", "دلوں", { syllables: "دِ+لوں" }),
+    ]);
+    expect(brief(k.get("یاروں"))).toEqual(["p:4 =x", "v:2 =x shadowed"]);
+    expect(brief(k.get("دلوں"))).toEqual(["m:6 -x", "p:5 -x shadowed"]);
+    // v:2 is a variation of یار's first base row, so it is also read
+    // through یار: legacy weighs it with the word یار, whose final ر keeps
+    // the last syllable long (oracle `assign`: ==).
+    expect(brief(k.get("یار"))).toEqual(["m:1 =-", "v:2 == parent"]);
+  });
+  test("R-LEX-001: a reading legacy cannot weigh fails the build", () => {
+    // An empty key with a long final syllable throws in legacy (R-WGT-010).
+    expect(() => keyReadings([row("m:1", "", { syllables: "با" })])).toThrow("legacy throws");
+  });
+});
+
+describe("R-LEX-060: three-letter words in final alif", () => {
+  test("R-LEX-060: the extra reading and when it is withheld", () => {
+    expect(alifFinal("دوا", "=x")).toBe("-=");
+    expect(alifFinal("دوا", "-=")).toBeUndefined();
+    expect(alifFinal("دوا", "-x")).toBeUndefined();
+    expect(alifFinal("آشا", "=-")).toBe("==");
+    expect(alifFinal("آشا", "=x")).toBeUndefined();
+    // ھ and ں are not counted.
+    expect(alifFinal("بھلا", "=x")).toBe("-=");
+    expect(alifFinal("دوای", "=x")).toBeUndefined();
+    expect(alifFinal("دوان", "=x")).toBeUndefined();
+    expect(alifFinal("دا", "x")).toBeUndefined();
+  });
+  test("R-LEX-060: the reading follows the shadowed ones and is visible", () => {
+    const k = keyReadings([
+      row("m:2", "ہوا", { syllables: "ہَ+وا" }),
+      row("p:3", "ہوا", { parent: "m:2", syllables: "ہَ+وا" }),
+    ]);
+    expect(brief(k.get("ہوا"))).toEqual(["m:2 -x", "p:3 -x shadowed"]);
+    const k2 = keyReadings([row("m:2", "ہوا", { syllables: "ہو+ا" })]);
+    expect(brief(k2.get("ہوا"))).toEqual(["m:2 =-", "alif-final -="]);
+  });
+});
+
+describe("WP-ENG-02: automaton and artefact", () => {
+  const sample = keyReadings([
+    row("m:1", "دل", { syllables: "دل", language: "persian" }),
+    row("m:2", "ہوا", { syllables: "ہو+ا" }),
+    row("m:3", "دلوں", { syllables: "دِ+لوں" }),
+    row("m:4", "جان", { syllables: "جان", language: "sanskrit,persian", sense: 12 }),
+    row("e:9", "کہ", { codes: "-|=" }),
+  ]);
+
+  test("WP-ENG-02: readings round-trip through the artefact", () => {
+    const lex = openLexicon(encodeLexicon(sample).bytes);
+    expect(lex.keys).toBe(5);
+    for (const [key, rs] of sample)
+      expect(lex.readings(key)).toEqual(
+        rs.map((r) => ({
+          weight: r.weight,
+          id: r.id,
+          source: r.source,
+          languages: r.language === "" ? [] : r.language.split(","),
+          sense: r.sense,
+          viaParent: r.viaParent,
+          shadowed: r.shadowed,
+        })),
+      );
+    expect(lex.readings("جان")[0]?.languages).toEqual(["sanskrit", "persian"]);
+    expect(lex.readings("ہوا").map((r) => r.source)).toEqual(["base", "alif-final"]);
+  });
+  test("WP-ENG-02: prefixes, extensions and unknown letters are not found", () => {
+    const lex = openLexicon(encodeLexicon(sample).bytes);
+    for (const k of ["", "د", "دلو", "دلوںں", "جا", "کہہ", "x", "دل "]) {
+      expect(lex.find(k)).toBe(-1);
+      expect(lex.readings(k)).toEqual([]);
+    }
+  });
+  test("WP-ENG-02: an artefact at an unaligned offset is read from a copy", () => {
+    const b = encodeLexicon(sample).bytes;
+    const shifted = new Uint8Array(b.length + 1);
+    shifted.set(b, 1);
+    expect(openLexicon(shifted.subarray(1)).readings("دل")).toEqual(openLexicon(b).readings("دل"));
+  });
+  test("WP-ENG-02: malformed artefacts are refused", () => {
+    const b = encodeLexicon(sample).bytes;
+    const edit = (f: (c: Uint8Array) => void): Uint8Array => {
+      const c = b.slice();
+      f(c);
+      return c;
+    };
+    expect(() => openLexicon(b.subarray(0, 16))).toThrow("truncated header");
+    expect(() => openLexicon(edit((c) => (c[0] = 0)))).toThrow("not a lexicon");
+    expect(() => openLexicon(edit((c) => (c[4] = 2)))).toThrow("format 2");
+    expect(() => openLexicon(b.subarray(0, b.length - 4))).toThrow("expected");
+    const longer = new Uint8Array(b.length + 4);
+    longer.set(b);
+    expect(() => openLexicon(longer)).toThrow("expected");
+    // A non-ASCII byte in the meta block (the last bytes before padding).
+    const metaEnd = b.lastIndexOf("}".charCodeAt(0));
+    expect(() => openLexicon(edit((c) => (c[metaEnd] = 0xc3)))).toThrow("not ASCII");
+  });
+  test("WP-ENG-02: unsorted keys are refused", () => {
+    expect(() => automaton(["ب", "ا"], true)).toThrow("not sorted");
+    expect(() => automaton(["ا", "ا"], true)).toThrow("not sorted");
+  });
+
+  const keySets = fc
+    .uniqueArray(
+      fc.string({
+        unit: fc.constantFrom("ا", "ب", "ت", "ں", "ھ", "ی"),
+        minLength: 1,
+        maxLength: 7,
+      }),
+      {
+        minLength: 1,
+        maxLength: 60,
+      },
+    )
+    .map((ks) => ks.sort());
+  test("WP-ENG-02: every key is found at its rank in sorted order, and nothing else (property)", () => {
+    fc.assert(
+      fc.property(
+        keySets,
+        fc.array(
+          fc.string({ unit: fc.constantFrom("ا", "ب", "ت", "ں", "ھ", "ی", "ج"), maxLength: 8 }),
+        ),
+        (keys, probes) => {
+          const readings = new Map(
+            keys.map((k, i) => [
+              k,
+              [
+                {
+                  weight: "=",
+                  id: `m:${i + 1}`,
+                  source: "base" as const,
+                  language: "",
+                  sense: 0,
+                  viaParent: false,
+                  shadowed: false,
+                },
+              ],
+            ]),
+          );
+          for (const minimise of [true, false]) {
+            const lex = openLexicon(encodeLexicon(readings, minimise).bytes);
+            expect(lex.keyList()).toEqual(keys);
+            keys.forEach((k, i) => {
+              expect(lex.find(k)).toBe(i);
+              expect(lex.readings(k)[0]?.id).toBe(`m:${i + 1}`);
+            });
+            for (const p of probes) expect(lex.find(p)).toBe(keys.indexOf(p));
+          }
+        },
+      ),
+      { seed: 20261207, numRuns: 300 },
+    );
+  });
+  test("WP-ENG-02: minimising shares suffixes and never adds nodes (property)", () => {
+    fc.assert(
+      fc.property(keySets, (keys) => {
+        expect(automaton(keys, true).nodes.length).toBeLessThanOrEqual(
+          automaton(keys, false).nodes.length,
+        );
+      }),
+      { seed: 20261207, numRuns: 200 },
+    );
+    // Root, then three branches of three nodes: 10 in the trie. Shared: the
+    // final node, the ت before it, ی (from ب and ت) and ب (from ا): 5.
+    expect(automaton(["ابت", "بیت", "تیت"], false).nodes.length).toBe(10);
+    expect(automaton(["ابت", "بیت", "تیت"], true).nodes.length).toBe(5);
+  });
+});
+
+describe("R-LEX-001: lookup differences from legacy and their causes", () => {
+  const rows = [
+    row("m:1", "دل", { syllables: "دل" }),
+    row("m:2", "دل", { sense: 1, syllables: "دِل" }),
+    row("p:3", "دلوں", { parent: "", syllables: "دِ+لوں" }),
+    row("e:4", "کہ", { codes: "-|=" }),
+  ];
+  const look = (key: string, ids: string, codes: string, word = key): LegacyLookup => ({
+    key,
+    word,
+    ids,
+    codes,
+  });
+  const cause = (l: LegacyLookup, changed: readonly string[] = []): string => {
+    const [d] = compareLookups(keyReadings(rows), [l], rows);
+    return d === undefined ? "same" : differenceCause(d, l, rows, new Set(changed));
+  };
+  test("R-LEX-001: an exception's id counts once however many codes it has", () => {
+    expect(cause(look("کہ", "-4", "-|="))).toBe("same");
+    expect(cause(look("کہ", "-4,-4", "-|="))).toBe("unexplained");
+  });
+  test("R-LEX-001: each cause, and the cases that stay unexplained", () => {
+    expect(cause(look("دل", "9", "==", "دلل"))).toBe("token");
+    expect(cause(look("دل", "9", "=-"), ["دل"])).toBe("key");
+    // Legacy also read m:5, which the migration dropped or held.
+    expect(cause(look("دل", "1,5,2", "=|=|="))).toBe("removed");
+    // Legacy's only row is gone; a later source is visible now.
+    expect(cause(look("دل", "7", "-"))).toBe("removed");
+    // A plural dropped as an exact duplicate repeats its base id and code.
+    expect(cause(look("دلوں", "8,8", "-x|-x"))).toBe("removed");
+    expect(cause(look("دل", "1,2", "=|-"))).toBe("weight");
+    // A removed row does not excuse a weight change in a row both read.
+    expect(cause(look("دل", "1,5,2", "-|=|-"))).toBe("unexplained");
+    // Nor a row legacy never read.
+    expect(cause(look("دل", "1", "="))).toBe("unexplained");
+  });
+  test("R-LEX-001: legacy-readings.tsv round-trips and refuses malformed rows", () => {
+    const ls = [
+      look("دل", "1,2", "=|="),
+      look("ب", "", "!NullReferenceException"),
+      look("کہ", "-4", "-|=X"),
+    ];
+    // Sorted by key: ب (U+0628), دل (U+062F), کہ (U+06A9).
+    expect(readLegacyLookups(legacyLookupsFile(ls)).map((l) => l.key)).toEqual(["ب", "دل", "کہ"]);
+    expect(readLegacyLookups(legacyLookupsFile(ls))).toContainEqual(look("کہ", "-4", "-|=X"));
+    const header = "key\tword\tids\tcodes\n";
+    expect(() => readLegacyLookups("key\tids\n")).toThrow("header");
+    expect(() => readLegacyLookups(`${header}دل\tدل\t1\n`)).toThrow("four columns");
+    expect(() => readLegacyLookups(`${header}دل\tدل\t1,a\t=\n`)).toThrow('ids "1,a"');
+    expect(() => readLegacyLookups(`${header}دل\tدل\t1\t=\nدل\tدل\t1\t=\n`)).toThrow("twice");
+  });
+});
+
+describe("WP-ENG-02: the committed lexicon (QR-06)", async () => {
+  const rows = await readLexicon(join(ROOT, "data", "lexicon"));
+  const readings = keyReadings(rows);
+  const built = encodeLexicon(readings);
+  const lex = openLexicon(built.bytes);
+
+  test("WP-ENG-02: every key reads back its readings", () => {
+    expect(lex.keys).toBe(readings.size);
+    expect(readings.size).toBeGreaterThan(80_000);
+    const bad: string[] = [];
+    for (const [key, rs] of readings) {
+      const got = lex.readings(key);
+      if (
+        got.length !== rs.length ||
+        got.some((r, i) => r.weight !== rs[i]?.weight || r.id !== rs[i]?.id)
+      )
+        bad.push(key);
+    }
+    expect(bad).toEqual([]);
+  });
+  test("WP-ENG-02: the artefact is within the QR-06 budget after brotli", () => {
+    expect(brotliSize(built.bytes)).toBeLessThanOrEqual(LEXICON_BUDGET);
+  }, 60_000);
+  test("R-LEX-001, R-LEX-060: every key legacy can look up agrees with the oracle or has a known cause", () => {
+    const legacy = readLegacyLookups(
+      readFileSync(join(ROOT, "data", "lexicon", "migration", "legacy-readings.tsv"), "utf8"),
+    );
+    const changed = new Set(
+      readFileSync(join(ROOT, "data", "lexicon", "migration", "changed-keys.tsv"), "utf8")
+        .trim()
+        .split("\n")
+        .slice(1)
+        .map((l) => l.split("\t")[2] ?? ""),
+    );
+    const byKey = new Map(legacy.map((l) => [l.key, l]));
+    // Every single-word key was sent to the oracle.
+    expect(legacy.length).toBe([...readings.keys()].filter((k) => !k.includes(" ")).length);
+    const diffs = compareLookups(readings, legacy, rows);
+    const causes = new Map<string, string[]>();
+    for (const d of diffs) {
+      const l = byKey.get(d.key);
+      if (l === undefined) throw new Error(d.key);
+      const c = differenceCause(d, l, rows, changed);
+      (causes.get(c) ?? causes.set(c, []).get(c))?.push(
+        `${d.key}: legacy ${d.legacy}, built ${d.built}`,
+      );
+    }
+    expect(causes.get("unexplained") ?? []).toEqual([]);
+    // Weight differences are exactly the L-12 warning legacy could not read
+    // (m:36620, language in HTML markup).
+    expect(causes.get("weight") ?? []).toEqual(["عربی: legacy 36620 --x, built 36620 --="]);
+    expect(diffs.length).toBeLessThan(legacy.length / 100);
+  });
+});
