@@ -10,6 +10,8 @@
 # so they are never committed. Override the model with ZIHAF_REVIEW_MODEL and
 # the time limit (seconds) with ZIHAF_REVIEW_TIMEOUT. Files changed by more
 # than ZIHAF_REVIEW_MAX_LINES lines (default 2000) are left out of the diff.
+# Only code files up to ZIHAF_REVIEW_MAX_FILE_KB (default 30) are attached
+# whole; docs and data are reviewed from the diff.
 set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -23,7 +25,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [ -n "$2" ] || { echo "$1 needs a value" >&2; exit 2; }
       if [ "$1" = --pr ]; then pr="$2"; else base="$2"; fi
       shift 2 ;;
-    -h|--help) sed -n '3,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,14p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -59,7 +61,8 @@ set --
 while IFS= read -r f; do
   set -- "$@" ":(exclude,literal)$f"
 done < "$skipped"
-git diff --no-renames "$base"...HEAD -- . "$@" > "$diff"
+# Ten lines of context: docs and data are reviewed from the diff alone.
+git diff --no-renames -U10 "$base"...HEAD -- . "$@" > "$diff"
 # Unquoted names: git C-quotes non-ASCII paths in diff headers by default.
 git -c core.quotePath=false diff --no-renames --name-only "$base"...HEAD -- . "$@" > "$names"
 note="$out/$name.note.md"
@@ -88,28 +91,62 @@ fi
 model="${ZIHAF_REVIEW_MODEL:-opencode/deepseek-v4.1-flash-free}"
 raw="$out/$name.md"
 
-# Attach the diff and the changed files that still exist, are text and are
-# under 100 KB, so the agent reviews from context instead of exploring.
+# Attach the diff and the changed code files that still exist, are text and
+# are small. Every model step sends all attachments again, and the free model
+# took minutes per step on the 290 KB that #84 attached when docs and large
+# files went in whole; docs and data are reviewed from the diff instead.
 # A redirected loop runs in this shell, so `set --` keeps its effect.
+max_file=$(( ${ZIHAF_REVIEW_MAX_FILE_KB:-30} * 1024 ))
 set -- --file "$diff"
 [ -s "$skipped" ] && set -- "$@" --file "$note"
 while IFS= read -r f; do
+  case "$f" in
+    *.ts|*.tsx|*.js|*.mjs|*.sh|*.py|*.cs|*.sql|*.yml|*.yaml|*.json) ;;
+    *) continue ;;
+  esac
   [ -f "$f" ] || continue
-  [ "$(wc -c < "$f")" -le 102400 ] || continue
+  [ "$(wc -c < "$f")" -le "$max_file" ] || continue
   grep -Iq . "$f" 2>/dev/null || continue
   set -- "$@" --file "$f"
 done < "$names"
 
 # --pure: no external plugins; the agent cannot run commands or edit (see opencode.json).
-status=0
-OPENCODE_CONFIG="$here/opencode.json" timeout "${ZIHAF_REVIEW_TIMEOUT:-600}" \
-  opencode run --pure --agent zihaf-review --model "$model" \
+# When the provider refuses a request ("Free usage limit reached"), opencode
+# logs a stream error but does not exit, so the run would sit until the time
+# limit. Its errors go to our log (--print-logs), which is watched: a stream
+# error of the review agent stops the run at once and is reported.
+log="$out/$name.log"
+: > "$log"
+OPENCODE_CONFIG="$here/opencode.json" \
+  opencode run --pure --print-logs --log-level ERROR --agent zihaf-review --model "$model" \
   --title "zihaf review $name" \
   "$@" \
-  -- "$(cat "$here/prompt.md")" > "$raw" 2> "$out/$name.log" || status=$?
+  -- "$(cat "$here/prompt.md")" > "$raw" 2> "$log" &
+pid=$!
+limit="${ZIHAF_REVIEW_TIMEOUT:-600}"
+waited=0
+while kill -0 "$pid" 2>/dev/null; do
+  if grep -q 'stream error.*agent=zihaf-review' "$log"; then
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    reason="$(grep 'stream error.*agent=zihaf-review' "$log" | head -n 1 | sed -n 's/.*error\.error=//p')"
+    echo "opencode: the model refused the request: ${reason:-see the log}" >&2
+    echo "log: $log" >&2
+    exit 1
+  fi
+  if [ "$waited" -ge "$limit" ]; then
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    echo "opencode timed out after ${limit}s; see $log" >&2
+    exit 1
+  fi
+  sleep 2
+  waited=$((waited + 2))
+done
+status=0
+wait "$pid" || status=$?
 if [ "$status" -ne 0 ]; then
-  [ "$status" -eq 124 ] && echo "opencode timed out" >&2
-  echo "opencode failed (exit $status); see $out/$name.log" >&2
+  echo "opencode failed (exit $status); see $log" >&2
   exit 1
 fi
 

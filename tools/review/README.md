@@ -18,11 +18,11 @@ The script prints the path of a JSON report in `.git/zihaf-review/` (never commi
 
 | File | What it is |
 |---|---|
-| [`opencode.json`](opencode.json) | The `zihaf-review` agent: model, low temperature, no edits, no shell, no web; it can only read, grep and glob |
+| [`opencode.json`](opencode.json) | The `zihaf-review` agent: model, low temperature, at most 5 steps, no tools at all (no reading other files, no edits, no shell, no web); `small_model` names a free model for opencode's session titles |
 | [`prompt.md`](prompt.md) | What to look for, what to skip, and the JSON answer format |
 | [`run.sh`](run.sh) | Builds the diff, runs the agent, extracts and checks the JSON |
 
-The default model is `opencode/deepseek-v4.1-flash-free`; set `ZIHAF_REVIEW_MODEL` to try another. The changed files are attached to the prompt, and the agent cannot run commands; it may read a few other files. A review takes a few minutes on the free tier; `ZIHAF_REVIEW_TIMEOUT` (seconds, default 600) caps it. Files that changed by more than `ZIHAF_REVIEW_MAX_LINES` lines (default 2,000), or are binary, are left out of the diff and named in an attached note: generated data and fixtures made the 420 KB diff of #80 stall the free model.
+The default model is `opencode/deepseek-v4.1-flash-free`; set `ZIHAF_REVIEW_MODEL` to try another. The agent reviews only what it is sent: the diff with ten lines of context, and the changed code files (`.ts`, `.sh`, `.py`, `.cs`, `.sql`, `.yml`, `.json` and the like) up to `ZIHAF_REVIEW_MAX_FILE_KB` (default 30) in full. Docs and data are reviewed from the diff. Every model step sends all attachments again, so their size sets the speed: #84 attached 290 KB (docs and large files whole), the free model took up to four minutes a step, explored other files for 15 steps and hit the timeout. A review takes a few minutes; `ZIHAF_REVIEW_TIMEOUT` (seconds, default 600) caps it. When the provider refuses a request, for example "Free usage limit reached" once the free allowance is used up, opencode logs the error but does not exit; the script watches its log, stops at once and prints the reason. The allowance is per account, so other projects using the same opencode login use it up too. Files that changed by more than `ZIHAF_REVIEW_MAX_LINES` lines (default 2,000), or are binary, are left out of the diff and named in an attached note: generated data and fixtures made the 420 KB diff of #80 stall the free model.
 
 ## Report
 
