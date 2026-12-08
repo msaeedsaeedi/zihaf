@@ -69,7 +69,9 @@ jobs:
         env:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
+        # set -o pipefail: without it, tee would hide a failed upload.
         run: |
+          set -o pipefail
           bunx wrangler@4.171.1 versions upload --config apps/worker/wrangler.jsonc \
             --preview-alias "pr-$PR" --message "PR #$PR at $SHA" | tee "$RUNNER_TEMP/wrangler.log"
           url="$(grep -oE "https://pr-$PR-[a-z0-9.-]+\.workers\.dev" "$RUNNER_TEMP/wrangler.log" | head -n 1)"

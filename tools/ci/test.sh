@@ -41,9 +41,9 @@ expect "401 files break the default budget" 1 "$tmp/site"
 mkdir "$tmp/big"
 truncate -s 25M "$tmp/big/exact"
 expect "a file of exactly 25 MiB passes" 0 "$tmp/big" 10
-truncate -s 26214401 "$tmp/big/over"
+truncate -s 26214401 "$tmp/big/over limit"
 expect "a file one byte over 25 MiB fails" 1 "$tmp/big" 10
-grep -q "$tmp/big/over" "$tmp/out" || { echo "FAIL the large file is named"; fails=$((fails + 1)); }
+grep -qx "  $tmp/big/over limit" "$tmp/out" || { echo "FAIL the large file is named whole"; fails=$((fails + 1)); }
 
 expect "a missing directory is an error" 2 "$tmp/none" 4
 expect "a non-numeric budget is an error" 2 "$tmp/site" 4x
