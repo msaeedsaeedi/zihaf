@@ -29,6 +29,7 @@
 | 1.0.13 | 8 Dec 2026 | Lexicon build and read (WP-ENG-02): a minimal automaton over lookup keys with 12-byte reading records in legacy source order (R-LEX-001, R-LEX-060), weights precomputed; 778 KB after brotli against the 1.2 MB budget (QR-06). Its lookups agree with the oracle on 40,872 of 41,180 single-word keys; each other key has a recorded cause (`docs/evidence/lexicon-artefact.md`). |
 | 1.0.14 | 8 Dec 2026 | Repository and CI (WP-OPS-01): `bun run build` writes the placeholder site and the artefacts to `apps/web/dist`; CI checks the 400-file budget (QR-15) and scans each pull request for secrets; per-PR previews on Cloudflare with a token limited to Workers Scripts (§12, "Previews"). |
 | 1.0.15 | 8 Dec 2026 | §12 "Previews": the first deploy confirmed that Workers Scripts edit is the only permission the token needs. |
+| 1.0.16 | 8 Dec 2026 | Corpora, first part (WP-DAT-05): Ghalib's text and a differential set of 19,265 lines from Urdu Wikisource with pinned revisions; the 70/30 split by poem with a held-out hash list; the spot-check set; a trusted broken set of 612 lines; lint L-30–L-35. Metre labels and golden v0 wait for OQ-08. |
 
 ## Status {.unnumbered}
 
