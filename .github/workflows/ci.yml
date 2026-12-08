@@ -86,12 +86,14 @@ jobs:
           bun run check
 
       # The oracle runs locally in Docker (tools/oracle/README.md); CI checks
-      # that its scripts still parse.
+      # that its scripts still parse. The review script is tested with a fake
+      # opencode (tools/review/test.sh).
       - name: Check tools
         if: steps.changes.outputs.tools == 'true'
         run: |
           find tools -name '*.sh' -print0 | xargs -0 -r -n1 sh -n
           find tools -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
+          sh tools/review/test.sh
 
       # Same image and script as a local build (docs/Dockerfile, docs/build.sh).
       # The script fails on Typst errors and unresolved references.
