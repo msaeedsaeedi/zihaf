@@ -11,7 +11,7 @@ Fill in `verdict` with one of:
 | Verdict | Meaning |
 |---|---|
 | `broken` | The line is out of metre. It stays in the set. |
-| `scans` | The line still scans (in the poem's metre or another). It leaves the set. |
+| `scans` | The line still scans (in the poem's metre or another). Benchmarks skip it. |
 | `unsure` | Can't tell without a closer look; say why in `note`. It stays, unmarked. |
 
 `note` is free text. Keep each cell on one line and don't use tabs. Any spreadsheet or text editor that keeps TSV as TSV will do.
