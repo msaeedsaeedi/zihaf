@@ -93,6 +93,8 @@ Each word gets a list of readings, in the same source order as legacy (R-LEX-001
 5. **Noon-ghunna variant**: a token ending in ں whose ن form is in the lexicon (خوں، جاں، امتحاں) gets that entry with the noon-ghunna weight.
 6. **Model guess**: if nothing matched, up to five guessed readings with costs; the word is flagged as unknown (@sec-g2p).
 
+**Implementation.** Sources 1–3 are precomputed into the lexicon artefact (WP-ENG-02, [§@sec-lexbin]): each key's readings are stored in legacy order, with readings legacy never reaches (an earlier source has the key) kept and marked shadowed, and the extra reading of R-LEX-060 added. `packages/engine/src/lexicon/` reads the artefact in place. Derivation, compound split and the noon-ghunna variant run at lookup time and are not built yet.
+
 **Reading priors.** Every reading carries an integer prior cost, learned like a licence cost (@sec-ranking). Where the metre cannot choose between two readings, only the prior can; Tiryaki's ablation lost 49 points of full-line accuracy with flat priors [@R37].
 
 **Closed lists are reviewed data:** flexible monosyllables (بھی، تو، کا، کی، ہے…), always-long words (تا، گو، یا، کیا) and always-short words (بہ، کہ، نہ), the final cluster rule (دوست `=-`{.wt}, never `==`{.wt}), optional tashdid, spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں), glides (ہوئی `-x`{.wt}), silent و after خ, and an exceptions table. Defaults follow the handbook [@R1]; the expert decides the disputed ones (`docs/evidence/expert-questions.md`, A6, A9, A10).

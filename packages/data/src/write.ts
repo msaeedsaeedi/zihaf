@@ -29,7 +29,7 @@ export const count = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\
  */
 export async function writeAll(
   dir: string,
-  files: ReadonlyMap<string, string>,
+  files: ReadonlyMap<string, string | Uint8Array>,
   stale?: RegExp,
 ): Promise<void> {
   const tmp = (p: string): string => join(dir, dirname(p), `.${basename(p)}.${process.pid}.tmp`);

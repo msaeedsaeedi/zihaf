@@ -26,6 +26,7 @@
 | 1.0.10 | 7 Dec 2026 | Weight assignment (WP-ENG-03): legacy `assignCode`, the letter-count scans and the unknown-word guesswork ported line by line; the port agrees with the oracle on all 97,758 lexicon readings in each weighing context and on 15,407 seeded random inputs, including those where legacy throws (`docs/evidence/weights-parity.md`). Lint L-12 compares the lexicon's weights with legacy's. Oracle driver 3 adds the `assign`, `words` and `guess` modes. |
 | 1.0.11 | 7 Dec 2026 | Contributor docs (WP-DOC-01): `AGENTS.md` states the non-negotiables for AI coding agents (§12); CONTRIBUTING points to it. |
 | 1.0.12 | 7 Dec 2026 | MS-1 close reviews acted on: R-G2P-900 states how legacy counts letters (ھ and ں counted, shadda not doubled); the weighing contexts trim as .NET does and read only homograph suffixes 1–12; L-12 contexts legacy never reaches are counted by cause; §12 CI text matches the workflow; `AGENTS.md` lists the generated files. |
+| 1.0.13 | 8 Dec 2026 | Lexicon build and read (WP-ENG-02): a minimal automaton over lookup keys with 12-byte reading records in legacy source order (R-LEX-001, R-LEX-060), weights precomputed; 778 KB after brotli against the 1.2 MB budget (QR-06). Its lookups agree with the oracle on 40,872 of 41,180 single-word keys; each other key has a recorded cause (`docs/evidence/lexicon-artefact.md`). |
 
 ## Status {.unnumbered}
 

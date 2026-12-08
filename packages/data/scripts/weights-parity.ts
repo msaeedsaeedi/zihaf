@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { assignCode, csTrim, guessCode, LegacyFault, removeAraab } from "@zihaf/engine";
 import { type Context, legacyContexts } from "../src/legacy/contexts.ts";
 import { readTables } from "../src/legacy/dump.ts";
+import { runOracle } from "../src/legacy/oracle.ts";
 import { migrate, TABLES } from "../src/legacy/migrate.ts";
 import { loadDump } from "../src/legacy/pinned.ts";
 import { legacyWeightsFile, readLegacyWeights } from "../src/lexicon/weights.ts";
@@ -28,30 +29,10 @@ import { type LexFile, lintLexicon } from "../src/lexicon/index.ts";
 import { count, tsvTable, writeAll } from "../src/write.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
-const ORACLE = join(ROOT, "tools", "oracle", "run.sh");
 const SEED = 20261207;
 const ASSIGN_CASES = 12_000;
 const GUESS_CASES = 2_500;
 const DIRECTED_CASES = 1_000;
-
-/** Runs the oracle in `mode` on `lines`; one parsed JSON object per line. */
-async function oracle(
-  mode: string,
-  lines: readonly string[],
-): Promise<{ results?: unknown; error?: string; oracle: string }[]> {
-  const p = Bun.spawn(["sh", ORACLE, mode], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
-  void p.stdin.write(`${lines.join("\n")}\n`);
-  await p.stdin.end();
-  const out = await new Response(p.stdout).text();
-  if ((await p.exited) !== 0) throw new Error(`oracle ${mode} failed`);
-  const objs = out
-    .split("\n")
-    .filter((l) => l !== "")
-    .map((l) => JSON.parse(l));
-  if (objs.length !== lines.length)
-    throw new Error(`oracle ${mode}: ${objs.length} results for ${lines.length} lines`);
-  return objs;
-}
 
 /** An oracle result as a weight, or `!` and the exception name. */
 const outcome = (o: { results?: unknown; error?: string }): string =>
@@ -176,7 +157,7 @@ for (const c of contexts)
     throw new Error(`${c.id}: tab, newline or | in an oracle input`);
 
 console.error(`oracle: ${contexts.length} lexicon contexts`);
-const lexOut = (await oracle("assign", contexts.map(line))).map(outcome);
+const lexOut = (await runOracle("assign", contexts.map(line))).map(outcome);
 const lexPort = contexts.map((c) =>
   port(() =>
     assignCode({
@@ -195,7 +176,7 @@ const assignCases = [
 ];
 console.error(`oracle: ${assignCases.length} random readings`);
 const assignOut = (
-  await oracle(
+  await runOracle(
     "assign",
     assignCases.map((c) => c.join("\t")),
   )
@@ -227,7 +208,7 @@ const guessWords = [
   ]),
 ];
 console.error(`oracle: ${guessWords.length} random unknown words`);
-const guessRaw = await oracle("guess", guessWords);
+const guessRaw = await runOracle("guess", guessWords);
 const guesses: [string, string][] = [];
 let izafat = 0;
 let loneNoon = 0;

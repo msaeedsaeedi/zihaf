@@ -1,10 +1,11 @@
 name: regenerate
 
-# Rebuilds data/, the weight parity fixtures and report (WP-ENG-03) from the
-# pinned legacy files and fails if anything changes, so the committed files
-# are shown to be exactly what the scripts produce. The scripts download
-# their input from the pinned upstream commit and check its SHA-256; the
-# weight parity step builds and runs the legacy oracle in Docker. Run by hand (Actions →
+# Rebuilds data/, the weight parity fixtures and report (WP-ENG-03), the
+# legacy lookups and the lexicon size report (WP-ENG-02) from the pinned
+# legacy files and fails if anything changes, so the committed files are
+# shown to be exactly what the scripts produce. The scripts download their
+# input from the pinned upstream commit and check its SHA-256; the parity
+# steps build and run the legacy oracle in Docker. Run by hand (Actions →
 # regenerate → Run workflow), for example before a milestone closes; the
 # pinned inputs never change, so it does not run on a schedule.
 on:
@@ -17,7 +18,7 @@ jobs:
   regenerate:
     name: regenerate
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,9 +38,15 @@ jobs:
       - name: Regenerate weight parity (oracle, Docker)
         run: bun packages/data/scripts/weights-parity.ts
 
+      - name: Regenerate lookup parity (oracle, Docker)
+        run: bun packages/data/scripts/lexicon-parity.ts
+
+      - name: Rebuild the lexicon size report
+        run: bun packages/data/scripts/build-lexicon.ts --report
+
       - name: Compare with the committed data
         run: |
-          paths="data/ packages/engine/test/fixtures/ docs/evidence/weights-parity.md"
+          paths="data/ packages/engine/test/fixtures/ docs/evidence/weights-parity.md docs/evidence/lexicon-artefact.md"
           git status --porcelain -- $paths
           git diff --stat --exit-code -- $paths
           test -z "$(git status --porcelain -- $paths)"

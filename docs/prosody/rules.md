@@ -514,7 +514,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010), in table-ID order; if the first of these rows is marked varied, the `variations` rows for its id are added after them (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order and replaces (6) with the model (R-G2P-001). |
 | Cost | Parity: 0 for all. Improved: each source after (4) adds a learned cost (`lex.derived`, `lex.compound`, `lex.model`). |
 | Examples | A word in `exceptions` never reaches `mastertable`. ززززززز reaches step (6) and gets `---` *(oracle)*. |
-| Tests | WP-ENG-02; names contain `R-LEX-001`. |
+| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-001`. Steps (1)–(4) are built into the lexicon artefact (WP-ENG-02), with readings of later sources kept and marked shadowed; every lexicon key is compared with the oracle (`words`) through `data/lexicon/migration/legacy-readings.tsv`. Steps (5) and (6) come with R-LEX-020, R-LEX-030 and R-G2P-900. |
 
 #### R-LEX-010 Diacritic constraints remove readings
 
@@ -584,7 +584,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | One extra reading. |
 | Cost | Parity: 0. Improved: `lex.alif_final` (A9). |
 | Examples | دوا, ہوا: `-=` *(oracle)*. |
-| Tests | WP-ENG-02; names contain `R-LEX-060`. |
+| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-060`. The extra reading is stored in the lexicon artefact. |
 
 ### Weights
 

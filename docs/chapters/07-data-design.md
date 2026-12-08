@@ -5,7 +5,7 @@
 Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are derived from it in CI and never edited by hand. The database holds only operational data.
 
 ::: {.notebox title="Planned, not yet built"}
-This chapter describes the target layout. Built so far: the lexicon, converted by WP-DAT-01 into `data/lexicon/` under the upstream GPL-2.0 (ADR-025), the metre catalogue, exported by WP-DAT-03 into `data/catalogue/`, and the rule specification (`docs/prosody/rules.md`). Everything else under `data/` and `packages/data/dist/` is planned.
+This chapter describes the target layout. Built so far: the lexicon, converted by WP-DAT-01 into `data/lexicon/` under the upstream GPL-2.0 (ADR-025), the metre catalogue, exported by WP-DAT-03 into `data/catalogue/`, and the rule specification (`docs/prosody/rules.md`). The lexicon artefact in `packages/data/dist/` is built too (WP-ENG-02). Everything else under `data/` and `packages/data/dist/` is planned.
 :::
 
 | Data | Location | Format | Changed by |
@@ -75,7 +75,7 @@ Only poets in the public domain in both Pakistan and India are admitted (C-05).
 | G2P model | Graphone inventory and n-gram tables. | ≤300 KB |
 | Costs, messages | Licence and metre-prior costs, and explanation templates per rule ID, as JSON. | small |
 
-The lexicon has 96,348 legacy rows before cleaning. Its compressed size is estimated, not measured; the first lever if it is missed is to merge identical trie suffixes (DAWG minimisation), measured in WP-ENG-02.
+The lexicon artefact is built by `packages/data/scripts/build-lexicon.ts` (WP-ENG-02; format in `packages/engine/src/lexicon/format.ts`). Its keys are stored in a minimal automaton: a trie whose identical suffixes are merged (DAWG), with each key's index counted on the way down so that its readings can still be found. Each reading is a 12-byte record: the weight (2 bits per syllable), the row ID, the language set, the source (exception, base, plural, variation or R-LEX-060), whether it was reached through a parent, whether legacy shadows it (R-LEX-001), the sense, and 7 bits reserved for boundary features (WP-ENG-04). Weights are those of the port (WP-ENG-03), in the context in which legacy reaches each reading. Measured on the migrated lexicon (`docs/evidence/lexicon-artefact.md`): 88,871 keys and 98,836 readings take 2.9 MB, or 778 KB after brotli, within the 1.2 MB budget. A plain trie of the same keys takes 1.08 MB. A lookup takes about 0.3 µs. Every single-word key was also looked up by the oracle on its own: 40,872 of 41,180 keys get the same rows and weights. Of the 308 that differ, 300 read a row the migration dropped as a duplicate or held, 6 are rewritten by legacy line cleaning before lookup (R-NRM-900), one key was changed by normalisation and one is the L-12 warning for a language in HTML markup; the data tests fail on any other difference. The weight-pattern index for repair suggestions (WP-ENG-13) and the vowelled forms are not built yet.
 
 ## Versioning
 
