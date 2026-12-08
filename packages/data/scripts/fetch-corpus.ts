@@ -202,7 +202,13 @@ for (const page of [...fetched].sort((a, b) => a.pageid - b.pageid)) {
     continue;
   }
   const poem = parsePoemPage(page.text);
-  const poet = POETS.find((p) => poem?.author === p.author);
+  // Headers vary: the takhallus mark (ؔ), extra spaces.
+  const name = (a: string): string =>
+    a
+      .replace(/\u0614/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim();
+  const poet = POETS.find((p) => poem !== undefined && name(poem.author) === name(p.author));
   if (poem === undefined || poet === undefined) continue;
   used.set(page.pageid, page);
   poem.lines.forEach((text, k) =>

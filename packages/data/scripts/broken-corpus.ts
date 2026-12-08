@@ -34,7 +34,15 @@ async function accepted(lines: readonly string[]): Promise<boolean[]> {
   return out.map((o) => o.error === undefined && Array.isArray(o.results) && o.results.length > 0);
 }
 const fits = new Map(
-  (await accepted(originals.map((id) => byId.get(id) ?? ""))).map((ok, i) => [originals[i], ok]),
+  (
+    await accepted(
+      originals.map((id) => {
+        const text = byId.get(id);
+        if (text === undefined) throw new Error(`broken-corpus: ${id} is not a development line`);
+        return text;
+      }),
+    )
+  ).map((ok, i) => [originals[i], ok]),
 );
 const brokenFits = await accepted(candidates.map((c) => c.text));
 

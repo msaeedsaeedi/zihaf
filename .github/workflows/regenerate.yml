@@ -33,7 +33,6 @@ jobs:
           bun install --frozen-lockfile
           bun packages/data/scripts/migrate-legacy.ts
           bun packages/data/scripts/export-catalogue.ts
-          bun run lint:data
 
       - name: Regenerate weight parity (oracle, Docker)
         run: bun packages/data/scripts/weights-parity.ts
@@ -50,6 +49,10 @@ jobs:
 
       - name: Rebuild the broken set (oracle, Docker)
         run: bun packages/data/scripts/broken-corpus.ts
+
+      # After every generator, so the lint sees what they wrote.
+      - name: Lint the regenerated data
+        run: bun run lint:data
 
       - name: Compare with the committed data
         run: |
