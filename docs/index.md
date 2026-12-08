@@ -27,7 +27,7 @@
 | 1.0.11 | 7 Dec 2026 | Contributor docs (WP-DOC-01): `AGENTS.md` states the non-negotiables for AI coding agents (§12); CONTRIBUTING points to it. |
 | 1.0.12 | 7 Dec 2026 | MS-1 close reviews acted on: R-G2P-900 states how legacy counts letters (ھ and ں counted, shadda not doubled); the weighing contexts trim as .NET does and read only homograph suffixes 1–12; L-12 contexts legacy never reaches are counted by cause; §12 CI text matches the workflow; `AGENTS.md` lists the generated files. |
 | 1.0.13 | 8 Dec 2026 | Lexicon build and read (WP-ENG-02): a minimal automaton over lookup keys with 12-byte reading records in legacy source order (R-LEX-001, R-LEX-060), weights precomputed; 778 KB after brotli against the 1.2 MB budget (QR-06). Its lookups agree with the oracle on 40,872 of 41,180 single-word keys; each other key has a recorded cause (`docs/evidence/lexicon-artefact.md`). |
-| 1.0.14 | 8 Dec 2026 | Repository and CI (WP-OPS-01): `bun run build` writes the placeholder site and the artefacts to `apps/web/dist`; CI checks the 400-file budget (QR-15) and scans each pull request for secrets; per-PR previews on Cloudflare (§12, "Previews"). |
+| 1.0.14 | 8 Dec 2026 | Repository and CI (WP-OPS-01): `bun run build` writes the placeholder site and the artefacts to `apps/web/dist`; CI checks the 400-file budget (QR-15) and scans each pull request for secrets; per-PR previews on Cloudflare with a token limited to Workers Scripts (§12, "Previews"). |
 
 ## Status {.unnumbered}
 

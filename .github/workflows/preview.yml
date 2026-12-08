@@ -5,9 +5,11 @@ name: preview
 # the preview alias pr-<number>, so production is untouched. The URL is
 # posted on the pull request.
 #
-# Needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
-# (docs: ch. 12, "Previews"); without them the job says so and passes. Pull
-# requests from forks get no secrets and are skipped. Not a required check.
+# Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as secrets of the
+# GitHub environment "preview", so no other job can read them; the token is
+# limited to Workers Scripts on one account (docs: ch. 12, "Previews").
+# Without them the job says so and passes. Pull requests from forks get no
+# secrets and are skipped. Not a required check.
 on:
   pull_request:
     paths:
@@ -30,6 +32,7 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: preview
     permissions:
       contents: read
       pull-requests: write
@@ -43,7 +46,7 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No preview: the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are not set (docs ch. 12, Previews)."
+            echo "::notice::No preview: the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are not set in the preview environment (docs ch. 12, Previews)."
           fi
 
       - if: steps.secrets.outputs.ok == 'true'
