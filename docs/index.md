@@ -31,6 +31,7 @@
 | 1.0.15 | 8 Dec 2026 | §12 "Previews": the first deploy confirmed that Workers Scripts edit is the only permission the token needs. |
 | 1.0.16 | 8 Dec 2026 | Corpora, first part (WP-DAT-05): Ghalib's text and a differential set of 19,265 lines from Urdu Wikisource with pinned revisions; the 70/30 split by poem with a held-out hash list; the spot-check set; a trusted broken set of 612 lines; lint L-30–L-35. Metre labels and golden v0 wait for OQ-08. |
 | 1.0.17 | 10 Dec 2026 | Corpus cleaning (WP-DAT-05): a section cut by a pasted heading and repeated section numbers are dropped (one Ghalib ghazal), as are editors' notes and heading-only lines; footnote marks inside lines become spaces. Ghalib 3,159 lines in 271 ghazals; differential 19,264; broken set rebuilt, 622 lines. |
+| 1.0.18 | 10 Dec 2026 | Noon-ghunna variant (WP-DAT-07, R-WGT-050): a ں spelling not in the lexicon reads as its ن entry without the final short, built into the lexicon artefact (format 2) for the improved profile; 825 KB after brotli. |
 | 1.0.19 | 10 Dec 2026 | Evaluation protocol (WP-RES-01, ADR-027): six pre-registered hypotheses, held-out test sets, cutoffs chosen on development data, paired bootstrap over poems with Holm's procedure, and what is reported if a claim fails (`docs/evidence/eval-protocol.md`). Over-acceptance is tested on unfiltered corruptions of held-out lines; costs learned without the test poet are reported as a secondary profile. |
 
 ## Status {.unnumbered}

@@ -22,7 +22,7 @@
 // found per key.
 
 export const LEXICON_MAGIC = 0x58454c5a; // "ZLEX"
-export const LEXICON_FORMAT = 1;
+export const LEXICON_FORMAT = 2;
 export const HEADER_WORDS = 8;
 
 export interface Counts {
@@ -84,14 +84,18 @@ export function layout(c: Counts): Layout {
   };
 }
 
-/** Where a reading came from: a lexicon row of this kind, or R-LEX-060. */
-export type Source = "base" | "plural" | "variation" | "exception" | "alif-final";
+/**
+ * Where a reading came from: a lexicon row of this kind, R-LEX-060, or the
+ * ں variant of a ن entry (R-WGT-050). Format 2 added "noon-ghunna".
+ */
+export type Source = "base" | "plural" | "variation" | "exception" | "alif-final" | "noon-ghunna";
 export const SOURCES: readonly Source[] = [
   "base",
   "plural",
   "variation",
   "exception",
   "alif-final",
+  "noon-ghunna",
 ];
 
 /** Row ID prefixes (§7): m p v e for the legacy tables, n for new rows. */
