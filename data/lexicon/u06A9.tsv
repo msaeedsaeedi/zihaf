@@ -388,6 +388,8 @@ m:74715	کامن لا	0	کامَن لا	کا+مَن+لا	english	base				0
 p:11102	کاموں	0	کاموں	کا+موں		plural	m:74698			0		
 m:74716	کامڈی	0	کامِڈی	کا+مِڈی	english	base				0		
 m:74717	کامگاری	0	کامْگاری	کام+گا+ری	persian	base				0		
+n:81	کامی	0	کامی	کا+می	sanskrit	base				0		Platts p. 805 #1 (DSAL); Rekhta Dictionary, kaamii, vazn 22; not yet reviewed (WP-DAT-07)
+n:82	کامی	1	کامی	کا+می	hindi	base				0		Platts p. 805 #2 (DSAL); Rekhta Dictionary, kaamii, vazn 22; not yet reviewed (WP-DAT-07)
 m:74718	کامیاب	0	کامْیاب	کام+یاب	persian	base				0		
 v:2982	کامیڈی	0	کامِیڈی	کا+می+ڈی		variation	m:74716			0		
 m:74719	کان	0	کان	کان	sanskrit	base				0		
@@ -596,6 +598,7 @@ m:74850	کتبہ	0	کَتْبَہ	کَت+بَہ	arabic	base				0
 m:74851	کتبہ نویسی	0	کَتْبَہ نَوِیسی	کَت+بَہ+نَوی+سی	unknown	base				0		
 p:11174	کتبہ نویسیوں	0	کَتْبَہ نَوِیسِیوں	کَت+بَہ+نَوی+سِیوں		plural	m:74851			0		
 p:11172	کتبے	0	کَتْبے	کَت+بے		plural	m:74850			0		
+n:83	کتر	0	کَتَر	کَ+تَر	hindi	base				0		Platts p. 812 #1 (DSAL); Rekhta Dictionary, katar, vazn 12; not yet reviewed (WP-DAT-07)
 m:74852	کترانا	0	کَتْرانا	کَت+را+نا	sanskrit	base				0		
 m:74853	کتربیونت	0	کَتَربِیونْت	کَتَر+بِیونْت	unknown	base				0		
 m:74854	کترن	0	کَتْرَن	کَت+رَن	prakrit	base				0		
@@ -999,6 +1002,7 @@ v:2999	کرنیلی	0	کَرْنَیلی	کَر+نَے+لی		variation	m:75082		
 p:11333	کرنیلیوں	0	کَرْنیلِیوں	کَر+نے+لِیوں		plural	m:75082			0		
 p:11329	کرنیوں	0	کَرْنِیوں	کَر+نِیوں		plural	m:75079			0		
 p:11316	کرنیں	0	کِرْنیں	کِر+نیں		plural	m:75068			0		
+n:16	کرو	0	کِرو	کِ+رو	hindi	base				0		Platts p. 829 #1 (DSAL); Rekhta Dictionary, kuruu, vazn 12; not yet reviewed (WP-DAT-07)
 m:75083	کروبی	0	کَرُّوبی	کَر+رُو+بی	arabic	base				0		
 p:11334	کروبین	0	کَرُّوبِین	کَر+رُو+بِین		plural	m:75083			0		
 p:11335	کروبیوں	0	کَرُّوبِیوں	کَر+رُو+بِیوں		plural	m:75083			0		
@@ -1239,6 +1243,7 @@ m:75215	کسنا	0	کَسْنا	کَس+نا	prakrit	base				0
 p:11430	کسنوں	0	کَسْنوں	کَس+نوں		plural	m:75215			0		
 m:75216	کسنی	0	کَسْنی	کَس+نی	sanskrit	base				0		
 p:11429	کسنے	0	کَسْنے	کَس+نے		plural	m:75215			0		
+n:84	کسو	0	کَسو	کَ+سو	hindi	base				0		Platts p. 834 #1 (DSAL); Rekhta Dictionary, kisuu, vazn 12; not yet reviewed (WP-DAT-07)
 m:75217	کسوت	0	کِسْوَت	کِس+وَت	arabic	base				0		
 m:75218	کسور اعشاریہ	0	کُسُورِ اَعْشارْیَہ	کُسُور+رے+اِع+شار+یَہ	arabic	base				0		
 p:11420	کسور اعشاریہ	0	کُسُورِ اَعْشارِیَہ	کُسُو+رے+اَع+شا+رِیَہ		plural	m:75194			0		
@@ -1281,6 +1286,8 @@ p:11409	کسے ہوئے	0	کَسے ہُوئے	کَسے+ہُو+اے		plural	m:751
 m:75241	کش	0	کَش	کَش	persian	base				0		
 m:75242	کش	1	کُش	کُش	persian	base				0		
 m:75243	کش مکش	0	کَش مَکَش	کَش+مَکَش	unknown	base				0		
+n:38	کشا	0	کُشا	کُ+شا	hindi	base				0		Platts p. 835 #1 (DSAL); Rekhta Dictionary, kushaa, vazn 12; not yet reviewed (WP-DAT-07)
+n:39	کشا	1	کُشا	کُ+شا	persian	base				0		Platts p. 835 #3 (DSAL); Rekhta Dictionary, kushaa, vazn 12; not yet reviewed (WP-DAT-07)
 m:75244	کشائش	0	کُشائِش	کُشا+اِش	persian	base				0		
 e:626	کشائی	0				exception		=x|-=x		0		
 m:75245	کشاد	0	کُشاد	کُشاد	persian	base				0		
@@ -1385,6 +1392,8 @@ v:3100	کشکول	0	کَشْکول	کَش+کول		variation	m:76693			0
 m:75315	کشکول بردار	0	کَشْکول بَرْدار	کش+کول+بَر+دار	persian	base				0		
 p:11466	کشکول برداروں	0	کَشْکول بَرْداروں	کَش+کول+بَر+دا+روں		plural	m:75315			0		
 p:11465	کشکولوں	0	کَشْکولوں	کَش+کو+لوں		plural	m:75314			0		
+n:85	کشی	0	کَشی	کَ+شی	persian	base				0		Platts p. 838 #2 (DSAL); Rekhta Dictionary, kashii, vazn 12; not yet reviewed (WP-DAT-07)
+n:86	کشی	1	کُشی	کُ+شی	sanskrit	base				0		Platts p. 838 #4 (DSAL); Rekhta Dictionary, kashii, vazn 12; not yet reviewed (WP-DAT-07)
 m:75316	کشید	0	کَشِید	کَشِید	persian	base				0		
 m:75317	کشید شدہ	0	کَشِید شُدَہ	کَشِید+شُدَہ	persian	base				0		
 p:11467	کشیدوں	0	کَشِیدوں	کَشی+دوں		plural	m:75316			0		
@@ -1446,6 +1455,7 @@ m:75356	کفن کھسوٹی	0	کَفَن کھسوٹی	کَفَن+کھَسو+ٹی
 m:75357	کفنانا	0	کَفْنانا	کَف+نا+نا	arabic	base				0		
 p:11483	کفنوں	0	کَفْنوں	کَف+نوں		plural	m:75354			0		
 m:75358	کفنی نما	0	کَفَنی نُما	کَفَنی+نُما	unknown	base				0		
+n:87	کفیل	0	کَفیل	کَ+فیل	arabic	base				0		Platts p. 839 #1 (DSAL); Rekhta Dictionary, kafiil, vazn 121; not yet reviewed (WP-DAT-07)
 m:75359	کفیل بالمال	0	کَفِیل بِالْمال	کَفِیل+بِل+مال	arabic	base				0		
 m:75360	کل	0	کَل	کَل	sanskrit	base				0		
 m:75361	کل	1	کَل	کَل	sanskrit	base				0		
@@ -3869,6 +3879,7 @@ m:77218	کہ	0	کِہ	کِہ	persian	base				0
 e:228	کہ	0				exception		-		0		
 m:77219	کہ سن کر	0	کِہ سُن کَر	کِہ+سُن+کَر	unknown	base				0		
 m:77220	کہ و مہ	0	کَہ و مِہ	کَہو+مِہ	unknown	base				0		
+n:8	کہا	0	کَہا	کَ+ہا	hindi	base				0		Platts p. 867 #1 (DSAL); Rekhta Dictionary, kahaa, vazn 12; not yet reviewed (WP-DAT-07)
 m:77221	کہار	0	کَہار	کَہار	hindi	base				0		
 m:77222	کہانت	0	کَہانَت	کَہا+نَت	arabic	base				0		
 m:77223	کہانی	0	کَہانی	کَہا+نی	sanskrit	base				0		
@@ -4099,6 +4110,7 @@ v:3128	کیمرہ	0	کَیمرہ	کَیم+رہ		variation	m:77402			0
 m:77404	کیمسٹ	0	کیمِسْٹ	کے+مِسْٹ	english	base				0		
 m:77405	کیمسٹری	0	کیمِسْٹَری	کے+مِس+ٹَری	english	base				0		
 m:77406	کیمفیو نوٹس	0	کَیْمفِیو نوٹَس	کَیم+فِیو+نو+ٹَس	english	base				0		
+n:88	کیموس	0	کیموس	کی+موس	arabic	base				0		Platts p. 890 #1 (DSAL); Rekhta Dictionary, kaimuus, vazn 221; not yet reviewed (WP-DAT-07)
 m:77407	کیمپ	0	کَیمْپ	کَیمْپ	english	base				0		
 m:77408	کیمپس	0	کَیمْپَس	کَیم+پَس	english	base				0		
 m:77409	کیمیا	0	کِیمِیا	کی+مِیا	arabic	base				0		

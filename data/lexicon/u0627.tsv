@@ -1470,6 +1470,8 @@ m:2391	اردو پن	0	اُرْدُو پَن	اُر+دُو+پَن	unknown	base		
 m:2392	اردوئے معلی	0	اُرْدُوئے مُعَلّٰی	اُر+دُو+اے+مُعَل+لا	unknown	base				0		
 m:2393	اردوبازار	0	اُرْدُوبازار	اُر+دُو+با+زار	unknown	base				0		
 m:2394	اردوے معلی	0	اُرْدُوے مُعَلّیٰ	اُر+دُو+اے+مُعَل+لا	unknown	base				0		
+n:44	اردی	0	اُردی	اُر+دی	hindi	base				0		Platts p. 40 #1 (DSAL); Rekhta Dictionary, urdii, vazn 22; not yet reviewed (WP-DAT-07)
+n:45	اردی	1	اُردی	اُر+دی	persian	base				0		Platts p. 40 #2 (DSAL); Rekhta Dictionary, urdii, vazn 22; not yet reviewed (WP-DAT-07)
 m:2395	ارذال	0	اَرْذال	اَر+ذال	arabic	base				0		
 m:2396	ارذل	0	اَرْذَل	اَر+ذَل	arabic	base				0		
 m:2397	ارذل السن	0	اَرْذَلُ السِّن	اَر+ذَلُس+لِسن	unknown	base				0		
@@ -2645,6 +2647,7 @@ m:3346	اعلی مقامات المعرفۃ	0	اَعْلٰی مَقاماتِ ا
 m:3347	اعم	0	اَعَم	اَعَم	arabic	base				0		
 m:3348	اعم الاعمات	0	اَعَمُ الْاَعَمّات	اَعَمُل+اَعَم+مات	arabic	base				0		
 m:3349	اعمار	0	اَعْمار	اَع+مار	arabic	base				0		
+n:46	اعمال	0	اَعمال	اَع+مال	arabic	base				0		Platts p. 61 #1 (DSAL); Rekhta Dictionary, aamaal, vazn 221; not yet reviewed (WP-DAT-07)
 m:3350	اعمال خواں	0	اَعْمال خَواں	اَع+مال+خاں	unknown	base				0		
 m:3351	اعمال نامہ	0	اَعْمال نامَہ	اَع+مال+نا+مَہ	unknown	base				0		
 m:3352	اعمام	0	اَعْمام	اَع+مام	arabic	base				0		
@@ -2688,6 +2691,7 @@ m:3389	اغنام	0	اَغْنام	اَغ+نام	arabic	base				0
 m:3390	اغنیا	0	اَغْنِیا	اَغ+نِیا	arabic	base				0		
 m:3391	اغوا	0	اِغْوا	اِغ+وا	arabic	base				0		
 v:264	اغوا	0	اِغْوا	اِغ+وا		variation	m:3391			0		
+n:27	اغیار	0	اَغیار	اَغ+یار	arabic	base				0		Platts p. 61 #1 (DSAL); Rekhta Dictionary, agyaar, vazn 221; not yet reviewed (WP-DAT-07)
 m:3392	اغیاری	0	اَغْیاری	اَغ+یا+ری	arabic	base				0		
 m:3393	اف	0	اُف	اُف	arabic	base				0		
 m:3394	اف اف	0	اُف اُف	اُف+اُف	arabic	base				0		
@@ -2744,6 +2748,7 @@ m:3430	افراد کاسبہ	0	اَفْرادِ کاسِبَہ	اَف+را+دے+
 m:3431	افرادی	0	اَفْرادی	اَف+را+دی	arabic	base				0		
 m:3432	افرادی طاقت	0	اَفْرادی طاقَت	اَف+را+دی+طا+قَت	arabic	base				0		
 m:3433	افرادی قوت	0	اَفْرادی قُوَّت	اَف+را+دی+قُوْ+وَت	arabic	base				0		
+n:47	افراز	0	اَفراز	اَف+راز	persian	base				0		Platts p. 62 #1 (DSAL); Rekhta Dictionary, afraaz, vazn 221; not yet reviewed (WP-DAT-07)
 m:3434	افراس	0	اَفْراس	اَف+راس	arabic	base				0		
 m:3435	افراسیاب	0	اَفْراسِیاب	اَف+را+سِیاب	persian	base				0		
 m:3436	افراشتہ	0	اَفْراشْتَہ	اَف+راش+تَہ	persian	base				0		
@@ -5278,6 +5283,7 @@ m:5563	اکثر کرکے	0	اَکْثَر کَرْکے	اَک+ثَر+کَر+کے
 m:5564	اکثوث	0	اَکْثُوث	اَک+ثُوث	arabic	base				0		
 m:5565	اکحال	0	اَکْحال	اَک+حال	arabic	base				0		
 m:5566	اکحل	0	اَکْحَل	اَک+حَل	arabic	base				0		
+n:48	اکرام	0	اَکرام	اَک+رام	arabic	base				0		Platts p. 65 #1 (DSAL); Rekhta Dictionary, ikraam, vazn 221; not yet reviewed (WP-DAT-07)
 m:5567	اکرم	0	اَکْرَم	اَک+رَم	arabic	base				0		
 m:5568	اکروڑا	0	اَکْروڑا	اَک+رو+ڑا	local	base				0		
 m:5569	اکری	0	اَکْری	اَک+ری	hindi	base				0		

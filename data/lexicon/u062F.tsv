@@ -32,6 +32,9 @@ m:21951	دائمی	0	دائِمی	دا+اِمی	arabic	base				0
 m:21952	دائی جنائی	0	دائی جَنائی	دا+ای+جَنا+ای	persian	base				0		
 m:21953	دائی دوائی	0	دائی دَوائی	دا+ای+دَوا+ای	persian	base				0		
 m:21954	دائی گیری	0	دائی گِیری	دا+ای+گی+ری	persian	base				0		
+n:56	داب	0	داب	داب	hindi	base				0		Platts p. 499 #1 (DSAL); Rekhta Dictionary, daab, vazn 21; not yet reviewed (WP-DAT-07)
+n:57	داب	1	داب	داب	persian	base				0		Platts p. 499 #2 (DSAL); Rekhta Dictionary, daab, vazn 21; not yet reviewed (WP-DAT-07)
+n:58	داب	2	داب	داب	arabic	base				0		Platts p. 499 #3 (DSAL); Rekhta Dictionary, daab, vazn 21; not yet reviewed (WP-DAT-07)
 m:21955	دابنا	0	دابْنا	داب+نا	sanskrit	base				0		
 m:21956	داتا	0	داتا	دا+تا	sanskrit	base				0		
 p:3521	داتاؤں	0	داتاؤں	دا+تا+اوں		plural	m:21956			0		
@@ -115,6 +118,7 @@ m:22026	دار و مدار	0	دار و مَدار	دارو+مَدار	persian	ba
 m:22027	دار و گیر	0	دار و گِیر	دا+رو+گِیر	persian	base				0		
 m:22028	دارا	0	دارا	دا+را	local	base				0		
 m:22029	دارا	1	دارا	دا+را	persian	base				0		
+n:59	داراب	0	داراب	دا+راب	persian	base				0		Platts p. 500 #1 (DSAL); Rekhta Dictionary, daaraab, vazn 221; not yet reviewed (WP-DAT-07)
 m:22030	داراسلام	0	دارُاسَّلام	دا+رُس+سَلام	arabic	base				0		
 m:22031	دارالآثار	0	دارُالْآثار	دا+رُل+آ+ثار	arabic	base				0		
 m:22032	دارالادب	0	دارُالْاَدَب	دا+رُل+اَدَب	arabic	base				0		
@@ -3428,6 +3432,8 @@ m:24592	دہی	0	دَہی	دَہی	sanskrit	base				0
 m:24593	دہی بڑا	0	دَہی بَڑا	دَہی+بَڑا	sanskrit	base				0		
 p:4190	دہی بھلوں	0	دَہی بھَلّوں	دَہی+بھَل+لوں		plural	m:24594			0		
 m:24594	دہی بھلے	0	دَہی بھَلّے	دَہی+بھَل+لے	sanskrit	base				0		
+n:6	دی	0	دَی	دَی	hindi	base				0		Platts p. 554 #1 (DSAL); Rekhta Dictionary, dii, vazn 2; not yet reviewed (WP-DAT-07)
+n:7	دی	1	دی	دی	persian	base				0		Platts p. 555 #3 (DSAL); Rekhta Dictionary, dii, vazn 2; not yet reviewed (WP-DAT-07)
 e:427	دیئے	0				exception		-x		0		
 m:24595	دیا	0	دِیا	دِیا	sanskrit	base				0		
 m:24596	دیا	1	دِیا	دِیا	prakrit	base				0		
@@ -3558,6 +3564,7 @@ m:24688	دین پرست	0	دین پَرَسْت	دِین+پَرَسْت	arabic	b
 m:24689	دین پرور	0	دِین پَرْوَر	دِین+پَر+وَر	arabic	base				0		
 m:24690	دین پروری	0	دِین پَرْوَری	دِین+پَر+وَری	arabic	base				0		
 m:24691	دین کا	0	دِین کا	دِین+کا	arabic	base				0		
+n:11	دینا	0	دینا	دی+نا	hindi	base				0		Platts p. 558 #1 (DSAL); Rekhta Dictionary, denaa, vazn 22; not yet reviewed (WP-DAT-07)
 m:24692	دینار	0	دِینار	دی+نار	latin	base				0		
 v:1206	دیندار	0	دِینْدار	دِین+دار		variation	m:24678			0		
 v:1207	دینداری	0	دِینْداری	دِین+دا+ری		variation	m:24679			0		

@@ -16,4 +16,6 @@ Zihaf's word list: one row per reading, one TSV file per initial letter (`u0627.
 
 **Lint.** `bun run lint:data` checks every file against L-01–L-12 (App. B). L-12 only warns: it lists readings that no longer weigh as legacy weighed them (`--warnings` prints them). `migration/legacy-weights.tsv` holds legacy's weights; `packages/data/scripts/weights-parity.ts` writes it from the oracle (needs Docker). `migration/legacy-readings.tsv` holds the codes and IDs legacy gives each key looked up on its own; `packages/data/scripts/lexicon-parity.ts` writes it from the oracle, and the data tests compare it with the built lexicon (WP-ENG-02). `lint-baseline.tsv` lists the legacy rows that still break L-04, L-08 or L-09, waiting for a reviewed fix; the lint reports them without failing. When you fix a row, delete its baseline line: an entry that no longer fires is an error. New findings cannot be baselined without a reviewer's agreement (`--write-baseline`).
 
+**New rows.** Rows added after the migration have `n:` IDs and cite their source in `note`. Legacy's dictionary does not have them, so only the improved profile reads them (R-LEX-001).
+
 **Review sheets.** `review/` holds drafts for a person to check before they become rows; see `review/README.md`.

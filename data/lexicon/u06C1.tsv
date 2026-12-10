@@ -169,6 +169,7 @@ m:79750	ہستی	0	ہَسْتی	ہَس+تی	persian	base				0
 p:12311	ہستیاں	0	ہَسْتِیاں	ہَس+تِیاں		plural	m:79750			0		
 p:12312	ہستیوں	0	ہَسْتِیوں	ہَس+تِیوں		plural	m:79750			0		
 v:242	ہسپتال	0	ہَسْپَتال	ہَس+پَتال		variation	m:2889			0		
+n:94	ہش	0	ہُش	ہُش	persian	base				0		Platts p. 1229 #1 (DSAL); Rekhta Dictionary, hish, vazn 2; not yet reviewed (WP-DAT-07)
 e:842	ہشت	0				exception		=-		0		
 m:79751	ہشتم	0	ہَشْتَم	ہَش+تَم	persian	base				0		
 e:333	ہشیار	0				exception		==-		0		
@@ -178,6 +179,7 @@ e:567	ہفت	0				exception		=-		0
 m:79753	ہفتم	0	ہَفْتَم	ہَف+تَم	persian	base				0		
 m:79754	ہلال	0	ہِلال	ہِلال	arabic	base				0		
 m:79755	ہلانا	0	ہِلانا	ہِلا+نا	hindi	base				0		
+n:26	ہلاک	0	ہَلاک	ہَ+لاک	arabic	base				0		Platts p. 1231 #1 (DSAL); Rekhta Dictionary, halaak, vazn 121; not yet reviewed (WP-DAT-07)
 m:79756	ہلاکت	0	ہَلاکَت	ہَلا+کَت	arabic	base				0		
 p:12314	ہلاکتوں	0	ہَلاکَتوں	ہَلا+کَتوں		plural	m:79756			0		
 p:12313	ہلاکتیں	0	ہَلاکَتیں	ہَلا+کَتیں		plural	m:79756			0		
@@ -247,6 +249,8 @@ m:79779	ہونا	0	ہونا	ہو+نا	hindi	base				0
 e:361	ہونا	0				exception		=x		0		
 m:79780	ہونٹ	0	ہونْٹ	ہونْٹ	hindi	base				0		
 p:12330	ہونٹوں	0	ہونْٹوں	ہوں+ٹوں		plural	m:79780			0		
+n:10	ہوگا	0	ہوگا	ہو+گا	hindi	base				0		Platts p. 1242 #1 (DSAL); Rekhta Dictionary, hogaa, vazn 22; not yet reviewed (WP-DAT-07)
+n:95	ہوگا	1	ہوگا	ہو+گا	hindi	base				0		Platts p. 1242 #1 (DSAL); Rekhta Dictionary, hogaa, vazn 22; not yet reviewed (WP-DAT-07)
 m:79781	ہوں	0	ہُوں	ہُوں	persian	base				0		
 e:334	ہوں	0				exception		x		0		
 m:79782	ہٹ	0	ہَٹ	ہَٹ	hindi	base				0		
@@ -302,5 +306,6 @@ m:79816	ہیولا	0	ہَیولا	ہَیو+لا	arabic	base				0
 p:12344	ہیولوں	0	ہَیولوں	ہَیو+لوں		plural	m:79816			0		
 v:3205	ہیولی	0	ہَیولٰی	ہَیو+لا		variation	m:79816			0		
 p:12343	ہیولے	0	ہَیولے	ہَیو+لے		plural	m:79816			0		
+n:96	ہیچ	0	ہیچ	ہیچ	persian	base				0		Platts p. 1244 #1 (DSAL); Rekhta Dictionary, hech, vazn 21; not yet reviewed (WP-DAT-07)
 e:337	ہیں	0				exception		x		0		
 e:336	ہے	0				exception		x		0		

@@ -63,7 +63,8 @@ export function alifFinal(key: string, first: string): string | undefined {
  * The readings of every key, in legacy order (R-LEX-001): (1) exception
  * codes; (2) base rows in ID order, then the variations of the first base
  * row read through it; (3) plurals; (4) variations by their own key. Only
- * the first non-empty source is visible to legacy. Throws if a reading
+ * the first non-empty source is visible to legacy. Rows added after the
+ * migration (n:) come last, shadowed. Throws if a reading
  * cannot be weighed: legacy would fail the whole line on it.
  */
 export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]> {
@@ -99,7 +100,10 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         })),
       ),
     );
-    const bs = bases.get(key) ?? [];
+    // Rows added after the migration (n:) are not in legacy's dictionary:
+    // they are read last and always shadowed, so parity never sees them.
+    const bs = (bases.get(key) ?? []).filter((r) => !r.id.startsWith("n:"));
+    const added = (bases.get(key) ?? []).filter((r) => r.id.startsWith("n:"));
     tiers.push([
       ...bs.map((r) => ({
         weight: weightOf(r.id, "own"),
@@ -144,6 +148,16 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         sense: 0,
         viaParent: false,
         shadowed: false,
+      });
+    for (const r of added)
+      readings.push({
+        weight: weightOf(r.id, "own"),
+        id: r.id,
+        source: "base",
+        language: r.language,
+        sense: r.sense,
+        viaParent: false,
+        shadowed: true,
       });
     out.set(key, readings);
   }

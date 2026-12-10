@@ -1206,6 +1206,7 @@ m:57049	ناموافق	0	نامُوافِق	نا+مُوا+فِق	unknown	base			
 m:57050	ناموافقت	0	نامُوافَقَت	نا+مُوا+فَقَت	unknown	base				0		
 m:57051	ناموانست	0	نامُوانَسَت	نا+مُوا+نَسَت	unknown	base				0		
 m:57052	ناموجود	0	نامَوجُود	نا+مَو+جُود	unknown	base				0		
+n:75	نامور	0	ناموَر	نام+وَر	persian	base				0		Platts p. 1118 #1 (DSAL); Rekhta Dictionary, naamvar, vazn 212; not yet reviewed (WP-DAT-07)
 m:57053	ناموزونی	0	نامَوزُونی	نا+مَو+زُو+نی	persian	base				0		
 m:57054	ناموزونیت	0	نامَوزُونِیَت	نا+مَو+زُو+نِیَت	persian	base				0		
 m:57055	ناموس	0	نامُوس	نا+مُوس	arabic	base				0		
@@ -1271,6 +1272,7 @@ m:57112	نامیت	0	نامِیَت	نا+مِیَت	arabic	base				0
 m:57113	نامیت	1	نامِیَت	نا+مِیَت	persian	base				0		
 m:57114	نامیسری	0	نامُیَسَّری	نا+مُیَس+سَری	unknown	base				0		
 m:57115	نامیہ	0	نامِیَہ	نا+مِیَہ	arabic	base				0		
+n:35	نامے	0	نامے	نا+مے	hindi	base				0		Platts p. 1118 #3 (DSAL); Rekhta Dictionary, naame, vazn 22; not yet reviewed (WP-DAT-07)
 m:57116	نان	0	نان	نان	english	base				0		
 m:57117	نان	1	نان	نان	persian	base				0		
 m:57118	نان آبی	0	نانِ آبی	نا+نے+آ+بی	persian	base				0		
@@ -6886,6 +6888,7 @@ m:62537	نوشہ	1	نَوشَہ	نَوش+شَہ	persian	base				0
 m:62538	نوشہی	0	نَوشَہی	نَو+شَہی	persian	base				0		
 m:62539	نوشہی نوشی	0	نَوشَہی نوشی	نَو+شَہی+نو+شی	persian	base				0		
 m:62540	نوشہی کی رات	0	نَوشہی کی رات	نَو+شَہی+کی+رات	unknown	base				0		
+n:76	نوشی	0	نوشی	نو+شی	persian	base				0		Platts p. 1160 #1 (DSAL); Rekhta Dictionary, naushii, vazn 22; not yet reviewed (WP-DAT-07)
 m:62541	نوشیدنی	0	نوشِیدَنی	نو+شی+دَنی	persian	base				0		
 m:62542	نوشیدواں	0	نوشِیدْواں	نو+شِد+واں	persian	base				0		
 m:62543	نوشیدہ	0	نوشِیدَہ	نو+شی+دَہ	persian	base				0		

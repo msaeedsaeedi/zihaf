@@ -188,6 +188,7 @@ m:64385	وحوش	0	وُحُوش	وُحُوش	arabic	base				0
 m:64386	وحی	0	وَحی	وَحی	arabic	base				0		
 m:64387	وحید	0	وَحِید	وَحِید	arabic	base				0		
 m:64388	وحید العصر	0	وَحِیدُ الْعَصْر	وَحی+دُل+عَصْر	arabic	base				0		
+n:77	ود	0	وِد	وِد	arabic	base				0		Platts p. 1183 #2 (DSAL); Rekhta Dictionary, vid, vazn 2; not yet reviewed (WP-DAT-07)
 m:64389	وداع	0	وِداع	وِداع	arabic	base				0		
 m:64390	ودود	0	وَدُود	وَدُود	arabic	base				0		
 m:64391	ودیعت	0	وَدِیعَت	وَدی+عَت	arabic	base				0		
@@ -265,6 +266,8 @@ m:64444	وسیلہ	0	وَسِیلَہ	وَسی+لَہ	arabic	base				0
 m:64445	وسیلہ رکھنا	0	وَسِیلَہ رَکھْنا	وَسی+لَہ+رَکھ+نا	unknown	base				0		
 m:64446	وسیلہ پیدا کرنا	0	وَسِیلَہ پَیدا کَرْنا	وَسی+لَہ+پَے+دا+کَر+نا	unknown	base				0		
 p:9315	وسیلے	0	وَسِیلے	وَسی+لے		plural	m:64444			0		
+n:36	وش	0	وَش	وَش	sanskrit	base				0		Platts p. 1193 #1 (DSAL); Rekhta Dictionary, vish, vazn 2; not yet reviewed (WP-DAT-07)
+n:37	وش	1	وَش	وَش	persian	base				0		Platts p. 1193 #2 (DSAL); Rekhta Dictionary, vish, vazn 2; not yet reviewed (WP-DAT-07)
 m:64448	وصال	0	وِصال	وِصال	arabic	base				0		
 m:64449	وصال کا دن	0	وِصال کا دِن	وِصال+کا+دِن	unknown	base				0		
 m:64450	وصال ہونا	0	وِصال ہونا	وِصال+ہو+نا	unknown	base				0		
@@ -408,18 +411,21 @@ m:64561	ولیمہ	0	وَلِیمَہ	وَلی+مَہ	arabic	base				0
 p:9343	ولیمے	0	وَلِیمے	وَلی+مے		plural	m:64561			0		
 p:9342	ولیوں	0	وَلْیوں	وَل+یوں		plural	m:64560			0		
 e:701	ولے	0				exception		-x		0		
+n:78	وو	0	وو	وو	hindi	base				0		Platts p. 1204 #1 (DSAL); Rekhta Dictionary, vo, vazn 2; not yet reviewed (WP-DAT-07)
 m:64562	وکالت	0	وَکالَت	وَکا+لَت	arabic	base				0		
 m:64563	وکالت نامہ	0	وَکالَت نامَہ	وَکا+لَت+نا+مَہ	unknown	base				0		
 m:64564	وکالت نامہ تصدیق ہونا	0	وَکالَت نامَہ تَصْدِیق ہونا	وَکا+لَت+نا+مَہ+تَص+دِیق+ہو+نا	unknown	base				0		
 m:64565	وکالت کرنا	0	وَکالَت کَرْنا	وَکا+لَت+کَر+نا	unknown	base				0		
 p:9346	وکالتوں	0	وَکالَتوں	وَکا+لَتوں		plural	m:64562			0		
 p:9345	وکالتیں	0	وَکالَتیں	وَکا+لَتیں		plural	m:64562			0		
+n:79	وکیل	0	وَکیل	وَ+کیل	arabic	base				0		Platts p. 1199 #1 (DSAL); Rekhta Dictionary, vakiil, vazn 121; not yet reviewed (WP-DAT-07)
 e:320	وگرنہ	0				exception		-=x		0		
 m:64566	وہ	0	وُہ	وُہ	hindi	base				0		
 e:321	وہ	0				exception		x		0		
 e:322	وہاں	0				exception		-x		0		
 m:64567	وہم	0	وَہْم	وَہْم	arabic	base				0		
 p:9349	وہموں	0	وَہْموں	وَہ+موں		plural	m:64567			0		
+n:9	وہی	0	وَہی	وَ+ہی	hindi	base				0		Platts p. 1205 #1 (DSAL); Rekhta Dictionary, vahii, vazn 12; not yet reviewed (WP-DAT-07)
 m:64568	وید	0	وَید	وَید	sanskrit	base				0		
 p:9351	ویدوں	0	وَیْدوں	وَے+دوں		plural	m:64568			0		
 p:9350	ویدیں	0	وَیدیں	وَے+دیں		plural	m:64568			0		

@@ -1,5 +1,6 @@
 id	key	sense	muarrab	syllables	language	kind	parent	codes	freq	prior	rime	note
 m:19334	خ	0	خ	خے	urdu	base				0		
+n:54	خا	0	خا	خا	persian	base				0		Platts p. 483 #1 (DSAL); Rekhta Dictionary, khaa, vazn 2; not yet reviewed (WP-DAT-07)
 m:19335	خائض	0	خائِض	خا+اِض	arabic	base				0		
 m:19336	خائف	0	خائِف	خا+اِف	arabic	base				0		
 m:19337	خاتم	0	خاتَم	خا+تَم	arabic	base				0		
@@ -2001,6 +2002,7 @@ m:21049	خمل	0	خَمْل	خَمْل	arabic	base				0
 m:21050	خمل الدماغ	0	خَمْلُ الْدِماغ	خَم+لُل+دِماغ	arabic	base				0		
 m:21051	خمل معدہ	0	خَمْلِ مِعْدَہ	خَم+لے+مِح+دَہ	arabic	base				0		
 m:21052	خملیہ	0	خَمْلِیَّہ	خَم+لی+یَہ	arabic	base				0		
+n:22	خموش	0	خَموش	خَ+موش	persian	base				0		Platts p. 494 #1 (DSAL); Rekhta Dictionary, khamosh, vazn 121; not yet reviewed (WP-DAT-07)
 e:113	خموشی	0				exception		-=x		0		
 m:21053	خمول	0	خَمُول	خَمُول	arabic	base				0		
 m:21054	خمک	0	خُمَّک	خُم+مَک	arabic	base				0		
@@ -2949,6 +2951,7 @@ m:21916	خیرخواہی	0	خَیرخواہی	خَیر+خا+ہی	unknown	base			
 m:21917	خیرہ	0	خِیرَہ	خی+رَہ	persian	base				0		
 m:21918	خیرہ چشم	0	خِیرَہ چَشْم	خی+رَہ+چَشْم	persian	base				0		
 m:21919	خیرہ کن	0	خِیرَہ کُن	خی+رَہ+کُن	persian	base				0		
+n:55	خیز	0	خیز	خیز	persian	base				0		Platts p. 498 #1 (DSAL); Rekhta Dictionary, khez, vazn 21; not yet reviewed (WP-DAT-07)
 m:21920	خیفا	0	خَیفا	خَے+فا	arabic	base				0		
 m:21921	خیل	0	خَیل	خَیل	arabic	base				0		
 v:1088	خیما	0	خَیما	خَے+ما		variation	m:21922			0		

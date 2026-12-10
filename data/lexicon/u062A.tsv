@@ -3621,6 +3621,7 @@ m:13555	تلغرافی	0	تِلْغِرافی	تِل+غِرا+فی	arabic	base		
 m:13556	تلغرافی پودا	0	تِلْغِرافی پَودا	تِل+غِرا+فی+پَو+دا	arabic	base				0		
 m:13557	تلغمہ	0	تُلْغَمَہ	تُل+غَمَہ	arabic	base				0		
 m:13558	تلغیم	0	تَلْغِیم	تَل+غِیم	arabic	base				0		
+n:51	تلف	0	تَلَف	تَ+لَف	arabic	base				0		Platts p. 334 #1 (DSAL); Rekhta Dictionary, talaf, vazn 12; not yet reviewed (WP-DAT-07)
 m:13559	تلفظ	0	تَلَفُّظ	تَلَف+فُظ	arabic	base				0		
 m:13560	تلفظی صوتیات	0	تَلَفُّظی صَوتِیات	تَلَف+فُظی+صو+تِیات	unknown	base				0		
 m:13561	تلفون	0	تِلْفُون	تِل+فُون	arabic	base				0		
@@ -4441,6 +4442,7 @@ m:14273	توطن	0	تَوَطُّن	تَوَط+طُن	arabic	base				0
 m:14274	توطن پذیر	0	تَوَطُّن پَذِیر	تَوَط+طُن+پَذِیر	unknown	base				0		
 m:14275	توغہ	0	تُوغَہ	تُو+غَہ	persian	base				0		
 m:14276	توفر	0	تَوَفُّر	تَوَف+فُر	arabic	base				0		
+n:52	توفیر	0	توفیر	تو+فیر	arabic	base				0		Platts p. 343 #1 (DSAL); Rekhta Dictionary, taufiir, vazn 221; not yet reviewed (WP-DAT-07)
 m:14277	توفیق	0	تَوفِیق	تَو+فِیق	arabic	base				0		
 m:14278	توفیق حق	0	تَوفِیقِ َحق	تَو+فی+قے+حَق	unknown	base				0		
 m:14279	توفیق خیر	0	توفِیقِ خَیر	تَو+فی+قے+خَیر	unknown	base				0		
@@ -4705,6 +4707,7 @@ m:14513	تکلم نما	0	تَکَلُّم نُما	تَکَل+لُم+نُما	u
 m:14514	تکلمی	0	تَکَلُّمی	تَکَل+لُمی	arabic	base				0		
 m:14515	تکلہ	0	تَکْلَہ	تَک+لَہ	arabic	base				0		
 m:14516	تکلہ نما	0	تَکْلَہ نُما	تَک+لَہ+نُما	unknown	base				0		
+n:28	تکلیف	0	تَکلیف	تَک+لیف	arabic	base				0		Platts p. 332 #1 (DSAL); Rekhta Dictionary, takliif, vazn 221; not yet reviewed (WP-DAT-07)
 m:14517	تکلیف دہ	0	تَکْلِیف دِہ	تَک+لِیف+دِہ	unknown	base				0		
 m:14518	تکلیف دہی	0	تَکْلِیف دِہی	تَک+لِیف+دِہی	unknown	base				0		
 m:14519	تکلیف رسیدہ	0	تَکْلِیف رَسِیدَہ	تَک+لِیف+رَسی+دَہ	unknown	base				0		

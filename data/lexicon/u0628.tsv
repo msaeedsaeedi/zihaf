@@ -1097,6 +1097,8 @@ m:7020	بالخیر	0	بِالْخَیر	بِل+خَیر	arabic	base				0
 m:7021	بالدا	0	بالْدا	بال+دا	sanskrit	base				0		
 m:7022	بالدی	0	بالْدی	بال+دی	sanskrit	base				0		
 m:7023	بالذات	0	بِالذَّات	بِذ+ذات	arabic	base				0		
+n:18	بالش	0	بالِش	با+لِش	sanskrit	base				0		Platts p. 125 #1 (DSAL); Rekhta Dictionary, baalish, vazn 22; not yet reviewed (WP-DAT-07)
+n:19	بالش	1	بالِش	با+لِش	persian	base				0		Platts p. 125 #2 (DSAL); Rekhta Dictionary, baalish, vazn 22; not yet reviewed (WP-DAT-07)
 m:7024	بالشت	0	بالِشْت	با+لِشْت	sanskrit	base				0		
 m:7025	بالشت بھر	0	بالِشْت بھَر	با+لِشْت+بھَر	sanskrit	base				0		
 p:1307	بالشتوں	0	بالِشْتوں	با+لِش+توں		plural	m:7024			0		
@@ -5050,6 +5052,8 @@ m:10222	بہلانا	0	بَہْلانا	بَہ+لا+نا	hindi	base				0
 m:10223	بہلنا	0	بَہَلْنا	بَہَل+نا	hindi	base				0		
 m:10224	بہم	0	بَہَم	بَہَم	persian	base				0		
 m:10225	بہم رسانی	0	بَہَم رَسانی	بَہَم+رَسا+نی	persian	base				0		
+n:49	بہمن	0	بَہمَن	بَہ+مَن	persian	base				0		Platts p. 191 #1 (DSAL); Rekhta Dictionary, bahman, vazn 22; not yet reviewed (WP-DAT-07)
+n:50	بہمن	1	بَہمَن	بَہ+مَن	hindi	base				0		Platts p. 191 #2 (DSAL); Rekhta Dictionary, bahman, vazn 22; not yet reviewed (WP-DAT-07)
 m:10226	بہن	0	بَہَن	بَہَن	sanskrit	base				0		
 m:10227	بہنا	0	بَہْنا	بَہ+نا	sanskrit	base				0		
 p:1875	بہنوں	0	بَہْنوں	بَہ+نوں		plural	m:10226			0		
@@ -5237,6 +5241,7 @@ p:1914	بیمے	0	بِیمے	بی+مے		plural	m:10352			0
 m:10358	بین	0	بَین	بَین	hindi	base				0		
 m:10359	بینا	0	بِینا	بی+نا	persian	base				0		
 m:10360	بینائی	0	بِینائی	بی+نا+ای	persian	base				0		
+n:20	بینش	0	بینِش	بی+نِش	persian	base				0		Platts p. 211 #1 (DSAL); Rekhta Dictionary, biinish, vazn 22; not yet reviewed (WP-DAT-07)
 p:1916	بینوں	0	بَینوں	بَے+نوں		plural	m:10358			0		
 v:565	بینچ	0	بَینْچ	بَینْچ		variation	m:9341			0		
 m:10361	بینڈ	0	بَیْنڈ	بَینْڈ	english	base				0		
