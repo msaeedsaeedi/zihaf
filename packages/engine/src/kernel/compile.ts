@@ -3,7 +3,7 @@
 // patterns become per-position bitsets; patterns with substitutable longs
 // (Hindi, zamzama) become small automata simulated with one machine word each.
 
-import { type Bitset, full, set, words } from "./bitset.ts";
+import { type Bitset, full, isEmpty, set, words } from "./bitset.ts";
 import type { Pattern } from "./model.ts";
 
 /** Fixed-length track: bit p of each mask refers to fixed pattern p. */
@@ -11,13 +11,24 @@ export interface FixedTrack {
   /** Original catalogue index of each fixed pattern. */
   readonly index: readonly number[];
   readonly all: Bitset;
-  /** Per syllable position k: patterns with a long / short at k. */
+  /** Per syllable position k: patterns that a long / a short fills at k. */
   readonly long: readonly Bitset[];
   readonly short: readonly Bitset[];
-  /** Per syllable count k: patterns with a caesura after k syllables. */
-  readonly caesuraAt: readonly Bitset[];
+  /** Per syllable position k: patterns whose token at k a flexible `x` fills. */
+  readonly flexible: readonly Bitset[];
+  /**
+   * Per syllable count k: patterns with a caesura after k syllables;
+   * undefined where no pattern has one, so the matcher skips the step.
+   */
+  readonly caesuraAt: readonly (Bitset | undefined)[];
   /** Per syllable count k: patterns of length exactly k. */
   readonly endsAt: readonly Bitset[];
+  /**
+   * Per syllable count k: patterns with a legacy caesura after k - 1
+   * syllables, so a word ending at k is checked (R-MTR-010, parity);
+   * undefined where there is none.
+   */
+  readonly legacyCheckAt: readonly (Bitset | undefined)[];
 }
 
 /**
@@ -55,19 +66,25 @@ export function checkPattern(p: Pattern, i: number): void {
   const n = p.tokens.length;
   if (n === 0) throw new Error(`pattern ${i}: no tokens`);
   for (const t of p.tokens as readonly unknown[])
-    if (t !== "=" && t !== "-" && t !== "L")
-      throw new Error(`pattern ${i}: token ${JSON.stringify(t)} is not =, - or L`);
-  let prev = 0;
-  for (const c of p.caesuras) {
-    if (!Number.isInteger(c) || c <= prev || c >= n)
-      throw new Error(
-        `pattern ${i}: caesuras must be increasing integers from 1 to ${n - 1}, got ${JSON.stringify(p.caesuras)}`,
-      );
-    prev = c;
-  }
+    if (t !== "=" && t !== "-" && t !== "S" && t !== "X" && t !== "L")
+      throw new Error(`pattern ${i}: token ${JSON.stringify(t)} is not =, -, S, X or L`);
+  const increasing = (cs: readonly number[], what: string): void => {
+    let prev = 0;
+    for (const c of cs) {
+      if (!Number.isInteger(c) || c <= prev || c >= n)
+        throw new Error(
+          `pattern ${i}: ${what} must be increasing integers from 1 to ${n - 1}, got ${JSON.stringify(cs)}`,
+        );
+      prev = c;
+    }
+  };
+  increasing(p.caesuras, "caesuras");
+  increasing(p.legacyCaesuras ?? [], "legacy caesuras");
   if (p.tokens.includes("L")) {
-    if (p.caesuras.length > 0)
+    if (p.caesuras.length > 0 || (p.legacyCaesuras?.length ?? 0) > 0)
       throw new Error(`pattern ${i}: caesuras with substitutable longs are not supported`);
+    if (p.tokens.includes("S") || p.tokens.includes("X"))
+      throw new Error(`pattern ${i}: S or X with substitutable longs is not supported`);
     if (n > MAX_AUTOMATON_TOKENS) throw new Error(`pattern ${i}: too long for the automaton track`);
   }
 }
@@ -86,18 +103,34 @@ export function compile(patterns: readonly Pattern[]): Catalogue {
   const blank = (): Bitset => new Uint32Array(words(n));
   const long = Array.from({ length: maxLen }, blank);
   const short = Array.from({ length: maxLen }, blank);
+  const flexible = Array.from({ length: maxLen }, blank);
   const caesuraAt = Array.from({ length: maxLen + 1 }, blank);
   const endsAt = Array.from({ length: maxLen + 1 }, blank);
+  const legacyCheckAt = Array.from({ length: maxLen + 1 }, blank);
   fixedIndex.forEach((orig, bit) => {
     const p = patterns[orig];
     if (!p) return;
-    p.tokens.forEach((t, k) => set(t === "=" ? (long[k] as Bitset) : (short[k] as Bitset), bit));
+    p.tokens.forEach((t, k) => {
+      if (t === "=") set(long[k] as Bitset, bit);
+      if (t === "-" || t === "S") set(short[k] as Bitset, bit);
+      if (t !== "S") set(flexible[k] as Bitset, bit);
+    });
     for (const c of p.caesuras) set(caesuraAt[c] as Bitset, bit);
+    for (const c of p.legacyCaesuras ?? []) set(legacyCheckAt[c + 1] as Bitset, bit);
     set(endsAt[p.tokens.length] as Bitset, bit);
   });
   return {
     size: patterns.length,
-    fixed: { index: fixedIndex, all: full(n), long, short, caesuraAt, endsAt },
+    fixed: {
+      index: fixedIndex,
+      all: full(n),
+      long,
+      short,
+      flexible,
+      caesuraAt: caesuraAt.map((b) => (isEmpty(b) ? undefined : b)),
+      endsAt,
+      legacyCheckAt: legacyCheckAt.map((b) => (isEmpty(b) ? undefined : b)),
+    },
     automata,
   };
 }

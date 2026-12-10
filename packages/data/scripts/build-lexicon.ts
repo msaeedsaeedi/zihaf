@@ -25,6 +25,7 @@ import {
   readLegacyLookups,
   readLexicon,
 } from "../src/lexicon/index.ts";
+import { mergeVersion } from "../src/version.ts";
 import { count, writeAll } from "../src/write.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
@@ -35,21 +36,19 @@ const readings = keyReadings(rows);
 const built = encodeLexicon(readings);
 const sha = createHash("sha256").update(built.bytes).digest("hex");
 const file = `lexicon.${sha.slice(0, 16)}.bin`;
-const version = {
-  lexicon: {
-    file,
-    format: LEXICON_FORMAT,
-    sha256: sha,
-    bytes: built.bytes.length,
-    keys: built.keys,
-    records: built.records,
-  },
-};
+const version = await mergeVersion(DIST, "lexicon", {
+  file,
+  format: LEXICON_FORMAT,
+  sha256: sha,
+  bytes: built.bytes.length,
+  keys: built.keys,
+  records: built.records,
+});
 await writeAll(
   DIST,
   new Map<string, string | Uint8Array>([
     [file, built.bytes],
-    ["version.json", `${JSON.stringify(version, null, 2)}\n`],
+    ["version.json", version],
   ]),
   /^lexicon\.[0-9a-f]{16}\.bin$/,
 );

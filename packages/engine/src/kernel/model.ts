@@ -35,9 +35,11 @@ export type Lattice = readonly (readonly Edge[])[];
 
 /**
  * A pattern token: a long, a short, or (Hindi and zamzama metres, R-MTR-020)
- * a long that may be replaced by two shorts.
+ * a long that may be replaced by two shorts. Two more serve the parity
+ * profile's legacy matching (catalogue/parity.ts): `S`, a short that only
+ * `-` fills (R-MTR-002), and `X`, a syllable that only `x` fills (R-MTR-003).
  */
-export type Token = "=" | "-" | "L";
+export type Token = "=" | "-" | "S" | "X" | "L";
 
 export interface Pattern {
   readonly tokens: readonly Token[];
@@ -47,6 +49,12 @@ export interface Pattern {
    * without `L` tokens may have caesuras in this prototype.
    */
   readonly caesuras: readonly number[];
+  /**
+   * Caesuras checked the legacy way (R-MTR-010, parity profile), as token
+   * counts: a word of two or more syllables may not end one syllable after
+   * the caesura unless its last weight is `-`. Nothing else is checked.
+   */
+  readonly legacyCaesuras?: readonly number[];
 }
 
 /** An exact match and the cheapest path that produces it. */

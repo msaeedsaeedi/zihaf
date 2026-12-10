@@ -19,7 +19,7 @@ import {
   VOWEL_CARRIED,
 } from "../src/index.ts";
 import { scanCase } from "./arbitraries.ts";
-import { referenceScan } from "./reference.ts";
+import { allPaths, referenceScan } from "./reference.ts";
 
 const RUNS = 10_000;
 const plain = (weights: string, cost = 0): Edge => ({
@@ -56,26 +56,47 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
   test("the generated cases exercise what they claim to", () => {
     const sample = fc.sample(scanCase, { numRuns: 2000, seed: 42 });
     let withMatch = 0;
+    let withPath = 0;
     let hindiMatch = 0;
     let caesuraMatch = 0;
     let carriedMatch = 0;
+    let strictMatch = 0;
+    let onlyFlexibleMatch = 0;
+    let emptyCaesuraMatch = 0;
+    let legacyCaesuraMatch = 0;
     let variableLength = 0;
     for (const { lattice, patterns } of sample) {
       const ms = referenceScan(lattice, patterns);
+      if (allPaths(lattice).length > 0) withPath++;
       if (ms.length > 0) withMatch++;
       if (lattice.some((es) => new Set(es.map((e) => e.weights.length)).size > 1)) variableLength++;
       for (const m of ms) {
         const p = patterns[m.pattern];
         if (p?.tokens.includes("L")) hindiMatch++;
         if ((p?.caesuras.length ?? 0) > 0) caesuraMatch++;
+        if (p?.tokens.includes("S")) strictMatch++;
+        if (p?.tokens.includes("X")) onlyFlexibleMatch++;
+        if ((p?.legacyCaesuras?.length ?? 0) > 0) legacyCaesuraMatch++;
         if (m.path.some((ei, w) => (lattice[w]?.[ei]?.to ?? PLAIN) !== PLAIN)) carriedMatch++;
+        if (
+          (p?.caesuras.length ?? 0) > 0 &&
+          m.path.some((ei, w) => lattice[w]?.[ei]?.weights.length === 0)
+        )
+          emptyCaesuraMatch++;
       }
     }
-    expect(withMatch).toBeGreaterThan(sample.length * 0.5);
+    // Random carries leave many lattices with no path that ends plain; of
+    // those with one, nearly all have a match to compare.
+    expect(withPath).toBeGreaterThan(sample.length * 0.4);
+    expect(withMatch).toBeGreaterThan(withPath * 0.9);
     expect(variableLength).toBeGreaterThan(sample.length * 0.5);
     expect(hindiMatch).toBeGreaterThan(100);
     expect(caesuraMatch).toBeGreaterThan(100);
     expect(carriedMatch).toBeGreaterThan(100);
+    expect(strictMatch).toBeGreaterThan(100);
+    expect(onlyFlexibleMatch).toBeGreaterThan(100);
+    expect(emptyCaesuraMatch).toBeGreaterThan(20);
+    expect(legacyCaesuraMatch).toBeGreaterThan(100);
   });
 });
 
@@ -119,6 +140,56 @@ describe("worked examples", () => {
     expect(matchAll(carriedOnly, compile([fixed("===", [2])]))).toEqual([]);
   });
 
+  test("R-MTR-002: in parity the extra final short takes -, not x", () => {
+    const p: Pattern = { tokens: ["=", "S"], caesuras: [] };
+    expect(scanExact([[plain("=-")]], [p])).toEqual([{ pattern: 0, cost: 0, path: [0] }]);
+    expect(scanExact([[plain("=x")]], [p])).toEqual([]);
+    expect(scanExact([[plain("==")]], [p])).toEqual([]);
+    // An x elsewhere still fills a long or a short.
+    expect(scanExact([[plain("x-")]], [p])).toEqual([{ pattern: 0, cost: 0, path: [0] }]);
+  });
+
+  test("R-MTR-003: in parity X is a syllable that only x fills", () => {
+    const p: Pattern = { tokens: ["=", "X"], caesuras: [] };
+    expect(scanExact([[plain("=x")]], [p])).toEqual([{ pattern: 0, cost: 0, path: [0] }]);
+    expect(scanExact([[plain("==")]], [p])).toEqual([]);
+    expect(scanExact([[plain("=-")]], [p])).toEqual([]);
+  });
+
+  test("R-MTR-010: a caesura after an empty reading needs the last boundary plain", () => {
+    // Ataf: word 0 carries a vowel into the empty و, which ends plain at the
+    // same offset. The boundary at syllable 1 is plain, so the caesura holds.
+    const p: Pattern = { tokens: ["-", "-", "="], caesuras: [1] };
+    const carried: Edge = { from: PLAIN, to: VOWEL_CARRIED, weights: ["-"], cost: 0 };
+    const joined: Edge = { from: VOWEL_CARRIED, to: PLAIN, weights: [], cost: 0 };
+    expect(scanExact([[carried], [joined], [plain("-=")]], [p])).toEqual([
+      { pattern: 0, cost: 0, path: [0, 0, 0] },
+    ]);
+    // Still carried when the next syllable is read: no caesura.
+    const stays: Edge = { from: VOWEL_CARRIED, to: VOWEL_CARRIED, weights: [], cost: 0 };
+    const after: Edge = { from: VOWEL_CARRIED, to: PLAIN, weights: ["-", "="], cost: 0 };
+    expect(scanExact([[carried], [stays], [after]], [p])).toEqual([]);
+  });
+
+  test("R-MTR-010: in parity only a word ending one past the caesura is checked", () => {
+    // Pattern =|== with a legacy caesura after one syllable: the check falls
+    // on words of two or more syllables that end at syllable 2.
+    const p: Pattern = { tokens: ["=", "-", "="], caesuras: [], legacyCaesuras: [1] };
+    const fits = (...words: string[]): boolean =>
+      scanExact(
+        words.map((w) => [plain(w)]),
+        [p],
+      ).length > 0;
+    expect(fits("=-", "=")).toBe(true); // ends in a short
+    expect(fits("=x", "=")).toBe(false); // x is not taken as the short
+    expect(fits("=", "-", "=")).toBe(true); // a one-syllable word is not checked
+    expect(fits("=-=")).toBe(true); // a word that runs past is not checked
+    expect(fits("=", "-=")).toBe(true); // ends elsewhere
+    const q: Pattern = { tokens: ["=", "=", "="], caesuras: [], legacyCaesuras: [1] };
+    expect(scanExact([[plain("==")], [plain("=")]], [q])).toEqual([]);
+    expect(scanExact([[plain("=")], [plain("==")]], [q])).toHaveLength(1);
+  });
+
   test("R-MTR-020: a substitutable long accepts = or two shorts", () => {
     const hindi: Pattern = { tokens: ["L", "="], caesuras: [] };
     expect(matchAll([[plain("==")]], compile([hindi]))).toEqual([0]);
@@ -128,11 +199,30 @@ describe("worked examples", () => {
     expect(matchAll([[plain("-")], [plain("-=")]], compile([hindi]))).toEqual([0]);
   });
 
-  test("work counters count states and edges", () => {
-    const counters: Counters = { states: 0, edges: 0 };
+  test("work counters count states, edges and machine-word operations", () => {
+    const counters: Counters = { states: 0, edges: 0, ops: 0 };
     matchAll([[plain("="), plain("-")], [plain("=")]], compile([fixed("==")]), counters);
     // The "-" reading kills "==" at once, so only one state survives word 1.
-    expect(counters).toEqual({ states: 2, edges: 3 });
+    // One AND per syllable read: "=" and "-" from the start, "=" after it.
+    expect(counters).toEqual({ states: 2, edges: 3, ops: 3 });
+
+    // 33 patterns need two machine words, so each AND costs two. No pattern
+    // has a caesura, so no caesura mask is applied. The second edge merges
+    // into the state the first made: an OR. Per edge 2 ANDs × 2 words.
+    const wide: Counters = { states: 0, edges: 0, ops: 0 };
+    const many = Array.from({ length: 33 }, () => fixed("=="));
+    matchAll([[plain("=="), plain("x=")]], compile(many), wide);
+    expect(wide).toEqual({ states: 1, edges: 2, ops: 4 + 4 + 2 });
+    // With a caesura after the first syllable, each edge also clears it
+    // inside the word: an AND NOT of 2 words.
+    const cut: Counters = { states: 0, edges: 0, ops: 0 };
+    matchAll([[plain("=="), plain("x=")]], compile([...many, fixed("==", [1])]), cut);
+    expect(cut).toEqual({ states: 1, edges: 2, ops: 6 + 6 + 2 });
+
+    // An automaton step is one operation per pattern.
+    const auto: Counters = { states: 0, edges: 0, ops: 0 };
+    matchAll([[plain("=-")]], compile([{ tokens: ["L"], caesuras: [] }]), auto);
+    expect(auto).toEqual({ states: 1, edges: 1, ops: 2 });
   });
 });
 
@@ -205,14 +295,21 @@ describe("§6.9: compile and cheapestPath reject patterns they cannot match", ()
     expect(bad(fixed("=", [1]))).toBe(
       "pattern 1: caesuras must be increasing integers from 1 to 0, got [1]",
     );
+    // Legacy caesuras (parity, R-MTR-010) have the same range.
+    expect(bad({ tokens: ["=", "="], caesuras: [], legacyCaesuras: [2] })).toBe(
+      `pattern 1: legacy caesuras must be increasing integers from 1 to 1, got [2]`,
+    );
+    expect(bad({ tokens: ["=", "=", "="], caesuras: [], legacyCaesuras: [2, 1] })).toContain(
+      "got [2,1]",
+    );
   });
 
   test("unknown tokens and empty patterns", () => {
-    expect(bad({ tokens: ["X" as "="], caesuras: [] })).toBe(
-      'pattern 1: token "X" is not =, - or L',
+    expect(bad({ tokens: ["Y" as "="], caesuras: [] })).toBe(
+      'pattern 1: token "Y" is not =, -, S, X or L',
     );
     expect(bad({ tokens: ["=", "" as "="], caesuras: [] })).toBe(
-      'pattern 1: token "" is not =, - or L',
+      'pattern 1: token "" is not =, -, S, X or L',
     );
     expect(bad({ tokens: [], caesuras: [] })).toBe("pattern 1: no tokens");
   });
@@ -227,6 +324,15 @@ describe("§6.9: compile and cheapestPath reject patterns they cannot match", ()
     expect(bad(l(MAX_AUTOMATON_TOKENS + 1))).toBe("pattern 1: too long for the automaton track");
     expect(bad({ tokens: ["L", "="], caesuras: [1] })).toBe(
       "pattern 1: caesuras with substitutable longs are not supported",
+    );
+    expect(bad({ tokens: ["L", "="], caesuras: [], legacyCaesuras: [1] })).toBe(
+      "pattern 1: caesuras with substitutable longs are not supported",
+    );
+    expect(bad({ tokens: ["L", "S"], caesuras: [] })).toBe(
+      "pattern 1: S or X with substitutable longs is not supported",
+    );
+    expect(bad({ tokens: ["L", "X"], caesuras: [] })).toBe(
+      "pattern 1: S or X with substitutable longs is not supported",
     );
   });
 
