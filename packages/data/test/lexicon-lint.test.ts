@@ -109,6 +109,17 @@ describe("WP-DAT-02: L-02 IDs", () => {
     const dup = errs([file([row()]), file([row({ key: "ال", syllables: "اَل" })], "u0627.tsv")]);
     expect(dup).toContain("L-02 m:1");
   });
+  // R-LEX-001: n: rows are read only by the improved profile, which the
+  // build guarantees for base rows only; an n: exception would be visible
+  // to parity and shadow legacy's rows.
+  test("an ID's prefix matches the row's kind; n: rows are base rows", () => {
+    expect(one({ id: "n:1" })).toEqual([]);
+    expect(
+      one({ id: "n:1", kind: "exception", syllables: "", muarrab: "", codes: "==" }),
+    ).toContain("L-02 n:1");
+    expect(one({ id: "e:1" })).toContain("L-02 e:1");
+    expect(one({ id: "p:1", kind: "base" })).toContain("L-02 p:1");
+  });
 });
 
 describe("WP-DAT-02: L-03 normalised keys", () => {

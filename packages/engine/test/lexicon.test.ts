@@ -41,7 +41,20 @@ describe("lexicon records", () => {
       expect(unpackId(packId(id))).toBe(id);
   });
   test("row IDs: malformed IDs are refused", () => {
-    for (const id of ["m:0", "q:1", "m12", "m:", "m:1.5", "m:-1", "m:536870912"])
+    for (const id of [
+      "m:0",
+      "q:1",
+      "m12",
+      "m:",
+      "m:1.5",
+      "m:-1",
+      "m:536870912",
+      "m:1e3",
+      "m:0x10",
+      "m: 5",
+      "n:05",
+      "m:+7",
+    ])
       expect(() => packId(id)).toThrow("row ID");
   });
   test("info: fields round-trip; sense and language set are range-checked", () => {

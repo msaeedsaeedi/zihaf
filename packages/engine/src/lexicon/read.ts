@@ -34,7 +34,13 @@ export interface Lexicon {
   readonly records: number;
   /** Index of the key in sorted order, or -1. */
   find(key: string): number;
-  /** Readings of a key in legacy source order (R-LEX-001), shadowed ones included. */
+  /**
+   * Readings of a key in legacy source order (R-LEX-001), shadowed ones
+   * included. A key whose readings are all shadowed (a ں variant, R-WGT-050,
+   * or a word with only n: rows) is not in legacy's dictionary: the parity
+   * profile must treat it as not found and take legacy's other paths
+   * (R-LEX-020, heuristics; issue #86).
+   */
   readings(key: string): Reading[];
   /** Keys in sorted order (for tests and tools; allocates). */
   keyList(): string[];

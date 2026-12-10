@@ -35,7 +35,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 |------------|----------------------------------------------------------------------------------------------------------------------------------|--------------|
 | **Lexicon** |  |  |
 | L-01 | UTF-8 without BOM, LF endings, header row, exactly 13 columns. | error |
-| L-02 | `id` well-formed and unique across all files. | error |
+| L-02 | `id` well-formed and unique across all files; its prefix matches the row's kind (`m:` and `n:` base, `p:` plural, `v:` variation, `e:` exception), because the build keeps only `n:` base rows from the parity profile. | error |
 | L-03 | `key` is unchanged by normalisation. | error |
 | L-04 | `syllables` spell `key` as pronounced: letters align one to one, or under the closed list of pronunciation conventions in `packages/data/src/lexicon/pronunciation.ts` (izafat ے, a doubled letter for tashdid, ئ written ا, silent و, ن as ں or م, the Arabic article ال before a letter of its own word, its ل written as ل or as that letter but never dropped, Arabic consonants by their Urdu sound). A base, plural or variation has syllables; an exception has none. | error |
 | L-05 | Among base rows, (`key`, `sense`) unique and senses numbered from 0 without gaps; plurals, variations and exceptions have sense 0. | error |

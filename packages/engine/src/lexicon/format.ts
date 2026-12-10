@@ -128,8 +128,10 @@ export function unpackWeight(w: number): string {
 export function packId(id: string): number {
   if (id === "") return (NO_ORIGIN << 29) >>> 0;
   const origin = ORIGINS.indexOf(id.charAt(0) as (typeof ORIGINS)[number]);
-  const n = Number(id.slice(2));
-  if (origin < 0 || id.charAt(1) !== ":" || !Number.isInteger(n) || n < 1 || n >= 2 ** 29)
+  // Decimal digits without a leading zero, as lint L-02 requires: Number()
+  // alone would read "1e3", "0x10" or " 5".
+  const n = /^[a-z]:[1-9][0-9]*$/.test(id) ? Number(id.slice(2)) : Number.NaN;
+  if (origin < 0 || !Number.isInteger(n) || n < 1 || n >= 2 ** 29)
     throw new Error(`row ID "${id}"`);
   return ((origin << 29) | n) >>> 0;
 }

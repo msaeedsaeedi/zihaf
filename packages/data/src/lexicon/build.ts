@@ -68,6 +68,10 @@ export function alifFinal(key: string, first: string): string | undefined {
  * cannot be weighed: legacy would fail the whole line on it.
  */
 export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]> {
+  // Only base rows are kept from parity below (R-LEX-001); lint L-02 says
+  // the same, this guards a build run without the lint.
+  const odd = rows.find((r) => r.id.startsWith("n:") && r.kind !== "base");
+  if (odd !== undefined) throw new Error(`${odd.id}: an n: row must be a base row`);
   const inputs = weighInputs(rows);
   const weightOf = (id: string, via: "own" | "parent"): string => {
     const i = inputs(id, via);
@@ -167,6 +171,22 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     if (variant !== undefined && !out.has(variant.key)) out.set(variant.key, variant.readings);
   }
   return out;
+}
+
+/**
+ * The keys legacy's dictionary has, in sorted order: single words (legacy
+ * splits a line on spaces) with a reading from a legacy row. The ں variants
+ * (R-WGT-050) and keys made only by n: rows are not in it. The lookup-parity
+ * file (lexicon-parity.ts) holds the oracle's answer for exactly these keys.
+ */
+export function legacyKeys(readings: ReadonlyMap<string, readonly BuiltReading[]>): string[] {
+  return [...readings]
+    .filter(
+      ([k, rs]) =>
+        !k.includes(" ") && rs.some((r) => r.source !== "noon-ghunna" && !r.id.startsWith("n:")),
+    )
+    .map(([k]) => k)
+    .sort();
 }
 
 /**

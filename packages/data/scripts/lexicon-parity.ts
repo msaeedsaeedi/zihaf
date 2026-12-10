@@ -12,7 +12,7 @@
 
 import { join } from "node:path";
 import { runOracle } from "../src/legacy/oracle.ts";
-import { keyReadings, readLexicon } from "../src/lexicon/index.ts";
+import { keyReadings, legacyKeys, readLexicon } from "../src/lexicon/index.ts";
 import { type LegacyLookup, legacyLookupsFile } from "../src/lexicon/lookup-parity.ts";
 import { count, writeAll } from "../src/write.ts";
 
@@ -29,7 +29,9 @@ interface Word {
 }
 
 const rows = await readLexicon(LEX);
-const keys = [...keyReadings(rows).keys()].filter((k) => !k.includes(" "));
+// Only keys in legacy's dictionary: a ں variant or an n:-only key is
+// shadowed, and legacy weighs it by another path (R-LEX-020, heuristics).
+const keys = legacyKeys(keyReadings(rows));
 const size = Math.ceil(keys.length / PARALLEL);
 const chunks = Array.from({ length: PARALLEL }, (_, i) => keys.slice(i * size, (i + 1) * size));
 console.log(`${count(keys.length)} keys, ${PARALLEL} oracle runs`);

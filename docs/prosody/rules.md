@@ -656,7 +656,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | Examples from the code: ہنس `=`, ہنسا `-=`, باندھ اونٹ `=-`. |
 | Cost | Parity: 0. Improved: the ں-final variant of a ن entry costs `lex.noon_variant`. |
 | Examples | جہاں = جہا for weighing. اونٹ `=-` *(oracle)*. Variant: خون `=-` gives خوں `=`; a reading that does not end in a short keeps its weight (تراسن `-==`, تراسں `-==` *(oracle)*). |
-| Tests | WP-ENG-03; `packages/data/test/lexicon-build.test.ts` for the variant; names contain `R-WGT-050`. The variant is built for every ن key without a ں twin, from the readings legacy would see for the ن key, and stored shadowed (source `noon-ghunna`): legacy reaches a ں word only through R-LEX-020 at lookup time, for words of more than three letters, and marks it modified, so a final long can become flexible (زمیں `-x` *(oracle)*, variant `-=`). The parity profile keeps that path (issue #86). |
+| Tests | WP-ENG-03; `packages/data/test/lexicon-build.test.ts` for the variant; names contain `R-WGT-050`. The variant is built for every ن key without a ں twin that has a reading legacy can see, from those readings (a key with only `n:` rows gets none), and stored shadowed (source `noon-ghunna`): legacy reaches a ں word only through R-LEX-020 at lookup time, for words of more than three letters, and marks it modified, so a final long can become flexible (زمیں `-x` *(oracle)*, variant `-=`). The parity profile keeps that path (issue #86). |
 
 #### R-WGT-060 Do-chashmi he adds no weight
 
