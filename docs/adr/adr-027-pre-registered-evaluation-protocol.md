@@ -1,7 +1,7 @@
 ---
 id: ADR-027
 title: "Pre-registered evaluation protocol"
-status: proposed
+status: accepted
 ---
 
 **Context.** Chapter 17 sketched the evaluation: research questions, a split by poem, one run, bootstrap intervals and McNemar's test. Turning it into a protocol that can be frozen (WP-RES-01) showed four gaps. Lines in a poem are not independent, so tests that treat them as independent overstate certainty. The trusted broken set keeps only lines the legacy oracle rejects, so on it the oracle's over-acceptance is zero by construction. Only Ghalib will have metre labels at first, so every test set is Ghalib, and costs that use Ghalib's labelled development lines are not learned on another poet, as Chapter 6 asked. And the sketch did not say which comparisons are claims, how cutoffs are chosen, or what is reported when a claim fails.

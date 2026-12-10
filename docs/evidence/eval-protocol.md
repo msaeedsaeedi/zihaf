@@ -4,7 +4,7 @@ Pre-registered evaluation protocol for the research track (WP-RES-01, ADR-027). 
 
 The protocol fixes what is measured, on which data, against which systems, with which statistics, and what the paper says if a claim fails. It is fixed before cost learning (WP-ENG-09) starts, so no result can shape it.
 
-**State.** Proposed, 10 December 2026. Not yet tagged: the tag waits for the maintainer's acceptance of ADR-027 and for the scoring script (§9).
+**State.** Accepted by the maintainer, 10 December 2026 (ADR-027). Not yet tagged: the tag waits for the scoring script (§10).
 
 ## 1. Claims and hypotheses
 
@@ -161,4 +161,4 @@ The scoring script is part of the tag. It reads system outputs in the result sch
 
 | Date | Change | Reason |
 |---|---|---|
-| 10 Dec 2026 | First version (proposed). | WP-RES-01. |
+| 10 Dec 2026 | First version, accepted. | WP-RES-01. |
