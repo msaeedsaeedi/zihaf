@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
+  carryChecked,
   cleanLine,
   corrupt,
   type CorpusFiles,
@@ -99,7 +100,7 @@ describe("Wikisource text", () => {
       "== 167 ==",
       "قسم کھائی ہے اس کافر نے کاغذ کے جلانے کی <br>",
       "لپٹنا پرنیاں میں شعلۂ آتش کا آساں ہے",
-      "لکد کوبِ حوادث کا تحمّل کر== 163 ==",
+      "لکد کوبِ حوادث کا تحمّل کر\u2009== 163 ==\u00a0",
       "بساطِ عجز میں تھا ایک دل یک قطرہ خوں وہ بھی <br>",
       "سو رہتا ہے بہ اندازِ چکیدن سر نگوں وہ بھی",
       " نہیں سکتی <br>",
@@ -206,6 +207,24 @@ describe("broken lines", () => {
     expect(new Set(a.map((c) => c.from)).size).toBe(25);
     expect(corrupt(lines, 25, 7)).toEqual(a);
     expect(corrupt(lines, 25, 8)).not.toEqual(a);
+  });
+
+  test("a verdict follows its broken line when a rebuild renumbers the rows", () => {
+    const old = [
+      { id: "broken:1", from: "ghalib:1:1:1", text: "ایک دو تین", checked: "" },
+      {
+        id: "broken:2",
+        from: "ghalib:1:1:2",
+        text: "چار پانچ چھ",
+        checked: "broken (maintainer, 2026-12-10)",
+      },
+    ];
+    const fresh = [
+      { from: "ghalib:1:1:3", text: "سات آٹھ نو" },
+      { from: "ghalib:1:1:2", text: "چار پانچ چھ" },
+      { from: "ghalib:1:1:2", text: "چار پانچ سات" },
+    ];
+    expect(carryChecked(old, fresh)).toEqual(["", "broken (maintainer, 2026-12-10)", ""]);
   });
 
   test("asking for more lines than qualify gives every qualifying line once", () => {

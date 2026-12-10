@@ -81,3 +81,16 @@ export function corrupt(
   }
   return out;
 }
+
+/**
+ * The `checked` value of each new broken line, carried from the previous
+ * file by its source line and text: a rebuild renumbers the rows, so the ID
+ * would attach a person's verdict to a different line.
+ */
+export function carryChecked(
+  old: readonly { from: string; text: string; checked: string }[],
+  fresh: readonly { from: string; text: string }[],
+): string[] {
+  const byLine = new Map(old.map((r) => [`${r.from}\t${r.text}`, r.checked]));
+  return fresh.map((r) => byLine.get(`${r.from}\t${r.text}`) ?? "");
+}

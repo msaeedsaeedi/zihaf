@@ -7,11 +7,19 @@
 //   bun packages/data/scripts/broken-corpus.ts
 //
 // Writes data/corpus/broken.tsv. The `checked` column of rows already in the
-// file is kept: it records a person's check (§7) and is never generated.
+// file is kept, matched by source line and text (a rebuild renumbers rows):
+// it records a person's check (§7) and is never generated.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { corrupt, lineId, readTable, type Row, tableFile } from "../src/corpus/index.ts";
+import {
+  carryChecked,
+  corrupt,
+  lineId,
+  readTable,
+  type Row,
+  tableFile,
+} from "../src/corpus/index.ts";
 import { runOracle } from "../src/legacy/oracle.ts";
 import { count, writeAll } from "../src/write.ts";
 
@@ -47,27 +55,20 @@ const fits = new Map(
 const brokenFits = await accepted(candidates.map((c) => c.text));
 
 const brokenFile = join(CORPUS, "broken.tsv");
-const checked = new Map(
-  existsSync(brokenFile)
-    ? readTable("broken", readFileSync(brokenFile, "utf8"), "broken.tsv", ["checked"]).map((r) => [
-        r.id,
-        r.checked,
-      ])
-    : [],
+const previous = existsSync(brokenFile)
+  ? readTable("broken", readFileSync(brokenFile, "utf8"), "broken.tsv", ["checked"])
+  : [];
+const kept = candidates.flatMap((c, i) =>
+  fits.get(c.from) === true && brokenFits[i] === false ? [{ ...c, id: `broken:${i + 1}` }] : [],
 );
-const rows: Row<"broken">[] = candidates.flatMap((c, i) =>
-  fits.get(c.from) === true && brokenFits[i] === false
-    ? [
-        {
-          id: `broken:${i + 1}`,
-          text: c.text,
-          from: c.from,
-          op: c.op,
-          checked: checked.get(`broken:${i + 1}`) ?? "",
-        },
-      ]
-    : [],
-);
+const checked = carryChecked(previous, kept);
+const rows: Row<"broken">[] = kept.map((c, i) => ({
+  id: c.id,
+  text: c.text,
+  from: c.from,
+  op: c.op,
+  checked: checked[i] ?? "",
+}));
 await writeAll(CORPUS, new Map([["broken.tsv", tableFile("broken", rows)]]));
 console.log(
   `data/corpus/broken.tsv: ${count(rows.length)} of ${count(candidates.length)} candidates (${count(originals.filter((o) => fits.get(o) === true).length)} of ${count(originals.length)} source lines fit; ${count(brokenFits.filter(Boolean).length)} corruptions still fit)`,

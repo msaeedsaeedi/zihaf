@@ -98,7 +98,7 @@ export function parseDiwanPage(wikitext: string): DiwanSection[] {
     // A heading glued to the end of a verse is a paste into the middle of a
     // poem (ردیف ے, revision 142: ghazal 163 inside 167). The poem it cuts is
     // incomplete, so it is dropped; the pasted copy repeats a section number.
-    .replace(/^(.*\S)[ \t]*(==[^=\n]+==)[ \t]*$/gmu, `$1\n${DAMAGED}\n$2`);
+    .replace(/^(.*\S)[^\S\n]*(==[^=\n]+==)[^\S\n]*$/gmu, `$1\n${DAMAGED}\n$2`);
   const parts = text.split(/^==\s*(.+?)\s*==\s*$/mu);
   const out: DiwanSection[] = [];
   const seen = new Set<string>();
