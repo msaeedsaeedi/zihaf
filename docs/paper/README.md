@@ -41,3 +41,5 @@ Draft of the first research paper from Zihaf ([Ch. 17](../chapters/17-research-p
 - **OQ-17, second annotator** and how their work is credited (acknowledgement or co-authorship). Affects the author list and RQ5.
 - **Which contributions the paper makes** (Ch. 17, "Candidate contributions"): decided at WP-RES-04, after the run.
 - **Author list and credit to the original author** (OQ-01): the draft names no authors.
+
+**Waiting on others.** OQ-08 (Pritchett's permission to use her Ghalib labels as test truth, asked 8 December 2026) blocks the labelled corpus and golden v0, and so §4.1's label counts. OQ-03 (the prosody expert, approached at MS-3 under ADR-026) blocks the review of every prosody statement in §2 and of the golden lines.
