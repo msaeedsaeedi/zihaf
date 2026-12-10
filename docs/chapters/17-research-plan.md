@@ -37,7 +37,7 @@ Everything else (other baselines, per-component ablations, ghazal accuracy, read
 
 ::: {.steps title="Evaluation protocol"}
 1. **Fix the protocol.** WP-RES-01 tags the protocol, this chapter and the scoring script (`eval-protocol-v1`) once ADR-027 is accepted and the script is tested.
-2. **Split the data once.** By poem, about 70% development and 30% held-out ([§@sec-corpora]). Costs, cutoffs and every engine or lexicon change use development data only. The primary evaluation is within Ghalib; a cross-poet result is secondary and needs a second labelled divan.
+2. **Split the data once.** By poem, about 70% development and 30% held-out ([§@sec-corpora]). Costs, cutoffs and every engine or lexicon change use development data only. Every test set is Ghalib. Costs for the claims are learned on all development data; a cross-poet profile, learned without any Ghalib line, is reported as secondary.
 3. **Build the test sets without an engine.** Held-out verse and labels; corruptions of every held-out line, not filtered by any engine, with a person's blind check of a sample; prose from Wikipedia articles not used before. Held-out labels are made after the freeze, without seeing any engine's output.
 4. **Freeze the systems.** The engine, data and configuration by their hashes, the cutoffs, the baselines by commit, file hash or date. Baselines are run locally and their outputs are not redistributed (App. F, method).
 5. **Run once.** WP-RES-03 runs the scoring script on the held-out part in one scripted run. A bug in the harness found afterwards is fixed and the run repeated; both runs are reported. A bug in Zihaf is fixed for the product, but the paper reports the frozen system.
@@ -61,7 +61,7 @@ Everything else (other baselines, per-component ablations, ghazal accuracy, read
 | Typing errors in Wikisource text | Kept as realistic input; a cleaned subset is reported separately |
 | Baselines change without notice | Versions and dates recorded; outputs kept locally for re-scoring |
 | The broken-line set favours one tool's notion of "broken" | The test uses corruptions no engine filtered, with a person's blind check of a sample as the noise floor; the oracle-filtered trusted broken set is for development only (ADR-027) |
-| Metre prior learned and tested on one poet | Stated as a limitation; cross-poet result added when a second labelled divan exists |
+| Costs learned partly on the test poet's other poems | Cross-poet profile, learned without Ghalib, reported beside every claim |
 
 ## Venues {#sec-research-venues}
 

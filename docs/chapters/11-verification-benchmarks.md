@@ -77,7 +77,7 @@ Generators use fixed seeds; every CI run rebuilds the same sets.
 
 ## Measuring improvements
 
-The evaluation harness is built with the first, simplest engine, before the improvements. Each improvement (reading priors, metre prior, poem context, learned costs, implied izafat) is then added as a switch and measured on and off, so its effect is a number, not an assumption. Learned costs are trained on one poet and tested on another. Every benchmark result is stored with the commit that produced it.
+The evaluation harness is built with the first, simplest engine, before the improvements. Each improvement (reading priors, metre prior, poem context, learned costs, implied izafat) is then added as a switch and measured on and off, so its effect is a number, not an assumption. Learned costs are tested on held-out poems, and also learned without the test poet to show how far they carry (ADR-027). Every benchmark result is stored with the commit that produced it.
 
 ## Work counters instead of time {#sec-work-counters}
 

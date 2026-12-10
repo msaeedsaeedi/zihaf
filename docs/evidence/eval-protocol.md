@@ -47,9 +47,16 @@ Development data may be used for anything: building, debugging, cost learning, c
 
 **Labels are made blind.** Held-out labels are entered and reviewed after the systems are frozen (§7) and without any engine's output on those lines. A held-out line found to be mistyped stays as it is (Wikisource's typing errors are realistic input, Chapter 17); a line the expert rules not to be verse is excluded before the run, with the reason recorded.
 
-### 2.3 Cross-poet testing
+### 2.3 Training data and cross-poet testing
 
-Chapter 17 planned to learn costs on one poet and test on another. Only Ghalib will have metre labels at first (OQ-08). The primary evaluation is therefore within Ghalib, by poem. If a second poet's labelled divan exists before the freeze, costs learned on Ghalib's development part are also tested on it, and that result is reported as a secondary, cross-poet result. If none exists, the paper states that the metre prior and the costs were learned and tested on one poet's work, as a limitation.
+Costs are learned (WP-ENG-09, Chapter 6, "Ranking") from development Ghalib lines with their labels, and by self-training on other poets' diwans: only poems with a clear dominant metre, only lines whose words are all in the lexicon (Chapter 6, "Learning protocol"). Self-trained metres come from an engine, so they may train costs but are never test truth (C-08 applies to labels in the same way).
+
+Every test set is Ghalib. Two cost profiles are therefore evaluated:
+
+- **Improved profile** (the system of H1–H6): costs learned on all development data, Ghalib included. Held-out poems are unseen, but the poet is not.
+- **Cross-poet profile** (secondary, exploratory): the same learning without any Ghalib line, tested on the same held-out sets. The difference between the two shows how much the improved profile owes to having seen Ghalib.
+
+A second labelled divan, if one exists before the freeze, is added as a further held-out set, also secondary.
 
 ## 3. Systems
 
@@ -57,6 +64,7 @@ Chapter 17 planned to learn costs on one poet and test on another. Only Ghalib w
 |---|---|---|
 | Zihaf, improved profile | Engine with learned costs (WP-ENG-09). | Engine commit; lexicon, catalogue, costs and configuration hashes. |
 | Zihaf, ablations | The improved profile with one cost kind flat: licence costs, reading priors, metre prior; and with all three flat. | As above, plus the switch. |
+| Zihaf, cross-poet profile | Costs learned without any Ghalib line (§2.3). | As above. |
 | Zihaf, parity profile | All costs zero, legacy tie order; legacy Levenshtein islah. | As above. |
 | Legacy oracle | The 2015 engine run unchanged (`tools/oracle/`), mode `exact`. | Oracle build string (for example `aruuz@058fcd6+driver@3`). |
 | Aruuz-Nigar [@R23] | Run locally as a black box through its Python API. | Repository commit and run date. |
@@ -83,7 +91,7 @@ All metrics are computed by the scoring script from one output file per system a
 
 **BM-ACC-05, islah localisation.** On T-broken, with the poem's label as the true metre, in three modes: single line, poem context (the other lines of the poem as written) and pinned metre. *Word rank 1*: the word the system names first is the corrupted word; for a dropped word, either neighbour of the gap counts. *Top-3 metre* (single-line mode only): the true metre's family is among the three nearest. H6 uses word rank 1 in poem context; the rest is exploratory.
 
-**Exploratory, always reported.** Results per metre family, per corruption type and per rule involved; BM-ACC-08 (noise robustness) on noised T-golden lines; error categories from a reading of every wrong line in T-golden by the maintainer, after the run.
+**Exploratory, always reported.** The cross-poet profile on every metric of H1–H6; results per metre family, per corruption type and per rule involved; BM-ACC-08 (noise robustness) on noised T-golden lines; error categories from a reading of every wrong line in T-golden by the maintainer, after the run.
 
 ## 5. Cutoffs
 
@@ -126,6 +134,7 @@ Every choice of threshold is made on development data, before the run, and recor
 These happened before the split or the protocol, and are disclosed in the paper:
 
 - The scale benchmark (5 December 2026, App. F) ran Aruuz-Nigar and urdubahr.com's engine over the whole diwan, held-out poems included. Its whole-diwan statistics (for example, the common guessed spellings such as ں forms and ۓ) informed the coverage pack and the noon-ghunna variant (R-WGT-050). No Zihaf cost or cutoff was learned from it.
+- The improved profile's costs, and its metre prior above all, are learned partly from Ghalib's development poems, so held-out Ghalib is unseen text by a seen poet. The cross-poet profile (§2.3) measures what that is worth.
 - urdubahr.com's izafat model states that it was trained on Ghalib and Mir, so Ghalib is partly in-sample for that baseline (App. F).
 - The maintainer knows Ghalib's diwan as a reader. The rule in §7 step 2 is what keeps held-out lines out of the engine's evidence.
 
