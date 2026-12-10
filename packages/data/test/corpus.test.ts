@@ -88,6 +88,8 @@ describe("Wikisource text", () => {
     );
     expect(parsePoemPage("<poem>\nغزل\n</poem>")).toBe(undefined);
     expect(parseDiwanPage("کوئی سرخی نہیں اور کوئی سطر")).toEqual([]);
+    // Three Urdu words is the least a line of verse has; two is a heading.
+    expect(parsePoemPage("<poem>\nدیوانِ غالب\nردیف الف ب\n</poem>")?.lines).toEqual(["ردیف الف ب"]);
   });
 
   // دیوان غالب/غزلیات/ردیف ے, revision 142, lines 121–167: ghazal 163 is
@@ -231,6 +233,29 @@ describe("broken lines", () => {
     // Lines with 6–11 words: i % 8 ≥ 2, so 30 of the 40.
     expect(corrupt(lines, 1000, 1).length).toBe(30);
     expect(corrupt([], 5, 1)).toEqual([]);
+  });
+
+  test("only lines of 6 to 14 words are corrupted: 5 and 15 are not", () => {
+    const words = (k: number): string =>
+      Array.from({ length: k }, (_, i) => ["دل", "ہوا", "درد", "دوا"][i % 4]).join(" ");
+    const edge = [5, 6, 14, 15].map((k) => ({ id: `w:${k}`, text: words(k) }));
+    expect(new Set(corrupt(edge, 10, 3).map((c) => c.from))).toEqual(new Set(["w:6", "w:14"]));
+  });
+
+  test("an added word is a short filler or a word of the lines, and both happen", () => {
+    const short = new Set(["بھی", "تو", "ہی", "نہ", "اب", "سب"]);
+    const vocab = new Set(lines.flatMap((l) => l.text.split(" ")));
+    const added: string[] = [];
+    for (let seed = 1; seed <= 40; seed++)
+      for (const c of corrupt(lines, 30, seed).filter((x) => x.op === "add")) {
+        const from = lines.find((l) => l.id === c.from)?.text.split(" ") ?? [];
+        const to = c.text.split(" ");
+        const k = to.findIndex((w, i) => w !== from[i]);
+        added.push(to[k] ?? "");
+      }
+    expect(added.every((w) => short.has(w) || vocab.has(w))).toBe(true);
+    expect(added.some((w) => short.has(w))).toBe(true);
+    expect(added.some((w) => !short.has(w))).toBe(true);
   });
 });
 

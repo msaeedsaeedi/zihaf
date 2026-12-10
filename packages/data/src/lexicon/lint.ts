@@ -138,6 +138,18 @@ export function lintLexicon(
     // L-02: IDs.
     if (!ID.test(r.id)) add("L-02", r, `id "${r.id}"`);
     if (byId.has(r.id)) add("L-02", r, `duplicate id (also ${byId.get(r.id)?.file})`);
+    // The prefix names the row's kind (§7); n: rows are base rows, the only
+    // kind the build keeps from parity (R-LEX-001).
+    const kindOf: Record<string, Kind> = {
+      m: "base",
+      p: "plural",
+      v: "variation",
+      e: "exception",
+      n: "base",
+    };
+    const want = kindOf[r.id.charAt(0)];
+    if (ID.test(r.id) && want !== undefined && r.kind !== want)
+      add("L-02", r, `an ${r.id.charAt(0)}: row is a ${want} row, not ${r.kind}`);
     else byId.set(r.id, r);
 
     // L-03: the key is its own normal form.

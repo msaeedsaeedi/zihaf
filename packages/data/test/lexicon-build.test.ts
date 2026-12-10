@@ -20,6 +20,7 @@ import {
   encodeLexicon,
   keyReadings,
   type LegacyLookup,
+  legacyKeys,
   legacyLookupsFile,
   LEXICON_BUDGET,
   readLegacyLookups,
@@ -63,12 +64,40 @@ describe("R-LEX-001: rows added after the migration", () => {
     expect(brief(r.get("سہی"))).toEqual(["n:1 -x shadowed"]);
   });
 
+  test("an n: row that is not a base row is refused (it would be visible to parity)", () => {
+    expect(() => keyReadings([row("n:3", "دل", { kind: "exception", codes: "==" })])).toThrow(
+      "n:3",
+    );
+    expect(() =>
+      keyReadings([
+        row("m:1", "دل", { syllables: "دِل" }),
+        row("n:4", "دلے", { kind: "variation", parent: "m:1", syllables: "دِ+لے" }),
+      ]),
+    ).toThrow("n:4");
+  });
+
   test("beside a legacy row, the legacy row stays visible and first", () => {
     const r = keyReadings([
       row("n:2", "مرد", { syllables: "مَر+د", language: "persian" }),
       row("m:9", "مرد", { sense: 1, syllables: "مَرد", language: "persian" }),
     ]);
     expect(brief(r.get("مرد"))).toEqual(["m:9 =-", "n:2 =- shadowed"]);
+  });
+});
+
+describe("R-LEX-001: the keys sent to the oracle", () => {
+  test("only single-word keys in legacy's dictionary: no phrase, ں variant or n:-only key", () => {
+    const r = keyReadings([
+      row("m:1", "زمین", { syllables: "زَ+مین", language: "persian" }),
+      row("m:2", "دل لگی", { syllables: "دِل+لَ+گی" }),
+      row("n:1", "سہی", { syllables: "سَ+ہی", language: "persian" }),
+      row("n:2", "دل", { syllables: "دِل" }),
+      row("m:3", "دل", { syllables: "دِل" }),
+    ]);
+    expect([...r.keys()].sort()).toEqual(
+      ["دل", "دل لگی", "زمین", `${"زمین".slice(0, -1)}ں`, "سہی"].sort(),
+    );
+    expect(legacyKeys(r)).toEqual(["دل", "زمین"]);
   });
 });
 
@@ -405,15 +434,9 @@ describe("WP-ENG-02: the committed lexicon (QR-06)", async () => {
         .map((l) => l.split("\t")[2] ?? ""),
     );
     const byKey = new Map(legacy.map((l) => [l.key, l]));
-    // Every single-word key of the lexicon was sent to the oracle; keys made
-    // only by the noon-ghunna variant (R-WGT-050) or by rows added after the
-    // migration (n:) are not in legacy's dictionary.
-    expect(legacy.length).toBe(
-      [...readings.entries()].filter(
-        ([k, rs]) =>
-          !k.includes(" ") && rs.some((r) => r.source !== "noon-ghunna" && !r.id.startsWith("n:")),
-      ).length,
-    );
+    // The file holds exactly the keys of legacy's dictionary, the ones the
+    // generator sends to the oracle (legacyKeys).
+    expect(legacy.map((l) => l.key).sort()).toEqual(legacyKeys(readings));
     const diffs = compareLookups(readings, legacy, rows);
     const causes = new Map<string, string[]>();
     for (const d of diffs) {

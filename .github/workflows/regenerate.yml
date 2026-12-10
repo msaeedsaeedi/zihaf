@@ -1,6 +1,6 @@
 name: regenerate
 
-# Rebuilds data/, the weight parity fixtures and report (WP-ENG-03), the
+# Rebuilds the generated parts of data/, the weight parity fixtures and report (WP-ENG-03), the
 # legacy lookups and the lexicon size report (WP-ENG-02) from the pinned
 # legacy files and fails if anything changes, so the committed files are
 # shown to be exactly what the scripts produce. The scripts download their
@@ -28,11 +28,11 @@ jobs:
         with:
           bun-version: 1.4.5
 
-      - name: Regenerate data
-        run: |
-          bun install --frozen-lockfile
-          bun packages/data/scripts/migrate-legacy.ts
-          bun packages/data/scripts/export-catalogue.ts
+      # The lexicon (data/lexicon/u*.tsv) and the catalogue are the source now
+      # and change by reviewed pull request (AGENTS.md); rerunning the legacy
+      # migration or export would drop the rows added since (n:).
+      - name: Install
+        run: bun install --frozen-lockfile
 
       - name: Regenerate weight parity (oracle, Docker)
         run: bun packages/data/scripts/weights-parity.ts

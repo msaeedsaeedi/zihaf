@@ -2,12 +2,15 @@ name: preview
 
 # A preview of each pull request on Cloudflare (WP-OPS-01, ADR-019): the site
 # build is uploaded as a new version of the zihaf Worker, not deployed, with
-# the preview alias pr-<number>, so production is untouched. The URL is
+# the preview alias pr-<number>, so this job leaves production as it is. The URL is
 # posted on the pull request.
 #
 # Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as secrets of the
-# GitHub environment "preview", so no other job can read them; the token is
-# limited to Workers Scripts on one account (docs: ch. 12, "Previews").
+# GitHub environment "preview": only jobs that name the environment get them,
+# but the build and `bun install` in this job run the branch's code with them
+# set, and a branch can change this file. The token is limited to Workers
+# Scripts on one account, so it could also deploy production; anyone who can
+# push a branch is trusted with that (docs: ch. 12, "Previews").
 # Without them the job says so and passes. Pull requests from forks get no
 # secrets and are skipped. Not a required check.
 on:
