@@ -10,10 +10,22 @@ Urdu metre, \term{'aruuz}{عروض}, counts syllable weight, not stress \citep{p
 
 \paragraph{Weight.} A short syllable is a consonant with a short vowel. A long syllable has a long vowel or is closed by a consonant. A syllable with a long vowel and a closing consonant, or with two closing consonants, counts as a long followed by a short \citep{pritchett-handbook}. We write short as \wt{-} and long as \wt{=}. Because short vowels are rarely written, a word's weights cannot be read off its letters; a tool needs a lexicon of syllable splits, or a way to guess them.
 
-\paragraph{Feet and metres.} A metre, \term{bahr}{بحر}, is a fixed weight pattern for one line (\emph{misra}), named as a sequence of feet (\emph{arkaan}). Each foot is named by a mnemonic word whose own syllables have the foot's weights, for example \emph{fā'ilātun} for \wt{=-==} \citep{pritchett-handbook}. A metre's name gives its family, its number of feet and the systematic alterations of its feet, \term{zihafat}{زحافات}. The opening line of Ghalib's diwan is in \emph{ramal muthamman mahzuf}: four feet of the \emph{ramal} family, the last shortened, \wt{=-== =-== =-== =-=}.
-\begin{urduverse}
-نقش فریادی ہے کس کی شوخیِ تحریر کا
-\end{urduverse}
+\paragraph{Feet and metres.} A metre, \term{bahr}{بحر}, is a fixed weight pattern for one line (\emph{misra}), named as a sequence of feet (\emph{arkaan}). Each foot is named by a mnemonic word whose own syllables have the foot's weights, for example \emph{fā'ilātun} for \wt{=-==} \citep{pritchett-handbook}. A metre's name gives its family, its number of feet and the systematic alterations of its feet, \term{zihafat}{زحافات}. The opening line of Ghalib's diwan is in \emph{ramal muthamman mahzuf}: four feet of the \emph{ramal} family, the last shortened, \wt{=-== =-== =-== =-=} (\cref{fig:ghalib}).
+
+\begin{figure}[tb]
+  \centering
+  \begin{tikzpicture}[zihaf]
+    \node (verse) {\fontsize{12.5}{20}\selectfont\foreignlanguage{urdu}{\zihafnastaliq نقش فریادی ہے کس کی شوخیِ تحریر کا}};
+    \node[below=3.5mm of verse, inner sep=0pt] (pattern) {%
+      \setlength\tabcolsep{7pt}\renewcommand\arraystretch{1.05}%
+      \begin{tabular}{@{}cccc@{}}
+        \normalsize\wt{=-==} & \normalsize\wt{=-==} & \normalsize\wt{=-==} & \normalsize\wt{=-=} \\[0.3ex]
+        {\scriptsize\itshape fā'ilātun} & {\scriptsize\itshape fā'ilātun} & {\scriptsize\itshape fā'ilātun} & {\scriptsize\itshape fā'ilun}
+      \end{tabular}};
+  \end{tikzpicture}
+  \caption{The opening line of Ghalib's diwan and the pattern of its metre, \emph{ramal muthamman mahzuf}: three feet \emph{fā'ilātun} and a last foot shortened to \emph{fā'ilun}. The weights read left to right; they are not aligned with the words above.}\label{fig:ghalib}
+\end{figure}
+
 The 2015 engine stores this ghazal with that metre name, and the oracle reproduces it on all ten of its lines (\cref{sec:oracle}).
 
 \paragraph{Licences.} Poets may read some syllables either way. The handbook lists, among others: a word-final long vowel read short in many words; the izafat and the conjunction \emph{-o-}, which add a syllable that may be short or long; the elision of a word-initial alif, which joins a consonant to the next word; one extra short syllable at the end of a line, allowed in every metre but one; and, in some metres, a caesura that no word may cross \citep{pritchett-handbook}. Licences make scansion a search. A line of ten words with two or three readings each has thousands of possible weight sequences.

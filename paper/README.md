@@ -1,6 +1,6 @@
 # Paper draft (WP-RES-04)
 
-Draft of the first research paper from Zihaf ([Ch. 17](../chapters/17-research-plan.md)), in LaTeX. Only the parts that do not depend on results are written: they can be checked now and do not change when the held-out evaluation (WP-RES-03) is run. It is not part of the architecture document's PDF.
+Draft of the first research paper from Zihaf ([Ch. 17](../docs/chapters/17-research-plan.md)), in LaTeX. Only the parts that do not depend on results are written: they can be checked now and do not change when the held-out evaluation (WP-RES-03) is run. It lives outside `docs/` and is not part of the architecture document's PDF; its build, fonts and preamble are its own.
 
 | File | What | State |
 |---|---|---|
@@ -11,17 +11,21 @@ Draft of the first research paper from Zihaf ([Ch. 17](../chapters/17-research-p
 | `sections/data.tex` | Corpora, lexicon, metre catalogue, oracle | Draft; labels pending OQ-08 |
 | – | Method, evaluation, discussion, reproducibility | Placeholders in `main.tex`; they follow the protocol and the run |
 | `references.bib` | Bibliography | Copied from the architecture document's App. E, with each R-number |
-| `zihaf-paper.sty` | Preamble: fonts, Urdu, citations, tables, gap macros | |
+| `zihaf-paper.sty` | Layout and typography: page, fonts, Urdu, headings, tables, citations, title block, gap macros | |
+| `zihaf-figures.sty` | Figures, charts and algorithms in the same visual language (TikZ, pgfplots, algpseudocodex) | No figures yet |
+| `fonts/` | Libertinus 7.051, Noto Nastaliq Urdu, Noto Naskh Arabic (OFL; see `fonts/FONTS.md`) | |
 | `build.sh`, `Dockerfile` | Build in Docker | |
 
 ## Building
 
 ```sh
-docs/paper/build.sh          # draft: docs/paper/build/main.pdf, gaps shown in colour
-docs/paper/build.sh final    # fails while any gap is left
+paper/build.sh          # draft: paper/build/main.pdf, gaps shown in colour
+paper/build.sh final    # fails while any gap is left
 ```
 
-LuaLaTeX (LuaHBTeX), biber and latexmk from Debian's TeX Live, in Docker; nothing to install locally. The build fails on a LaTeX error, an undefined reference or an undefined citation. Fonts are the architecture document's (`docs/fonts`): Source Serif 4, Inter, JetBrains Mono, and Noto Nastaliq Urdu and Noto Naskh Arabic, shaped by HarfBuzz.
+LuaLaTeX (LuaHBTeX), biber and latexmk from Debian's TeX Live, in Docker; nothing to install locally. The build fails on a LaTeX error, an undefined reference or an undefined citation. A draft numbers its lines for reviewers and marks open gaps; a final build has neither.
+
+**Design.** Two columns on A4 at 10 pt, in the manner of ACM and ACL proceedings. Libertinus Serif for text (oldstyle figures in prose, lining tabular figures in tables), Libertinus Sans for headings, captions and table heads, Libertinus Math for formulae, Libertinus Mono for weight strings; Urdu verse in Noto Nastaliq Urdu and Urdu words in Noto Naskh Arabic, both shaped by HarfBuzz. One accent colour (deep blue) for links and section numbers. Tables use booktabs rules only; figures are TikZ or pgfplots, so they are vector graphics in the paper's own fonts; algorithms use algpseudocodex. Captions go above tables and below figures.
 
 **Writing conventions.**
 
@@ -30,7 +34,7 @@ LuaLaTeX (LuaHBTeX), biber and latexmk from Debian's TeX Live, in Docker; nothin
 - `\wt{=-==}` for weight strings, `\ur{…}` for Urdu in a sentence, `\term{taqti'}{تقطیع}` for a term with its Urdu spelling, the `urduverse` environment for a line of verse in Nastaliq.
 - Section files hold text only; everything about layout is in `zihaf-paper.sty`. When the venue is chosen (OQ-16), its class or style replaces the layout there. If the venue requires BibTeX with natbib instead of biblatex, only the citation block in the preamble changes, not the sections.
 
-**Venue.** Not chosen (OQ-16). Section order follows a usual ACL-style paper, so it can be cut down to any of the venues in [§17 "Venues"](../chapters/17-research-plan.md).
+**Venue.** Not chosen (OQ-16). Section order follows a usual ACL-style paper, so it can be cut down to any of the venues in [§17 "Venues"](../docs/chapters/17-research-plan.md).
 
 ## Rules for this draft
 

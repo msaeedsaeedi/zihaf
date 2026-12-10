@@ -1,0 +1,75 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% Figures, charts and algorithms for the Zihaf paper, in one visual language
+% with zihaf-paper.sty (load that first). Everything is drawn in TikZ or
+% pgfplots, so the PDF holds vector graphics set in the paper's own fonts.
+%
+% Use:
+%   diagrams   \begin{tikzpicture}[zihaf] with node styles box, store, note
+%              and arrows ->, as in an architecture or pipeline figure;
+%   charts     \begin{axis}[zihaf chart, ...] with cycle list "zihaf";
+%   algorithms \begin{algorithm}...\begin{algorithmic}[1] (algpseudocodex);
+%   equations  equation / align, numbered on the right.
+% No figure may show a result that is not in docs/evidence.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{zihaf-figures}[2026/12/10 Zihaf paper figures]
+
+\RequirePackage{amsmath}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds,
+  shapes.geometric, decorations.pathreplacing}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Palette: the accent and two muted companions that stay distinct in grey.
+\definecolor{zihafseries1}{HTML}{1F4E79}
+\definecolor{zihafseries2}{HTML}{B0723A}
+\definecolor{zihafseries3}{HTML}{6F8F72}
+\definecolor{zihaffill}{HTML}{F3F5F8}
+
+\tikzset{
+  zihaf/.style={
+    font=\sffamily\footnotesize, line width=0.5pt, draw=zihafink,
+    >={Stealth[length=4pt, width=3.2pt]}, node distance=5mm and 8mm},
+  box/.style={draw=zihafink, fill=zihaffill, rounded corners=1pt,
+    inner xsep=5pt, inner ysep=3.5pt, align=center},
+  store/.style={draw=zihafink, fill=white, cylinder, shape border rotate=90,
+    aspect=0.18, minimum height=7mm, inner xsep=5pt, align=center},
+  note/.style={font=\sffamily\scriptsize, text=zihafmuted, align=left},
+  weight/.style={font=\ttfamily\small},
+  brace/.style={decorate, decoration={brace, amplitude=3pt, raise=1pt},
+    draw=zihafmuted, line width=0.4pt},
+}
+
+\pgfplotscreateplotcyclelist{zihaf}{
+  {zihafseries1, mark=*, mark size=1.4pt},
+  {zihafseries2, mark=square*, mark size=1.3pt},
+  {zihafseries3, mark=triangle*, mark size=1.6pt},
+  {zihafink, dashed, mark=none}}
+\pgfplotsset{
+  zihaf chart/.style={
+    width=\columnwidth, height=0.62\columnwidth,
+    axis lines=left, axis line style={line width=0.4pt, draw=zihafink},
+    tick style={line width=0.4pt, draw=zihafink}, tick align=outside,
+    major tick length=2.5pt,
+    ticklabel style={font=\sffamily\scriptsize},
+    label style={font=\sffamily\footnotesize},
+    legend style={font=\sffamily\scriptsize, draw=none, fill=none,
+      cells={anchor=west}},
+    legend cell align=left,
+    grid=major, major grid style={line width=0.25pt, draw=black!12},
+    cycle list name=zihaf, line width=0.7pt,
+    scaled ticks=false,
+    /pgf/number format/.cd, 1000 sep={,}}}
+
+% Algorithms: numbered, ruled as in ACM papers, keywords in bold serif.
+\RequirePackage{algorithm}
+\RequirePackage[noEnd=false, indLines=true]{algpseudocodex}
+\floatname{algorithm}{Algorithm}
+\captionsetup[algorithm]{font=small, labelfont={sf,bf}}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algrenewcommand\alglinenumber[1]{{\sffamily\scriptsize\color{zihafmuted}#1}}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\crefname{equation}{Equation}{Equations}
+
+\endinput

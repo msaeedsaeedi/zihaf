@@ -3,7 +3,6 @@ docs/build/
 docs/.quarto/
 docs/.cache/
 docs/index.typ
-docs/paper/build/
 docs/*.log
 
 # Temporaries the data scripts leave if a run is killed mid-write
@@ -30,6 +29,9 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Paper build output
+paper/build/
 
 # Local research scratch (the research phase ended 2026-12-05; its notes are in git history)
 /research/

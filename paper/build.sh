@@ -18,17 +18,16 @@ docker build -q -t "$image" . >/dev/null   # cached unless the Dockerfile change
 
 mkdir -p build
 log=build/build.log
-# docs/ is mounted so the paper can read the shared fonts in docs/fonts.
-if ! docker run --rm -u "$(id -u):$(id -g)" -v "$(cd .. && pwd)":/doc -w /doc/paper \
+if ! docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/paper -w /paper \
   -e HOME=/tmp -e TEXMFVAR=/tmp/texmf-var \
   "$image" latexmk -g -lualatex -bibtex -interaction=nonstopmode -halt-on-error \
   -outdir=build -usepretex="\\def\\zihafmode{$mode}" main.tex >"$log" 2>&1; then
   grep -E '^!|Error' build/main.log >&2 2>/dev/null || tail -n 30 "$log" >&2
-  echo "build failed; full log: docs/paper/$log" >&2
+  echo "build failed; full log: paper/$log" >&2
   exit 1
 fi
 if grep -E 'undefined (references|citations)|Citation .* undefined|Reference .* undefined' build/main.log >&2; then
-  echo "unresolved references; full log: docs/paper/build/main.log" >&2
+  echo "unresolved references; full log: paper/build/main.log" >&2
   exit 1
 fi
-echo "docs/paper/build/main.pdf"
+echo "paper/build/main.pdf"
