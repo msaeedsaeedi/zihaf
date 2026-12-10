@@ -44,7 +44,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
 | WP-QA-05 | Public benchmark | After v1 (ADR-023): datasets, scoring script, docs | QA-03, DAT-05 | – |
 | **Research** |  |  |  |  |
-| WP-RES-01 | Evaluation protocol | Research questions, metrics, baselines and the development/test split, fixed before the matcher is tuned ([Ch. @sec-research]) | DAT-05 | – |
+| WP-RES-01 | Evaluation protocol | Research questions, hypotheses, metrics, baselines, cutoffs, statistics and the development/test split, fixed before the matcher is tuned; the tested scoring script ([Ch. @sec-research], ADR-027) | DAT-05 | – |
 | WP-RES-02 | Annotation agreement | Second annotator on a sample of the golden corpus; agreement report | DAT-05, OQ-03 | QR-01 |
 | WP-RES-03 | Evaluation run | One scripted run on the held-out test part; results frozen with engine, data and config hashes | MS-2, RES-01 | – |
 | WP-RES-04 | Paper | Draft, artefact release and submission to the venue chosen under OQ-16 | RES-03 | – |

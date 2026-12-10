@@ -201,7 +201,7 @@ Improved
 4. Repeat until costs stop changing; the result is a reviewed data file, like any other data change.
 :::
 
-**Learning protocol.** Learn only on lines that fit their poem's metre exactly; keep islah edit costs fixed and out of learning, because learned together they absorb what licences should explain [@R37]; give every cost a floor. Self-training on public-domain diwans uses only poems with a clear dominant metre, drops near-tied lines, uses only lines whose words are all in the lexicon, and is checked on a hand-reviewed set that includes broken lines. Costs are learned on one poet and tested on another. Ghalib alone gives about 526 usable lines ([§@sec-ev-ghalib]): enough for licence costs, not for per-word priors, so more diwans come first.
+**Learning protocol.** Learn only on lines that fit their poem's metre exactly; keep islah edit costs fixed and out of learning, because learned together they absorb what licences should explain [@R37]; give every cost a floor. Self-training on public-domain diwans uses only poems with a clear dominant metre, drops near-tied lines, uses only lines whose words are all in the lexicon, and is checked on a hand-reviewed set that includes broken lines. For the research evaluation, costs are learned on development data and tested on held-out poems; a profile learned without the test poet shows how well costs carry to another poet (ADR-027). Ghalib alone gives about 526 usable lines ([§@sec-ev-ghalib]): enough for licence costs, not for per-word priors, so more diwans come first.
 
 Final tie-break: total cost, then lexicon order, then rule order. Costs learned from classical verse may disfavour modern usage (RSK-08); smoothing and a cost ceiling limit this.
 

@@ -22,15 +22,30 @@ A paper may combine these or report one; the choice is made at WP-RES-04.
 
 ## Protocol {#sec-research-protocol}
 
+The full protocol is `docs/evidence/eval-protocol.md` (ADR-027). The tag `eval-protocol-v1` freezes it with this chapter and the scoring script before cost learning (WP-ENG-09) starts. Later changes are allowed, but each is logged in that file and listed in the paper with its reason.
+
+| ID | Confirmatory hypothesis | Metric and test set | Compared with |
+|------|----------------------------------------------------------------------|--------------------------------|----------------------------------------------|
+| H1 | More held-out lines get the right metre family | BM-ACC-01, labelled Ghalib | Legacy oracle |
+| H2 | More held-out lines get every syllable right | BM-ACC-09, golden | Legacy oracle |
+| H3 | Fewer broken lines accepted, at the same acceptance of real verse | BM-ACC-07 | urdubahr.com's engine at cost ≤ 2 |
+| H4 | Less prose accepted, at the same cutoff | BM-ACC-07 | urdubahr.com's engine at cost ≤ 2 |
+| H5 | Learned costs beat flat costs on full-line taqti | BM-ACC-09, golden | Improved profile, all costs flat |
+| H6 | Islah puts the broken word first more often | BM-ACC-05, poem context | Parity profile (legacy Levenshtein) |
+
+Everything else (other baselines, per-component ablations, ghazal accuracy, reading recall, noise robustness, error analysis) is reported as exploratory.
+
 ::: {.steps title="Evaluation protocol"}
-1. **Fix the protocol.** Before cost learning (WP-ENG-09) starts, WP-RES-01 tags this chapter and the scoring script in git (`eval-protocol-v1`). Later changes are allowed, but each one is listed in the paper with its reason.
-2. **Split the data once.** The golden corpus and labelled divans are split by poem into development (about 70%) and held-out test (about 30%) ([§@sec-corpora]). Costs are learned on one poet and tested on another, as in [§@sec-ranking].
-3. **Freeze the systems.** Each system is recorded by version or date: the engine, data and configuration by their hashes, the baselines by commit or access date. Baselines are run locally and their outputs are not redistributed (App. F, method).
-4. **Run once.** WP-RES-03 runs the scoring script on the held-out test part in one scripted run. A bug found afterwards is fixed and the run repeated, and both runs are reported.
-5. **Report uncertainty.** For accuracy, 95% confidence intervals by paired bootstrap over poems; for paired comparisons between systems, McNemar's test on the same lines.
+1. **Fix the protocol.** WP-RES-01 tags the protocol, this chapter and the scoring script (`eval-protocol-v1`) once ADR-027 is accepted and the script is tested.
+2. **Split the data once.** By poem, about 70% development and 30% held-out ([§@sec-corpora]). Costs, cutoffs and every engine or lexicon change use development data only. Every test set is Ghalib. Costs for the claims are learned on all development data; a cross-poet profile, learned without any Ghalib line, is reported as secondary.
+3. **Build the test sets without an engine.** Held-out verse and labels; corruptions of every held-out line, not filtered by any engine, with a person's blind check of a sample; prose from Wikipedia articles not used before. Held-out labels are made after the freeze, without seeing any engine's output.
+4. **Freeze the systems.** The engine, data and configuration by their hashes, the cutoffs, the baselines by commit, file hash or date. Baselines are run locally and their outputs are not redistributed (App. F, method).
+5. **Run once.** WP-RES-03 runs the scoring script on the held-out part in one scripted run. A bug in the harness found afterwards is fixed and the run repeated; both runs are reported. A bug in Zihaf is fixed for the product, but the paper reports the frozen system.
+6. **Report uncertainty.** 95% intervals by paired bootstrap over poems [@R50]; one-sided paired bootstrap tests [@R49] for H1–H6, with Holm's procedure [@R47] at a family-wise 0.05. McNemar's test [@R46] is reported for binary outcomes but decides nothing, because it treats lines in one poem as independent.
+7. **Report every outcome.** Each hypothesis has a stated fallback if it fails; no metric, baseline or test set is dropped after the run.
 :::
 
-**Agreement study.** A second annotator labels a random sample of at least 100 golden lines without seeing the first annotator's labels or any engine's output (WP-RES-02, OQ-17). Disagreements are discussed and the resolution recorded, but κ is computed on the labels before discussion.
+**Agreement study.** A second annotator labels a random sample of at least 100 golden lines without seeing the first annotator's labels or any engine's output (WP-RES-02, OQ-17). Cohen's κ [@R48] is computed on metre family and on syllable weight, on the labels before discussion. Disagreements are then discussed and the resolution recorded. If κ on metre family is below 0.8, RQ1 is also reported on the lines both annotators agree on.
 
 **Reproducibility.** One command reproduces every table from the released data and a pinned engine version. Wherever the licences allow, the paper's artefact is the repository at a tag.
 
@@ -39,12 +54,14 @@ A paper may combine these or report one; the choice is made at WP-RES-04.
 | Threat | Mitigation |
 |----------------------------------------------|----------------------------------------------------------------------------------|
 | Test lines chosen or fixed with an engine's help, so truth inherits its errors | Golden lines are labelled by people from sources; lines that only one engine agrees on are flagged ([§@sec-ev-ghalib]) |
-| Tuning on the test set | Hash-listed held-out part; CI blocks reads outside the scheduled run |
+| Tuning on the test set | Hash-listed held-out part; CI blocks reads outside the scheduled run; cutoffs chosen on development data; a change whose evidence is a held-out line is rejected |
+| Held-out poems seen before the split | The scale benchmark ran baselines over the whole diwan and informed the coverage pack; disclosed in the paper; no Zihaf cost or cutoff learned from it |
 | One poet dominates (Ghalib) | Cross-poet split; more divans before cost learning (@sec-ranking) |
 | One expert | Agreement study (RQ5); disputed rules reported, not hidden |
 | Typing errors in Wikisource text | Kept as realistic input; a cleaned subset is reported separately |
 | Baselines change without notice | Versions and dates recorded; outputs kept locally for re-scoring |
-| The broken-line set favours one tool's notion of "broken" | Trusted broken set uses lines every tested engine rejects plus a sample checked by a person ([§@sec-corpora]) |
+| The broken-line set favours one tool's notion of "broken" | The test uses corruptions no engine filtered, with a person's blind check of a sample as the noise floor; the oracle-filtered trusted broken set is for development only (ADR-027) |
+| Costs learned partly on the test poet's other poems | Cross-poet profile, learned without Ghalib, reported beside every claim |
 
 ## Venues {#sec-research-venues}
 
