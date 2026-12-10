@@ -4,24 +4,42 @@ Sheets for a person to fill in. They are not read by the engine, the tests or th
 
 ## `coverage.tsv`: words legacy guesses at (WP-DAT-07)
 
-Each lookup key in the development part of the Ghalib corpus that legacy weighs by its letter-count heuristics, because neither its dictionary nor its plural and variation tables have the word. The list comes from the legacy oracle (mode `words`, every reading with ID `-1`); the held-out test part was not used. Keys are sorted by how often they occur.
+Each lookup key in the development part of the Ghalib corpus that legacy weighs by its letter-count heuristics, because its dictionary does not have the word. The list comes from the legacy oracle (mode `words`, every reading with ID `-1`); the held-out test part was not used.
 
-Rows are drafted only from Platts, *A Dictionary of Urdu, Classical Hindi, and English* (1884), as served by the Digital South Asia Library (DSAL), searched by exact headword. No row is drafted from a model's guess (C-08). For a draft row, `syllables` is built from Platts' romanisation and the key's letters, and `weight` is what the engine's weight rules (WP-ENG-03) give for those syllables. `roman` is the weight read directly off the romanisation. `agree` says whether the two match; a final `x` (flexible) matches either weight. A row with `agree` = `no`, or with no syllables, is a Platts sense whose spelling does not fit the key, or a romanisation the drafter could not read. Leave it blank unless you want it.
+### What to do
+
+Only the `todo` column decides how much a row needs from you. Rows are sorted by it, and by how often the word occurs.
+
+| `todo` | What to do |
+|---|---|
+| `decide` | A drafted lexicon row. Fill in `verdict`. Where `verdict` is already `add`, two independent sources agree with the engine's weight (see below): check the row and change the verdict if it is wrong. |
+| `optional` | Another sense of the same word, or a draft whose weights disagree. Leave it blank unless you want it. |
+| `none` | Nothing to add: a form the lookup-time rules may derive (issue #86), a single letter, or a word neither dictionary has in this spelling, usually a compound written as one word or a damaged token. Leave it blank, or write a row in `note` yourself if you know the word. |
+
+For a `decide` row, check three things: the sense (`gloss`) fits the word in Ghalib's lines, the syllable split (`syllables`) is right, and the weight (`vazn`) is how the word scans. `legacy` shows what legacy guessed, for comparison.
+
+### Sources
+
+Rows are drafted only from dictionaries, never from a model's guess (C-08):
+
+- **Platts**, *A Dictionary of Urdu, Classical Hindi, and English* (1884), searched by exact headword in the Digital South Asia Library (DSAL). `syllables` is built from Platts' romanisation and the key's letters.
+- **Rekhta Dictionary** (rekhtadictionary.com), for words with no usable Platts entry, and as a check on Platts drafts: its entries give a weight (`Vazn`, 2 long and 1 short). Only the weight and a link are kept here; the `rekhta` column opens the search for the word.
+
+`vazn` is the engine's weight for the drafted syllables (WP-ENG-03), in Rekhta's digits; a final flexible syllable counts as long. `platts_vazn` is the weight read off Platts' romanisation, and `rekhta_vazn` the weights Rekhta gives for this spelling. A draft is `decide` when its `vazn` matches the weight of the source it was drafted from. `verdict` is pre-filled with `add` only when it matches both Platts and Rekhta. Otherwise `note` says why not: Rekhta gives a different weight (check these first), or only one dictionary has the word.
+
+### Columns
 
 | Column | Meaning |
 |---|---|
-| `key` | The lookup key, as the engine normalises it. |
-| `freq` | Times it occurs in the development Ghalib lines. |
-| `spellings` | The spellings in the text that give this key. |
-| `legacy` | Legacy's heuristic weights, for comparison. |
-| `class` | `headword`: Platts has this spelling. `inflection`: it is a form of `lemma` (a guess from its ending; check it). `none`: no Platts headword was found for the spelling or a dictionary form. |
-| `lemma` | The dictionary form the draft is for. For `inflection` rows whose lemma is already in the lexicon, nothing is drafted: the lookup-time rules (R-LEX-020, issue #86) may derive the form. |
-| `platts` | Page and entry number in Platts. |
-| `origin`, `translit`, `gloss` | Platts' origin label, romanisation and the start of its gloss. |
-| `syllables`, `language`, `weight` | The draft row: syllables in the lexicon's notation, the language from Platts' origin label, and the engine's weight. |
-| `roman`, `agree` | The independent weight from the romanisation, and whether it matches. |
-| `suggest` | `yes` for the first agreeing sense of each spelling and language. A hint only. |
-| `verdict`, `note` | Yours to fill in. |
+| `todo` | See above. |
+| `key`, `freq`, `spellings` | The lookup key as the engine normalises it, how often it occurs in the development lines, and the spellings in the text that give it. |
+| `legacy` | Legacy's heuristic weight (`=` long, `-` short, `x` flexible). |
+| `source`, `ref` | Where the draft comes from: Platts page and entry number, or the Rekhta entry. `platts (X)` drafts the dictionary form X of an inflected word. |
+| `origin`, `translit`, `gloss` | The source's origin label, romanisation and the start of its gloss. |
+| `syllables`, `language`, `weight` | The draft row: syllables in the lexicon's notation, the language, and the engine's weight in legacy notation. |
+| `vazn`, `platts_vazn`, `rekhta_vazn` | The weight as digits, and the two independent weights to compare it with. |
+| `verdict`, `note` | Yours. |
+| `rekhta` | A link to search Rekhta for the word. |
 
 Fill in `verdict` with one of:
 
@@ -34,4 +52,4 @@ Fill in `verdict` with one of:
 
 Blank rows are not added. Keep each cell on one line and don't use tabs. Any spreadsheet or text editor that keeps TSV as TSV will do.
 
-An added row cites its source in `note`: `Platts p. <page> #<entry> (DSAL)`, plus `checked: <verdict> (maintainer, <date>)`.
+An added row cites its source in `note` (`Platts p. 707 #1 (DSAL)`, or `Rekhta Dictionary, sahii`), plus `checked: <verdict> (maintainer, <date>)`.
