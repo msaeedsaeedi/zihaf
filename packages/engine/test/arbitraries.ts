@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Random lattices and patterns for the matcher property tests (WP-ENG-14).
 // They cover readings of different lengths, cross-word carries, caesuras and
-// substitutable longs. Half the patterns are derived from a real path of the
-// lattice, so a good share of cases have matches to compare.
+// substitutable longs, and the parity profile's strict shorts and legacy
+// caesuras. Half the patterns are derived from a real path of the lattice, so
+// a good share of cases have matches to compare.
 
 import fc from "fast-check";
 import type { Carry, Edge, Lattice, Pattern, Token, Weight } from "../src/index.ts";
@@ -31,12 +32,25 @@ export const lattice: fc.Arbitrary<Lattice> = fc.array(
   },
 );
 
+const inside = (n: number): fc.Arbitrary<number[]> =>
+  fc
+    .uniqueArray(fc.integer({ min: 1, max: Math.max(1, n - 1) }), { maxLength: 2 })
+    .map((cs) => (n > 1 ? cs.sort((a, b) => a - b) : []));
+
+// A strict short is legacy's extra final short; one elsewhere is rarer.
 const fixedPattern: fc.Arbitrary<Pattern> = fc
-  .array(fc.constantFrom<Token>("=", "-"), { minLength: 1, maxLength: 10 })
+  .tuple(
+    fc.array(fc.constantFrom<Token>("=", "-", "=", "-", "=", "-", "=", "-", "S", "X"), {
+      minLength: 1,
+      maxLength: 10,
+    }),
+    fc.boolean(),
+  )
+  .map(([tokens, strictEnd]) => (strictEnd ? [...tokens, "S" as Token] : tokens))
   .chain((tokens) =>
     fc
-      .uniqueArray(fc.integer({ min: 1, max: Math.max(1, tokens.length - 1) }), { maxLength: 2 })
-      .map((cs) => ({ tokens, caesuras: tokens.length > 1 ? cs.sort((a, b) => a - b) : [] })),
+      .tuple(inside(tokens.length), inside(tokens.length))
+      .map(([caesuras, legacyCaesuras]) => ({ tokens, caesuras, legacyCaesuras })),
   );
 
 const hindiPattern: fc.Arbitrary<Pattern> = fc
@@ -60,7 +74,17 @@ function derived(lat: Lattice, seeds: readonly number[]): Pattern | undefined {
     const offered =
       next() % 3 === 0 ? concrete.map((_, i) => i).filter((i) => i > 0) : [...path.plainBoundaries];
     const caesuras = offered.filter(() => next() % 3 === 0).sort((a, b) => a - b);
-    return { tokens: concrete as Token[], caesuras };
+    // Parity: a legacy caesura one syllable before a word end, and a final
+    // short that only `-` fills (R-MTR-002, R-MTR-010).
+    const ends = path.words.map((w) => w.end - 1).filter((c) => c > 0 && c < concrete.length);
+    const legacyCaesuras = [...new Set(ends.filter(() => next() % 4 === 0))].sort((a, b) => a - b);
+    const tokens: Token[] = concrete.map((w) => (w === "=" ? "=" : "-"));
+    if (tokens.at(-1) === "-" && next() % 2 === 0) tokens[tokens.length - 1] = "S";
+    // Parity: a syllable only x fills, where the path has an x.
+    path.weights.forEach((w, k) => {
+      if (w === "x" && next() % 4 === 0) tokens[k] = "X";
+    });
+    return { tokens, caesuras, legacyCaesuras };
   }
   // Substitutable longs: fold some `=` and `--` into `L`.
   const tokens: Token[] = [];
@@ -80,7 +104,7 @@ export const scanCase: fc.Arbitrary<{ lattice: Lattice; patterns: Pattern[] }> =
     lattice,
     fc.array(fc.oneof(fixedPattern, hindiPattern), { maxLength: 6 }),
     fc.array(fc.array(fc.nat(1000), { minLength: 8, maxLength: 8 }), {
-      minLength: 1,
+      minLength: 2,
       maxLength: 4,
     }),
   )

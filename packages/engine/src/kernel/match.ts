@@ -17,8 +17,15 @@ interface Live {
 
 /** Work counters (§11, "Work counters instead of time"). */
 export interface Counters {
+  /** Lattice states visited. */
   states: number;
+  /** Readings relaxed from a visited state. */
   edges: number;
+  /**
+   * Machine-word operations: one per 32-bit word of each bitset AND, AND NOT
+   * or OR on the fixed track, one per automaton per syllable step.
+   */
+  ops: number;
 }
 
 const key = (offset: number, carry: number): number => offset * 3 + carry;
@@ -29,6 +36,10 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
   let states = new Map<number, Live>();
   const start: Live = { fixed: fixed.all.slice(), auto: Uint32Array.from(automata, () => 1) };
   states.set(key(0, PLAIN), start);
+
+  // Machine words per fixed-track bitset: the cost of one operation on it.
+  const width = fixed.all.length;
+  let ops = 0;
 
   for (const edges of lattice) {
     const next = new Map<number, Live>();
@@ -50,20 +61,22 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
           if (fixedAlive) {
             const lg = fixed.long[pos];
             const sh = fixed.short[pos];
-            if (!lg || !sh) fixedAlive = false;
-            else if (w === "=") fixedAlive = andInPlace(f, lg);
-            else if (w === "-") fixedAlive = andInPlace(f, sh);
+            const fl = fixed.flexible[pos];
+            if (!lg || !sh || !fl) fixedAlive = false;
             else {
-              const either = lg.slice();
-              orInPlace(either, sh);
-              fixedAlive = andInPlace(f, either);
+              ops += width;
+              fixedAlive = andInPlace(f, w === "=" ? lg : w === "-" ? sh : fl);
             }
             // Inside a word, no caesura (R-MTR-010).
             const c = fixed.caesuraAt[pos + 1];
-            if (fixedAlive && j < len - 1 && c) fixedAlive = andNotInPlace(f, c);
+            if (fixedAlive && j < len - 1 && c) {
+              ops += width;
+              fixedAlive = andNotInPlace(f, c);
+            }
           }
           if (autoAlive) {
             autoAlive = false;
+            ops += a.length;
             for (let i = 0; i < a.length; i++) {
               const au = automata[i];
               const s = au ? step(au, a[i] ?? 0, w) : 0;
@@ -76,12 +89,23 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
         // when this reading carries into the next word (R-MTR-010).
         const end = offset + len;
         const c = fixed.caesuraAt[end];
-        if (fixedAlive && e.to !== PLAIN && c) fixedAlive = andNotInPlace(f, c);
+        if (fixedAlive && e.to !== PLAIN && c) {
+          ops += width;
+          fixedAlive = andNotInPlace(f, c);
+        }
+        // Parity: legacy rejects a word of two or more syllables that ends
+        // one past a caesura on anything but a short (R-MTR-010).
+        const lc = fixed.legacyCheckAt[end];
+        if (fixedAlive && len >= 2 && e.weights[len - 1] !== "-" && lc) {
+          ops += width;
+          fixedAlive = andNotInPlace(f, lc);
+        }
         if (!fixedAlive && !autoAlive) continue;
         if (!fixedAlive) f.fill(0);
         const nk = key(end, e.to);
         const prev = next.get(nk);
         if (prev) {
+          ops += width + a.length;
           orInPlace(prev.fixed, f);
           for (let i = 0; i < a.length; i++)
             prev.auto[i] = ((prev.auto[i] ?? 0) | (a[i] ?? 0)) >>> 0;
@@ -89,6 +113,8 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
       }
     }
     states = next;
+    if (counters) counters.ops += ops;
+    ops = 0;
   }
 
   const out: number[] = [];

@@ -2,7 +2,9 @@
 // @zihaf/engine — pre-release. So far: normaliser and tokeniser (WP-ENG-01),
 // the lexicon artefact reader (WP-ENG-02), the legacy weight port
 // (WP-ENG-03), the matching kernel prototype (WP-ENG-14) and the parity
-// lattice with the legacy cross-word rules (WP-ENG-04).
+// lattice with the legacy cross-word rules (WP-ENG-04), and the catalogue
+// and parity matcher (WP-ENG-05).
+export * from "./catalogue/index.ts";
 export * from "./kernel/index.ts";
 export * from "./lattice/index.ts";
 export * from "./lexicon/index.ts";

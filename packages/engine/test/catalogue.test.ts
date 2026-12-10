@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// WP-ENG-05: the catalogue artefact decoder and the parity expansion. The
+// agreement with the oracle on real metres is in
+// packages/data/test/matcher-parity.test.ts; these tests pin the pieces.
+
+import { describe, expect, test } from "bun:test";
+import {
+  CATALOGUE_FORMAT,
+  type CatalogueMetre,
+  decodeCatalogue,
+  parityCatalogue,
+  PLAIN,
+  scanParity,
+  searchRank,
+} from "../src/index.ts";
+
+const metre = (over: Partial<CatalogueMetre> = {}): CatalogueMetre => ({
+  id: "m",
+  legacyIndex: 0,
+  group: "regular",
+  nameUr: "بحر",
+  nameEn: "Bahr",
+  frequency: "common",
+  usage: 1,
+  pattern: "==/-=",
+  variants: ["final_short"],
+  ...over,
+});
+const artefact = (...metres: unknown[]): unknown => ({ format: CATALOGUE_FORMAT, metres });
+
+describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
+  const err = (json: unknown): string => {
+    try {
+      decodeCatalogue(json);
+      return "accepted";
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+
+  test("a valid artefact is accepted unchanged", () => {
+    const m = metre();
+    expect(decodeCatalogue(artefact(m))).toEqual({ format: 1, metres: [m] });
+    expect(err(artefact(metre({ group: "hindi", pattern: "=(=)/=(=)/=", usage: null })))).toBe(
+      "accepted",
+    );
+    expect(err(artefact(metre({ group: "zamzama", pattern: "(=)=/(=)", usage: null })))).toBe(
+      "accepted",
+    );
+  });
+
+  test("the artefact itself", () => {
+    expect(err(null)).toBe("catalogue: artefact: expected an object");
+    expect(err([])).toBe("catalogue: artefact: expected an object");
+    expect(err({ format: 2, metres: [metre()] })).toBe("catalogue: artefact: format 2, expected 1");
+    expect(err({ format: 1, metres: [] })).toBe("catalogue: artefact: expected a list of metres");
+    expect(err({ format: 1 })).toBe("catalogue: artefact: expected a list of metres");
+  });
+
+  test("fields of a metre", () => {
+    expect(err(artefact(7))).toBe("catalogue: metre 0: expected an object");
+    expect(err(artefact(metre({ legacyIndex: -1 })))).toBe(
+      "catalogue: metre 0 legacyIndex: expected a whole number from 0",
+    );
+    expect(err(artefact(metre({ legacyIndex: 1.5 })))).toContain("legacyIndex");
+    expect(err(artefact(metre({ usage: 2 })))).toBe(
+      "catalogue: metre 0 usage: expected 0, 1 or null",
+    );
+    expect(err(artefact(metre({ group: "free" as "regular" })))).toBe(
+      'catalogue: metre 0 group: "free" is not one of regular, rubai, hindi, zamzama',
+    );
+    expect(err(artefact(metre({ frequency: "often" as "common" })))).toContain("frequency");
+    expect(err(artefact(metre({ variants: ["extra" as "final_short"] })))).toBe(
+      'catalogue: metre 0 variants[0]: "extra" is not one of final_short, caesura_short',
+    );
+    expect(err(artefact(metre({ id: "" })))).toBe(
+      "catalogue: metre 0 id: expected a non-empty string",
+    );
+    expect(err(artefact(metre({ nameUr: undefined as unknown as string })))).toContain("nameUr");
+  });
+
+  test("patterns", () => {
+    const bad = (group: CatalogueMetre["group"], pattern: string): string =>
+      err(artefact(metre({ group, pattern })));
+    expect(bad("regular", "==x")).toBe(
+      'catalogue: metre 0 pattern: "==x" is not a regular pattern',
+    );
+    expect(bad("regular", "=(=)/=")).toContain("is not a regular pattern");
+    expect(bad("regular", "/==")).toContain("is not a regular pattern");
+    expect(bad("regular", "==/")).toContain("is not a regular pattern");
+    expect(bad("regular", "==//=")).toContain("is not a regular pattern");
+    expect(bad("rubai", "==+")).toContain("is not a rubai pattern");
+    expect(bad("regular", "=+=+=")).toBe("catalogue: metre 0 pattern: more than one caesura");
+    expect(bad("hindi", "=(=")).toContain("is not a hindi pattern");
+    expect(bad("hindi", "=+=")).toContain("is not a hindi pattern");
+    expect(bad("regular", "=-+=-")).toBe("accepted");
+  });
+
+  test("repeated ids and legacy indices", () => {
+    expect(err(artefact(metre(), metre({ legacyIndex: 1 })))).toBe(
+      "catalogue: metre 1: id m repeats metre 0",
+    );
+    expect(err(artefact(metre(), metre({ id: "n" })))).toBe(
+      "catalogue: metre 1: legacyIndex 0 repeats",
+    );
+  });
+});
+
+describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004: parity forms", () => {
+  // Legacy's four forms (codeTree.cs:269–272): meter without "+", meter2 =
+  // without "+" plus "-", meter3 = "+" as "-" plus "-", meter4 = "+" as "-".
+  test("a metre without a caesura has two forms", () => {
+    const cat = parityCatalogue(decodeCatalogue(artefact(metre({ pattern: "==/-=" }))) as never);
+    expect(cat.patterns.map((p) => p.tokens.join(""))).toEqual(["==-=", "==-=S"]);
+    expect(cat.forms.map((f) => f.form)).toEqual(["as-written", "final-short"]);
+    expect(cat.patterns.every((p) => p.caesuras.length === 0)).toBe(true);
+    expect(cat.patterns.every((p) => p.legacyCaesuras?.length === 0)).toBe(true);
+  });
+
+  test("a metre with a caesura has four forms and the last-word patterns", () => {
+    const cat = parityCatalogue(
+      decodeCatalogue(artefact(metre({ pattern: "=-/=+=-/=" }))) as never,
+    );
+    const by = (form: string) =>
+      cat.patterns.filter((_, i) => cat.forms[i]?.form === form).map((p) => p.tokens.join(""));
+    expect(by("as-written")).toEqual(["=-==-="]);
+    expect(by("final-short")).toEqual(["=-==-=S"]);
+    expect(by("caesura-short")).toEqual(["=-=-=-="]);
+    expect(by("both")).toEqual(["=-=-=-=S"]);
+    // final-short =-==-=- against caesura-short =-=-=-=: positions 3 to 6
+    // differ, so from each possible start of the last word they become X.
+    expect(by("final-short-flexible")).toEqual([
+      "=-=XXXX",
+      "=-=XXXX",
+      "=-=XXXX",
+      "=-=XXXX",
+      "=-==XXX",
+      "=-==-XX",
+      "=-==-=X",
+    ]);
+    const flexible = cat.patterns.filter((_, i) => cat.forms[i]?.form === "final-short-flexible");
+    expect(flexible.map((p) => p.caesuras)).toEqual([[], [1], [2], [3], [4], [5], [6]]);
+    // Every form carries legacy's caesura after three syllables (R-MTR-010).
+    expect(new Set(cat.patterns.map((p) => JSON.stringify(p.legacyCaesuras)))).toEqual(
+      new Set(["[3]"]),
+    );
+  });
+
+  test("Hindi and zamzama metres are left to WP-ENG-06", () => {
+    const cat = parityCatalogue(
+      decodeCatalogue(
+        artefact(
+          metre(),
+          metre({ id: "h", legacyIndex: 1, group: "hindi", pattern: "=(=)/=", usage: null }),
+        ),
+      ) as never,
+    );
+    expect(cat.forms.every((f) => cat.metres[f.metre]?.id === "m")).toBe(true);
+    expect(cat.metres.map((m) => m.id)).toEqual(["m", "h"]);
+  });
+});
+
+describe("R-MTR-050: legacy's search order", () => {
+  test("used regular metres, then unused, then rubai, then Hindi and zamzama", () => {
+    const ms = [
+      metre({ id: "rubai", legacyIndex: 1, group: "rubai", usage: null }),
+      metre({ id: "unused", legacyIndex: 2, usage: 0 }),
+      metre({ id: "used-late", legacyIndex: 3, usage: 1 }),
+      metre({ id: "hindi", legacyIndex: 0, group: "hindi", pattern: "=(=)", usage: null }),
+      metre({ id: "used", legacyIndex: 4, usage: 1, pattern: "==" }),
+    ];
+    const order = [...ms].sort((a, b) => searchRank(a) - searchRank(b)).map((m) => m.id);
+    expect(order).toEqual(["used-late", "used", "unused", "rubai", "hindi"]);
+    const cat = parityCatalogue(decodeCatalogue(artefact(...ms)) as never);
+    // A line that fits two metres lists them in that order.
+    const line = [{ word: "دل", length: 2, ids: [1], readings: [{ code: "==-=", rules: [] }] }];
+    expect(scanParity(cat, line).map((m) => m.id)).toEqual(["used-late", "unused", "rubai"]);
+  });
+});
+
+describe("R-MTR-001: in parity an empty first reading never matches", () => {
+  test("the path through the empty reading is dropped, the others stay", () => {
+    const cat = parityCatalogue(decodeCatalogue(artefact(metre({ pattern: "==" }))) as never);
+    const word = (codes: string[]) => ({
+      word: "دل",
+      length: 2,
+      ids: [1],
+      readings: codes.map((code) => ({ code, rules: [] })),
+    });
+    expect(scanParity(cat, [word(["", "="]), word(["="])]).map((m) => m.id)).toEqual(["m"]);
+    expect(scanParity(cat, [word([""]), word(["=="])])).toEqual([]);
+    // An empty reading later in the line is fine.
+    expect(scanParity(cat, [word(["=="]), word([""])]).map((m) => m.id)).toEqual(["m"]);
+    expect(PLAIN).toBe(0);
+  });
+});

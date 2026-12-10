@@ -14,8 +14,11 @@ out="$web/dist"
 rm -rf "$out"
 mkdir -p "$out/artefacts"
 cp -R "$web/public/." "$out/"
-lexicon="$(jq -er '.lexicon.file' "$data/version.json")"
-cp "$data/$lexicon" "$out/artefacts/$lexicon"
+for key in lexicon catalogue; do
+  file="$(jq -er ".$key.file" "$data/version.json")"
+  cp "$data/$file" "$out/artefacts/$file"
+done
 # The site's manifest: the data manifest with paths relative to the site root.
-jq '.lexicon.file = "artefacts/" + .lexicon.file' "$data/version.json" > "$out/version.json"
+jq '.lexicon.file = "artefacts/" + .lexicon.file | .catalogue.file = "artefacts/" + .catalogue.file' \
+  "$data/version.json" > "$out/version.json"
 echo "apps/web/dist: $(find "$out" -type f | wc -l | tr -d ' ') files"

@@ -34,7 +34,7 @@ using Aruuz.Models;
 
 public static class Driver
 {
-    const string Oracle = "aruuz@058fcd6+driver@4";
+    const string Oracle = "aruuz@058fcd6+driver@5";
 
     public static int Main(string[] args)
     {
@@ -64,12 +64,15 @@ public static class Driver
                 output.WriteLine(Run(i + 1, text, body));
             }
         }
-        else if (mode == "crossword")
+        else if (mode == "crossword" || mode == "metre")
         {
             for (int i = 0; i < lines.Count; i++)
             {
                 string text = lines[i];
-                output.WriteLine(Run(i + 1, text, () => CrossWord(text)));
+                Func<string> body;
+                if (mode == "crossword") body = () => CrossWord(text);
+                else body = () => Metre(text);
+                output.WriteLine(Run(i + 1, text, body));
             }
         }
         else if (mode == "assign" || mode == "words" || mode == "guess")
@@ -88,7 +91,7 @@ public static class Driver
         }
         else
         {
-            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem | assign | words | guess | crossword");
+            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem | assign | words | guess | crossword | metre");
             return 2;
         }
         output.Flush();
@@ -231,7 +234,8 @@ public static class Driver
     // input. Scan keeps a word's codes when it already has some (:3736), so
     // no lookup runs. Scan then calls findMeter; a fault there comes after
     // the rules and is ignored, a fault inside Scan is the rules' own.
-    static string CrossWord(string text)
+    // A line of prefilled words: word|length|ids|codes, separated by tabs.
+    static Lines CodedLine(string text)
     {
         var line = new Lines("");
         foreach (string field in text.Split('\t'))
@@ -246,8 +250,13 @@ public static class Driver
             w.code.AddRange(f[3].Split(','));
             line.wordsList.Add(w);
         }
+        return line;
+    }
+
+    static string CrossWord(string text)
+    {
         var scn = NewScansion(false, 2);
-        scn.addLine(line);
+        scn.addLine(CodedLine(text));
         try
         {
             scn.Scan(0);
@@ -259,6 +268,33 @@ public static class Driver
         var parts = new List<string>();
         foreach (Words w in scn.lstLines[0].wordsList)
             parts.Add("{\"word\":" + Str(w.word) + ",\"codes\":" + StrList(w.code) + ",\"graft\":" + StrList(w.taqtiWordGraft) + "}");
+        return "[" + string.Join(",", parts) + "]";
+    }
+
+    // Every reading path findMeter returns for a prefilled line, in legacy
+    // order: the code index chosen for each word (graft readings count after
+    // the word's own codes), the codes, and the metre indices it fits.
+    // Indices from 141 are the Hindi and zamzama machines.
+    static string Metre(string text)
+    {
+        var scn = NewScansion(false, 2);
+        scn.addLine(CodedLine(text));
+        var parts = new List<string>();
+        foreach (scanPath p in scn.Scan(0))
+        {
+            var refs = new List<string>();
+            var codes = new List<string>();
+            // location[0] is the tree root.
+            for (int i = 1; i < p.location.Count; i++)
+            {
+                refs.Add(p.location[i].codeRef.ToString());
+                codes.Add(p.location[i].code);
+            }
+            var meters = new List<string>();
+            foreach (int m in p.meters) meters.Add(m.ToString());
+            parts.Add("{\"refs\":[" + string.Join(",", refs) + "],\"codes\":" + StrList(codes)
+                + ",\"meters\":[" + string.Join(",", meters) + "]}");
+        }
         return "[" + string.Join(",", parts) + "]";
     }
 

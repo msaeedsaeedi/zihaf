@@ -19,6 +19,8 @@ interface Path {
   readonly cost: number;
   /** Syllable offsets of the internal word boundaries that are plain. */
   readonly plainBoundaries: ReadonlySet<number>;
+  /** Each word on the path: where it ends, its length and its last weight. */
+  readonly words: readonly { end: number; length: number; last: Weight | undefined }[];
 }
 
 export function allPaths(lattice: Lattice): Path[] {
@@ -30,6 +32,7 @@ export function allPaths(lattice: Lattice): Path[] {
     weights: Weight[],
     cost: number,
     plain: Set<number>,
+    words: Path["words"],
   ): void => {
     if (i === lattice.length) {
       if (carry === PLAIN)
@@ -38,6 +41,7 @@ export function allPaths(lattice: Lattice): Path[] {
           weights: [...weights],
           cost,
           plainBoundaries: new Set(plain),
+          words,
         });
       return;
     }
@@ -46,14 +50,19 @@ export function allPaths(lattice: Lattice): Path[] {
       const w = [...weights, ...e.weights];
       const pl = new Set(plain);
       if (i < lattice.length - 1 && e.to === PLAIN) pl.add(w.length);
-      walk(i + 1, e.to, [...edges, ei], w, cost + e.cost, pl);
+      const word = { end: w.length, length: e.weights.length, last: e.weights.at(-1) };
+      walk(i + 1, e.to, [...edges, ei], w, cost + e.cost, pl, [...words, word]);
     });
   };
-  walk(0, PLAIN, [], [], 0, new Set());
+  walk(0, PLAIN, [], [], 0, new Set(), []);
   return out;
 }
 
-/** Every concrete weight string of a pattern: each `L` is `=` or `--`. */
+/**
+ * Every concrete weight string of a pattern: each `L` is `=` or `--`. `S`
+ * stays `S`, a short that only `-` fills, and `X` stays `X`, a syllable only
+ * `x` fills.
+ */
 export function expand(p: Pattern): string[] {
   return p.tokens.reduce<string[]>(
     (acc, t) => acc.flatMap((s) => (t === "L" ? [s + "=", s + "--"] : [s + t])),
@@ -64,9 +73,14 @@ export function expand(p: Pattern): string[] {
 export function pathMatches(path: Path, p: Pattern): boolean {
   // R-MTR-010: every caesura falls on a plain word boundary.
   if (!p.caesuras.every((c) => path.plainBoundaries.has(c))) return false;
+  // R-MTR-010, parity: no word of two or more syllables ends one syllable
+  // after a legacy caesura unless its last weight is `-`.
+  for (const c of p.legacyCaesuras ?? [])
+    if (path.words.some((w) => w.end === c + 1 && w.length >= 2 && w.last !== "-")) return false;
+  const fits = (w: Weight, t: string | undefined): boolean =>
+    t === "S" ? w === "-" : t === "X" ? w === "x" : w === "x" || w === t;
   return expand(p).some(
-    (s) =>
-      s.length === path.weights.length && path.weights.every((w, k) => w === "x" || w === s[k]),
+    (s) => s.length === path.weights.length && path.weights.every((w, k) => fits(w, s[k])),
   );
 }
 

@@ -831,10 +831,10 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | `codeTree.cs:279–316` (`checkCodeLength`), `:524–531` (`isMatch`). |
 | Statement | A line fits a metre if its weights, joined, have the pattern's length and agree at every position, where `x` agrees with both `=` and `-`. |
 | Applies | Every metre in the catalogue. |
-| Effect | Match or no match. |
+| Effect | Match or no match. Parity: a reading path whose first reading is empty never matches, because legacy's word check fails while nothing has been read (`codeTree.cs:534`); an empty reading later in the line is fine. |
 | Cost | None. |
-| Examples | The four Ghalib ghazals in `docs/evidence/oracle-validation.md`, 35/37 lines. |
-| Tests | `packages/engine/test/matcher.test.ts`; WP-ENG-05; names contain `R-MTR-001`. |
+| Examples | The four Ghalib ghazals in `docs/evidence/oracle-validation.md`, 35/37 lines. A first word read as empty, then `-===` four times: no match in parity (oracle, mode `metre`). |
+| Tests | `packages/engine/test/matcher.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-001`. |
 
 #### R-MTR-002 Extra final short
 
@@ -845,10 +845,10 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | `codeTree.cs:270` (`meter + "-"`), `:317–355`. |
 | Statement | A line may end with one extra short syllable. |
 | Applies | Parity: every metre. Improved: metres whose catalogue entry allows it (A7). |
-| Effect | Pattern plus a final `-`. |
+| Effect | Pattern plus a final `-`. Parity: only `-` fills the extra short, not `x`, because legacy's word check requires a word ending there to end in `-` (`codeTree.cs:617–624`); the exception for metres with a caesura is under R-MTR-003. |
 | Cost | Parity: 0. Improved: `licence.final_short`. |
 | Examples | A line ending in دوست `=-` fits a metre ending `=`. |
-| Tests | WP-ENG-05; names contain `R-MTR-002`. |
+| Tests | `packages/engine/test/matcher.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-002`. |
 
 #### R-MTR-003 Short at a caesura
 
@@ -859,10 +859,10 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | `codeTree.cs:272` (`+` → `-`), `:395–433`. |
 | Statement | The first half-line of a metre with a caesura may end with one extra short. |
 | Applies | Metres with `+`. |
-| Effect | `-` inserted at the caesura. |
+| Effect | `-` inserted at the caesura. Parity: legacy checks each word against any of the forms and the whole line against one of them (`codeTree.cs:812–915`, `:247–440`). So in a metre with a caesura, a line one syllable longer than the metre whose final syllable is `x` fits when it fits the final-short form and its last word also fits the caesura-short form; inside the last word, where the two forms differ, only `x` fits both. |
 | Cost | Parity: 0. Improved: `licence.caesura_short`. |
 | Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===`. |
-| Tests | WP-ENG-05; names contain `R-MTR-003`. |
+| Tests | `packages/engine/test/matcher.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-003`. |
 
 #### R-MTR-004 Both variants together
 
@@ -876,7 +876,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Effect | Both extra shorts. |
 | Cost | Sum of both costs. |
 | Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===-`. |
-| Tests | WP-ENG-05; names contain `R-MTR-004`. |
+| Tests | `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-004`. |
 
 #### R-MTR-010 No word across a caesura
 
@@ -890,7 +890,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Effect | Parity: legacy only rejects a word of two or more syllables that ends exactly one syllable after the caesura with a long; one ending there with a short is taken as R-MTR-003, and a word that runs further is not checked. Improved: a path is rejected if syllable *c* falls inside a reading, or at a boundary where a consonant or vowel is carried into the next word (alif-wasl, izafat, ataf). |
 | Cost | None: a hard constraint. |
 | Examples | `== / =` with caesura after 2: matches when the first word is `==`; fails when the first word ends at syllable 1, or when it carries into the second (A4). |
-| Tests | `packages/engine/test/matcher.test.ts`, "R-MTR-010: no word across a caesura, and none at a carried boundary"; random cases in the ADR-007 property tests. |
+| Tests | `packages/engine/test/matcher.test.ts`, "R-MTR-010: no word across a caesura, and none at a carried boundary" and "R-MTR-010: in parity only a word ending one past the caesura is checked"; random cases in the ADR-007 property tests; `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`). |
 
 #### R-MTR-020 Hindi and zamzama
 
@@ -918,7 +918,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Effect | Match as R-MTR-001 to -004. |
 | Cost | None. Pritchett's other 12 forms differ only by the final short, which R-MTR-002 covers (A8). |
 | Examples | `==-/-==-/-==-/-=`. |
-| Tests | WP-ENG-05; names contain `R-MTR-030`. |
+| Tests | `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-030`. |
 
 #### R-MTR-040 Catalogue sanity checks
 
@@ -946,7 +946,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Effect | Order and label only; nothing is removed. The improved profile turns the class into a prior (R-RNK-030). |
 | Cost | Parity: none. |
 | Examples | A line that fits a common and a rare metre lists the common one first. |
-| Tests | WP-ENG-05; names contain `R-MTR-050`. |
+| Tests | `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-050`. |
 
 ### Ranking
 

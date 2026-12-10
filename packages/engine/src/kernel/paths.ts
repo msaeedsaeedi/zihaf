@@ -39,6 +39,8 @@ function advance(p: Pattern, pos: number, w: Weight): number[] {
   }
   if (token === "=" && w !== "-") out.push(pos + 2);
   if (token === "-" && w !== "=") out.push(pos + 2);
+  if (token === "S" && w === "-") out.push(pos + 2);
+  if (token === "X" && w === "x") out.push(pos + 2);
   if (token === "L") {
     if (w !== "-") out.push(pos + 2);
     if (w !== "=") out.push(pos + 1);
@@ -48,6 +50,14 @@ function advance(p: Pattern, pos: number, w: Weight): number[] {
 
 const isCaesura = (p: Pattern, pos: number): boolean =>
   pos % 2 === 0 && p.caesuras.includes(pos >> 1);
+
+// Parity, R-MTR-010: a word of two or more syllables that ends at `pos`, one
+// past a legacy caesura, must end in `-`.
+const failsLegacyCaesura = (p: Pattern, pos: number, weights: readonly Weight[]): boolean =>
+  weights.length >= 2 &&
+  weights[weights.length - 1] !== "-" &&
+  pos % 2 === 0 &&
+  (p.legacyCaesuras ?? []).includes((pos >> 1) - 1);
 
 /** The cheapest exact path for pattern `index`, or undefined if none. */
 export function cheapestPath(
@@ -79,6 +89,7 @@ export function cheapestPath(
         const path = [...best.path, ei];
         for (const pos of new Set(positions)) {
           if (e.to !== PLAIN && isCaesura(p, pos)) continue;
+          if (failsLegacyCaesura(p, pos, e.weights)) continue;
           const nk = k(e.to, pos);
           const prev = next.get(nk);
           if (!prev || comparePaths(cost, path, prev.cost, prev.path) < 0)
