@@ -84,4 +84,12 @@ Tool descriptions state that verdicts come from a deterministic engine and that 
 | `zihaf diff` | Behaviour diff against a git ref or the oracle |
 | `zihaf mcp` | MCP server over standard I/O for local agents |
 
+Built so far (`apps/cli`, run as `bun run zihaf …` in a checkout): `scan`, `islah`, `metres`, `lint`, `build-data`, and `version`, which prints the versions of the engine, artefacts and configuration. `bench` (WP-QA-02), `diff` (WP-QA-01) and `mcp` (WP-API-01) exit with a message naming their work package.
+
+- **Input.** A file, or standard input when the file is missing or `-`. One poem line per input line; blank lines are skipped, and text output numbers lines as in the input. `--focus` takes such a line number.
+- **Options.** `--profile`, `--groups`, `--max-readings` (scan) and `--budget` (islah) set the configuration. Values outside the table above, or input over the CLI's ceilings, are refused, never cut down.
+- **Output.** `--format json` prints the result as the schema gives it (`PoemResult`, `IslahResult`, the metre entries, `Versions`). Text output is for reading and is not a stable format.
+- **Artefacts.** Read from `packages/data/dist`, or `--data dir`. Each file must match the size and SHA-256 in `version.json`.
+- **Exit codes.** 0 done; 1 failed (unreadable input, missing or corrupt artefacts, unknown metre, not built); 2 usage error. A line that does not fit is a result, not a failure.
+
 Packages: `@zihaf/engine`, `@zihaf/data` (artefacts, versioned with the data), `@zihaf/cli`.

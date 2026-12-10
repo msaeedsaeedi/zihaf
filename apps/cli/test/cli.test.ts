@@ -1,0 +1,409 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The zihaf command (INT-08, WP-ENG-12), run in process against artefacts
+// built from data/ into a temporary directory, plus one run of the real
+// entry point. Results are compared with the engine called directly with
+// the same configuration: the CLI is an adapter, and what it must get right
+// is which lines, options and ceilings reach the engine.
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  createEngine,
+  type Engine,
+  HEADER_WORDS,
+  type EngineArtefacts,
+  type IslahResult,
+  type MetreEntry,
+  type PoemResult,
+  type Versions,
+} from "@zihaf/engine";
+import { catalogueArtefact, readMetres } from "../../../packages/data/src/catalogue/index.ts";
+import {
+  encodeLexicon,
+  keyReadings,
+  readLexicon,
+} from "../../../packages/data/src/lexicon/index.ts";
+import { loadArtefacts } from "../src/artefacts.ts";
+import { EXIT, type Io, run, USAGE } from "../src/cli.ts";
+
+const ROOT = join(import.meta.dir, "..", "..", "..");
+let dir = "";
+let artefacts: EngineArtefacts;
+let engine: Engine;
+let lexiconFile = "";
+
+const sha = (b: Uint8Array | string): string => createHash("sha256").update(b).digest("hex");
+
+beforeAll(async () => {
+  dir = await mkdtemp(join(tmpdir(), "zihaf-cli-"));
+  const lexicon = encodeLexicon(
+    keyReadings(await readLexicon(join(ROOT, "data", "lexicon"))),
+  ).bytes;
+  const catalogue = `${JSON.stringify(
+    catalogueArtefact(
+      readMetres(await readFile(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+    ),
+  )}\n`;
+  lexiconFile = `lexicon.${sha(lexicon).slice(0, 16)}.bin`;
+  const catFile = `catalogue.${sha(catalogue).slice(0, 16)}.json`;
+  await writeFile(join(dir, lexiconFile), lexicon);
+  await writeFile(join(dir, catFile), catalogue);
+  const entry = (file: string, b: Uint8Array | string) => ({
+    file,
+    sha256: sha(b),
+    bytes: typeof b === "string" ? Buffer.byteLength(b) : b.length,
+  });
+  await writeFile(
+    join(dir, "version.json"),
+    JSON.stringify({ lexicon: entry(lexiconFile, lexicon), catalogue: entry(catFile, catalogue) }),
+  );
+  artefacts = { lexicon, catalogue: JSON.parse(catalogue) as unknown };
+  engine = createEngine(artefacts);
+});
+afterAll(() => rm(dir, { recursive: true, force: true }));
+
+interface Ran {
+  readonly code: number;
+  readonly out: string;
+  readonly err: string;
+  readonly scripts: [string, string[]][];
+}
+
+/** Runs the CLI in process; `files` stands in for the file system. */
+async function zihaf(
+  args: string[],
+  stdin = "",
+  files: Record<string, string> = {},
+  scriptCode = 0,
+): Promise<Ran> {
+  let out = "";
+  let err = "";
+  const scripts: [string, string[]][] = [];
+  const io: Io = {
+    stdout: (t) => (out += t),
+    stderr: (t) => (err += t),
+    stdin: () => Promise.resolve(stdin),
+    readFile: (p) => {
+      const f = files[p];
+      return f === undefined ? Promise.reject(new Error("ENOENT")) : Promise.resolve(f);
+    },
+    runScript: (s, a) => {
+      scripts.push([s, [...a]]);
+      return Promise.resolve(scriptCode);
+    },
+    loadArtefacts,
+  };
+  // Every run reads the test's artefacts unless it names others.
+  const withData = args.includes("--data") || !needsData(args[0]) ? args : [...args, "--data", dir];
+  const code = await run(withData, io);
+  return { code, out, err, scripts };
+}
+const needsData = (c: string | undefined): boolean =>
+  c === "scan" || c === "islah" || c === "metres" || c === "version";
+
+// Lines from the oracle's spot checks (packages/data/test/fixtures/scan.jsonl).
+const C02 = "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے";
+const C03 = "دلِ ناداں تجھے ہوا کیا ہے";
+
+describe("WP-ENG-12 INT-08: zihaf scan", () => {
+  test("JSON output is the engine's poem result for the same lines and profile", async () => {
+    for (const profile of ["parity", "improved"] as const) {
+      const r = await zihaf(["scan", "--format", "json", "--profile", profile], `${C02}\n${C03}\n`);
+      expect([r.code, r.err]).toEqual([EXIT.ok, ""]);
+      expect(JSON.parse(r.out) as PoemResult).toEqual(
+        JSON.parse(JSON.stringify(engine.scanPoem([C02, C03], { profile }))) as PoemResult,
+      );
+    }
+  });
+
+  test("the parity profile finds legacy's metre for C02 (metre 0 in the oracle fixture)", async () => {
+    const r = await zihaf(["scan", "--format", "json", "--profile", "parity"], C02);
+    const poem = JSON.parse(r.out) as PoemResult;
+    const legacy0 = (
+      artefacts.catalogue as { metres: { id: string; legacyIndex: number }[] }
+    ).metres.find((m) => m.legacyIndex === 0)?.id;
+    expect(poem.lines[0]?.level).toBe("fits");
+    expect(poem.lines[0]?.matches.map((m) => m.metreId)).toEqual([legacy0 ?? "?"]);
+  });
+
+  test("blank lines are skipped, CRLF and a BOM are read, text output keeps input line numbers", async () => {
+    const r = await zihaf(["scan", "--profile", "parity"], `﻿${C02}\r\n\r\n  \r\n${C03}\r\n`);
+    expect(r.code).toBe(EXIT.ok);
+    const heads = r.out.split("\n").filter((l) => /^\d+: /.test(l));
+    expect(heads).toEqual([`1: fits  ${C02}`, expect.stringMatching(/^4: /) as unknown as string]);
+    const json = await zihaf(["scan", "--format", "json"], `${C02}\r\n\r\n${C03}`);
+    expect((JSON.parse(json.out) as PoemResult).lines.map((l) => l.input)).toEqual([C02, C03]);
+  });
+
+  test("text output names each metre and prints its weights and diagnostics", async () => {
+    const r = await zihaf(["scan", "--profile", "parity"], C02);
+    const line = engine.scanLine(C02, { profile: "parity" });
+    const m = line.matches[0];
+    expect(r.out).toContain(`${engine.metre(m?.metreId ?? "")?.nameEn} (${m?.metreId}`);
+    expect(r.out).toContain(`  ${m?.weights}`);
+    const unknown = await zihaf(["scan"], "ززکیٔ");
+    expect(unknown.out).toContain("error lex.unknown_word:");
+    expect(unknown.out).toContain("1: not checked  ززکیٔ");
+  });
+
+  test("a file is read; - and no file read standard input", async () => {
+    const f = await zihaf(["scan", "--format", "json", "poem.txt"], "", { "poem.txt": C03 });
+    expect((JSON.parse(f.out) as PoemResult).lines[0]?.input).toBe(C03);
+    const dash = await zihaf(["scan", "--format", "json", "-"], C02);
+    expect((JSON.parse(dash.out) as PoemResult).lines[0]?.input).toBe(C02);
+    const missing = await zihaf(["scan", "nope.txt"]);
+    expect([missing.code, missing.err]).toEqual([EXIT.failed, "zihaf: cannot read nope.txt\n"]);
+  });
+
+  test("--groups and --max-readings reach the engine's configuration", async () => {
+    const r = await zihaf(
+      ["scan", "--format", "json", "--groups", "rubai, regular", "--max-readings", "1"],
+      C03,
+    );
+    expect(r.code).toBe(EXIT.ok);
+    const want = engine.scanPoem([C03], {
+      metreGroups: ["regular", "rubai"],
+      maxReadingsPerWord: 1,
+    });
+    expect(JSON.parse(r.out) as PoemResult).toEqual(JSON.parse(JSON.stringify(want)) as PoemResult);
+    // The configuration hash differs from the default's: the options were not dropped.
+    expect(want.lines[0]?.versions.config).not.toBe(engine.versions.config);
+  });
+
+  test("the CLI's ceiling: 200 lines run, 201 are refused, not cut", async () => {
+    const at = await zihaf(["scan", "--format", "json"], Array(200).fill(C03).join("\n"));
+    expect([at.code, (JSON.parse(at.out) as PoemResult).lines.length]).toEqual([EXIT.ok, 200]);
+    const over = await zihaf(["scan"], Array(201).fill(C03).join("\n"));
+    expect([over.code, over.out]).toEqual([EXIT.usage, ""]);
+    expect(over.err).toContain("201 lines is over the CLI's ceiling of 200");
+  });
+
+  test("input with no text is a failure, not an empty result", async () => {
+    const r = await zihaf(["scan"], "\n  \n");
+    expect([r.code, r.err]).toEqual([EXIT.failed, "zihaf: no lines to scan\n"]);
+  });
+});
+
+describe("WP-ENG-12 INT-08: zihaf islah", () => {
+  const poem = `${C02}\n\nمیں کل بازار گیا تھا اور وہاں سے سبزی خریدی\n${C03}`;
+
+  test("--focus is a line number of the input; the result is the engine's", async () => {
+    const r = await zihaf(
+      ["islah", "--format", "json", "--focus", "4", "--profile", "parity"],
+      poem,
+    );
+    expect(r.code).toBe(EXIT.ok);
+    const want = engine.islah([C02, "میں کل بازار گیا تھا اور وہاں سے سبزی خریدی", C03], 2, {
+      profile: "parity",
+    });
+    expect(JSON.parse(r.out) as IslahResult).toEqual(
+      JSON.parse(JSON.stringify(want)) as IslahResult,
+    );
+    expect(want.line.input).toBe(C03);
+  });
+
+  test("without --focus the default line is shown with its input line number", async () => {
+    const r = await zihaf(["islah", "--profile", "parity"], poem);
+    expect(r.code).toBe(EXIT.ok);
+    // The prose line, the first that does not fit, is line 3 of the input.
+    expect(r.out.split("\n")[0]).toBe(
+      "3: does not fit  میں کل بازار گیا تھا اور وہاں سے سبزی خریدی",
+    );
+    expect(r.out).toContain("info api.islah_not_built:");
+    expect(r.out).toContain("   no candidates");
+  });
+
+  test("a focus on a blank or missing line is refused", async () => {
+    for (const f of ["2", "5", "0"]) {
+      const r = await zihaf(["islah", "--focus", f], poem);
+      expect([f, r.code, r.err]).toEqual([
+        f,
+        EXIT.usage,
+        `zihaf: --focus ${f} is not a line with text\n(zihaf --help for usage)\n`,
+      ]);
+    }
+  });
+
+  test("the edit budget's ceiling: 3 runs, 4 is refused", async () => {
+    expect((await zihaf(["islah", "--budget", "3"], C03)).code).toBe(EXIT.ok);
+    const over = await zihaf(["islah", "--budget", "4"], C03);
+    expect([over.code, over.out]).toEqual([EXIT.usage, ""]);
+    expect(over.err).toContain("4 islahBudget is over the CLI's ceiling of 3");
+  });
+});
+
+describe("WP-ENG-12 INT-08: zihaf metres and version", () => {
+  test("the list is the catalogue's, filtered by --group and --query", async () => {
+    const all = await zihaf(["metres", "--format", "json"]);
+    expect((JSON.parse(all.out) as MetreEntry[]).length).toBe(152);
+    const rubai = await zihaf(["metres", "--format", "json", "--group", "rubai"]);
+    expect((JSON.parse(rubai.out) as MetreEntry[]).map((m) => m.group)).toEqual(
+      Array(12).fill("rubai"),
+    );
+    const first = engine.metres()[0];
+    const q = await zihaf(["metres", "--format", "json", "--query", first?.nameEn ?? "?"]);
+    expect((JSON.parse(q.out) as MetreEntry[]).map((m) => m.id)).toContain(first?.id ?? "?");
+    const text = await zihaf(["metres", "--group", "zamzama"]);
+    expect(
+      text.out
+        .trimEnd()
+        .split("\n")
+        .map((l) => l.split("\t")[1]),
+    ).toEqual(["zamzama", "zamzama", "zamzama"]);
+  });
+
+  test("one metre by id; an unknown id fails; an id with filters is a usage error", async () => {
+    const m = engine.metres()[5];
+    const r = await zihaf(["metres", m?.id ?? "?", "--format", "json"]);
+    expect(JSON.parse(r.out) as MetreEntry).toEqual(JSON.parse(JSON.stringify(m)) as MetreEntry);
+    expect((await zihaf(["metres", m?.id ?? "?"])).out).toContain(`pattern: ${m?.pattern}`);
+    const none = await zihaf(["metres", "no-such-metre"]);
+    expect([none.code, none.err]).toEqual([EXIT.failed, 'zihaf: no metre "no-such-metre"\n']);
+    expect((await zihaf(["metres", m?.id ?? "?", "--group", "rubai"])).code).toBe(EXIT.usage);
+  });
+
+  test("version prints the artefacts' and configuration's versions", async () => {
+    const r = await zihaf(["version", "--format", "json", "--profile", "parity"]);
+    const want = createEngine(artefacts, { profile: "parity" }).versions;
+    expect(JSON.parse(r.out) as Versions).toEqual(want);
+    expect(want.config).not.toBe(engine.versions.config);
+    const text = await zihaf(["version"]);
+    expect(text.out).toContain(`lexicon: ${engine.versions.lexicon}\n`);
+    expect(text.out).toContain("g2p: none\n");
+  });
+});
+
+describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
+  test("usage errors exit 2 and say what is wrong", async () => {
+    const cases: [string[], string][] = [
+      [["frobnicate"], 'unknown command "frobnicate"'],
+      [["scan", "--profile", "fast"], '--profile must be one of parity, improved, not "fast"'],
+      [
+        ["scan", "--groups", "regular,epic"],
+        '--groups must be one of regular, rubai, hindi, zamzama, not "epic"',
+      ],
+      [["scan", "--groups", ""], "--groups must be one of"],
+      [["scan", "--format", "yaml"], '--format must be one of text, json, not "yaml"'],
+      [["scan", "--max-readings=-1"], '--max-readings must be a whole number, not "-1"'],
+      [["islah", "--focus=-1"], '--focus must be a whole number, not "-1"'],
+      [["scan", "--max-readings", "2.5"], '--max-readings must be a whole number, not "2.5"'],
+      [["scan", "--max-readings", "0"], "maxReadingsPerWord"],
+      [["scan", "--budget", "2"], "scan does not take --budget"],
+      [["metres", "--profile", "parity"], "metres does not take --profile"],
+      [["scan", "a.txt", "b.txt"], "scan takes at most one argument"],
+      [["version", "x"], "version takes no argument"],
+      [["build-data", "--report"], "build-data takes no arguments"],
+    ];
+    for (const [args, msg] of cases) {
+      const r = await zihaf(args, C03);
+      expect([args, r.code, r.out]).toEqual([args, EXIT.usage, ""]);
+      expect(r.err).toContain(msg);
+    }
+    const bare = await zihaf([]);
+    expect([bare.code, bare.out]).toEqual([EXIT.usage, USAGE]);
+    for (const h of [["--help"], ["help"], ["scan", "--help"]]) {
+      const r = await zihaf(h);
+      expect([r.code, r.out]).toEqual([EXIT.ok, USAGE]);
+    }
+  });
+
+  test("commands of INT-08 not built yet fail and name their work package", async () => {
+    for (const [c, wp] of [
+      ["bench", "WP-QA-02"],
+      ["diff", "WP-QA-01"],
+      ["mcp", "WP-API-01"],
+    ] as const) {
+      const r = await zihaf([c]);
+      expect([r.code, r.err]).toEqual([EXIT.failed, `zihaf: ${c} is not built yet (${wp})\n`]);
+    }
+  });
+
+  test("lint and build-data run the data scripts and return their exit code", async () => {
+    const lint = await zihaf(["lint", "--warnings"], "", {}, 3);
+    expect(lint.code).toBe(3);
+    expect(lint.scripts).toEqual([
+      [join(ROOT, "packages/data/scripts/lint-data.ts"), ["--warnings"]],
+    ]);
+    const build = await zihaf(["build-data"]);
+    expect(build.scripts.map(([s]) => s)).toEqual([
+      join(ROOT, "packages/data/scripts/build-lexicon.ts"),
+      join(ROOT, "packages/data/scripts/build-catalogue.ts"),
+    ]);
+    // A failed lexicon build stops before the catalogue.
+    const failed = await zihaf(["build-data"], "", {}, 1);
+    expect([failed.code, failed.scripts.length]).toEqual([1, 1]);
+  });
+
+  test("missing, mismatched or corrupt artefacts fail before scanning", async () => {
+    const empty = await mkdtemp(join(tmpdir(), "zihaf-cli-empty-"));
+    try {
+      const none = await zihaf(["scan", "--data", empty], C03);
+      expect(none.code).toBe(EXIT.failed);
+      expect(none.err).toContain(`no artefacts in ${empty}; run \`zihaf build-data\``);
+
+      const manifest = JSON.parse(await readFile(join(dir, "version.json"), "utf8")) as Record<
+        string,
+        { file: string; sha256: string; bytes: number }
+      >;
+      const write = (m: unknown) => writeFile(join(empty, "version.json"), JSON.stringify(m));
+      // A manifest naming a file outside the directory is refused.
+      await write({ ...manifest, lexicon: { ...manifest["lexicon"], file: "../x.bin" } });
+      expect((await zihaf(["scan", "--data", empty], C03)).err).toContain(
+        'no valid "lexicon" entry',
+      );
+      // Files whose bytes differ from the manifest are refused.
+      const lex = new Uint8Array(await readFile(join(dir, lexiconFile)));
+      const cat = manifest["catalogue"]?.file ?? "";
+      await writeFile(join(empty, cat), await readFile(join(dir, cat)));
+      // The second alphabet symbol made equal to the first (read.ts checks the order).
+      const at = HEADER_WORDS * 4;
+      lex.copyWithin(at + 4, at, at + 4);
+      await writeFile(join(empty, lexiconFile), lex);
+      await write(manifest);
+      const changed = await zihaf(["scan", "--data", empty], C03);
+      expect([changed.code, changed.err]).toEqual([
+        EXIT.failed,
+        `zihaf: ${lexiconFile} does not match version.json; run \`zihaf build-data\`\n`,
+      ]);
+      // With a matching manifest, the engine's own check refuses the corrupt lexicon.
+      await write({
+        ...manifest,
+        lexicon: { file: lexiconFile, sha256: sha(lex), bytes: lex.length },
+      });
+      const corrupt = await zihaf(["scan", "--data", empty], C03);
+      expect(corrupt.code).toBe(EXIT.failed);
+      expect(corrupt.err).toMatch(/^zihaf: lexicon: /);
+    } finally {
+      await rm(empty, { recursive: true, force: true });
+    }
+  });
+
+  test("the entry point runs as a process: standard input in, exit code out", async () => {
+    const p = Bun.spawn(
+      [
+        "bun",
+        join(import.meta.dir, "..", "src", "main.ts"),
+        "scan",
+        "--format",
+        "json",
+        "--data",
+        dir,
+      ],
+      { stdin: new TextEncoder().encode(C03), stdout: "pipe", stderr: "pipe" },
+    );
+    const out = await new Response(p.stdout).text();
+    expect(await p.exited).toBe(EXIT.ok);
+    expect((JSON.parse(out) as PoemResult).lines[0]?.input).toBe(C03);
+    const bad = Bun.spawn(
+      ["bun", join(import.meta.dir, "..", "src", "main.ts"), "scan", "--format", "x"],
+      {
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    expect(await bad.exited).toBe(EXIT.usage);
+  });
+});

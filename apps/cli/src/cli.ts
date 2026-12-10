@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The zihaf command (INT-08, WP-ENG-12). Every scan goes through the
+// engine's operation table with the "cli" channel's ceilings
+// (packages/engine/src/api/operations.ts): a request over one is refused,
+// never cut down. The command keeps no state and reads only its input and
+// the artefacts.
+
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import {
+  checkLimits,
+  createEngine,
+  type Engine,
+  type EngineArtefacts,
+  METRE_GROUPS,
+  type MetreGroup,
+  OPERATIONS,
+  type OperationName,
+  PROFILES,
+  type Profile,
+} from "@zihaf/engine";
+import { CliError, DEFAULT_DATA } from "./artefacts.ts";
+import { islahText, lineText, metreRow, metreText, versionsText } from "./text.ts";
+
+/** What the command touches outside itself, so tests can run it in process. */
+export interface Io {
+  readonly stdout: (text: string) => void;
+  readonly stderr: (text: string) => void;
+  /** Standard input, read only when no file is given. */
+  readonly stdin: () => Promise<string>;
+  readonly readFile: (path: string) => Promise<string>;
+  /** Runs a repository script with Bun; resolves to its exit code. */
+  readonly runScript: (script: string, args: readonly string[]) => Promise<number>;
+  readonly loadArtefacts: (dir: string) => Promise<EngineArtefacts>;
+}
+
+/** Exit codes: done; a failure (input, artefacts, not built); a usage error. */
+export const EXIT = { ok: 0, failed: 1, usage: 2 } as const;
+
+const REPO = join(import.meta.dir, "..", "..", "..");
+const SCRIPTS = join(REPO, "packages", "data", "scripts");
+
+/** Commands of INT-08 not built yet, and the work package that builds each. */
+const LATER: Readonly<Record<string, string>> = {
+  bench: "WP-QA-02",
+  diff: "WP-QA-01",
+  mcp: "WP-API-01",
+};
+
+export const USAGE = `usage: zihaf <command> [options]
+
+  scan [file]      scan lines from a file or standard input
+  islah [file]     diagnose one line of a poem
+  metres [id]      list the metre catalogue, or show one metre
+  version          versions of the engine, artefacts and configuration
+  lint [args]      lint the lexicon, catalogue and corpus (data lint)
+  build-data       build the artefacts from data/ into packages/data/dist
+  bench, diff, mcp not built yet
+
+options for scan and islah:
+  --profile parity|improved   default improved
+  --groups g1,g2              metre groups: ${METRE_GROUPS.join(", ")} (default all)
+  --format text|json          default text
+  --data dir                  artefacts directory (default packages/data/dist)
+  --max-readings n            scan: readings kept per word (default 8)
+  --focus n                   islah: the line to diagnose, by line number
+  --budget n                  islah: edit budget, at most 3
+
+options for metres: --group g, --query text, --format text|json, --data dir
+
+Blank lines in the input are skipped; text output numbers lines as in the input.
+`;
+
+class UsageError extends Error {}
+
+const usage = (msg: string): never => {
+  throw new UsageError(msg);
+};
+
+function oneOf<T extends string>(what: string, value: string, allowed: readonly T[]): T {
+  return (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : usage(`${what} must be one of ${allowed.join(", ")}, not "${value}"`);
+}
+
+function count(what: string, value: string): number {
+  return /^(0|[1-9][0-9]{0,8})$/.test(value)
+    ? Number(value)
+    : usage(`${what} must be a whole number, not "${value}"`);
+}
+
+/** Input lines with their 1-based line numbers; blank lines are dropped. */
+function lines(text: string): { text: string; n: number }[] {
+  // A byte order mark (U+FEFF) some editors write is not part of the first line.
+  return (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)
+    .split(/\r?\n|\r/)
+    .map((t, i) => ({ text: t, n: i + 1 }))
+    .filter((l) => l.text.trim() !== "");
+}
+
+const OPTIONS = {
+  profile: { type: "string" },
+  groups: { type: "string" },
+  group: { type: "string" },
+  query: { type: "string" },
+  format: { type: "string" },
+  data: { type: "string" },
+  "max-readings": { type: "string" },
+  focus: { type: "string" },
+  budget: { type: "string" },
+  help: { type: "boolean", short: "h" },
+} as const;
+
+/** Which options each command takes; any other is a usage error. */
+const ALLOWED: Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>> = {
+  scan: ["profile", "groups", "format", "data", "max-readings", "help"],
+  islah: ["profile", "groups", "format", "data", "focus", "budget", "help"],
+  metres: ["group", "query", "format", "data", "help"],
+  version: ["profile", "groups", "format", "data", "help"],
+};
+
+/** Runs `zihaf` with `argv` (without the program name); resolves to the exit code. */
+export async function run(argv: readonly string[], io: Io): Promise<number> {
+  try {
+    return await dispatch(argv, io);
+  } catch (e) {
+    if (e instanceof UsageError) {
+      io.stderr(`zihaf: ${e.message}\n(zihaf --help for usage)\n`);
+      return EXIT.usage;
+    }
+    if (e instanceof CliError) {
+      io.stderr(`zihaf: ${e.message}\n`);
+      return EXIT.failed;
+    }
+    // The engine throws only on corrupt artefacts once the options are valid.
+    io.stderr(`zihaf: ${e instanceof Error ? e.message : String(e)}\n`);
+    return EXIT.failed;
+  }
+}
+
+async function dispatch(argv: readonly string[], io: Io): Promise<number> {
+  const [command, ...rest] = argv;
+  if (command === undefined || command === "help" || command === "--help" || command === "-h") {
+    io.stdout(USAGE);
+    return command === undefined ? EXIT.usage : EXIT.ok;
+  }
+  if (command === "lint") return io.runScript(join(SCRIPTS, "lint-data.ts"), rest);
+  if (command === "build-data") {
+    if (rest.length > 0) usage("build-data takes no arguments");
+    const lexicon = await io.runScript(join(SCRIPTS, "build-lexicon.ts"), []);
+    return lexicon !== 0 ? lexicon : io.runScript(join(SCRIPTS, "build-catalogue.ts"), []);
+  }
+  const later = LATER[command];
+  if (later !== undefined) throw new CliError(`${command} is not built yet (${later})`);
+  const allowed = ALLOWED[command];
+  if (allowed === undefined) return usage(`unknown command "${command}"`);
+
+  let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>;
+  try {
+    parsed = parseArgs({ args: [...rest], options: OPTIONS, allowPositionals: true, strict: true });
+  } catch (e) {
+    return usage(e instanceof Error ? e.message : String(e));
+  }
+  const { values: v, positionals } = parsed;
+  for (const k of Object.keys(v) as (keyof typeof OPTIONS)[])
+    if (!allowed.includes(k)) usage(`${command} does not take --${k}`);
+  if (v.help) {
+    io.stdout(USAGE);
+    return EXIT.ok;
+  }
+  if (positionals.length > 1) usage(`${command} takes at most one argument`);
+  if (command === "version" && positionals.length > 0) usage("version takes no argument");
+
+  const format = oneOf("--format", v.format ?? "text", ["text", "json"] as const);
+  const profile: Profile | undefined =
+    v.profile === undefined ? undefined : oneOf("--profile", v.profile, PROFILES);
+  const metreGroups: MetreGroup[] | undefined =
+    v.groups === undefined
+      ? undefined
+      : v.groups.split(",").map((g) => oneOf("--groups", g.trim(), METRE_GROUPS));
+  if (metreGroups?.length === 0) usage("--groups names no group");
+  const group = v.group === undefined ? undefined : oneOf("--group", v.group, METRE_GROUPS);
+  const maxReadings =
+    v["max-readings"] === undefined ? undefined : count("--max-readings", v["max-readings"]);
+  const focusLine = v.focus === undefined ? undefined : count("--focus", v.focus);
+  const islahBudget = v.budget === undefined ? undefined : count("--budget", v.budget);
+
+  const config = {
+    ...(profile !== undefined && { profile }),
+    ...(metreGroups !== undefined && { metreGroups }),
+    ...(maxReadings !== undefined && { maxReadingsPerWord: maxReadings }),
+  };
+  let engine: Engine;
+  const artefacts = await io.loadArtefacts(v.data ?? DEFAULT_DATA);
+  try {
+    engine = createEngine(artefacts, config);
+  } catch (e) {
+    // A bad configuration value (resolveConfig) is the user's to fix.
+    if (e instanceof RangeError) return usage(e.message);
+    throw e;
+  }
+  const print = (json: unknown, text: () => string): number => {
+    io.stdout(format === "json" ? `${JSON.stringify(json, null, 2)}\n` : `${text()}\n`);
+    return EXIT.ok;
+  };
+
+  if (command === "version") return print(engine.versions, () => versionsText(engine.versions));
+
+  if (command === "metres") {
+    const id = positionals[0];
+    if (id !== undefined) {
+      if (v.group !== undefined || v.query !== undefined)
+        usage("metres takes an id or --group and --query, not both");
+      const m = OPERATIONS.getMetre.run(engine, { id });
+      if (m === null) throw new CliError(`no metre "${id}"`);
+      return print(m, () => metreText(m));
+    }
+    const list = OPERATIONS.listMetres.run(engine, {
+      ...(group !== undefined && { group }),
+      ...(v.query !== undefined && { query: v.query }),
+    });
+    return print(list, () => list.map(metreRow).join("\n"));
+  }
+
+  const file = positionals[0];
+  let text: string;
+  try {
+    text = file === undefined || file === "-" ? await io.stdin() : await io.readFile(file);
+  } catch {
+    throw new CliError(`cannot read ${file}`);
+  }
+  const input = lines(text);
+  if (input.length === 0) throw new CliError("no lines to scan");
+  const op: OperationName = command === "islah" ? "islah" : "scanPoem";
+  const over = checkLimits(op, "cli", {
+    lines: input.map((l) => l.text),
+    ...(islahBudget !== undefined && { islahBudget }),
+  });
+  if (over[0] !== undefined)
+    usage(`${over[0].actual} ${over[0].limit} is over the CLI's ceiling of ${over[0].max}`);
+  const texts = input.map((l) => l.text);
+
+  if (command === "scan") {
+    // The configuration is the engine's, set when it was created.
+    const r = OPERATIONS.scanPoem.run(engine, { lines: texts });
+    return print(r, () =>
+      r.lines.map((l, i) => lineText(engine, l, input[i]?.n ?? i + 1)).join("\n"),
+    );
+  }
+
+  let focus: number | undefined;
+  if (focusLine !== undefined) {
+    focus = input.findIndex((l) => l.n === focusLine);
+    if (focus < 0) usage(`--focus ${focusLine} is not a line with text`);
+  }
+  const r = OPERATIONS.islah.run(engine, {
+    lines: texts,
+    ...(focus !== undefined && { focus }),
+    ...(islahBudget !== undefined && { islahBudget }),
+    ...(profile !== undefined && { profile }),
+  });
+  const shown = input.find((l) => l.text === r.line.input)?.n ?? 0;
+  return print(r, () => islahText(engine, r, shown));
+}

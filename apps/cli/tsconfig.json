@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../.tsbuild/cli",
+    "tsBuildInfoFile": "../../.tsbuild/cli.tsbuildinfo",
+    "types": ["bun"],
+    "rewriteRelativeImportExtensions": false
+  },
+  "include": ["src", "test"],
+  "references": [
+    {
+      "path": "../../packages/engine"
+    },
+    {
+      "path": "../../packages/data"
+    }
+  ]
+}
