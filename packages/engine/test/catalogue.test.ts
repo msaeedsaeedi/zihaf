@@ -4,15 +4,23 @@
 // packages/data/test/matcher-parity.test.ts; these tests pin the pieces.
 
 import { describe, expect, test } from "bun:test";
+import fc from "fast-check";
 import {
   CATALOGUE_FORMAT,
   type CatalogueMetre,
+  comparePaths,
   decodeCatalogue,
+  improvedCatalogue,
+  matchImproved,
+  PROVISIONAL_METRE_COSTS,
   parityCatalogue,
   PLAIN,
   scanParity,
   searchRank,
+  VOWEL_CARRIED,
 } from "../src/index.ts";
+import { lattice } from "./arbitraries.ts";
+import { allPaths, referenceScan } from "./reference.ts";
 
 const metre = (over: Partial<CatalogueMetre> = {}): CatalogueMetre => ({
   id: "m",
@@ -211,5 +219,167 @@ describe("R-MTR-001: in parity an empty first reading never matches", () => {
     // An empty reading later in the line is fine.
     expect(scanParity(cat, [word(["=="]), word([""])]).map((m) => m.id)).toEqual(["m"]);
     expect(PLAIN).toBe(0);
+  });
+});
+
+describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's variants", () => {
+  const forms = (m: CatalogueMetre, costs = { finalShort: 2, caesuraShort: 3 }) => {
+    const cat = improvedCatalogue(decodeCatalogue(artefact(m)) as never, costs);
+    return cat.patterns.map((p, i) => ({
+      form: cat.forms[i]?.form,
+      tokens: p.tokens.join(""),
+      caesuras: p.caesuras,
+      cost: p.cost,
+    }));
+  };
+
+  test("no variants: only the pattern as written", () => {
+    expect(forms(metre({ pattern: "-===/-===", variants: [] }))).toEqual([
+      { form: "as-written", tokens: "-===-===", caesuras: [], cost: 0 },
+    ]);
+  });
+
+  test("final short: one more form at its licence cost", () => {
+    expect(forms(metre({ pattern: "==/-=", variants: ["final_short"] }))).toEqual([
+      { form: "as-written", tokens: "==-=", caesuras: [], cost: 0 },
+      { form: "final-short", tokens: "==-=-", caesuras: [], cost: 2 },
+    ]);
+  });
+
+  test("caesura: the extra short ends the first half-line, the caesura after it", () => {
+    expect(
+      forms(metre({ pattern: "=-/=+=-/=", variants: ["final_short", "caesura_short"] })),
+    ).toEqual([
+      { form: "as-written", tokens: "=-==-=", caesuras: [3], cost: 0 },
+      { form: "final-short", tokens: "=-==-=-", caesuras: [3], cost: 2 },
+      { form: "caesura-short", tokens: "=-=-=-=", caesuras: [4], cost: 3 },
+      { form: "both", tokens: "=-=-=-=-", caesuras: [4], cost: 5 },
+    ]);
+    // caesura_short alone gives no final short, and no "both".
+    expect(
+      forms(metre({ pattern: "=-/=+=-/=", variants: ["caesura_short"] })).map((f) => f.form),
+    ).toEqual(["as-written", "caesura-short"]);
+    // A caesura metre without caesura_short keeps only the plain caesura.
+    expect(
+      forms(metre({ pattern: "=-/=+=-/=", variants: ["final_short"] })).map((f) => f.form),
+    ).toEqual(["as-written", "final-short"]);
+  });
+
+  test("the provisional costs are 1 each", () => {
+    expect(PROVISIONAL_METRE_COSTS).toEqual({ finalShort: 1, caesuraShort: 1 });
+  });
+});
+
+describe("R-MTR-010 R-RNK-050: improved matches, cheapest form first", () => {
+  const edge = (w: string, cost = 0, to: 0 | 1 | 2 = PLAIN, from: 0 | 1 | 2 = PLAIN) => ({
+    from,
+    to,
+    weights: Array.from(w) as ("=" | "-" | "x")[],
+    cost,
+  });
+
+  test("a line fitting a metre as written and another with a licence lists the free one first", () => {
+    const cat = improvedCatalogue(
+      decodeCatalogue(
+        artefact(
+          metre({ id: "long", legacyIndex: 0, pattern: "==-", variants: [] }),
+          metre({ id: "short", legacyIndex: 1, pattern: "==", variants: ["final_short"] }),
+        ),
+      ) as never,
+    );
+    const got = matchImproved(cat, [[edge("==-")]]);
+    expect(got.map((m) => [m.metre.id, m.form, m.cost])).toEqual([
+      ["long", "as-written", 0],
+      ["short", "final-short", 1],
+    ]);
+  });
+
+  test("x fills the extra final short in the improved profile", () => {
+    const cat = improvedCatalogue(decodeCatalogue(artefact(metre({ pattern: "==" }))) as never);
+    expect(matchImproved(cat, [[edge("==x")]]).map((m) => m.form)).toEqual(["final-short"]);
+  });
+
+  test("a metre without the final-short variant does not take one", () => {
+    const cat = improvedCatalogue(
+      decodeCatalogue(artefact(metre({ pattern: "==", variants: [] }))) as never,
+    );
+    expect(matchImproved(cat, [[edge("==-")]])).toEqual([]);
+  });
+
+  test("a carried boundary at the caesura blocks the metre; a plain one does not", () => {
+    const cat = improvedCatalogue(
+      decodeCatalogue(artefact(metre({ pattern: "==+==", variants: [] }))) as never,
+    );
+    expect(matchImproved(cat, [[edge("==")], [edge("==")]])).toHaveLength(1);
+    expect(
+      matchImproved(cat, [[edge("==", 0, VOWEL_CARRIED)], [edge("==", 0, PLAIN, VOWEL_CARRIED)]]),
+    ).toEqual([]);
+    expect(matchImproved(cat, [[edge("=")], [edge("===")]])).toEqual([]);
+  });
+
+  test("the cheapest path within a metre is chosen, and its cost reported", () => {
+    const cat = improvedCatalogue(decodeCatalogue(artefact(metre({ pattern: "==" }))) as never);
+    const got = matchImproved(cat, [[edge("=", 2), edge("x", 1)], [edge("=")]]);
+    expect(got.map((m) => [m.form, m.cost, m.path])).toEqual([["as-written", 1, [1, 0]]]);
+  });
+});
+
+describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference matcher", () => {
+  // Random catalogues, some metres taken from a path of the lattice so that
+  // matches occur; lattices with carries, empty readings and path costs.
+  const metreFrom = (weights: readonly string[], seed: number, i: number): CatalogueMetre => {
+    const ts = weights.map((w, k) => (w === "x" ? ((seed >> k) & 1 ? "=" : "-") : w));
+    // Sometimes drop the last syllable, so the final-short form is what fits.
+    if (seed % 3 === 0 && ts.length > 2 && ts.at(-1) === "-") ts.pop();
+    const c = ts.length > 2 && seed % 2 === 0 ? 1 + (seed % (ts.length - 1)) : undefined;
+    const pattern =
+      c === undefined ? ts.join("") : `${ts.slice(0, c).join("")}+${ts.slice(c).join("")}`;
+    const variants: ("final_short" | "caesura_short")[] = [];
+    if (seed % 5 !== 0) variants.push("final_short");
+    if (c !== undefined && seed % 7 !== 0) variants.push("caesura_short");
+    return metre({ id: `m${i}`, legacyIndex: i, usage: seed % 4 === 0 ? 0 : 1, pattern, variants });
+  };
+  const scanCaseImproved = fc
+    .tuple(lattice, fc.array(fc.nat(10_000), { minLength: 1, maxLength: 5 }))
+    .map(([lat, seeds]) => {
+      const ps = allPaths(lat).filter((p) => p.weights.length > 0);
+      const metres = seeds.flatMap((s, i) => {
+        const p = ps[s % Math.max(1, ps.length)];
+        return p ? [metreFrom(p.weights, s, i)] : [];
+      });
+      return { lattice: lat, metres };
+    })
+    .filter(({ metres }) => metres.length > 0);
+
+  test("10,000 random lattices: same metres, forms, costs and paths", () => {
+    let matched = 0;
+    fc.assert(
+      fc.property(scanCaseImproved, ({ lattice: lat, metres }) => {
+        const cat = improvedCatalogue(decodeCatalogue(artefact(...metres)) as never, {
+          finalShort: 2,
+          caesuraShort: 3,
+        });
+        const best = new Map<number, { cost: number; path: readonly number[]; pattern: number }>();
+        for (const m of referenceScan(lat, cat.patterns)) {
+          const f = cat.forms[m.pattern];
+          if (!f) continue;
+          const prev = best.get(f.metre);
+          if (!prev || comparePaths(m.cost, m.path, prev.cost, prev.path) < 0)
+            best.set(f.metre, { cost: m.cost, path: m.path, pattern: m.pattern });
+        }
+        const want = [...best.entries()]
+          .sort(([a, x], [b, y]) => x.cost - y.cost || a - b)
+          .map(([i, b]) =>
+            JSON.stringify([cat.metres[i]?.id, cat.forms[b.pattern]?.form, b.cost, b.path]),
+          );
+        const got = matchImproved(cat, lat).map((m) =>
+          JSON.stringify([m.metre.id, m.form, m.cost, m.path]),
+        );
+        expect(got).toEqual(want);
+        if (want.length > 0) matched++;
+      }),
+      { numRuns: 10_000, seed: 29 },
+    );
+    expect(matched).toBeGreaterThan(2_000);
   });
 });

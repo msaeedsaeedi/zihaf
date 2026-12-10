@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The improved profile's matcher (WP-ENG-05, part 2): each metre's forms as
+// its catalogue entry allows them, each at its licence cost, matched in one
+// pass over an improved lattice; for each metre, its cheapest form and path.
+//
+// Unlike the parity profile, a metre gets an extra short only where its
+// `variants` allow it (R-MTR-002, R-MTR-003: per-metre flags, A7), `x` fills
+// an extra short like any short, and the caesura is the full check
+// (R-MTR-010): a word boundary whose last carry state is plain. In the
+// caesura-short form the extra short ends the first half-line, so the
+// caesura falls after it.
+
+import { type Catalogue, compile } from "../kernel/compile.ts";
+import { type Counters, matchAll } from "../kernel/match.ts";
+import { comparePaths, type Lattice, type Pattern, type Token } from "../kernel/model.ts";
+import { cheapestPath } from "../kernel/paths.ts";
+import type { CatalogueArtefact, CatalogueMetre } from "./artefact.ts";
+import { searchRank } from "./parity.ts";
+
+/** Licence costs of the metre forms (§6 "Stage 6"). */
+export interface MetreCosts {
+  /** `licence.final_short` (R-MTR-002). */
+  readonly finalShort: number;
+  /** `licence.caesura_short` (R-MTR-003). */
+  readonly caesuraShort: number;
+}
+
+/** A floor of 1 for each licence until WP-ENG-09 learns the costs. */
+export const PROVISIONAL_METRE_COSTS: MetreCosts = { finalShort: 1, caesuraShort: 1 };
+
+/** The improved profile's forms of a metre (R-MTR-001..004). */
+export type ImprovedForm = "as-written" | "final-short" | "caesura-short" | "both";
+
+export interface ImprovedCatalogue {
+  /** Metres in legacy's search order, the last tie-break (R-MTR-050). */
+  readonly metres: readonly CatalogueMetre[];
+  readonly patterns: readonly Pattern[];
+  readonly forms: readonly { readonly metre: number; readonly form: ImprovedForm }[];
+  readonly compiled: Catalogue;
+}
+
+/** A metre the line fits, by its cheapest form and path. */
+export interface MetreMatch {
+  readonly metre: CatalogueMetre;
+  readonly form: ImprovedForm;
+  /** Path cost plus the form's licence cost. */
+  readonly cost: number;
+  /** Index of the chosen edge for each word. */
+  readonly path: readonly number[];
+}
+
+function tokens(pattern: string): { tokens: Token[]; caesura: number | undefined } {
+  const plain = pattern.replaceAll("/", "");
+  const at = plain.indexOf("+");
+  const ts = Array.from(plain.replace("+", ""), (c) => {
+    if (c !== "=" && c !== "-") throw new Error(`catalogue: pattern ${pattern}: ${c}`);
+    return c as Token;
+  });
+  return { tokens: ts, caesura: at >= 0 ? at : undefined };
+}
+
+/**
+ * Expands the regular and rubai metres into the forms their entries allow.
+ * Hindi and zamzama metres (R-MTR-020) are left out until WP-ENG-06.
+ */
+export function improvedCatalogue(
+  artefact: CatalogueArtefact,
+  costs: MetreCosts = PROVISIONAL_METRE_COSTS,
+): ImprovedCatalogue {
+  const metres = [...artefact.metres].sort((a, b) => searchRank(a) - searchRank(b));
+  const patterns: Pattern[] = [];
+  const forms: { metre: number; form: ImprovedForm }[] = [];
+  metres.forEach((m, metre) => {
+    if (m.group !== "regular" && m.group !== "rubai") return;
+    const { tokens: ts, caesura } = tokens(m.pattern);
+    const add = (form: ImprovedForm, t: Token[], caesuras: number[], cost: number): void => {
+      patterns.push({ tokens: t, caesuras, cost });
+      forms.push({ metre, form });
+    };
+    const final = m.variants.includes("final_short");
+    const at = caesura === undefined ? [] : [caesura];
+    add("as-written", ts, at, 0);
+    if (final) add("final-short", [...ts, "-"], at, costs.finalShort);
+    if (caesura !== undefined && m.variants.includes("caesura_short")) {
+      const split: Token[] = [...ts.slice(0, caesura), "-", ...ts.slice(caesura)];
+      add("caesura-short", split, [caesura + 1], costs.caesuraShort);
+      if (final) add("both", [...split, "-"], [caesura + 1], costs.finalShort + costs.caesuraShort);
+    }
+  });
+  return { metres, patterns, forms, compiled: compile(patterns) };
+}
+
+/**
+ * The metres an improved lattice fits. For each metre, the cheapest of its
+ * forms: lowest cost, then the earlier path (comparePaths, R-RNK-050), then
+ * the earlier form. Ordered by cost, then search order.
+ */
+export function matchImproved(
+  cat: ImprovedCatalogue,
+  lattice: Lattice,
+  counters?: Counters,
+): MetreMatch[] {
+  const best = new Map<number, MetreMatch>();
+  for (const p of matchAll(lattice, cat.compiled, counters)) {
+    const f = cat.forms[p];
+    const m = f && cheapestPath(lattice, cat.patterns, p);
+    const metre = f && cat.metres[f.metre];
+    if (!f || !m || !metre) continue;
+    const prev = best.get(f.metre);
+    // Patterns are numbered form by form, so on a full tie the earlier wins.
+    if (prev && comparePaths(prev.cost, prev.path, m.cost, m.path) <= 0) continue;
+    best.set(f.metre, { metre, form: f.form, cost: m.cost, path: m.path });
+  }
+  return [...best.entries()]
+    .sort(([a, x], [b, y]) => x.cost - y.cost || a - b)
+    .map(([, match]) => match);
+}

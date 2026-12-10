@@ -845,10 +845,10 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | `codeTree.cs:270` (`meter + "-"`), `:317–355`. |
 | Statement | A line may end with one extra short syllable. |
 | Applies | Parity: every metre. Improved: metres whose catalogue entry allows it (A7). |
-| Effect | Pattern plus a final `-`. Parity: only `-` fills the extra short, not `x`, because legacy's word check requires a word ending there to end in `-` (`codeTree.cs:617–624`); the exception for metres with a caesura is under R-MTR-003. |
+| Effect | Pattern plus a final `-`. Parity: only `-` fills the extra short, not `x`, because legacy's word check requires a word ending there to end in `-` (`codeTree.cs:617–624`); the exception for metres with a caesura is under R-MTR-003. Improved: only metres whose entry lists `final_short`, and `x` fills the extra short like any short. |
 | Cost | Parity: 0. Improved: `licence.final_short`. |
 | Examples | A line ending in دوست `=-` fits a metre ending `=`. |
-| Tests | `packages/engine/test/matcher.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-002`. |
+| Tests | `packages/engine/test/matcher.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`), `packages/data/test/matcher-improved.test.ts`; names contain `R-MTR-002`. |
 
 #### R-MTR-003 Short at a caesura
 
@@ -859,10 +859,10 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | `codeTree.cs:272` (`+` → `-`), `:395–433`. |
 | Statement | The first half-line of a metre with a caesura may end with one extra short. |
 | Applies | Metres with `+`. |
-| Effect | `-` inserted at the caesura. Parity: legacy checks each word against any of the forms and the whole line against one of them (`codeTree.cs:812–915`, `:247–440`). So in a metre with a caesura, a line one syllable longer than the metre whose final syllable is `x` fits when it fits the final-short form and its last word also fits the caesura-short form; inside the last word, where the two forms differ, only `x` fits both. |
+| Effect | `-` inserted at the caesura. Parity: legacy checks each word against any of the forms and the whole line against one of them (`codeTree.cs:812–915`, `:247–440`). So in a metre with a caesura, a line one syllable longer than the metre whose final syllable is `x` fits when it fits the final-short form and its last word also fits the caesura-short form; inside the last word, where the two forms differ, only `x` fits both. Improved: only metres whose entry lists `caesura_short`; `x` fills the extra short like any short; the extra short ends the first half-line, so the caesura (R-MTR-010) falls after it. |
 | Cost | Parity: 0. Improved: `licence.caesura_short`. |
 | Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===`. |
-| Tests | `packages/engine/test/matcher.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-003`. |
+| Tests | `packages/engine/test/matcher.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`), `packages/data/test/matcher-improved.test.ts`; names contain `R-MTR-003`. |
 
 #### R-MTR-004 Both variants together
 
@@ -876,7 +876,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Effect | Both extra shorts. |
 | Cost | Sum of both costs. |
 | Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===-`. |
-| Tests | `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-004`. |
+| Tests | `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`), `packages/data/test/matcher-improved.test.ts`; names contain `R-MTR-004`. |
 
 #### R-MTR-010 No word across a caesura
 

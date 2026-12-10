@@ -100,7 +100,9 @@ export function referenceScan(lattice: Lattice, patterns: readonly Pattern[]): M
       if (!pathMatches(path, p)) continue;
       if (!best || comparePaths(path.cost, path.edges, best.cost, best.edges) < 0) best = path;
     }
-    if (best) out.push({ pattern: i, cost: best.cost, path: best.edges });
+    // A pattern's own cost (a metre licence, R-MTR-002..004) adds to every
+    // path, so it does not change which path is cheapest.
+    if (best) out.push({ pattern: i, cost: best.cost + (p.cost ?? 0), path: best.edges });
   });
   return out;
 }

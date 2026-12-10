@@ -55,6 +55,11 @@ export interface Pattern {
    * the caesura unless its last weight is `-`. Nothing else is checked.
    */
   readonly legacyCaesuras?: readonly number[];
+  /**
+   * The pattern's own cost, added to every match of it: a metre licence such
+   * as the extra final short (R-MTR-002..004, improved profile). Default 0.
+   */
+  readonly cost?: number;
 }
 
 /** An exact match and the cheapest path that produces it. */

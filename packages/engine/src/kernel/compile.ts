@@ -78,6 +78,8 @@ export function checkPattern(p: Pattern, i: number): void {
       prev = c;
     }
   };
+  if (p.cost !== undefined && !(Number.isSafeInteger(p.cost) && p.cost >= 0))
+    throw new Error(`pattern ${i}: cost must be a whole number from 0, got ${p.cost}`);
   increasing(p.caesuras, "caesuras");
   increasing(p.legacyCaesuras ?? [], "legacy caesuras");
   if (p.tokens.includes("L")) {
