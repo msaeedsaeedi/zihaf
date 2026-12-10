@@ -26,6 +26,7 @@
 
 import { type Catalogue, compile } from "../kernel/compile.ts";
 import { type Counters, matchAll } from "../kernel/match.ts";
+import { matchHindiParity } from "./hindi.ts";
 import type { Lattice, Pattern, Token } from "../kernel/model.ts";
 import { parityLattice } from "../lattice/build.ts";
 import { crossWordParity, type LegacyWord } from "../lattice/legacy.ts";
@@ -70,8 +71,8 @@ function parse(pattern: string): { tokens: Token[]; caesura: number | undefined 
 
 /**
  * Expands the regular and rubai metres into legacy's four forms. Hindi and
- * zamzama metres (R-MTR-020) are left out until their automata
- * (WP-ENG-06).
+ * zamzama metres (R-MTR-020) have no patterns: their machines run on the
+ * lattice (hindi.ts).
  */
 export function parityCatalogue(artefact: CatalogueArtefact): ParityCatalogue {
   const metres = [...artefact.metres].sort((a, b) => searchRank(a) - searchRank(b));
@@ -108,9 +109,12 @@ export function parityCatalogue(artefact: CatalogueArtefact): ParityCatalogue {
 }
 
 /**
- * The metres a parity lattice fits, in legacy's search order. Legacy drops
- * a path whose first reading is empty: isMatch fails when nothing has been
- * read yet (codeTree.cs:534), so those edges are removed first (R-MTR-001).
+ * The metres a parity lattice fits, in legacy's search order: the fixed
+ * metres, then Hindi and zamzama (R-MTR-020). For the fixed metres legacy
+ * drops a path whose first reading is empty: isMatch fails when nothing has
+ * been read yet (codeTree.cs:534), so those edges are removed first
+ * (R-MTR-001). The Hindi machines read every path (getCode,
+ * codeTree.cs:784).
  */
 export function matchParity(
   cat: ParityCatalogue,
@@ -125,6 +129,10 @@ export function matchParity(
     const f = cat.forms[p];
     if (f) metres.add(f.metre);
   }
+  const hindi = matchHindiParity(lattice);
+  cat.metres.forEach((m, i) => {
+    if (hindi.has(m.legacyIndex) && (m.group === "hindi" || m.group === "zamzama")) metres.add(i);
+  });
   return [...metres].sort((a, b) => a - b).flatMap((i) => cat.metres[i] ?? []);
 }
 

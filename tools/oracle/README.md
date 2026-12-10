@@ -18,13 +18,14 @@ tools/oracle/run.sh exact < lines.txt > out.jsonl
 | `guess` | As `words`, against an empty copy of the lexicon tables (database `empty`), so every word goes through the guesswork (R-G2P-900) and no lookup, suffix derivation or compound split applies. The per-word izafat rule still runs on a word ending in zer, hamza or ۂ. | As `words` |
 | `crossword` | The cross-word rules alone (`Scansion.cs:3749–4002`) on readings given in the input: per line, words separated by TAB, each `word\|length\|ids\|codes` with ids and codes joined by `,` (at least one code). `Scan` keeps a word's codes when it has some, so no lookup runs. Needs no database. | One JSON object per input line; `results` lists `word`, `codes` and `graft` (alif-wasl readings) |
 | `metre` | Legacy matching (`codeTree.cs`, `Scansion.cs:326–407`) on readings given as for `crossword`: the cross-word rules run, then `findMeter` over every reading path. Needs no database. | One JSON object per input line; `results` lists each reading path legacy returns, in its order: `refs` (code index per word; alif-wasl readings count after the word's own codes), `codes`, and `meters` (legacy metre indices; 141 and above are the Hindi and zamzama machines) |
+| `scan` | A raw line as the site takes it: line cleaning, dictionary lookup, derivation and guesswork (`Scan`), the cross-word rules and `findMeter`. Needs the database. | As `metre` |
 | `down` | Stops and deletes the database container and volume. | – |
 
 The first run builds two images and loads the dump into MySQL (about two minutes). Later runs start in a few seconds. Scanning takes about 0.2 s per line, because the legacy code opens a MySQL connection for each word lookup. Repeated runs give byte-identical output.
 
 ## Output
 
-Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@5`; driver 3 added `assign`, `words` and `guess`, driver 4 `crossword`, driver 5 `metre`; the other modes give the same results as before). An empty line gives `"results": []`.
+Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@6`; driver 3 added `assign`, `words` and `guess`, driver 4 `crossword`, driver 5 `metre`, driver 6 `scan`; the other modes give the same results as before). An empty line gives `"results": []`.
 
 - **`exact`**: one result per matched metre: `meter` (legacy name), `feet`, `words` (`word`, `code`, `muarrab` for the chosen reading) and `feetList`.
 - **`fuzzy`**: one result per candidate metre: `meter`, `score` (legacy edit distance), `feet`, `words` (`word`, `code`, `original`, `error`), `meterSyllables`, `codeSyllables`.
@@ -53,7 +54,7 @@ Nothing from Aruuz is committed here. The dump also holds site data with persona
 
 ## Cross-word parity
 
-`bun packages/data/scripts/crossword-parity.ts` runs `crossword` on seeded random lines and writes the engine's parity fixture `packages/engine/test/fixtures/crossword.jsonl` (WP-ENG-04). `bun packages/data/scripts/metre-parity.ts` does the same with `metre` for the matcher (WP-ENG-05): `packages/engine/test/fixtures/metre.jsonl`.
+`bun packages/data/scripts/crossword-parity.ts` runs `crossword` on seeded random lines and writes the engine's parity fixture `packages/engine/test/fixtures/crossword.jsonl` (WP-ENG-04). `bun packages/data/scripts/metre-parity.ts` does the same with `metre` for the matcher (WP-ENG-05): `packages/engine/test/fixtures/metre.jsonl`. `bun packages/data/scripts/scan-parity.ts` runs `scan` on Mir's lines in `data/corpus/differential.tsv` and the spot-check set (WP-ENG-06): `packages/data/test/fixtures/scan.jsonl`.
 
 ## Validation
 
