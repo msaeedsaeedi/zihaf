@@ -12,7 +12,9 @@ import type { CrossWordResult, WordCode } from "./legacy.ts";
 export interface LatticeEdge extends Edge {
   /**
    * Index of the reading in the word's readings followed by its alif-wasl
-   * readings (legacy `codeRef`).
+   * readings (legacy `codeRef`). In the improved profile, the index into
+   * the word's readings after the rules the text asks for; -1 for the empty
+   * edge of a و that joined the word before it (R-CRW-020).
    */
   readonly reading: number;
   readonly code: string;

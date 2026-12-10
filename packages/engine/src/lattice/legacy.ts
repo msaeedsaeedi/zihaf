@@ -69,7 +69,7 @@ function isConsonantPlusConsonant(word: string): boolean {
 }
 
 /** R-CRW-011 when the word ends in a long vowel, else R-CRW-010. */
-function izafatRule(word: string): string {
+export function izafatRule(word: string): string {
   const bare = removeAraab(word);
   const c = bare[bare.length - 1];
   return c === "ا" || c === "و" || c === "ی" || c === "ے" || c === "ہ" || c === HEH_GOAL_HAMZA

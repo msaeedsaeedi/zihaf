@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Improved profile: the cross-word rules as lattice edges with carry states
+// (WP-ENG-04; §6 "Stage 4"; R-CRW-010, R-CRW-011, R-CRW-020, R-CRW-030,
+// R-CRW-040; carried boundaries R-MTR-010).
+//
+// Legacy rewrites readings in place (./legacy.ts). Here a rule the text
+// asks for (a typed izafat mark, the article after a typed vowel) still
+// replaces the plain reading, because typed marks only ever remove readings
+// (R-LEX-010). A rule the reader may or may not apply (ataf, alif-wasl) adds
+// edges and keeps the plain one, at a licence cost. The weights a rule gives
+// are legacy's (R-CRW-0xx "Effect"); what differs is which readings stay,
+// the carry state at the boundary and the cost.
+
+import {
+  CONSONANT_CARRIED,
+  type Carry,
+  PLAIN,
+  VOWEL_CARRIED,
+  type Weight,
+} from "../kernel/model.ts";
+import { isVowelPlusH, removeAraab } from "../weights/legacy.ts";
+import type { LatticeEdge } from "./build.ts";
+import { izafatRule } from "./legacy.ts";
+
+const ZER = "ِ";
+const ZABAR = "َ";
+const PESH = "ُ";
+const HAMZA = "ٔ";
+const HEH_GOAL_HAMZA = "ۂ";
+
+/** One reading of a word before the cross-word rules. */
+export interface PricedCode {
+  readonly code: string;
+  readonly rules: readonly string[];
+  /** Reading prior (R-RNK-020); 0 until learned. */
+  readonly cost: number;
+}
+
+export interface WordReadings {
+  /** The word as tokenised, marks included. */
+  readonly word: string;
+  readonly readings: readonly PricedCode[];
+}
+
+/**
+ * Licence costs (R-RNK-010). Learned by WP-ENG-09; until then every licence
+ * costs the floor, so none wins a tie for free (§6 "Stage 4").
+ */
+export interface LicenceCosts {
+  /** `licence.izafat_long`: the izafat vowel read long (R-CRW-010/011). */
+  readonly izafatLong: number;
+  /** `licence.ataf_long`: the ataf vowel read long (R-CRW-020). */
+  readonly atafLong: number;
+  /** `licence.alif_wasl` (R-CRW-030). */
+  readonly alifWasl: number;
+}
+
+export const PROVISIONAL_COSTS: LicenceCosts = { izafatLong: 1, atafLong: 1, alifWasl: 1 };
+
+/** A word ending in zer, hamza or ۂ (R-CRW-010, `isIzafat` Scansion.cs:253). */
+const typedIzafat = (word: string): boolean => {
+  const c = word[word.length - 1];
+  return c === ZER || c === HAMZA || c === HEH_GOAL_HAMZA;
+};
+
+const lastLetter = (word: string): string => {
+  const bare = removeAraab(word);
+  return bare[bare.length - 1] ?? "";
+};
+
+/** Neither of the first two characters is ا ی ے ہ (`isConsonantPlusConsonant`, Scansion.cs:266). */
+const twoConsonants = (s: string): boolean => {
+  const weak = (c: string | undefined): boolean => c === "ا" || c === "ی" || c === "ے" || c === "ہ";
+  return !weak(s[0]) && !weak(s[1]);
+};
+
+/** The article ال after a typed zabar or pesh (R-CRW-040). */
+const article = (word: string, next: string | undefined): boolean =>
+  next !== undefined &&
+  next.length > 1 &&
+  next.startsWith("ال") &&
+  (word.endsWith(ZABAR) || word.endsWith(PESH));
+
+/** R-CRW-040 on the word before the article; legacy's weights (Scansion.cs:3761–3801). */
+function beforeArticle(word: string, code: string): string {
+  if (code === "") return code;
+  const head = code.slice(0, -1);
+  const end = code[code.length - 1];
+  const bare = removeAraab(word);
+  if (isVowelPlusH(lastLetter(word))) return `${head}=`;
+  // Legacy tests the word with its marks here (Scansion.cs:3782).
+  if (bare.length === 2) return `${head}${twoConsonants(word) ? "==" : "="}`;
+  return end === "-" ? `${head}=` : `${head}-=`;
+}
+
+/** R-CRW-010/011 on a word with a typed izafat mark; may give two codes. */
+function izafatCodes(word: string, code: string): string[] {
+  if (removeAraab(word).length === 2) return ["xx"];
+  const head = code.slice(0, -1);
+  if (code.endsWith("-")) return [`${head}x`];
+  const t = lastLetter(word);
+  if (t === "ا" || t === "و") return [`${head}=x`];
+  if (t === "ی") return [`${head}-x`, `${code}x`];
+  return [`${head}-x`];
+}
+
+/** R-CRW-020 on the word before و, or undefined where legacy leaves it as it is. */
+function atafCode(word: string, code: string): string | undefined {
+  const t = lastLetter(word);
+  if (t === "ا" || t === "ی" || code === "") return undefined;
+  const bare = removeAraab(word);
+  if (!isVowelPlusH(t) && bare.length === 2 && twoConsonants(bare)) return "xx";
+  return code.endsWith("-") ? `${code.slice(0, -1)}x` : `${code.slice(0, -1)}-x`;
+}
+
+/** R-CRW-030 on a consonant-final word: the final consonant opens the next word. */
+function alifWaslCode(code: string): string | undefined {
+  if (code.endsWith("=")) return `${code.slice(0, -1)}-`;
+  if (code.endsWith("-")) return code.slice(0, -1);
+  return undefined;
+}
+
+interface Variant {
+  readonly code: string;
+  readonly reading: number;
+  readonly rules: readonly string[];
+  readonly cost: number;
+  readonly to: Carry;
+  /** Cost of reading a final rule-made `x` long; undefined leaves `x` as it is. */
+  readonly longCost?: number;
+}
+
+function toWeights(code: string): Weight[] {
+  return Array.from(code, (c) => {
+    if (c === "=" || c === "-" || c === "x") return c;
+    throw new Error(`code ${JSON.stringify(code)}: ${JSON.stringify(c)} is not =, - or x`);
+  });
+}
+
+/**
+ * Improved profile. Paths start plain and end plain. A boundary is carried
+ * after an izafat, an ataf or an alif-wasl reading, so a caesura cannot fall
+ * there (R-MTR-010). The vowel that izafat or ataf adds is a flexible final
+ * syllable; it becomes two edges, short at no cost and long at the licence
+ * cost, so the matcher's cost is the licence cost.
+ */
+export function improvedLattice(
+  words: readonly WordReadings[],
+  costs: LicenceCosts = PROVISIONAL_COSTS,
+): LatticeEdge[][] {
+  const n = words.length;
+  // Readings after the rules the text asks for, word by word.
+  const base: PricedCode[][] = [];
+  const izafat: boolean[] = [];
+  const articleBefore: boolean[] = [];
+  for (let i = 0; i < n; i++) {
+    const w = words[i] as WordReadings;
+    const next = words[i + 1]?.word;
+    let rs: PricedCode[] = [...w.readings];
+    // The article removes this word's first syllable (R-CRW-040).
+    if (i > 0 && articleBefore[i - 1])
+      rs = rs.map((r) =>
+        r.code === "" ? r : { ...r, code: r.code.slice(1), rules: [...r.rules, "R-CRW-040"] },
+      );
+    articleBefore[i] = article(w.word, next);
+    if (articleBefore[i])
+      rs = rs.map((r) =>
+        r.code === ""
+          ? r
+          : { ...r, code: beforeArticle(w.word, r.code), rules: [...r.rules, "R-CRW-040"] },
+      );
+    // Izafat at the line end links to nothing (R-CRW-010 "Applies").
+    izafat[i] = typedIzafat(w.word) && i < n - 1;
+    if (izafat[i]) {
+      const rule = removeAraab(w.word).length === 2 ? "R-CRW-010" : izafatRule(w.word);
+      rs = rs.flatMap((r) =>
+        // An empty reading has no syllable for the vowel to join.
+        r.code === ""
+          ? [r]
+          : izafatCodes(w.word, r.code).map((code) => ({ ...r, code, rules: [...r.rules, rule] })),
+      );
+    }
+    base.push(rs);
+  }
+
+  // Which words take ataf from their predecessor.
+  const ataf = words.map((w, i) => i > 0 && w.word === "و" && !izafat[i - 1]);
+
+  const variants: Variant[][] = words.map((w, i) => {
+    const rs = base[i] as PricedCode[];
+    const next = words[i + 1];
+    const out: Variant[] = [];
+    rs.forEach((r, reading) => {
+      if (izafat[i] && r.code !== "") {
+        out.push({ ...r, reading, to: VOWEL_CARRIED, longCost: costs.izafatLong });
+        return;
+      }
+      out.push({ ...r, reading, to: PLAIN });
+      if (ataf[i + 1]) {
+        const code = atafCode(w.word, r.code);
+        if (code !== undefined)
+          out.push({
+            code,
+            reading,
+            rules: [...r.rules, "R-CRW-020"],
+            cost: r.cost,
+            to: VOWEL_CARRIED,
+            longCost: costs.atafLong,
+          });
+      }
+      const first = next?.word[0];
+      if (
+        next !== undefined &&
+        (first === "ا" || first === "آ") &&
+        !articleBefore[i] &&
+        !isVowelPlusH(lastLetter(w.word))
+      ) {
+        const code = alifWaslCode(r.code);
+        if (code !== undefined)
+          out.push({
+            code,
+            reading,
+            rules: [...r.rules, "R-CRW-030"],
+            cost: r.cost + costs.alifWasl,
+            to: CONSONANT_CARRIED,
+          });
+      }
+    });
+
+    return out;
+  });
+
+  return words.map((w, i) => {
+    // The states this word can be entered in: those its predecessor's
+    // edges reach, so no edge hangs from a state nothing enters.
+    const incoming = new Set<Carry>([PLAIN]);
+    for (const v of variants[i - 1] ?? []) incoming.add(v.to);
+    const edges: LatticeEdge[] = [];
+    for (const from of incoming) {
+      // After ataf, و has joined the word before it: no syllable of its own.
+      if (from === VOWEL_CARRIED && ataf[i]) {
+        edges.push({
+          from,
+          to: PLAIN,
+          weights: [],
+          cost: 0,
+          reading: -1,
+          code: "",
+          rules: ["R-CRW-020"],
+        });
+        continue;
+      }
+      for (const v of variants[i] ?? []) {
+        const weights = toWeights(v.code);
+        const common = { from, to: v.to, reading: v.reading, code: v.code, rules: v.rules };
+        if (v.longCost !== undefined && weights[weights.length - 1] === "x") {
+          edges.push({ ...common, weights: [...weights.slice(0, -1), "-"], cost: v.cost });
+          edges.push({
+            ...common,
+            weights: [...weights.slice(0, -1), "="],
+            cost: v.cost + v.longCost,
+          });
+        } else edges.push({ ...common, weights, cost: v.cost });
+      }
+    }
+    return edges;
+  });
+}
