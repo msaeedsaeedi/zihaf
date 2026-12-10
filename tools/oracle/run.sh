@@ -8,6 +8,7 @@
 #   tools/oracle/run.sh assign < readings.tsv > out.jsonl   # no database
 #   tools/oracle/run.sh words  < words.txt > out.jsonl
 #   tools/oracle/run.sh guess  < words.txt > out.jsonl     # empty lexicon
+#   tools/oracle/run.sh crossword < readings.tsv > out.jsonl  # no database
 #   tools/oracle/run.sh down   # stop and remove the database
 set -eu
 cd "$(dirname "$0")"
@@ -15,7 +16,7 @@ if [ "${1:-}" = down ]; then
   docker compose down -v
   exit 0
 fi
-if [ "${1:-}" = assign ]; then
+if [ "${1:-}" = assign ] || [ "${1:-}" = crossword ]; then
   docker compose build -q engine >&2
   exec docker compose run --rm --no-deps -T engine "$@"
 fi

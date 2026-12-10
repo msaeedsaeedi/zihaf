@@ -48,20 +48,20 @@ const NOON_GHUNNA = "ں"; // ں
 const ALIF_MADDA = "آ"; // آ
 
 /** `s[i]`, throwing where C# would. */
-function at(s: string, i: number): string {
+export function at(s: string, i: number): string {
   if (i < 0 || i >= s.length) throw new LegacyFault("IndexOutOfRangeException");
   return s[i] as string;
 }
 
 /** C# `s.Remove(start, count)`. */
-function remove(s: string, start: number, count: number): string {
+export function remove(s: string, start: number, count: number): string {
   if (start < 0 || count < 0 || start + count > s.length)
     throw new LegacyFault("ArgumentOutOfRangeException");
   return s.slice(0, start) + s.slice(start + count);
 }
 
 /** C# `s.Remove(start)`: Mono requires start < length. */
-function removeFrom(s: string, start: number): string {
+export function removeFrom(s: string, start: number): string {
   if (start < 0 || start >= s.length) throw new LegacyFault("ArgumentOutOfRangeException");
   return s.slice(0, start);
 }

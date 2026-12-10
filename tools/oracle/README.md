@@ -14,15 +14,16 @@ tools/oracle/run.sh exact < lines.txt > out.jsonl
 | `fuzzy [N]` | Each line on its own, islah, `errorParam` N (default 4, which the site used below four lines). | One JSON object per input line |
 | `poem` | All lines together, fixed metres. | One JSON object |
 | `assign` | Legacy `assignCode` on one lexicon reading per line: word, syllables, languages joined by `\|`, and `1` if derived (`0` otherwise), separated by tabs. Needs no database. | One JSON object per input line; `results` is the weight string |
-| `words` | Each line on its own: every word's codes after lookup and guesswork, before the cross-word rules (which need two words). | One JSON object per input line; `results` lists `word`, `codes` and legacy `ids` (`-1` for guesswork) |
+| `words` | Each line on its own: every word's codes after lookup, guesswork and the cross-word rules. With one word per line only izafat (R-CRW-010/011) can apply: it changes a word ending in zer, hamza or ۂ. | One JSON object per input line; `results` lists `word`, `codes` and legacy `ids` (`-1` for guesswork) |
 | `guess` | As `words`, against an empty copy of the lexicon tables (database `empty`), so every word goes through the guesswork (R-G2P-900) and no lookup, suffix derivation or compound split applies. The per-word izafat rule still runs on a word ending in zer, hamza or ۂ. | As `words` |
+| `crossword` | The cross-word rules alone (`Scansion.cs:3749–4002`) on readings given in the input: per line, words separated by TAB, each `word\|length\|ids\|codes` with ids and codes joined by `,` (at least one code). `Scan` keeps a word's codes when it has some, so no lookup runs. Needs no database. | One JSON object per input line; `results` lists `word`, `codes` and `graft` (alif-wasl readings) |
 | `down` | Stops and deletes the database container and volume. | – |
 
 The first run builds two images and loads the dump into MySQL (about two minutes). Later runs start in a few seconds. Scanning takes about 0.2 s per line, because the legacy code opens a MySQL connection for each word lookup. Repeated runs give byte-identical output.
 
 ## Output
 
-Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@3`; driver 3 added `assign`, `words` and `guess`; the other modes give the same results as driver 2). An empty line gives `"results": []`.
+Each object has the 1-based input line number `n`, the `text`, then either `results` or `error`, and the oracle version `oracle` (`aruuz@058fcd6+driver@4`; driver 3 added `assign`, `words` and `guess`, driver 4 added `crossword`; the other modes give the same results as before). An empty line gives `"results": []`.
 
 - **`exact`**: one result per matched metre: `meter` (legacy name), `feet`, `words` (`word`, `code`, `muarrab` for the chosen reading) and `feetList`.
 - **`fuzzy`**: one result per candidate metre: `meter`, `score` (legacy edit distance), `feet`, `words` (`word`, `code`, `original`, `error`), `meterSyllables`, `codeSyllables`.
@@ -48,6 +49,10 @@ Nothing from Aruuz is committed here. The dump also holds site data with persona
 ## Weight parity
 
 `bun packages/data/scripts/weights-parity.ts` runs `assign` on every lexicon reading of the pinned dump and on seeded random readings, and `guess` on seeded random unknown words. It writes the legacy weights that lint L-12 compares with (`data/lexicon/migration/legacy-weights.tsv`), the engine's parity fixtures (`packages/engine/test/fixtures/weights-*.tsv`) and the report `docs/evidence/weights-parity.md` (WP-ENG-03).
+
+## Cross-word parity
+
+`bun packages/data/scripts/crossword-parity.ts` runs `crossword` on seeded random lines and writes the engine's parity fixture `packages/engine/test/fixtures/crossword.jsonl` (WP-ENG-04).
 
 ## Validation
 

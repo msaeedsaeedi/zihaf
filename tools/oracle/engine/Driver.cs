@@ -20,6 +20,11 @@
 //                               rules, which need two words)
 //   oracle.exe guess            as words, against the empty lexicon in the
 //                               database `empty`: every word is guessed
+//   oracle.exe crossword        the cross-word rules alone, on given readings:
+//                               one line per input line, words separated by
+//                               TAB, each word|length|ids|codes (ids and codes
+//                               joined by ','); Scan skips lookup for a word
+//                               that already has codes; no database
 
 using System;
 using System.Collections.Generic;
@@ -29,7 +34,7 @@ using Aruuz.Models;
 
 public static class Driver
 {
-    const string Oracle = "aruuz@058fcd6+driver@3";
+    const string Oracle = "aruuz@058fcd6+driver@4";
 
     public static int Main(string[] args)
     {
@@ -59,6 +64,14 @@ public static class Driver
                 output.WriteLine(Run(i + 1, text, body));
             }
         }
+        else if (mode == "crossword")
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string text = lines[i];
+                output.WriteLine(Run(i + 1, text, () => CrossWord(text)));
+            }
+        }
         else if (mode == "assign" || mode == "words" || mode == "guess")
         {
             if (mode == "guess")
@@ -75,7 +88,7 @@ public static class Driver
         }
         else
         {
-            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem | assign | words | guess");
+            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem | assign | words | guess | crossword");
             return 2;
         }
         output.Flush();
@@ -212,6 +225,52 @@ public static class Driver
             parts.Add("{\"word\":" + Str(w.word) + ",\"codes\":" + StrList(w.code) + ",\"ids\":[" + string.Join(",", ids) + "]}");
         }
         return "[" + string.Join(",", parts) + "]";
+    }
+
+    // The cross-word rules (Scansion.cs:3749-4002) on readings given in the
+    // input. Scan keeps a word's codes when it already has some (:3736), so
+    // no lookup runs. Scan then calls findMeter; a fault there comes after
+    // the rules and is ignored, a fault inside Scan is the rules' own.
+    static string CrossWord(string text)
+    {
+        var line = new Lines("");
+        foreach (string field in text.Split('\t'))
+        {
+            string[] f = field.Split('|');
+            if (f.Length != 4) throw new ArgumentException("expected word|length|ids|codes");
+            var w = new Words();
+            w.word = f[0];
+            w.length = int.Parse(f[1]);
+            if (f[2].Length > 0) foreach (string id in f[2].Split(',')) w.id.Add(int.Parse(id));
+            if (f[3].Length == 0) throw new ArgumentException("a word needs at least one code");
+            w.code.AddRange(f[3].Split(','));
+            line.wordsList.Add(w);
+        }
+        var scn = NewScansion(false, 2);
+        scn.addLine(line);
+        try
+        {
+            scn.Scan(0);
+        }
+        catch (Exception e)
+        {
+            if (FirstLegacyFrame(e) == "Scan") throw;
+        }
+        var parts = new List<string>();
+        foreach (Words w in scn.lstLines[0].wordsList)
+            parts.Add("{\"word\":" + Str(w.word) + ",\"codes\":" + StrList(w.code) + ",\"graft\":" + StrList(w.taqtiWordGraft) + "}");
+        return "[" + string.Join(",", parts) + "]";
+    }
+
+    // Name of the innermost legacy method on the exception's stack.
+    static string FirstLegacyFrame(Exception e)
+    {
+        foreach (var frame in new System.Diagnostics.StackTrace(e).GetFrames() ?? new System.Diagnostics.StackFrame[0])
+        {
+            var m = frame.GetMethod();
+            if (m != null && m.DeclaringType != null && m.DeclaringType.Namespace == "Aruuz.Models") return m.Name;
+        }
+        return null;
     }
 
     static string At(List<string> list, int i)

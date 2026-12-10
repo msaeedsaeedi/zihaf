@@ -742,11 +742,11 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Profiles | both |
 | Source | `isIzafat` `Scansion.cs:253–264`; `:3822–3890`. |
 | Statement | A word ending in zer (U+0650), hamza (U+0654) or ۂ is in izafat: its last syllable gains a flexible vowel. |
-| Applies | The mark must be typed (implied izafat is R-CRW-012). Not at line end. |
-| Effect | Known two-letter word: `xx` (`:3834–3837`). Otherwise a final `-` becomes `x`; a final `=` or `x` becomes `-x` (`:3857–3866`). Unknown words the same, without the two-letter case (`:3870–3886`). Legacy replaces the plain code. |
+| Applies | The mark must be typed (implied izafat is R-CRW-012). Legacy applies it to the last word of a line too *(oracle)*; the improved profile does not. |
+| Effect | Known two-letter word: `xx` (`:3834–3837`); "two-letter" is legacy `Words.length`, which derivation can set to another value (R-LEX-020). Otherwise a final `-` becomes `x`; a final `=` or `x` becomes `-x` (`:3857–3866`). A word without lexicon IDs (only readings given from outside; guesswork adds ID −1) takes the same changes without the two-letter case (`:3870–3886`). Legacy replaces the plain code. |
 | Cost | Parity: 0. Improved: `licence.izafat_long` when the `x` is read long. |
 | Examples | غمِ دل: غمِ `xx`, read `-=` *(oracle)*; شبِ وصل: شبِ `-=` *(oracle)*. |
-| Tests | WP-ENG-04; names contain `R-CRW-010`. |
+| Tests | `packages/engine/test/lattice.test.ts`; names contain `R-CRW-010`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-011 Izafat after a vowel-final word
 
@@ -756,11 +756,11 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Profiles | both |
 | Source | `Scansion.cs:3840–3862`. |
 | Statement | After a long vowel, izafat adds a flexible syllable. |
-| Applies | Known words ending in ا or و with final `=`/`x`: becomes `=x`. Ending in ی: two readings, `…=x` and `…-x`. Ending in ے or ہ: `-x`. |
+| Applies | Known words ending in ا or و with final `=`/`x`: the last weight becomes `=x`. Ending in ی: the last weight becomes `-x`, and the old code with `x` appended is added after the word's other readings. Ending in ے, ہ or ۂ: `-x`. |
 | Effect | As stated. |
 | Cost | Parity: 0. Improved: as R-CRW-010. |
-| Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): شوخیٔ gets `=x` and `=-x`. زندگیِ دل: زندگیِ `=-=-` *(oracle)*. |
-| Tests | WP-ENG-04; names contain `R-CRW-011`. |
+| Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): looked up as `=x`, شوخیٔ gets `=-x` and `=xx` *(oracle, `words`)*. زندگیِ دل: زندگیِ `=-=-` *(oracle)*. |
+| Tests | `packages/engine/test/lattice.test.ts`; names contain `R-CRW-011`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-012 Implied izafat
 
@@ -788,7 +788,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. |
 | Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long. |
 | Examples | دوست و دشمن: دوست `==`, و empty *(oracle)*; مے و مینا: مے `-=` *(oracle)*. |
-| Tests | WP-ENG-04; names contain `R-CRW-020`. |
+| Tests | `packages/engine/test/lattice.test.ts`; names contain `R-CRW-020`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-030 Alif-wasl
 
@@ -799,10 +799,10 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Source | `Scansion.cs:3971–4002` (`taqtiWordGraft`); the extra readings join the word's readings in `findMeter`, `:370–399`. Handbook §2 on grafting (R1). |
 | Statement | When a word ends in a consonant and the next word starts with ا or آ, the consonant may open the next word's first syllable. |
 | Applies | Previous word's last letter is not ا ی ے و ہ ؤ; next word starts with ا or آ. Legacy does not check the caesura (R-MTR-010) or whether the alif may be dropped. |
-| Effect | Parity: a final `=` becomes `-`, a final `-` is dropped; the result is added as an extra reading; the next word is unchanged. Improved: the boundary carry state becomes *consonant carried*; the plain reading stays. |
+| Effect | Parity: a final `=` becomes `-`, a final `-` is dropped, a final `x` gives nothing; each result is added as an extra reading after all the word's readings; the next word is unchanged. The rule runs last, so it also applies to a word R-CRW-040 has just changed, before an article word *(oracle: دارُ السلام adds `=-`)*. A reading equal to the word's first one is not added to the lattice (`findMeter`, `:337–399`). Improved: the boundary carry state becomes *consonant carried*; the plain reading stays. |
 | Cost | Parity: 0. Improved: learned key `licence.alif_wasl`, with a floor above 0, so it never wins a tie for free. |
 | Examples | دل اب: دل `-`, اب `=` *(oracle)*. دل آیا: دل `-`, آیا `==` *(oracle)*. Negative: کوئی اب, no graft after a vowel *(oracle)*. |
-| Tests | WP-ENG-04; names contain `R-CRW-030`. |
+| Tests | `packages/engine/test/lattice.test.ts`; names contain `R-CRW-030`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-040 Arabic article
 
@@ -816,7 +816,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Effect | Previous word: vowel-final, last weight becomes `=`; consonant-final two-letter word of two consonants becomes `…==`, other two-letter words `…=`; a final `=`/`x` becomes `-=`, a final `-` becomes `=`. Next word: first weight removed from every reading. |
 | Cost | Parity: 0. Improved: none (the article is spelt). |
 | Examples | دارُ السلام: دارُ `==`, السلام `-=-` *(oracle)*. Negative: فی الحال with no mark typed, no change *(oracle)*. |
-| Tests | WP-ENG-04; names contain `R-CRW-040`. |
+| Tests | `packages/engine/test/lattice.test.ts`; names contain `R-CRW-040`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 ### Metres
 
