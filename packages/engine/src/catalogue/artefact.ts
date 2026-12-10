@@ -27,7 +27,8 @@ export interface CatalogueMetre {
   /**
    * Weights as legacy writes them: `/` between feet, `+` at a caesura. Hindi
    * and zamzama metres also use `(=)`, an optional long (`=(=)` in Hindi,
-   * `(=)=` in zamzama; R-MTR-020, read by WP-ENG-06).
+   * `(=)=` in zamzama; R-MTR-020, read by WP-ENG-06). Their patterns carry
+   * no caesura (`+`).
    */
   readonly pattern: string;
   readonly variants: readonly MetreVariant[];
@@ -52,7 +53,8 @@ function oneOf<T extends string>(v: unknown, allowed: readonly T[], where: strin
 }
 
 function text(v: unknown, where: string): string {
-  if (typeof v !== "string" || v === "") fail(where, "expected a non-empty string");
+  if (typeof v !== "string" || v === "" || v.trim() !== v)
+    fail(where, "expected a non-empty string without surrounding space");
   return v;
 }
 
@@ -71,8 +73,14 @@ function metre(v: unknown, i: number): CatalogueMetre {
   if (!(fixed ? FIXED_PATTERN : SUBSTITUTABLE_PATTERN).test(pattern))
     fail(`${at} pattern`, `${JSON.stringify(pattern)} is not a ${group} pattern`);
   if ((pattern.match(/\+/g)?.length ?? 0) > 1) fail(`${at} pattern`, "more than one caesura");
-  const variants = o["variants"];
-  if (!Array.isArray(variants)) fail(`${at} variants`, "expected a list");
+  const list = o["variants"];
+  if (!Array.isArray(list)) fail(`${at} variants`, "expected a list");
+  const variants = list.map((x, k) => oneOf(x, METRE_VARIANTS, `${at} variants[${k}]`));
+  variants.forEach((v, k) => {
+    if (variants.indexOf(v) !== k) fail(`${at} variants`, `${v} repeats`);
+  });
+  if (variants.includes("caesura_short") && !pattern.includes("+"))
+    fail(`${at} variants`, "caesura_short without a caesura");
   return {
     id: text(o["id"], `${at} id`),
     legacyIndex: legacyIndex as number,
@@ -82,7 +90,7 @@ function metre(v: unknown, i: number): CatalogueMetre {
     frequency: oneOf(o["frequency"], METRE_FREQUENCIES, `${at} frequency`),
     usage: usage as number | null,
     pattern,
-    variants: variants.map((x, k) => oneOf(x, METRE_VARIANTS, `${at} variants[${k}]`)),
+    variants,
   };
 }
 

@@ -78,6 +78,9 @@ export function cheapestPath(
       const pos0 = Math.floor(key / 3);
       edges.forEach((e, ei) => {
         if (e.from !== carry) return;
+        // R-MTR-010: leaving a carried state with a syllable to read crosses
+        // a carried boundary, where no caesura may fall.
+        if (carry !== PLAIN && e.weights.length > 0 && isCaesura(p, pos0)) return;
         let positions = [pos0];
         e.weights.forEach((w, j) => {
           const last = j === e.weights.length - 1;
@@ -88,7 +91,6 @@ export function cheapestPath(
         const cost = best.cost + e.cost;
         const path = [...best.path, ei];
         for (const pos of new Set(positions)) {
-          if (e.to !== PLAIN && isCaesura(p, pos)) continue;
           if (failsLegacyCaesura(p, pos, e.weights)) continue;
           const nk = k(e.to, pos);
           const prev = next.get(nk);

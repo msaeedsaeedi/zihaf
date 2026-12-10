@@ -19,7 +19,7 @@ import {
   VOWEL_CARRIED,
 } from "../src/index.ts";
 import { scanCase } from "./arbitraries.ts";
-import { referenceScan } from "./reference.ts";
+import { allPaths, referenceScan } from "./reference.ts";
 
 const RUNS = 10_000;
 const plain = (weights: string, cost = 0): Edge => ({
@@ -56,15 +56,18 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
   test("the generated cases exercise what they claim to", () => {
     const sample = fc.sample(scanCase, { numRuns: 2000, seed: 42 });
     let withMatch = 0;
+    let withPath = 0;
     let hindiMatch = 0;
     let caesuraMatch = 0;
     let carriedMatch = 0;
     let strictMatch = 0;
     let onlyFlexibleMatch = 0;
+    let emptyCaesuraMatch = 0;
     let legacyCaesuraMatch = 0;
     let variableLength = 0;
     for (const { lattice, patterns } of sample) {
       const ms = referenceScan(lattice, patterns);
+      if (allPaths(lattice).length > 0) withPath++;
       if (ms.length > 0) withMatch++;
       if (lattice.some((es) => new Set(es.map((e) => e.weights.length)).size > 1)) variableLength++;
       for (const m of ms) {
@@ -75,15 +78,24 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
         if (p?.tokens.includes("X")) onlyFlexibleMatch++;
         if ((p?.legacyCaesuras?.length ?? 0) > 0) legacyCaesuraMatch++;
         if (m.path.some((ei, w) => (lattice[w]?.[ei]?.to ?? PLAIN) !== PLAIN)) carriedMatch++;
+        if (
+          (p?.caesuras.length ?? 0) > 0 &&
+          m.path.some((ei, w) => lattice[w]?.[ei]?.weights.length === 0)
+        )
+          emptyCaesuraMatch++;
       }
     }
-    expect(withMatch).toBeGreaterThan(sample.length * 0.5);
+    // Random carries leave many lattices with no path that ends plain; of
+    // those with one, nearly all have a match to compare.
+    expect(withPath).toBeGreaterThan(sample.length * 0.4);
+    expect(withMatch).toBeGreaterThan(withPath * 0.9);
     expect(variableLength).toBeGreaterThan(sample.length * 0.5);
     expect(hindiMatch).toBeGreaterThan(100);
     expect(caesuraMatch).toBeGreaterThan(100);
     expect(carriedMatch).toBeGreaterThan(100);
     expect(strictMatch).toBeGreaterThan(100);
     expect(onlyFlexibleMatch).toBeGreaterThan(100);
+    expect(emptyCaesuraMatch).toBeGreaterThan(20);
     expect(legacyCaesuraMatch).toBeGreaterThan(100);
   });
 });
@@ -142,6 +154,21 @@ describe("worked examples", () => {
     expect(scanExact([[plain("=x")]], [p])).toEqual([{ pattern: 0, cost: 0, path: [0] }]);
     expect(scanExact([[plain("==")]], [p])).toEqual([]);
     expect(scanExact([[plain("=-")]], [p])).toEqual([]);
+  });
+
+  test("R-MTR-010: a caesura after an empty reading needs the last boundary plain", () => {
+    // Ataf: word 0 carries a vowel into the empty و, which ends plain at the
+    // same offset. The boundary at syllable 1 is plain, so the caesura holds.
+    const p: Pattern = { tokens: ["-", "-", "="], caesuras: [1] };
+    const carried: Edge = { from: PLAIN, to: VOWEL_CARRIED, weights: ["-"], cost: 0 };
+    const joined: Edge = { from: VOWEL_CARRIED, to: PLAIN, weights: [], cost: 0 };
+    expect(scanExact([[carried], [joined], [plain("-=")]], [p])).toEqual([
+      { pattern: 0, cost: 0, path: [0, 0, 0] },
+    ]);
+    // Still carried when the next syllable is read: no caesura.
+    const stays: Edge = { from: VOWEL_CARRIED, to: VOWEL_CARRIED, weights: [], cost: 0 };
+    const after: Edge = { from: VOWEL_CARRIED, to: PLAIN, weights: ["-", "="], cost: 0 };
+    expect(scanExact([[carried], [stays], [after]], [p])).toEqual([]);
   });
 
   test("R-MTR-010: in parity only a word ending one past the caesura is checked", () => {

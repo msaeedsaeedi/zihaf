@@ -48,8 +48,14 @@ export function allPaths(lattice: Lattice): Path[] {
     (lattice[i] ?? []).forEach((e, ei) => {
       if (e.from !== carry) return;
       const w = [...weights, ...e.weights];
+      // R-MTR-010: what counts at an offset is the last boundary there. An
+      // empty reading (the joined و of ataf) can end at the same offset as
+      // the carried boundary before it, and leave it plain.
       const pl = new Set(plain);
-      if (i < lattice.length - 1 && e.to === PLAIN) pl.add(w.length);
+      if (i < lattice.length - 1) {
+        if (e.to === PLAIN) pl.add(w.length);
+        else pl.delete(w.length);
+      }
       const word = { end: w.length, length: e.weights.length, last: e.weights.at(-1) };
       walk(i + 1, e.to, [...edges, ei], w, cost + e.cost, pl, [...words, word]);
     });

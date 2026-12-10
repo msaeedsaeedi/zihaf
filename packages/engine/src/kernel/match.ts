@@ -55,6 +55,15 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
         let fixedAlive = !isEmpty(f);
         let autoAlive = a.some((s) => s !== 0);
         const len = e.weights.length;
+        // A caesura needs the last boundary before its syllable to be plain
+        // (R-MTR-010). A reading that starts from a carried state with a
+        // syllable to read crosses such a boundary; an empty reading (the
+        // joined و of ataf) may still end it plain at the same offset.
+        const start = fixed.caesuraAt[offset];
+        if (fixedAlive && carry !== PLAIN && len > 0 && start) {
+          ops += width;
+          fixedAlive = andNotInPlace(f, start);
+        }
         for (let j = 0; j < len && (fixedAlive || autoAlive); j++) {
           const pos = offset + j;
           const w = e.weights[j] ?? "x";
@@ -85,14 +94,7 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
             }
           }
         }
-        // A caesura needs a plain boundary: drop patterns with one here
-        // when this reading carries into the next word (R-MTR-010).
         const end = offset + len;
-        const c = fixed.caesuraAt[end];
-        if (fixedAlive && e.to !== PLAIN && c) {
-          ops += width;
-          fixedAlive = andNotInPlace(f, c);
-        }
         // Parity: legacy rejects a word of two or more syllables that ends
         // one past a caesura on anything but a short (R-MTR-010).
         const lc = fixed.legacyCheckAt[end];

@@ -74,7 +74,7 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
       'catalogue: metre 0 variants[0]: "extra" is not one of final_short, caesura_short',
     );
     expect(err(artefact(metre({ id: "" })))).toBe(
-      "catalogue: metre 0 id: expected a non-empty string",
+      "catalogue: metre 0 id: expected a non-empty string without surrounding space",
     );
     expect(err(artefact(metre({ nameUr: undefined as unknown as string })))).toContain("nameUr");
   });
@@ -94,6 +94,25 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
     expect(bad("hindi", "=(=")).toContain("is not a hindi pattern");
     expect(bad("hindi", "=+=")).toContain("is not a hindi pattern");
     expect(bad("regular", "=-+=-")).toBe("accepted");
+  });
+
+  test("variants must fit the pattern, once each", () => {
+    expect(err(artefact(metre({ pattern: "==/-=", variants: ["caesura_short"] })))).toBe(
+      "catalogue: metre 0 variants: caesura_short without a caesura",
+    );
+    expect(err(artefact(metre({ pattern: "==+-=", variants: ["caesura_short"] })))).toBe(
+      "accepted",
+    );
+    expect(err(artefact(metre({ variants: ["final_short", "final_short"] })))).toBe(
+      "catalogue: metre 0 variants: final_short repeats",
+    );
+  });
+
+  test("text fields without surrounding space", () => {
+    expect(err(artefact(metre({ id: " m" })))).toBe(
+      "catalogue: metre 0 id: expected a non-empty string without surrounding space",
+    );
+    expect(err(artefact(metre({ nameEn: "  " })))).toContain("nameEn");
   });
 
   test("repeated ids and legacy indices", () => {

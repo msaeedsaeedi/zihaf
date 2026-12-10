@@ -17,10 +17,15 @@ const carry = fc.oneof(
   { arbitrary: fc.constant<Carry>(2), weight: 1 },
 );
 
+// Empty readings are rare, as in the improved lattice (the و that joins
+// the word before it, R-CRW-020), but they put two boundaries at one offset.
 export const edge: fc.Arbitrary<Edge> = fc.record({
   from: carry,
   to: carry,
-  weights: fc.array(weight, { minLength: 1, maxLength: 3 }),
+  weights: fc.oneof(
+    { arbitrary: fc.array(weight, { minLength: 1, maxLength: 3 }), weight: 12 },
+    { arbitrary: fc.constant<Weight[]>([]), weight: 1 },
+  ),
   cost: fc.nat(5),
 });
 
@@ -67,13 +72,16 @@ function derived(lat: Lattice, seeds: readonly number[]): Pattern | undefined {
   let s = 0;
   const next = (): number => seeds[s++ % seeds.length] ?? 0;
   const path = paths[next() % paths.length];
-  if (!path) return undefined;
+  // A path of empty readings only has no pattern to derive.
+  if (!path || path.weights.length === 0) return undefined;
   const concrete = path.weights.map((w) => (w === "x" ? (next() % 2 ? "=" : "-") : w));
   if (next() % 2 === 0) {
     // Fixed: caesuras on real plain boundaries, or (sometimes) anywhere.
     const offered =
       next() % 3 === 0 ? concrete.map((_, i) => i).filter((i) => i > 0) : [...path.plainBoundaries];
-    const caesuras = offered.filter(() => next() % 3 === 0).sort((a, b) => a - b);
+    const caesuras = offered
+      .filter((c) => c > 0 && c < concrete.length && next() % 3 === 0)
+      .sort((a, b) => a - b);
     // Parity: a legacy caesura one syllable before a word end, and a final
     // short that only `-` fills (R-MTR-002, R-MTR-010).
     const ends = path.words.map((w) => w.end - 1).filter((c) => c > 0 && c < concrete.length);
@@ -104,8 +112,8 @@ export const scanCase: fc.Arbitrary<{ lattice: Lattice; patterns: Pattern[] }> =
     lattice,
     fc.array(fc.oneof(fixedPattern, hindiPattern), { maxLength: 6 }),
     fc.array(fc.array(fc.nat(1000), { minLength: 8, maxLength: 8 }), {
-      minLength: 2,
-      maxLength: 4,
+      minLength: 3,
+      maxLength: 5,
     }),
   )
   .map(([lat, random, seedSets]) => {

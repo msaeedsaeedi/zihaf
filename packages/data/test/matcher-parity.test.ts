@@ -155,6 +155,14 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-MTR-030 R-MTR-050:
     ).toBeGreaterThan(10);
     // R-MTR-010: legacy's caesura check.
     expect(differs((p) => ({ ...p, legacyCaesuras: [] }))).toBeGreaterThan(10);
+    // R-MTR-003, the last-word detail: X is only x, and the last word starts
+    // at a word boundary.
+    expect(
+      differs((p) => ({ ...p, tokens: p.tokens.map((t) => (t === "X" ? "-" : t)) })),
+    ).toBeGreaterThan(10);
+    expect(
+      differs((p, f) => (f === "final-short-flexible" ? { ...p, caesuras: [] } : p)),
+    ).toBeGreaterThan(0);
     // R-MTR-001..004 and the last-word detail of R-MTR-003: each form matters.
     for (const f of ["final-short", "caesura-short", "both", "final-short-flexible"] as const)
       expect(differs(drop(f))).toBeGreaterThan(10);
