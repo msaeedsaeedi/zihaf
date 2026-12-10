@@ -67,6 +67,7 @@ m:29408	سائیکالوجیکل	0	سائِیکالوجِیکَل	سا+ای+کا
 m:29409	سائیکی	0	سائِیکی	سا+ای+کی	english	base				0		
 m:29410	سائیں	0	سائِیں	سا+اِیں	sindhi	base				0		
 m:29411	سائیں سائیں	0	سائیں سائیں	سا+ایں+سا+ایں	local	base				0		
+n:12	سائے	0	سائے	سا+ئے	persian	base				0		Platts p. 631 #4 (DSAL); Rekhta Dictionary, saae, vazn 22; not yet reviewed (WP-DAT-07)
 m:29412	سابر	0	سابَر	سا+بَر	prakrit	base				0		
 m:29413	سابر چمڑا	0	سابَر چَمْڑا	سا+بَر+چَم+ڑا	prakrit	base				0		
 m:29414	سابق	0	سابِق	سا+بِق	arabic	base				0		
@@ -645,6 +646,7 @@ m:29829	ستانا	0	سَتانا	سَتا+نا	prakrit	base				0
 m:29830	ستانوے	0	سَتّانْوے	سَت+تان+وے	sanskrit	base				0		
 m:29831	ستاون	0	سَتّاوَن	سَت+تا+وَن	sanskrit	base				0		
 v:1398	ستایش	0	سِتایِش	سِتا+یِش		variation	m:29807			0		
+n:64	ستد	0	سِتَد	سِ+تَد	persian	base				0		Platts p. 638 #1 (DSAL); Rekhta Dictionary, sitad, vazn 12; not yet reviewed (WP-DAT-07)
 m:29832	ستر	0	سَتَر	سَتَر	arabic	base				0		
 v:1401	ستر	0	سَتْر	سَتْر		variation	m:29832			0		
 m:29833	ستر	1	سَتَّر	سَت+تَر	sanskrit	base				0		
@@ -2647,6 +2649,7 @@ m:31349	سپورٹس	0	سِپورْٹْس	سِپورْٹْس	english	base				0
 m:31350	سپورٹس مین	0	سِپورْٹْس مَین	سِپورْٹس+مَین	english	base				0		
 m:31351	سپورٹس کار	0	سِپورْٹْس کار	سِپورْٹْس+کار	english	base				0		
 p:5824	سپورٹس کاروں	0	سِپورْٹْس کاروں	سِپورْٹْس+کا+روں		plural	m:31351			0		
+n:65	سپہ	0	سِپَہ	سِ+پَہ	persian	base				0		Platts p. 636 #1 (DSAL); Rekhta Dictionary, sipah, vazn 12; not yet reviewed (WP-DAT-07)
 m:31352	سپہ دار	0	سِپَہ دار	سِپَہ+دار	persian	base				0		
 m:31353	سپہ سالار	0	سِپَہ سالار	سِپَہ+سا+لار	persian	base				0		
 p:5825	سپہ سالاروں	0	سِپَہ سالاروں	سِپَہ+سا+لا+روں		plural	m:31353			0		
@@ -3036,6 +3039,9 @@ p:5869	سہولتوں	0	سُہُولَتوں	سُہُو+لَتوں		plural	m:316
 p:5868	سہولتیں	0	سُہُولَتیں	سُہُو+لَتیں		plural	m:31679			0		
 m:31681	سہوکار	0	سَہْوکار	سَہْو+کار	unknown	base				0		
 m:31682	سہوکر	0	سَہْوکَر	سَہْو+کَر	unknown	base				0		
+n:1	سہی	0	سَہی	سَ+ہی	hindi	base				0		Platts p. 707 #1 (DSAL); Rekhta Dictionary, sahii, vazn 12; not yet reviewed (WP-DAT-07)
+n:2	سہی	1	سَہی	سَ+ہی	persian	base				0		Platts p. 707 #2 (DSAL); Rekhta Dictionary, sahii, vazn 12; not yet reviewed (WP-DAT-07)
+n:3	سہی	2	سُہی	سُ+ہی	arabic	base				0		Platts p. 707 #3 (DSAL); Rekhta Dictionary, sahii, vazn 12; not yet reviewed (WP-DAT-07)
 m:31683	سہیل	0	سَہیل	سَہیل	hindi	base				0		
 m:31684	سہیل	1	سُہَیل	سُہَیل	arabic	base				0		
 m:31685	سہیل یمن	0	سُہَیلِ یَمَن	سُہَے+لے+یَمَن	unknown	base				0		

@@ -178,6 +178,7 @@ m:15438	جان مادر	0	جانِ مادَر	جا+نے+ما+دَر	persian	base
 m:15439	جان و دل سے	0	جان و دِل سے	جا+نو+دِل+سے	persian	base				0		
 m:15440	جان کا آزار	0	جان کا آزار	جان+کا+آ+زار	persian	base				0		
 m:15441	جان کا عذاب	0	جان کا عَذاب	جان+کا+عَذاب	persian	base				0		
+n:4	جانا	0	جانا	جا+نا	hindi	base				0		Platts p. 373 #1 (DSAL); Rekhta Dictionary, jaanaa, vazn 22; not yet reviewed (WP-DAT-07)
 e:464	جانان	0				exception		==-		0		
 m:15442	جانانہ	0	جانانَہ	جا+نا+نَہ	persian	base				0		
 e:463	جاناں	0				exception		=x		0		
@@ -215,6 +216,7 @@ p:2555	جانی دشمنوں	0	جانی دُشْمَنوں	جا+نی+دُش+مَ
 m:15459	جانی دوست	0	جانی دُوسْت	جا+نی+دوسْت	persian	base				0		
 p:2554	جانیوں	0	جانِیوں	جا+نِیوں		plural	m:15457			0		
 e:696	جانیں	0				exception		=x		0		
+n:29	جانے	0	جانے	جا+نے	hindi	base				0		Platts p. 374 #3 (DSAL); Rekhta Dictionary, jaane, vazn 22; not yet reviewed (WP-DAT-07)
 e:392	جاو	0				exception		=		0		
 m:15460	جاو دانی	0	جاوِ دانی	جا+وِدا+نی	persian	base				0		
 e:789	جاواد	0				exception		==-		0		
@@ -513,6 +515,7 @@ m:15661	جذرالکعب	0	جَذْرُالْکَعْب	جَذ+رُل+کَعْب
 p:2623	جذروں	0	جَذْروں	جَذ+روں		plural	m:15659			0		
 m:15662	جر	0	جَرّ	جَر	arabic	base				0		
 m:15665	جر ثقیل	0	جَرِّ ثَقِیل	جَر+رے+ثَقِیل	arabic	base				0		
+n:21	جرأت	0	جُرأَت	جُر+أَت	arabic	base				0		Platts p. 379 #1 (DSAL); Rekhta Dictionary, jurat, vazn 22; not yet reviewed (WP-DAT-07)
 p:2630	جرأتوں	0	جُرْأَتوں	جُر+اَتوں		plural	m:15670			0		
 p:2629	جرأتیں	0	جُرْأَتیں	جُر+اَتیں		plural	m:15670			0		
 m:15666	جرائم	0	جَرائِم	جَرا+اِم	arabic	base				0		
@@ -1563,6 +1566,7 @@ m:16434	جوترا	0	جُوتْرا	جُوت+را	sanskrit	base				0
 m:16435	جوتری	0	جَوَتَّری	جَوَت+تَری	sanskrit	base				0		
 v:806	جوتری	0	جَوتَری	جَو+تَری		variation	m:15461			0		
 m:16436	جوتنا	0	جوتْنا	جوت+نا	sanskrit	base				0		
+n:53	جوتو	0	جوتو	جو+تو	hindi	base				0		Platts p. 395 #1 (DSAL); Rekhta Dictionary, jotuu, vazn 22; not yet reviewed (WP-DAT-07)
 p:2847	جوتوں	0	جُوتوں	جُو+توں		plural	m:16433			0		
 v:895	جوتہ	0	جُوتَہ	جُو+تَہ		variation	m:16433			0		
 m:16437	جوتی	0	جُوتی	جُو+تی	sanskrit	base				0		
@@ -1604,6 +1608,7 @@ p:2849	جوشاندوں	0	جوشانْدوں	جو+شان+دوں		plural	m:16469	
 m:16469	جوشاندہ	0	جوشانْدَہ	جو+شان+دَہ	persian	base				0		
 p:2848	جوشاندے	0	جوشانْدے	جو+شان+دے		plural	m:16469			0		
 v:898	جوشدان	0	جوشْدان	جوش+دان		variation	m:16464			0		
+n:30	جوشش	0	جوشِش	جو+شِش	persian	base				0		Platts p. 397 #1 (DSAL); Rekhta Dictionary, joshish, vazn 22; not yet reviewed (WP-DAT-07)
 m:16470	جوشیلا	0	جوشِیلا	جو+شی+لا	persian	base				0		
 m:16471	جوع	0	جُوع	جُوع	arabic	base				0		
 m:16472	جوع الارض	0	جُوعُ الْاَرْض	جُو+عُل+اَرْض	arabic	base				0		

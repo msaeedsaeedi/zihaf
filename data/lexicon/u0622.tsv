@@ -1144,6 +1144,7 @@ m:786	آلو	0	آلُو	آ+لُو	sanskrit	base				0
 m:787	آلو بخارا	0	آلُو بُخارا	آ+لُو+بُخا+را	persian	base				0		
 p:277	آلو بخاروں	0	آلُو بُخاروں	آ+لُو+بُخا+روں		plural	m:787			0		
 p:276	آلوؤں	0	آلُوؤں	آ+لُو+اوں		plural	m:786			0		
+n:42	آلود	0	آلود	آ+لود	persian	base				0		Platts p. 78 #1 (DSAL); Rekhta Dictionary, aaluud, vazn 221; not yet reviewed (WP-DAT-07)
 p:280	آلودگان	0	آلُودَگان	آ+لُو+دَگان		plural	m:789			0		
 p:281	آلودگان معصیت	0	آلُودَگانِ مَعْصِیَت	آ+لُو+دَگا+نے+مَع+صِیَت		plural	m:793			0		
 m:788	آلودگی	0	آلُودَگی	آ+لُو+دَگی	persian	base				0		
@@ -1687,6 +1688,7 @@ e:19	آگہ	0				exception		=x		0
 m:1117	آگہی	0	آگَہی	آ+گَہی	persian	base				0		
 p:452	آگہیاں	0	آگَہِیاں	آ+گَہِیاں		plural	m:1117			0		
 p:453	آگہیوں	0	آگَہِیوں	آ+گَہِیوں		plural	m:1117			0		
+n:43	آگیا	0	آگیا	آگ+یا	hindi	base				0		Platts p. 72 #1 (DSAL); Rekhta Dictionary, aaggyaa, vazn 212; not yet reviewed (WP-DAT-07)
 m:1118	آگے	0	آگے	آ+گے	sanskrit	base				0		
 p:447	آگے	0	آگے	آ+گے		plural	m:1107			0		
 m:1119	آگے آگے	0	آگے آگے	آ+گے+آ+گے	sanskrit	base				0		

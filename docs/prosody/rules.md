@@ -514,7 +514,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010), in table-ID order; if the first of these rows is marked varied, the `variations` rows for its id are added after them (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order and replaces (6) with the model (R-G2P-001). |
 | Cost | Parity: 0 for all. Improved: each source after (4) adds a learned cost (`lex.derived`, `lex.compound`, `lex.model`). |
 | Examples | A word in `exceptions` never reaches `mastertable`. ززززززز reaches step (6) and gets `---` *(oracle)*. |
-| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-001`. Steps (1)–(4) are built into the lexicon artefact (WP-ENG-02), with readings of later sources kept and marked shadowed; every lexicon key is compared with the oracle (`words`) through `data/lexicon/migration/legacy-readings.tsv`. Steps (5) and (6) come with R-LEX-020, R-LEX-030 and R-G2P-900 (issue #86). |
+| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-001`. Steps (1)–(4) are built into the lexicon artefact (WP-ENG-02), with readings of later sources kept and marked shadowed; every lexicon key is compared with the oracle (`words`) through `data/lexicon/migration/legacy-readings.tsv`. Steps (5) and (6) come with R-LEX-020, R-LEX-030 and R-G2P-900 (issue #86). Rows added after the migration (`n:`) are read after the legacy sources and always shadowed: legacy's dictionary does not have them, so the parity profile weighs such words as legacy does. |
 
 #### R-LEX-010 Diacritic constraints remove readings
 
@@ -542,7 +542,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | The derived word is marked modified, which turns off the Arabic and Persian final-long exception (R-WGT-020). |
 | Cost | Parity: 0. Improved: `lex.derived`. |
 | Examples | دلوں from دل + وں. |
-| Tests | Issue #86 (MS-2, lookup-time readings); names contain `R-LEX-020`. Not in the lexicon artefact (WP-ENG-02): they run at lookup time. |
+| Tests | Issue #86 (MS-2, lookup-time readings); names contain `R-LEX-020`. Not in the lexicon artefact (WP-ENG-02): they run at lookup time. The ں suffix has an improved-profile counterpart in the artefact (R-WGT-050, source `noon-ghunna`). |
 
 #### R-LEX-030 Compound split
 
@@ -648,15 +648,15 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (ں, and ن with jazm in the letter-count scans); the ں-final variant of a ن entry is proposed |
+| Status | legacy-only (ں, and ن with jazm in the letter-count scans); the ں-final variant of a ن entry is proposed, and built into the lexicon artefact for the improved profile (WP-DAT-07) |
 | Profiles | both |
 | Source | `Scansion.cs:413–414` (ں removed before weighing), `:521–667` (`NoonGhunna`, called from `:807`, `:999`, `:1513`), `:1884–1920` (ں looked up as ن). |
 | Statement | ں never counts as a letter. ن with a typed jazm after a vowel letter is read as nasal and loses its syllable. |
 | Applies | ں everywhere. The ن case only for three- to five-letter words weighed by the letter-count scans, with jazm typed on that ن. |
 | Effect | Examples from the code: ہنس `=`, ہنسا `-=`, باندھ اونٹ `=-`. |
 | Cost | Parity: 0. Improved: the ں-final variant of a ن entry costs `lex.noon_variant`. |
-| Examples | جہاں = جہا for weighing. اونٹ `=-` *(oracle)*. |
-| Tests | WP-ENG-03; names contain `R-WGT-050`. |
+| Examples | جہاں = جہا for weighing. اونٹ `=-` *(oracle)*. Variant: خون `=-` gives خوں `=`; a reading that does not end in a short keeps its weight (تراسن `-==`, تراسں `-==` *(oracle)*). |
+| Tests | WP-ENG-03; `packages/data/test/lexicon-build.test.ts` for the variant; names contain `R-WGT-050`. The variant is built for every ن key without a ں twin, from the readings legacy would see for the ن key, and stored shadowed (source `noon-ghunna`): legacy reaches a ں word only through R-LEX-020 at lookup time, for words of more than three letters, and marks it modified, so a final long can become flexible (زمیں `-x` *(oracle)*, variant `-=`). The parity profile keeps that path (issue #86). |
 
 #### R-WGT-060 Do-chashmi he adds no weight
 

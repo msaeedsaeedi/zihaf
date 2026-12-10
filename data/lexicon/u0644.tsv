@@ -65,6 +65,8 @@ m:40798	لائٹ ہاؤس	0	لائِٹ ہاؤُس	لا+اِٹ+ہا+اُوس	engl
 p:7685	لائٹ ہاؤسوں	0	لائِٹ ہاؤُسوں	لا+اِٹ+ہا+اُو+سوں		plural	m:40798			0		
 v:1811	لائٹ ہوس	0	لائِٹ ہَوس	لا+اِٹ+ہَوس		variation	m:40798			0		
 p:7684	لائٹوں	0	لائِٹوں	لا+اِٹوں		plural	m:40797			0		
+n:71	لائی	0	لائی	لا+ئی	hindi	base				0		Platts p. 948 #1 (DSAL); Rekhta Dictionary, laaii, vazn 22; not yet reviewed (WP-DAT-07)
+n:33	لائے	0	لائے	لا+ئے	hindi	base				0		Platts p. 948 #2 (DSAL); Rekhta Dictionary, laae, vazn 22; not yet reviewed (WP-DAT-07)
 m:40800	لاابالی	0	لااُبالی	لا+اُبا+لی	arabic	base				0		
 m:40801	لاابالی پن	0	لااُبالی پَن	لا+اُبا+لی+پَن	unknown	base				0		
 p:7686	لاابالیوں	0	لااُبالِیوں	لا+اُبا+لِیوں		plural	m:40800			0		
@@ -1419,6 +1421,7 @@ p:8108	لہکوں	0	لَہَکوں	لَہَکوں		plural	m:41667			0
 p:8107	لہکیں	0	لَہَکیں	لَہَکیں		plural	m:41667			0		
 v:1869	لی جنڈ	0	لی جَنْڈ	لی+جَنْڈ		variation	m:41695			0		
 e:770	لیئے	0				exception		-x		0		
+n:23	لیا	0	لِیا	لِ+یا	hindi	base				0		Platts p. 973 #1 (DSAL); Rekhta Dictionary, liyaa, vazn 12; not yet reviewed (WP-DAT-07)
 m:41673	لیا دیا	0	لِیا دِیا	لِیا+دِیا	unknown	base				0		
 m:41674	لیا لوایا	0	لِیا لِوِایا	لِیا+لِوا+یا	unknown	base				0		
 m:41675	لیاقت	0	لِیاقَت	لِیا+قَت	arabic	base				0		

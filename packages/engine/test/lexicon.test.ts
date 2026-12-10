@@ -64,7 +64,9 @@ describe("lexicon records", () => {
     expect(unpackInfo(packInfo(plain))).toEqual(plain);
     expect(() => packInfo({ ...plain, sense: 16 })).toThrow("4 bits");
     expect(() => packInfo({ ...plain, languageSet: 0x10000 })).toThrow("language set");
-    // Source codes 5–7 are unassigned.
-    expect(() => unpackInfo(5 << 16)).toThrow("record source");
+    // R-WGT-050: the noon-ghunna variant is source code 5; 6 and 7 are unassigned.
+    expect(packInfo({ ...plain, source: "noon-ghunna" })).toBe((5 << 16) | 3);
+    expect(() => unpackInfo(6 << 16)).toThrow("record source");
+    expect(() => unpackInfo(7 << 16)).toThrow("record source");
   });
 });

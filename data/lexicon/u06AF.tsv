@@ -249,6 +249,7 @@ p:12058	گدیاں	0	گَدِّیاں	گَد+دِیاں		plural	m:77707			0
 p:12059	گدیوں	0	گَدِّیوں	گَد+دِیوں		plural	m:77707			0		
 e:543	گذار	0				exception		-=-		0		
 m:77713	گذاری	0	گُذاری	گُذا+ری	persian	base				0		
+n:89	گذر	0	گُذَر	گُ+ذَر	persian	base				0		Platts p. 901 #1 (DSAL); Rekhta Dictionary, gazar, vazn 12; not yet reviewed (WP-DAT-07)
 e:518	گذشتہ	0				exception		-=x		0		
 m:77714	گر	0	گَر	گَر	sanskrit	base				0		
 v:395	گر	0	گَر	گَر		variation	m:5676			0		
@@ -754,6 +755,8 @@ m:78128	گستاخی	0	گُسْتاخی	گُس+تا+خی	persian	base				0
 p:12116	گستاخیاں	0	گُسْتاخِیاں	گُس+تا+خِیاں		plural	m:78128			0		
 p:12117	گستاخیوں	0	گُسْتاخِیوں	گُس+تا+خِیوں		plural	m:78128			0		
 e:650	گسترانہ	0				exception		=-=x		0		
+n:90	گستری	0	گُستَری	گُس+تَ+ری	persian	base				0		Platts p. 910 #1 (DSAL); Rekhta Dictionary, gustarii, vazn 212; not yet reviewed (WP-DAT-07)
+n:91	گسل	0	گُسِل	گُ+سِل	persian	base				0		Platts p. 910 #1 (DSAL); Rekhta Dictionary, gusil, vazn 12; not yet reviewed (WP-DAT-07)
 e:746	گسیختہ	0				exception		-=-x		0		
 m:78129	گشت	0	گَشْت	گَشْت	persian	base				0		
 m:78130	گشت سلامی	0	گَشْت سَلامی	گَشْت+سَلا+می	unknown	base				0		
@@ -2370,7 +2373,11 @@ m:79531	گیدڑ	0	گِیدَڑ	گی+دَڑ	sanskrit	base				0
 m:79532	گیدڑ بھبکی	0	گِیدَڑ بھَبْکی	گی+دَڑ+بھَب+کی	sanskrit	base				0		
 m:79533	گیدڑ کی مہمانی	0	گِیدَڑ کی مُہْمانی	گِی+دَڑ+کی+مُہ+ما+نی	unknown	base				0		
 p:12281	گیدڑوں	0	گِیدَڑوں	گی+دَڑوں		plural	m:79531			0		
+n:40	گیر	0	گیر	گیر	persian	base				0		Platts p. 942 #1 (DSAL); Rekhta Dictionary, giir, vazn 21; not yet reviewed (WP-DAT-07)
+n:41	گیر	1	گیر	گیر	hindi	base				0		Platts p. 942 #2 (DSAL); Rekhta Dictionary, giir, vazn 21; not yet reviewed (WP-DAT-07)
 e:670	گیرائی	0				exception		==x		0		
+n:92	گیری	0	گیری	گی+ری	persian	base				0		Platts p. 942 #1 (DSAL); Rekhta Dictionary, giirii, vazn 22; not yet reviewed (WP-DAT-07)
+n:93	گیری	1	گیری	گی+ری	hindi	base				0		Platts p. 942 #2 (DSAL); Rekhta Dictionary, giirii, vazn 22; not yet reviewed (WP-DAT-07)
 m:79534	گیس	0	گَیس	گَیس	english	base				0		
 m:79535	گیس روزن	0	گَیس روزَن	گَیس+رو+زَن	unknown	base				0		
 m:79536	گیس لیمپ	0	گَیس لَیمْپ	گَیس+لَیمْپ	english	base				0		

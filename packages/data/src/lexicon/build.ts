@@ -63,7 +63,8 @@ export function alifFinal(key: string, first: string): string | undefined {
  * The readings of every key, in legacy order (R-LEX-001): (1) exception
  * codes; (2) base rows in ID order, then the variations of the first base
  * row read through it; (3) plurals; (4) variations by their own key. Only
- * the first non-empty source is visible to legacy. Throws if a reading
+ * the first non-empty source is visible to legacy. Rows added after the
+ * migration (n:) come last, shadowed. Throws if a reading
  * cannot be weighed: legacy would fail the whole line on it.
  */
 export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]> {
@@ -99,7 +100,10 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         })),
       ),
     );
-    const bs = bases.get(key) ?? [];
+    // Rows added after the migration (n:) are not in legacy's dictionary:
+    // they are read last and always shadowed, so parity never sees them.
+    const bs = (bases.get(key) ?? []).filter((r) => !r.id.startsWith("n:"));
+    const added = (bases.get(key) ?? []).filter((r) => r.id.startsWith("n:"));
     tiers.push([
       ...bs.map((r) => ({
         weight: weightOf(r.id, "own"),
@@ -145,9 +149,52 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         viaParent: false,
         shadowed: false,
       });
+    for (const r of added)
+      readings.push({
+        weight: weightOf(r.id, "own"),
+        id: r.id,
+        source: "base",
+        language: r.language,
+        sense: r.sense,
+        viaParent: false,
+        shadowed: true,
+      });
     out.set(key, readings);
   }
+  // A snapshot: the loop adds keys to `out`.
+  for (const [key, rs] of Array.from(out)) {
+    const variant = noonGhunna(key, rs);
+    if (variant !== undefined && !out.has(variant.key)) out.set(variant.key, variant.readings);
+  }
   return out;
+}
+
+/**
+ * R-WGT-050, improved profile: ں never counts, so a word spelt with final ں
+ * that is not in the lexicon reads as its ن entry without the final short
+ * (خون =- gives خوں =). Only the readings legacy would see for the ن key
+ * are carried. All are shadowed: legacy reaches a ں word only through its
+ * lookup-time suffix derivation (R-LEX-020, Scansion.cs:1884–1920), for words
+ * of more than three letters, and marks it modified, which can turn a final
+ * long flexible (زمیں: oracle -x, here -=). That path stays with R-LEX-020.
+ */
+function noonGhunna(
+  key: string,
+  readings: readonly BuiltReading[],
+): { key: string; readings: BuiltReading[] } | undefined {
+  if (!key.endsWith("ن") || key.includes(" ")) return undefined;
+  const from = readings.filter((r) => !r.shadowed && r.source !== "alif-final");
+  if (from.length === 0) return undefined;
+  return {
+    key: `${key.slice(0, -1)}ں`,
+    readings: from.map((r) => ({
+      ...r,
+      weight: r.weight.endsWith("-") ? r.weight.slice(0, -1) : r.weight,
+      source: "noon-ghunna" as const,
+      viaParent: false,
+      shadowed: true,
+    })),
+  };
 }
 
 interface Node {

@@ -335,6 +335,7 @@ m:42126	مار پھینک	0	مار پھینک	مار+پھینک	hindi	base				0
 m:42127	مار کوٹ کر	0	مار کُوٹ کَر	مار+کُوٹ+کَر	hindi	base				0		
 m:42128	مار کٹائی	0	مارْ کُٹائی	مار+کُٹا+ای	sanskrit	base				0		
 m:42129	مار گیری	0	مارْ گِیری	مار+گی+ری	persian	base				0		
+n:24	مارا	0	مارا	ما+را	hindi	base				0		Platts p. 980 #1 (DSAL); Rekhta Dictionary, maaraa, vazn 22; not yet reviewed (WP-DAT-07)
 m:42130	مارا دھاڑا	0	مارا دھاڑا	ما+را+دھا+ڑا	hindi	base				0		
 m:42131	مارا ہوا	0	مارا ہُوا	ما+را+ہُوا	unknown	base				0		
 m:42132	مارات	0	مُارات	مُبا+رات	arabic	base				0		
@@ -3618,6 +3619,7 @@ m:44953	مذہبی میلان	0	مَذْہَبی مَیلان	مَذ+ہَبی+م
 m:44954	مذہبی نعرہ	0	مَذْہَبی نَعْرَہ	مَذ+ہَبی+نَع+رَہ	unknown	base				0		
 m:44955	مذہبی گیت	0	مَذْہَبی گِیت	مَذ+ہَبی+گِیت	unknown	base				0		
 m:44956	مذیب	0	مُذِیب	مُذِیب	arabic	base				0		
+n:5	مر	0	مَر	مَر	hindi	base				0		Platts p. 1018 #1 (DSAL); Rekhta Dictionary, mar, vazn 2; not yet reviewed (WP-DAT-07)
 m:44957	مر بھکا	0	مَرْ بھُکّا	مَر+بھُک+کا	hindi	base				0		
 m:44958	مر دانگی	0	مَرْ دانْگی	مَر+دان+گی	persian	base				0		
 m:44959	مر مر	0	مَرْ مَر	مَر+مَر	english	base				0		
@@ -3893,6 +3895,8 @@ m:45198	مردم شماری	0	مَرْدُم شُماری	مَر+دُم+شُما
 p:8603	مردم شماریاں	0	مُرْدُم شُمارِیاں	مَر+دُم+شُما+رِیاں		plural	m:45198			0		
 p:8604	مردم شماریوں	0	مَرْدُم شُمارِیوں	مَر+دُم+شُما+رِیوں		plural	m:45198			0		
 e:681	مردمک	0				exception		=-=		0		
+n:72	مردن	0	مَردَن	مَر+دَن	sanskrit	base				0		Platts p. 1022 #1 (DSAL); Rekhta Dictionary, murdan, vazn 22; not yet reviewed (WP-DAT-07)
+n:73	مردن	1	مُردَن	مُر+دَن	persian	base				0		Platts p. 1022 #2 (DSAL); Rekhta Dictionary, murdan, vazn 22; not yet reviewed (WP-DAT-07)
 m:45200	مردنگ	0	مِرْدَنْگ	مِر+دَنْگ	sanskrit	base				0		
 m:45201	مردوں	0	مَرْدوں	مَر+دوں	persian	base				0		
 p:8597	مردوں	0	مَرْدوں	مَر+دوں		plural	m:45109			0		
@@ -9523,6 +9527,7 @@ m:50405	ممنوعہ شجر	0	مَمْنُوعَہ شَجَر	مَم+نُو+عَ
 m:50406	ممنوعہ علاقہ	0	مَمْنُوعَہ عِلاقَہ	مَم+نُو+عَہ+عِلا+قَہ	arabic	base				0		
 m:50407	ممنوعہ پھل	0	مَمْنُوعَہ پھَل	مَم+نُو+عَہ+پھَل	unknown	base				0		
 m:50408	ممنوعیت	0	مَمْنُوعِیَت	مَم+نُو+عِیَت	arabic	base				0		
+n:74	ممنون	0	مَمنون	مَم+نون	arabic	base				0		Platts p. 1068 #1 (DSAL); Rekhta Dictionary, mamnuun, vazn 221; not yet reviewed (WP-DAT-07)
 m:50409	ممنون احسان	0	مَمْنُونِ اِحْسان	مَم+نُو+نے+اِح+سان	arabic	base				0		
 m:50410	ممنونانہ	0	مَمْنُونانَہ	مَم+نُو+نا+نَہ	arabic	base				0		
 m:50411	ممنونی	0	مَمْنُونی	مَم+نُو+نی	arabic	base				0		
@@ -14385,6 +14390,7 @@ m:55042	میرج بیورو	0	مَیرِج بیورو	مَے+رِج+بِیو+ر�
 m:55043	میرج ہال	0	مَیرِج ہال	مَے+رِج+ہال	english	base				0		
 m:55044	میرجعفر	0	مِیرجَعْفَر	مِیر+جَع+فَر	unknown	base				0		
 m:55045	میردا	0	مِیردا	مِیر+دا	local	base				0		
+n:34	میرزا	0	میرزا	میر+زا	persian	base				0		Platts p. 1105 #1 (DSAL); Rekhta Dictionary, miirzaa, vazn 212; not yet reviewed (WP-DAT-07)
 m:55046	میرزا منش	0	مِیرْزا مَنِش	مِیر+زا+مَنِش	unknown	base				0		
 m:55047	میرزا منٹی	0	مِیرْزا مَنِٹی	مِیر+زا+مَنِٹی	unknown	base				0		
 m:55048	میرزا یانہ	0	مِیرْزا یانَہ	مِیر+زا+یا+نَہ	arabic	base				0		

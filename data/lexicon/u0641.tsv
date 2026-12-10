@@ -700,6 +700,7 @@ m:38895	فروسیہ	0	فُرُوِسِیَّہ	فُرو+سی+یَہ	arabic	base
 m:38896	فروش	0	فَروش	فَروش	persian	base				0		
 m:38897	فروش گاہ	0	فَروش گاہ	فَروش+گاہ	persian	base				0		
 m:38898	فروشندہ	0	فَروشِنْدَہ	فَرو+شِن+دَہ	persian	base				0		
+n:70	فروع	0	فُروع	فُ+روع	arabic	base				0		Platts p. 780 #1 (DSAL); Rekhta Dictionary, furuu, vazn 121; not yet reviewed (WP-DAT-07)
 m:38899	فروغ	0	فُرُوغ	فُرُوغ	persian	base				0		
 m:38900	فروغ پذیر	0	فَروغ پَذِیر	فَروغ+پَذِیر	persian	base				0		
 m:38901	فروغ گیر	0	فَروغ گِیر	فَروغ+گِیر	persian	base				0		
@@ -775,6 +776,7 @@ m:38958	فریقین	0	فَرِیقَین	فَری+قَین	arabic	base				0
 p:7059	فریقین	0	فَرِیقَین	فَری+قَین		plural	m:38954			0		
 p:7061	فریقینوں	0	فَرِیقَینوں	فَری+قَے+نوں		plural	m:38958			0		
 m:38959	فریم	0	فِریم	فِریم	english	base				0		
+n:32	فزا	0	فِزا	فِ+زا	persian	base				0		Platts p. 781 #1 (DSAL); Rekhta Dictionary, fazaa, vazn 12; not yet reviewed (WP-DAT-07)
 m:38960	فزوں	0	فُزُوں	فُزُوں	persian	base				0		
 v:267	فزوں	0	فَزُوں	فَزُوں		variation	m:3455			0		
 e:204	فزوں	0				exception		-x		0		
@@ -845,6 +847,7 @@ m:39002	فشار	0	فِشار	فِشار	persian	base				0
 m:39003	فشار	1	فُشار	فُشار	persian	base				0		
 m:39004	فشار خون	0	فِشارِ خُون	فِشا+رے+خُون	persian	base				0		
 m:39005	فشار قبر	0	فِشارِ قَبْر	فِشا+رے+قَبْر	unknown	base				0		
+n:15	فشانی	0	فِشانی	فِ+شا+نی	persian	base				0		Platts p. 781 #1 (DSAL); Rekhta Dictionary, fishaanii, vazn 122; not yet reviewed (WP-DAT-07)
 m:39006	فشاں	0	فِشاں	فِشاں	persian	base				0		
 m:39007	فشردگی	0	فِشُرْدَگی	فِشُر+دَگی	persian	base				0		
 m:39008	فشردہ	0	فِشُرْدَہ	فِشُر+دَہ	persian	base				0		

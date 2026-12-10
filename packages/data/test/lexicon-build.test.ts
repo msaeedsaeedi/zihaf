@@ -55,6 +55,54 @@ const brief = (rs: readonly BuiltReading[] | undefined): string[] =>
       `${r.id || r.source} ${r.weight}${r.viaParent ? " parent" : ""}${r.shadowed ? " shadowed" : ""}`,
   );
 
+describe("R-LEX-001: rows added after the migration", () => {
+  // Legacy's dictionary has no n: row, so legacy weighs such a word by its
+  // heuristics; the parity profile must not see the row.
+  test("an n: row of a new word is read, shadowed", () => {
+    const r = keyReadings([row("n:1", "سہی", { syllables: "سَ+ہی", language: "persian" })]);
+    expect(brief(r.get("سہی"))).toEqual(["n:1 -x shadowed"]);
+  });
+
+  test("beside a legacy row, the legacy row stays visible and first", () => {
+    const r = keyReadings([
+      row("n:2", "مرد", { syllables: "مَر+د", language: "persian" }),
+      row("m:9", "مرد", { sense: 1, syllables: "مَرد", language: "persian" }),
+    ]);
+    expect(brief(r.get("مرد"))).toEqual(["m:9 =-", "n:2 =- shadowed"]);
+  });
+});
+
+describe("R-WGT-050: the noon-ghunna variant of a ن entry", () => {
+  test("R-WGT-050: a ں spelling gets the ن entry's readings without the final short", () => {
+    // زمین weighs -=- (oracle `words`); its final ن is the short.
+    const k = keyReadings([
+      row("m:1", "زمین", { syllables: "زَ+مِین", language: "persian" }),
+      row("m:2", "زمین", { sense: 1, syllables: "زَ+مِین", language: "persian" }),
+    ]);
+    expect(brief(k.get("زمیں"))).toEqual(["m:1 -= shadowed", "m:2 -= shadowed"]);
+    expect(k.get("زمیں")?.every((r) => r.source === "noon-ghunna")).toBe(true);
+  });
+  test("R-WGT-050: a reading that does not end in a short keeps its weight", () => {
+    // تراسن weighs -== (oracle `words` gives تراسں -== too).
+    const k = keyReadings([row("m:3", "تراسن", { syllables: "تَرا+سَن" })]);
+    expect(brief(k.get("تراسن"))).toEqual(["m:3 -=="]);
+    expect(brief(k.get("تراسں"))).toEqual(["m:3 -== shadowed"]);
+  });
+  test("R-WGT-050: no variant over an existing ں key, from shadowed readings or for phrases", () => {
+    const k = keyReadings([
+      row("m:1", "زمین", { syllables: "زَ+مِین", language: "persian" }),
+      row("m:5", "زمیں", { syllables: "زَ+مِیں" }),
+      row("e:9", "کون", { codes: "=" }),
+      row("m:6", "کون", { syllables: "کَون" }),
+      row("m:7", "جان من", { syllables: "جا+نے+مَن" }),
+    ]);
+    expect(brief(k.get("زمیں"))).toEqual(["m:5 -x"]);
+    // Only the visible exception code is carried, not the shadowed base row.
+    expect(brief(k.get("کوں"))).toEqual(["e:9 = shadowed"]);
+    expect(k.has("جان مں")).toBe(false);
+  });
+});
+
 describe("R-LEX-001: readings in legacy source order", () => {
   test("R-LEX-001: an exception shadows every other source; its codes are readings", () => {
     const k = keyReadings([
@@ -144,7 +192,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
 
   test("WP-ENG-02: readings round-trip through the artefact", () => {
     const lex = openLexicon(encodeLexicon(sample).bytes);
-    expect(lex.keys).toBe(5);
+    // Five keys, and جاں from جان (R-WGT-050).
+    expect(lex.keys).toBe(6);
     for (const [key, rs] of sample)
       expect(lex.readings(key)).toEqual(
         rs.map((r) => ({
@@ -159,6 +208,9 @@ describe("WP-ENG-02: automaton and artefact", () => {
       );
     expect(lex.readings("جان")[0]?.languages).toEqual(["sanskrit", "persian"]);
     expect(lex.readings("ہوا").map((r) => r.source)).toEqual(["base", "alif-final"]);
+    expect(lex.readings("جاں").map((r) => [r.source, r.id, r.shadowed])).toEqual([
+      ["noon-ghunna", "m:4", true],
+    ]);
   });
   test("WP-ENG-02: prefixes, extensions and unknown letters are not found", () => {
     const lex = openLexicon(encodeLexicon(sample).bytes);
@@ -182,7 +234,9 @@ describe("WP-ENG-02: automaton and artefact", () => {
     };
     expect(() => openLexicon(b.subarray(0, 16))).toThrow("truncated header");
     expect(() => openLexicon(edit((c) => (c[0] = 0)))).toThrow("not a lexicon");
-    expect(() => openLexicon(edit((c) => (c[4] = 2)))).toThrow("format 2");
+    expect(() => openLexicon(edit((c) => (c[4] = 3)))).toThrow("format 3");
+    // Format 1 had no noon-ghunna source.
+    expect(() => openLexicon(edit((c) => (c[4] = 1)))).toThrow("format 1, expected 2");
     expect(() => openLexicon(b.subarray(0, b.length - 4))).toThrow("expected");
     const longer = new Uint8Array(b.length + 4);
     longer.set(b);
@@ -351,8 +405,15 @@ describe("WP-ENG-02: the committed lexicon (QR-06)", async () => {
         .map((l) => l.split("\t")[2] ?? ""),
     );
     const byKey = new Map(legacy.map((l) => [l.key, l]));
-    // Every single-word key was sent to the oracle.
-    expect(legacy.length).toBe([...readings.keys()].filter((k) => !k.includes(" ")).length);
+    // Every single-word key of the lexicon was sent to the oracle; keys made
+    // only by the noon-ghunna variant (R-WGT-050) or by rows added after the
+    // migration (n:) are not in legacy's dictionary.
+    expect(legacy.length).toBe(
+      [...readings.entries()].filter(
+        ([k, rs]) =>
+          !k.includes(" ") && rs.some((r) => r.source !== "noon-ghunna" && !r.id.startsWith("n:")),
+      ).length,
+    );
     const diffs = compareLookups(readings, legacy, rows);
     const causes = new Map<string, string[]>();
     for (const d of diffs) {
@@ -368,5 +429,6 @@ describe("WP-ENG-02: the committed lexicon (QR-06)", async () => {
     // (m:36620, language in HTML markup).
     expect(causes.get("weight") ?? []).toEqual(["عربی: legacy 36620 --x, built 36620 --="]);
     expect(diffs.length).toBeLessThan(legacy.length / 100);
-  });
+    // About 6 s on a laptop, over bun's 5 s default under load.
+  }, 60_000);
 });
