@@ -725,7 +725,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Source | `Scansion.cs:3690–3724`. Legacy also writes the word to the `unassigned` table (`:3696–3718`); Zihaf logs nothing (C-05). |
 | Statement | A word that still has no reading gets `---`. |
 | Applies | Words of more than four letters with no heuristic code and no compound split, and any other word with an empty code. |
-| Effect | Code `---`. |
+| Effect | Code `---`. When the compound split was tried (more than four letters), legacy keeps the split's new, empty `Words` (`:3185`, `:3258`), so the word's length is 0 (R-CRW-010 reads it); otherwise its letter count. |
 | Cost | Parity: 0. |
 | Examples | ززززززز `---` *(oracle)*. |
 | Tests | `packages/data/test/lookup-time.test.ts` (oracle fixture `packages/data/test/fixtures/lookup-time.jsonl`, `words` mode); names contain `R-G2P-910`. |

@@ -16,6 +16,7 @@ import {
   type LookedUp,
   lookupParity,
   openLexicon,
+  tokeniseParity,
   type Reading,
   type Source,
 } from "@zihaf/engine";
@@ -51,8 +52,11 @@ function legacyDictionary(): Lexicon {
     if (l.word !== l.key || l.ids === "" || l.codes.startsWith("!")) continue;
     const ids = l.ids.split(",").map(Number);
     const codes = l.codes.split("|");
-    // An exception row's codes share its id (Scansion.cs:1683–1701): the
-    // codes beyond one per id belong to the first exception.
+    // An exception row adds its id once and up to three codes
+    // (Scansion.cs:1683–1701). Legacy's output does not say which row an
+    // extra code came from; this gives them to the first exception. That
+    // does not change the ids or codes lookup prints, only which row a code
+    // is paired with, which this test does not check.
     const extra = codes.length - ids.length;
     const first = ids.findIndex((n) => n < -1);
     const owner = codes.map((_, k) =>
@@ -115,37 +119,42 @@ const legacy = (c: Case): string => {
   return `${w?.word} ${w?.ids.join(",")} ${w?.codes.join("|")}`;
 };
 
-/** Legacy's token for the word (R-NRM-900 runs before lookup), or the input. */
+/**
+ * The word lookup gets: the input after the engine's line cleaning
+ * (R-NRM-900), as Scan gets it from Lines. A line it does not clean to one
+ * word is shown as such, so the comparison fails.
+ */
 const token = (c: Case): string => {
-  const w = c.results?.[0]?.word ?? c.in;
-  // A split word comes back as its halves without marks: look up the input.
-  return c.results?.[0]?.ids.length && removeMarks(w) === removeMarks(c.in) ? c.in : w;
+  const ts = tokeniseParity(c.in);
+  return ts.length === 1 ? (ts[0]?.text ?? "") : `<${ts.length} tokens>`;
 };
-const removeMarks = (s: string): string => s.replace(/[\u064B-\u065F\u0670]/g, "");
 
 describe("R-LEX-020 R-LEX-030 R-G2P-900 R-G2P-910: lookup-time readings", () => {
   const one = cases.filter((c) => c.error !== undefined || c.results?.length === 1);
 
-  /** A vowelled form legacy cuts in derivation (:1918–2190) is too short. */
-  const shortMuarrab = (c: Case, lex: Lexicon): boolean => {
-    if (c.error !== "ArgumentOutOfRangeException") return false;
-    const ids = lookupParity(lex, token(c)).ids;
-    return (
-      ids.length > 0 && ids.every((id) => Array.from(byId.get(id)?.muarrab ?? "xx").length < 2)
-    );
-  };
+  /**
+   * The words where legacy throws on a stem's vowelled form (R-LEX-020): the
+   * article and a one-letter stem (و، م، ت) whose `muarrab` legacy cuts by
+   * two (:1918–2190). The lexicon artefact keeps no vowelled forms.
+   */
+  const MUARRAB = ["التئیں", "المتی", "الوئیں", "الوئے"];
+  const shortMuarrab = (c: Case): boolean => MUARRAB.includes(c.in);
 
   test("on legacy's own dictionary, every word gets legacy's readings", () => {
     const bad = one.filter((c) => legacy(c) !== predict(legacyDict, token(c)));
-    const muarrab = bad.filter((c) => shortMuarrab(c, legacyDict));
     const rest = bad
-      .filter((c) => !muarrab.includes(c))
+      .filter((c) => !shortMuarrab(c))
       .map((c) => `${c.in}\n  legacy ${legacy(c)}\n  engine ${predict(legacyDict, token(c))}`);
     expect(rest).toEqual([]);
-    // Legacy fails on a one-letter stem's vowelled form, which the engine
-    // does not have; the fixture has such words, so this is checked.
-    expect(muarrab.length).toBeGreaterThan(0);
-    expect(muarrab.length).toBeLessThan(10);
+    // Exactly those words differ, each as described: legacy throws, and the
+    // port finds a stem whose vowelled form in the rows has one letter.
+    expect(bad.map((c) => c.in).sort()).toEqual(MUARRAB);
+    for (const c of bad) {
+      expect(c.error).toBe("ArgumentOutOfRangeException");
+      const ids = lookupParity(legacyDict, token(c)).ids;
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) expect(Array.from(byId.get(id)?.muarrab ?? "").length).toBe(1);
+    }
   });
 
   test("on the built lexicon, every other difference is one of lookup parity's", () => {
@@ -168,7 +177,7 @@ describe("R-LEX-020 R-LEX-030 R-G2P-900 R-G2P-910: lookup-time readings", () => 
       const seen = new Set<string>();
       const got = predict(recording(built, seen), token(c));
       if (got === want) continue;
-      if (shortMuarrab(c, built)) continue;
+      if (shortMuarrab(c)) continue;
       const ownDict = predict(legacyDict, token(c)) === want;
       const dictDiffers = [...seen].some((k) => view(built, k) !== view(legacyDict, k));
       if (ownDict && dictDiffers) explained++;

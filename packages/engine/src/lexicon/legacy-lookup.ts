@@ -31,7 +31,7 @@ import type { Lexicon } from "./read.ts";
 export interface LookedUp {
   /** The word; a compound comes back as its two halves without marks (:3236). */
   readonly word: string;
-  /** Legacy `Words.length`: 0 after derivation or a split, as legacy sets it. */
+  /** Legacy `Words.length`: 0 after derivation or a split, tried or made, as legacy sets it. */
   readonly length: number;
   /**
    * Lexicon reading IDs in legacy's order, one per legacy id (an exception
@@ -402,15 +402,19 @@ export function lookupParity(lex: Lexicon, word: string): LookedUp {
     return { word, length, ids: found.ids, readings: readings(found) };
   }
   let code = guessCode(word);
+  let length = stripped.length;
   if (stripped.length > 4 && code === "") {
     const split = compoundWord(lex, word);
     if (split !== undefined)
       return { word: split.word, length: 0, ids: split.ids, readings: readings(split) };
+    // Unsplit, legacy keeps the split's `new Words()` (:3185, :3258) and
+    // adds `---` to it, so the length is 0 there too.
+    length = 0;
     code = "---";
   } else if (code === "") code = "---";
   return {
     word,
-    length: stripped.length,
+    length,
     ids: [""],
     readings: [{ code, rules: code === "---" ? UNKNOWN : GUESSED }],
   };
