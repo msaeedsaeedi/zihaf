@@ -12,6 +12,7 @@ import {
   createEngine,
   type Engine,
   type EngineArtefacts,
+  type Limits,
   METRE_GROUPS,
   type MetreGroup,
   OPERATIONS,
@@ -72,6 +73,13 @@ Blank lines in the input are skipped; text output numbers lines as in the input.
 `;
 
 class UsageError extends Error {}
+
+/** How a request over a ceiling reads, by the limit it goes over. */
+const CEILING: Readonly<Record<keyof Limits, (n: number) => string>> = {
+  lines: (n) => `${n} lines are`,
+  chars: (n) => `${n} characters are`,
+  islahBudget: (n) => `an edit budget of ${n} is`,
+};
 
 const usage = (msg: string): never => {
   throw new UsageError(msg);
@@ -140,9 +148,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 
 async function dispatch(argv: readonly string[], io: Io): Promise<number> {
   const [command, ...rest] = argv;
-  if (command === undefined || command === "help" || command === "--help" || command === "-h") {
+  if (command === undefined) {
+    io.stderr(USAGE);
+    return EXIT.usage;
+  }
+  if (command === "help" || command === "--help" || command === "-h") {
     io.stdout(USAGE);
-    return command === undefined ? EXIT.usage : EXIT.ok;
+    return EXIT.ok;
   }
   if (command === "lint") return io.runScript(join(SCRIPTS, "lint-data.ts"), rest);
   if (command === "build-data") {
@@ -178,7 +190,6 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
     v.groups === undefined
       ? undefined
       : v.groups.split(",").map((g) => oneOf("--groups", g.trim(), METRE_GROUPS));
-  if (metreGroups?.length === 0) usage("--groups names no group");
   const group = v.group === undefined ? undefined : oneOf("--group", v.group, METRE_GROUPS);
   const maxReadings =
     v["max-readings"] === undefined ? undefined : count("--max-readings", v["max-readings"]);
@@ -236,8 +247,9 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
     lines: input.map((l) => l.text),
     ...(islahBudget !== undefined && { islahBudget }),
   });
-  if (over[0] !== undefined)
-    usage(`${over[0].actual} ${over[0].limit} is over the CLI's ceiling of ${over[0].max}`);
+  const v0 = over[0];
+  if (v0 !== undefined)
+    usage(`${CEILING[v0.limit](v0.actual)} over the CLI's ceiling of ${v0.max}`);
   const texts = input.map((l) => l.text);
 
   if (command === "scan") {
@@ -259,6 +271,9 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
     ...(islahBudget !== undefined && { islahBudget }),
     ...(profile !== undefined && { profile }),
   });
-  const shown = input.find((l) => l.text === r.line.input)?.n ?? 0;
+  // Without --focus the engine takes the first line that does not fit;
+  // identical lines scan alike, so the first copy of its text is that line.
+  const shown =
+    (focus === undefined ? input.find((l) => l.text === r.line.input) : input[focus])?.n ?? 0;
   return print(r, () => islahText(engine, r, shown));
 }

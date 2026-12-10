@@ -178,7 +178,7 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect([at.code, (JSON.parse(at.out) as PoemResult).lines.length]).toEqual([EXIT.ok, 200]);
     const over = await zihaf(["scan"], Array(201).fill(C03).join("\n"));
     expect([over.code, over.out]).toEqual([EXIT.usage, ""]);
-    expect(over.err).toContain("201 lines is over the CLI's ceiling of 200");
+    expect(over.err).toContain("201 lines are over the CLI's ceiling of 200");
   });
 
   test("input with no text is a failure, not an empty result", async () => {
@@ -216,6 +216,17 @@ describe("WP-ENG-12 INT-08: zihaf islah", () => {
     expect(r.out).toContain("   no candidates");
   });
 
+  test("a repeated line is shown with the number of the one diagnosed", async () => {
+    const twice = `${C03}\n${C02}\n\n${C03}`;
+    const r = await zihaf(["islah", "--focus", "4"], twice);
+    expect(r.out.split("\n")[0]).toMatch(/^4: /);
+    // Without --focus the engine takes the first line that does not fit;
+    // identical lines scan alike, so that is the first copy.
+    const prose = "میں کل بازار گیا تھا اور وہاں سے سبزی خریدی";
+    const d = await zihaf(["islah", "--profile", "parity"], `${C02}\n${prose}\n${prose}`);
+    expect(d.out.split("\n")[0]).toBe(`2: does not fit  ${prose}`);
+  });
+
   test("a focus on a blank or missing line is refused", async () => {
     for (const f of ["2", "5", "0"]) {
       const r = await zihaf(["islah", "--focus", f], poem);
@@ -231,7 +242,7 @@ describe("WP-ENG-12 INT-08: zihaf islah", () => {
     expect((await zihaf(["islah", "--budget", "3"], C03)).code).toBe(EXIT.ok);
     const over = await zihaf(["islah", "--budget", "4"], C03);
     expect([over.code, over.out]).toEqual([EXIT.usage, ""]);
-    expect(over.err).toContain("4 islahBudget is over the CLI's ceiling of 3");
+    expect(over.err).toContain("an edit budget of 4 is over the CLI's ceiling of 3");
   });
 });
 
@@ -302,8 +313,9 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
       expect([args, r.code, r.out]).toEqual([args, EXIT.usage, ""]);
       expect(r.err).toContain(msg);
     }
+    // No command: the usage goes to standard error, as for any usage error.
     const bare = await zihaf([]);
-    expect([bare.code, bare.out]).toEqual([EXIT.usage, USAGE]);
+    expect([bare.code, bare.out, bare.err]).toEqual([EXIT.usage, "", USAGE]);
     for (const h of [["--help"], ["help"], ["scan", "--help"]]) {
       const r = await zihaf(h);
       expect([r.code, r.out]).toEqual([EXIT.ok, USAGE]);
