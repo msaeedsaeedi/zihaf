@@ -52,7 +52,10 @@ export function readLegacyLookups(text: string): LegacyLookup[] {
 }
 
 /** The legacy ID of a reading, or undefined if legacy has no such row. */
-function legacyId(r: BuiltReading, byId: ReadonlyMap<string, LexRow>): string | undefined {
+export function legacyId(
+  r: Pick<BuiltReading, "id" | "source">,
+  byId: ReadonlyMap<string, LexRow>,
+): string | undefined {
   if (r.source === "alif-final") return "-1";
   const n = r.id.slice(2);
   switch (r.id.charAt(0)) {
