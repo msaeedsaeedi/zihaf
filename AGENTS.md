@@ -36,7 +36,8 @@ bun install && bun run check
    | `data/lexicon/migration/` (except `legacy-weights.tsv` and `legacy-readings.tsv`) | `packages/data/scripts/migrate-legacy.ts` |
    | `data/lexicon/migration/legacy-weights.tsv`, `packages/engine/test/fixtures/weights-*.tsv`, `docs/evidence/weights-parity.md` | `packages/data/scripts/weights-parity.ts` (oracle) |
    | `packages/engine/test/fixtures/crossword.jsonl` | `packages/data/scripts/crossword-parity.ts` (oracle) |
-| `packages/engine/test/fixtures/metre.jsonl` | `packages/data/scripts/metre-parity.ts` (oracle) |
+   | `packages/engine/test/fixtures/metre.jsonl` | `packages/data/scripts/metre-parity.ts` (oracle) |
+   | `packages/data/test/fixtures/lookup-time.jsonl` | `packages/data/scripts/lookup-time-parity.ts` (oracle) |
    | `data/lexicon/migration/legacy-readings.tsv` | `packages/data/scripts/lexicon-parity.ts` (oracle) |
    | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `packages/data/scripts/build-lexicon.ts` (`--report` for the evidence file) and `build-catalogue.ts` |
    | `data/lexicon/lint-baseline.tsv` | `bun packages/data/scripts/lint-data.ts --write-baseline`, only with a reviewer's agreement |
