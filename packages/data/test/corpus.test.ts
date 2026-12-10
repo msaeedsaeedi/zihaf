@@ -88,6 +88,59 @@ describe("Wikisource text", () => {
     expect(parsePoemPage("<poem>\nغزل\n</poem>")).toBe(undefined);
     expect(parseDiwanPage("کوئی سرخی نہیں اور کوئی سطر")).toEqual([]);
   });
+
+  // دیوان غالب/غزلیات/ردیف ے, revision 142, lines 121–167: ghazal 163 is
+  // pasted into the last couplet of 167, heading and all.
+  test("a heading glued to a verse drops the interrupted section and the repeat", () => {
+    const page = [
+      "== 163 ==",
+      "بساطِ عجز میں تھا ایک دل یک قطرہ خوں وہ بھی <br>",
+      "سو رہتا ہے بہ اندازِ چکیدن سر نگوں وہ بھی",
+      "== 167 ==",
+      "قسم کھائی ہے اس کافر نے کاغذ کے جلانے کی <br>",
+      "لپٹنا پرنیاں میں شعلۂ آتش کا آساں ہے",
+      "لکد کوبِ حوادث کا تحمّل کر== 163 ==",
+      "بساطِ عجز میں تھا ایک دل یک قطرہ خوں وہ بھی <br>",
+      "سو رہتا ہے بہ اندازِ چکیدن سر نگوں وہ بھی",
+      " نہیں سکتی <br>",
+      "مری طاقت کہ ضامن تھی بتوں کے ناز اٹھانے کی",
+      "== 168 ==",
+      "ہماری سادگی تھی التفاتِ ناز پر مرنا <br>",
+      "ترا آنا نہ تھا ظالم مگر تمہید جانے کی",
+    ].join("\n");
+    expect(parseDiwanPage(page).map((s) => [s.section, s.lines.length])).toEqual([
+      ["163", 2],
+      ["168", 2],
+    ]);
+  });
+
+  test("a repeated section number keeps the first section only", () => {
+    const page =
+      "== 5 ==\nایک دو تین چار <br>\nپانچ چھ سات آٹھ\n== 5 ==\nنو دس گیارہ بارہ <br>\nتیرہ چودہ پندرہ سولہ";
+    expect(parseDiwanPage(page)).toEqual([
+      { section: "5", lines: ["ایک دو تین چار", "پانچ چھ سات آٹھ"] },
+    ]);
+  });
+
+  test("a footnote mark inside a line becomes a space; a note line is dropped", () => {
+    const page = [
+      "<poem>",
+      "کہ اندازِ بخوں غلطیدنِ*بسمل پسند آیا",
+      "جانا* کہ اک بزرگ ہمیں ہم سفر ملے",
+      "* نسخۂ مہر میں یوں ہے",
+      "نوٹ: غلام رسول مہر کو اس پر شک ہے کہ یہ غزل غالب کی نہیں",
+      "</poem>",
+    ].join("\n");
+    expect(parsePoemPage(page)?.lines).toEqual([
+      "کہ اندازِ بخوں غلطیدنِ بسمل پسند آیا",
+      "جانا کہ اک بزرگ ہمیں ہم سفر ملے",
+    ]);
+  });
+
+  test("a heading line of three words is dropped, a verse beginning غزل is kept", () => {
+    const page = "<poem>\nغزل (مطلع ثانی)\nقطعہ مطلع ثالث\nغزل کہی ہے میں نے ابھی\n</poem>";
+    expect(parsePoemPage(page)?.lines).toEqual(["غزل کہی ہے میں نے ابھی"]);
+  });
 });
 
 describe("split", () => {

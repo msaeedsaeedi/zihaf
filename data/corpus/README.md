@@ -4,12 +4,12 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 
 | File | What | Lines |
 |---|---|--:|
-| `ghalib.tsv` | Ghalib's Urdu ghazals, development part | 2,401 |
+| `ghalib.tsv` | Ghalib's Urdu ghazals, development part | 2,372 |
 | `test/ghalib.tsv` | Ghalib, held-out test part (see below) | 787 |
 | `test/hashes.txt` | SHA-256 of each held-out line | |
-| `differential.tsv` | Unlabelled lines by ten classical poets, for oracle comparison and performance | 19,265 |
+| `differential.tsv` | Unlabelled lines by ten classical poets, for oracle comparison and performance | 19,264 |
 | `spot-check.tsv` | The 50 lines used to test other tools (App. F); expected metres unverified | 50 |
-| `broken.tsv` | Trusted broken set: corrupted Ghalib lines (see below) | 612 |
+| `broken.tsv` | Trusted broken set: corrupted Ghalib lines (see below) | 622 |
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
 | `review/` | Sheets for a person to fill in; read by no code | |
 
@@ -37,9 +37,10 @@ The poems are in the public domain: every poet died before 1915 (C-05). The text
 
 `bun packages/data/scripts/fetch-corpus.ts` refetches the pinned revisions and rewrites every file except `broken.tsv`; the output is the same on every run. `--update` fetches the current revisions instead and pins them. Poem IDs are `ghalib:<page id>:<section>` for the diwan and `<poet>:<page id>` for single-poem pages.
 
-- **Lines.** A section's or `<poem>` block's lines, with markup removed and spaces collapsed. Dropped: lines with fewer than three Urdu words (headings such as غزل or ق, separators, dates), editorial notes (starting with `*` or naming a manuscript, نسخہ), and lines wholly in quotes (editors' markers). A few ghazals keep an odd number of lines because the page lacks a line.
+- **Lines.** A section's or `<poem>` block's lines, with markup removed and spaces collapsed. Dropped: lines with fewer than three Urdu words (headings such as غزل or ق, separators, dates), editorial notes (starting with `*` or `نوٹ:`, or naming a manuscript, نسخہ), lines made only of heading words (غزل (مطلع ثانی)), and lines wholly in quotes (editors' markers). A footnote mark `*` inside a line becomes a space. A few ghazals keep an odd number of lines because the page lacks a line.
+- **Damaged sections.** A heading glued to the end of a verse is a paste into the middle of a poem: the poem it cuts is dropped, and so is any section whose number already appeared on the page. At the pinned revision this drops one ghazal (ردیف ے, 167), into whose last couplet a second copy of 163 was pasted.
 - **Differential set.** At most 3,500 lines per poet, whole poems in the order of their hash, so that the set stays within 10–20k lines (§7) and no poet dominates it.
-- **Split.** A Ghalib poem is held out if the first four bytes of SHA-256 of `zihaf-split-1\0<poem id>` are below 0.3 × 2³². The nine poems with a spot-check line stay in development, because tests read the spot-check set. That gives 71 of 272 poems (26%) held out. Only the fetch script and the data lint open `test/`; a test fails if any other code names it, and the lint fails if any other corpus line is a held-out line (L-34).
+- **Split.** A Ghalib poem is held out if the first four bytes of SHA-256 of `zihaf-split-1\0<poem id>` are below 0.3 × 2³². The nine poems with a spot-check line stay in development, because tests read the spot-check set. That gives 71 of 271 poems (26%) held out. Only the fetch script and the data lint open `test/`; a test fails if any other code names it, and the lint fails if any other corpus line is a held-out line (L-34).
 - **Broken set.** `bun packages/data/scripts/broken-corpus.ts` (needs Docker) makes 1,000 corruptions of development lines with 6–14 words, seeded: one word dropped, added (a short word such as بھی, or a word from the corpus) or replaced by a word at least two letters longer or shorter. It keeps those the legacy oracle rejects (mode `exact`, no metre) although it accepts the line they came from. The oracle is the only engine run so far; other engines join when they are run (§11). The `checked` column records a person's check of a sample and is kept when the file is rebuilt; the sheet for that check is `review/broken.tsv` (see `review/README.md`).
 
 ## Lint

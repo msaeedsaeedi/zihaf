@@ -4,7 +4,7 @@ Sheets for a person to fill in. They are not read by the engine, the tests or th
 
 ## `broken.tsv`: the trusted broken set
 
-**Status:** the maintainer looked through the sheet on 8 December 2026 and raised no problem, without marking verdicts. The sheet is kept for the prosody expert's first batch (ADR-026, §11 "Expert workflow"); until then the `checked` column stays empty.
+**Status:** the maintainer looked through the sheet on 8 December 2026 and raised no problem, without marking verdicts. On 10 December the set was rebuilt after a corpus cleaning fix, so most rows are new and have not been looked at. The sheet is kept for the prosody expert's first batch (ADR-026, §11 "Expert workflow"); until then the `checked` column stays empty.
 
 Every line of `../broken.tsv`, beside the development line it was made from. §7 asks for a person to check a sample; the 21 rows with `sample` = `yes` (every 30th) are that sample. The other rows are there for a deeper look and may be left blank.
 
