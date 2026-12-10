@@ -3,19 +3,21 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "apps/worker"
+    "apps/worker",
+    "apps/cli"
   ],
   "type": "module",
   "scripts": {
     "typecheck": "tsc -b",
-    "lint": "oxlint --type-aware --deny-warnings packages apps/worker tools/schema",
-    "fmt": "oxfmt packages apps/worker/src apps/worker/test apps/worker/package.json apps/worker/tsconfig.json tools/schema package.json tsconfig.json tsconfig.base.json",
-    "fmt:check": "oxfmt --check packages apps/worker/src apps/worker/test apps/worker/package.json apps/worker/tsconfig.json tools/schema package.json tsconfig.json tsconfig.base.json",
+    "lint": "oxlint --type-aware --deny-warnings packages apps/worker apps/cli tools/schema",
+    "fmt": "oxfmt packages apps/worker/src apps/worker/test apps/worker/package.json apps/worker/tsconfig.json apps/cli/src apps/cli/test apps/cli/package.json apps/cli/tsconfig.json tools/schema package.json tsconfig.json tsconfig.base.json",
+    "fmt:check": "oxfmt --check packages apps/worker/src apps/worker/test apps/worker/package.json apps/worker/tsconfig.json apps/cli/src apps/cli/test apps/cli/package.json apps/cli/tsconfig.json tools/schema package.json tsconfig.json tsconfig.base.json",
     "test": "bun test",
     "lint:data": "bun packages/data/scripts/lint-data.ts",
     "build": "bun packages/data/scripts/build-lexicon.ts && bun packages/data/scripts/build-catalogue.ts && sh apps/web/build.sh",
     "budget": "sh tools/ci/file-budget.sh apps/web/dist 400",
-    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun test && bun run lint:data"
+    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun test && bun run lint:data",
+    "zihaf": "bun apps/cli/src/main.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

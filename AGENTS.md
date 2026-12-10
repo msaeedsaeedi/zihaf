@@ -19,6 +19,7 @@ bun install && bun run check
 | `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
 | `packages/data` | Data tools: legacy migration, catalogue export, lint. |
 | `apps/web`, `apps/worker` | Site build (a placeholder until WP-WEB-01) and the Worker: its configuration and the operation registry's Zod schemas (ADR-021); `bun run build`. |
+| `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf build-data` writes. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
 | `paper/` | Research paper draft (LaTeX → PDF, `paper/build.sh`, WP-RES-04); results only from `docs/evidence/`. |

@@ -1,0 +1,17 @@
+{
+  "name": "@zihaf/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zihaf command line: scan, islah and the metre catalogue from local artefacts (INT-08).",
+  "license": "GPL-2.0-only",
+  "bin": {
+    "zihaf": "./src/main.ts"
+  },
+  "type": "module",
+  "dependencies": {
+    "@zihaf/engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@zihaf/data": "workspace:*"
+  }
+}
