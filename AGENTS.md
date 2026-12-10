@@ -18,12 +18,13 @@ bun install && bun run check
 |---|---|
 | `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
 | `packages/data` | Data tools: legacy migration, catalogue export, lint. |
-| `apps/web`, `apps/worker` | Site build (a placeholder until WP-WEB-01) and the Worker configuration; `bun run build`. |
+| `apps/web`, `apps/worker` | Site build (a placeholder until WP-WEB-01) and the Worker: its configuration and the operation registry's Zod schemas (ADR-021); `bun run build`. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
 | `paper/` | Research paper draft (LaTeX → PDF, `paper/build.sh`, WP-RES-04); results only from `docs/evidence/`. |
 | `tools/oracle` | The 2015 engine run unchanged, for parity. |
 | `tools/ci`, `tools/review` | CI helpers (file budget) and the opencode review gate. |
+| `tools/schema` | Writes the published JSON Schema from the Zod schemas. |
 
 ## Non-negotiables
 
@@ -38,6 +39,7 @@ bun install && bun run check
    | `packages/engine/test/fixtures/crossword.jsonl` | `packages/data/scripts/crossword-parity.ts` (oracle) |
    | `packages/engine/test/fixtures/metre.jsonl` | `packages/data/scripts/metre-parity.ts` (oracle) |
    | `packages/data/test/fixtures/scan.jsonl` | `packages/data/scripts/scan-parity.ts` (oracle) |
+   | `packages/engine/schema/zihaf.schema.json` | `tools/schema/build.ts` |
    | `packages/data/test/fixtures/lookup-time.jsonl` | `packages/data/scripts/lookup-time-parity.ts` (oracle) |
    | `data/lexicon/migration/legacy-readings.tsv` | `packages/data/scripts/lexicon-parity.ts` (oracle) |
    | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `packages/data/scripts/build-lexicon.ts` (`--report` for the evidence file) and `build-catalogue.ts` |

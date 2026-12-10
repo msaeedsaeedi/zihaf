@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The result schema (INT-02, docs/reference/a-result-schema.md): what every
+// channel returns. Plain JSON data. The JSON Schema is generated from the
+// Zod schemas in apps/worker, which a type test holds to these types
+// (ADR-021).
+//
+// Every field of the reference is here. Fields the engine cannot compute
+// yet are null, and lists it cannot fill yet are empty; the comment on each
+// names the work package that fills it.
+
+import type { MetreFrequency, MetreGroup, MetreVariant } from "../catalogue/artefact.ts";
+
+/** A weight string over `-`, `=` and `x`. */
+export type Weights = string;
+
+/** Half-open range of UTF-16 offsets in the original input. */
+export interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** The same text in Urdu and English. Urdu is null until WP-ENG-11 sets the wording with the expert. */
+export interface Message {
+  readonly ur: string | null;
+  readonly en: string;
+}
+
+/** Present on every result (QR-07). */
+export interface Versions {
+  readonly engine: string;
+  /** Content hashes of the artefacts the engine was created from. */
+  readonly lexicon: string;
+  readonly catalogue: string;
+  /** The unknown-word model; null until WP-ENG-10 builds one. */
+  readonly g2p: string | null;
+  /** Hash of the configuration the result was computed with. */
+  readonly config: string;
+}
+
+/** Work counters (§6 "Stage 5"). */
+export interface Work {
+  readonly states: number;
+  readonly edges: number;
+  readonly ops: number;
+}
+
+/** R-RNK-040. `notSure` needs learned costs (WP-ENG-09) and is not produced yet. */
+export type Level = "fits" | "notSure" | "noFit" | "notChecked";
+export type Margin = "clear" | "close";
+export type Confidence = "lexicon" | "derived" | "model";
+/** Where a reading came from (R-LEX-001). */
+export type ReadingSource =
+  | "exception"
+  | "lexicon"
+  | "plural"
+  | "variation"
+  | "derived"
+  | "compound"
+  | "g2p";
+export type Severity = "error" | "warning" | "info";
+/** Which of a metre's patterns matched (R-MTR-001..004). */
+export type Variant = "base" | "finalShort" | "caesuraShort" | "both";
+
+export interface ReadingResult {
+  readonly weights: Weights;
+  /** Syllable split; null until the lexicon carries it. */
+  readonly syllables: string[] | null;
+  /** 0 in the parity profile. */
+  readonly cost: number;
+  readonly rules: string[];
+  readonly source: ReadingSource;
+  /** Lexicon rows used. */
+  readonly entryIds: string[];
+}
+
+export interface WordAnalysis {
+  readonly span: Span;
+  readonly surface: string;
+  readonly key: string;
+  readonly readings: ReadingResult[];
+  /** Null when the word has no readings. */
+  readonly confidence: Confidence | null;
+}
+
+export interface Foot {
+  readonly id: string;
+  readonly nameUr: string;
+  readonly nameEn: string;
+  readonly first: number;
+  readonly last: number;
+}
+
+export interface MetreMatchResult {
+  readonly metreId: string;
+  /** Null until the catalogue artefact carries families. */
+  readonly family: string | null;
+  readonly frequency: MetreFrequency;
+  readonly variant: Variant;
+  /**
+   * Chosen reading index per word (an index into its `readings`), -1 for a
+   * word that is not scanned or adds no syllable. Null where the matcher
+   * keeps no path (Hindi and zamzama, R-MTR-020).
+   */
+  readonly path: number[] | null;
+  readonly weights: Weights | null;
+  /** Null until the catalogue artefact carries feet. */
+  readonly feet: Foot[] | null;
+  readonly cost: number;
+}
+
+export interface DiagnosticResult {
+  /** Stable code, e.g. `lex.unknown_word`. */
+  readonly code: string;
+  readonly severity: Severity;
+  /** The rule that raised it, if one did. */
+  readonly rule: string | null;
+  readonly message: Message;
+  readonly span: Span | null;
+}
+
+export interface LineResult {
+  readonly input: string;
+  readonly level: Level;
+  /** Null until ranking measures margins (R-RNK-040, WP-ENG-09). */
+  readonly margin: Margin | null;
+  readonly words: WordAnalysis[];
+  /** Sorted by cost, then catalogue order. */
+  readonly matches: MetreMatchResult[];
+  readonly diagnostics: DiagnosticResult[];
+  readonly versions: Versions;
+  readonly work: Work;
+}
+
+export interface Dominant {
+  readonly metreId: string;
+  readonly margin: Margin;
+}
+
+export interface PoemResult {
+  readonly lines: LineResult[];
+  /** Null until WP-ENG-07. */
+  readonly dominant: Dominant | null;
+  /** Lines off the dominant metre; empty while there is none. */
+  readonly outliers: number[];
+}
+
+export type AlignmentOp = "match" | "sub" | "ins" | "del";
+
+export interface Place {
+  readonly word: number;
+  readonly syllable: number;
+}
+
+export interface Deviation extends Place {
+  readonly operation: "sub" | "ins" | "del";
+  readonly expected: "-" | "=" | null;
+  readonly rules: string[];
+  readonly message: Message;
+}
+
+export interface Typo {
+  readonly word: number;
+  readonly spelling: string;
+}
+
+export interface Suggestion {
+  /** §6 "Repair". */
+  readonly kind: "wordSwap" | "closedClass" | "reorder";
+  readonly text: string;
+}
+
+export interface Candidate {
+  readonly metreId: string;
+  readonly cost: number;
+  readonly edits: number;
+  readonly alignment: AlignmentOp[];
+  readonly deviations: Deviation[];
+  /** Other minimal fixes with the same cost, each as its places. */
+  readonly ties: Place[][];
+  readonly typo: Typo | null;
+  readonly suggestions: Suggestion[];
+}
+
+export interface IslahResult {
+  readonly line: LineResult;
+  readonly poemMetre: string | null;
+  readonly hedged: boolean;
+  /** Empty until WP-ENG-08. */
+  readonly candidates: Candidate[];
+}
+
+/** A catalogue entry, as the metres operations return it. */
+export interface MetreEntry {
+  readonly id: string;
+  readonly group: MetreGroup;
+  readonly nameUr: string;
+  readonly nameEn: string;
+  readonly frequency: MetreFrequency;
+  readonly pattern: string;
+  readonly variants: MetreVariant[];
+  /** Example lines; empty until corpora Zihaf may ship carry metre labels. */
+  readonly examples: string[];
+}

@@ -62,6 +62,71 @@ describe("R-G2P-900 R-G2P-910 R-LEX-030: lookupParity's length", () => {
       length: 0,
       ids: ["m:1"],
       readings: [{ code: "===-", rules: ["R-LEX-030"] }],
+      from: [
+        [
+          { id: "m:1", source: "base" },
+          { id: "m:2", source: "base" },
+        ],
+      ],
     });
+  });
+});
+
+describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
+  const row = (
+    id: string,
+    weight: string,
+    source: Reading["source"],
+    shadowed = false,
+  ): Reading => ({
+    weight,
+    id,
+    source,
+    languages: [],
+    sense: 0,
+    viaParent: false,
+    shadowed,
+  });
+  const lexicon = (words: Map<string, Reading[]>): Lexicon => {
+    const keys = [...words.keys()].sort();
+    return {
+      keys: keys.length,
+      records: [...words.values()].flat().length,
+      find: (k) => keys.indexOf(k),
+      readings: (k) => words.get(k) ?? [],
+      keyList: () => keys,
+    };
+  };
+
+  test("each reading names its row; an exception row's codes share it; shadowed rows give none", () => {
+    const lex = lexicon(
+      new Map([
+        [
+          "سسس",
+          [
+            row("e:5", "=-", "exception"),
+            row("e:5", "-=", "exception"),
+            row("m:3", "==", "base"),
+            row("m:9", "=", "base", true),
+          ],
+        ],
+      ]),
+    );
+    const l = lookupParity(lex, "سسس");
+    expect(l.readings.map((r) => r.code)).toEqual(["=-", "-=", "=="]);
+    expect(l.from).toEqual([
+      [{ id: "e:5", source: "exception" }],
+      [{ id: "e:5", source: "exception" }],
+      [{ id: "m:3", source: "base" }],
+    ]);
+  });
+
+  test("a derived reading keeps its stem's row; a guess has none", () => {
+    // ں for ن (Scansion.cs:1881): سسسن found, its final short dropped.
+    const lex = lexicon(new Map([["سسسن", [row("m:4", "=-", "base")]]]));
+    const l = lookupParity(lex, "سسسں");
+    expect(l.readings).toEqual([{ code: "=", rules: ["R-LEX-020"] }]);
+    expect(l.from).toEqual([[{ id: "m:4", source: "base" }]]);
+    expect(lookupParity(EMPTY, "دل").from).toEqual([[]]);
   });
 });

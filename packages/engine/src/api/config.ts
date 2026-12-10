@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Engine configuration (INT-01, docs/reference/c-interface-reference.md).
+// Channels check user input against their Zod schemas and the operation
+// table's ceilings first (ADR-021), so a bad value here is a caller's bug
+// and throws.
+
+import { METRE_GROUPS, type MetreGroup } from "../catalogue/artefact.ts";
+
+export const PROFILES = ["parity", "improved"] as const;
+export type Profile = (typeof PROFILES)[number];
+export const LANGUAGES = ["ur", "en"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export interface EngineConfig {
+  readonly profile: Profile;
+  /** Maximum edits islah considers. */
+  readonly islahBudget: number;
+  /** Cap on readings kept per word (improved profile; parity keeps legacy's all). */
+  readonly maxReadingsPerWord: number;
+  readonly metreGroups: readonly MetreGroup[];
+  /** Language of messages in text output. */
+  readonly language: Language;
+}
+
+export const DEFAULT_CONFIG: EngineConfig = {
+  profile: "improved",
+  islahBudget: 3,
+  maxReadingsPerWord: 8,
+  metreGroups: METRE_GROUPS,
+  language: "ur",
+};
+
+const whole = (v: number, min: number, name: string): void => {
+  if (!Number.isSafeInteger(v) || v < min)
+    throw new RangeError(`config: ${name} must be a whole number from ${min}`);
+};
+
+/** The configuration with `overrides` applied, checked; groups in catalogue order. */
+export function resolveConfig(
+  base: EngineConfig,
+  overrides: Partial<EngineConfig> = {},
+): EngineConfig {
+  const c = { ...base, ...overrides };
+  if (!(PROFILES as readonly string[]).includes(c.profile))
+    throw new RangeError(`config: profile ${JSON.stringify(c.profile)}`);
+  if (!(LANGUAGES as readonly string[]).includes(c.language))
+    throw new RangeError(`config: language ${JSON.stringify(c.language)}`);
+  whole(c.islahBudget, 0, "islahBudget");
+  whole(c.maxReadingsPerWord, 1, "maxReadingsPerWord");
+  for (const g of c.metreGroups)
+    if (!(METRE_GROUPS as readonly string[]).includes(g))
+      throw new RangeError(`config: metre group ${JSON.stringify(g)}`);
+  if (c.metreGroups.length === 0) throw new RangeError("config: no metre groups");
+  return { ...c, metreGroups: METRE_GROUPS.filter((g) => c.metreGroups.includes(g)) };
+}
+
+/**
+ * A 53-bit hash (cyrb53) as 14 hex digits: of a configuration's canonical
+ * JSON, or of artefact bytes. Synchronous, so the engine stays pure; not
+ * cryptographic, only to tell versions apart.
+ */
+export function hash53(data: Uint8Array | string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  const n = data.length;
+  for (let i = 0; i < n; i++) {
+    const c = typeof data === "string" ? data.charCodeAt(i) : (data[i] ?? 0);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const v = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  return v.toString(16).padStart(14, "0");
+}
+
+/** Hash of a resolved configuration (key order fixed). */
+export function configHash(c: EngineConfig): string {
+  return hash53(
+    JSON.stringify([c.profile, c.islahBudget, c.maxReadingsPerWord, c.metreGroups, c.language]),
+  );
+}

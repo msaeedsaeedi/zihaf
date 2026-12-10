@@ -1,0 +1,699 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zihaf:schema:0.0.0",
+  "title": "Zihaf operation inputs and results",
+  "description": "Generated from the Zod schemas in apps/worker (ADR-021); the human-readable form is docs/reference/a-result-schema.md.",
+  "$defs": {
+    "Candidate": {
+      "type": "object",
+      "properties": {
+        "metreId": {
+          "type": "string"
+        },
+        "cost": {
+          "type": "number",
+          "minimum": 0
+        },
+        "edits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "alignment": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["match", "sub", "ins", "del"]
+          }
+        },
+        "deviations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "word": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "syllable": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "operation": {
+                "type": "string",
+                "enum": ["sub", "ins", "del"]
+              },
+              "expected": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": ["-", "="]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^R-[A-Z0-9]+-\\d{3}$"
+                }
+              },
+              "message": {
+                "$ref": "#/$defs/Message"
+              }
+            },
+            "required": ["word", "syllable", "operation", "expected", "rules", "message"],
+            "additionalProperties": false
+          }
+        },
+        "ties": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "word": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "syllable": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["word", "syllable"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "typo": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "word": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "spelling": {
+                  "type": "string"
+                }
+              },
+              "required": ["word", "spelling"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suggestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["wordSwap", "closedClass", "reorder"]
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": ["kind", "text"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "metreId",
+        "cost",
+        "edits",
+        "alignment",
+        "deviations",
+        "ties",
+        "typo",
+        "suggestions"
+      ],
+      "additionalProperties": false
+    },
+    "Diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["error", "warning", "info"]
+        },
+        "rule": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^R-[A-Z0-9]+-\\d{3}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "$ref": "#/$defs/Message"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["code", "severity", "rule", "message", "span"],
+      "additionalProperties": false
+    },
+    "Foot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "nameUr": {
+          "type": "string"
+        },
+        "nameEn": {
+          "type": "string"
+        },
+        "first": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["id", "nameUr", "nameEn", "first", "last"],
+      "additionalProperties": false
+    },
+    "GetMetreInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "IslahInput": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "focus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "islahBudget": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "profile": {
+          "type": "string",
+          "enum": ["parity", "improved"]
+        }
+      },
+      "required": ["lines"],
+      "additionalProperties": false
+    },
+    "IslahResult": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "$ref": "#/$defs/LineResult"
+        },
+        "poemMetre": {
+          "type": ["string", "null"]
+        },
+        "hedged": {
+          "type": "boolean"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          }
+        }
+      },
+      "required": ["line", "poemMetre", "hedged", "candidates"],
+      "additionalProperties": false
+    },
+    "LineResult": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": ["fits", "notSure", "noFit", "notChecked"]
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["clear", "close"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WordAnalysis"
+          }
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetreMatch"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          }
+        },
+        "versions": {
+          "$ref": "#/$defs/Versions"
+        },
+        "work": {
+          "$ref": "#/$defs/Work"
+        }
+      },
+      "required": [
+        "input",
+        "level",
+        "margin",
+        "words",
+        "matches",
+        "diagnostics",
+        "versions",
+        "work"
+      ],
+      "additionalProperties": false
+    },
+    "ListMetresInput": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": ["regular", "rubai", "hindi", "zamzama"]
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Message": {
+      "type": "object",
+      "properties": {
+        "ur": {
+          "type": ["string", "null"]
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "required": ["ur", "en"],
+      "additionalProperties": false
+    },
+    "MetreEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "enum": ["regular", "rubai", "hindi", "zamzama"]
+        },
+        "nameUr": {
+          "type": "string"
+        },
+        "nameEn": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["common", "occasional", "rare"]
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["final_short", "caesura_short"]
+          }
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "group",
+        "nameUr",
+        "nameEn",
+        "frequency",
+        "pattern",
+        "variants",
+        "examples"
+      ],
+      "additionalProperties": false
+    },
+    "MetreEntryOrNull": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MetreEntry"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "MetreList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MetreEntry"
+      }
+    },
+    "MetreMatch": {
+      "type": "object",
+      "properties": {
+        "metreId": {
+          "type": "string"
+        },
+        "family": {
+          "type": ["string", "null"]
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["common", "occasional", "rare"]
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["base", "finalShort", "caesuraShort", "both"]
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 9007199254740991
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weights": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[-=x]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feet": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Foot"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cost": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["metreId", "family", "frequency", "variant", "path", "weights", "feet", "cost"],
+      "additionalProperties": false
+    },
+    "PoemResult": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LineResult"
+          }
+        },
+        "dominant": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "metreId": {
+                  "type": "string"
+                },
+                "margin": {
+                  "type": "string",
+                  "enum": ["clear", "close"]
+                }
+              },
+              "required": ["metreId", "margin"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outliers": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "required": ["lines", "dominant", "outliers"],
+      "additionalProperties": false
+    },
+    "Reading": {
+      "type": "object",
+      "properties": {
+        "weights": {
+          "type": "string",
+          "pattern": "^[-=x]*$"
+        },
+        "syllables": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cost": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^R-[A-Z0-9]+-\\d{3}$"
+          }
+        },
+        "source": {
+          "type": "string",
+          "enum": ["exception", "lexicon", "plural", "variation", "derived", "compound", "g2p"]
+        },
+        "entryIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["weights", "syllables", "cost", "rules", "source", "entryIds"],
+      "additionalProperties": false
+    },
+    "ScanInput": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "profile": {
+          "type": "string",
+          "enum": ["parity", "improved"]
+        },
+        "metreGroups": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["regular", "rubai", "hindi", "zamzama"]
+          }
+        }
+      },
+      "required": ["lines"],
+      "additionalProperties": false
+    },
+    "Span": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["start", "end"],
+      "additionalProperties": false
+    },
+    "VersionInput": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "Versions": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "type": "string"
+        },
+        "lexicon": {
+          "type": "string"
+        },
+        "catalogue": {
+          "type": "string"
+        },
+        "g2p": {
+          "type": ["string", "null"]
+        },
+        "config": {
+          "type": "string"
+        }
+      },
+      "required": ["engine", "lexicon", "catalogue", "g2p", "config"],
+      "additionalProperties": false
+    },
+    "WordAnalysis": {
+      "type": "object",
+      "properties": {
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "readings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reading"
+          }
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["lexicon", "derived", "model"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["span", "surface", "key", "readings", "confidence"],
+      "additionalProperties": false
+    },
+    "Work": {
+      "type": "object",
+      "properties": {
+        "states": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "edges": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ops": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["states", "edges", "ops"],
+      "additionalProperties": false
+    }
+  }
+}

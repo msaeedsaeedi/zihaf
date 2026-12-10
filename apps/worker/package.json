@@ -1,0 +1,18 @@
+{
+  "name": "@zihaf/worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zihaf Worker: site, artefacts, API and MCP (WP-API-01). So far the Zod schemas of the operation registry (ADR-021).",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "exports": {
+    "./schemas": "./src/schemas.ts"
+  },
+  "dependencies": {
+    "@zihaf/engine": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@zihaf/data": "workspace:*"
+  }
+}

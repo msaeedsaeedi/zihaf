@@ -27,7 +27,8 @@
 import { type Catalogue, compile } from "../kernel/compile.ts";
 import { type Counters, matchAll } from "../kernel/match.ts";
 import { matchHindiParity } from "./hindi.ts";
-import type { Lattice, Pattern, Token } from "../kernel/model.ts";
+import type { Edge, Lattice, Pattern, Token } from "../kernel/model.ts";
+import { cheapestPath } from "../kernel/paths.ts";
 import { parityLattice } from "../lattice/build.ts";
 import { crossWordParity, type LegacyWord } from "../lattice/legacy.ts";
 import type { CatalogueArtefact, CatalogueMetre } from "./artefact.ts";
@@ -108,6 +109,19 @@ export function parityCatalogue(artefact: CatalogueArtefact): ParityCatalogue {
   return { metres, patterns, forms, compiled: compile(patterns) };
 }
 
+/** A metre a parity lattice fits, with the form and path that show it. */
+export interface ParityMatch {
+  readonly metre: CatalogueMetre;
+  /** The first of the metre's forms that matched; "hindi" for the machines. */
+  readonly form: PatternForm | "hindi";
+  /**
+   * Index of the chosen edge for each word, in the lattice as given: the
+   * cheapest path of that form (all costs are 0, so the earliest, R-RNK-001).
+   * Null for Hindi and zamzama, whose machines count paths (R-MTR-020).
+   */
+  readonly path: readonly number[] | null;
+}
+
 /**
  * The metres a parity lattice fits, in legacy's search order: the fixed
  * metres, then Hindi and zamzama (R-MTR-020), each once. Legacy lists
@@ -118,24 +132,45 @@ export function parityCatalogue(artefact: CatalogueArtefact): ParityCatalogue {
  * (R-MTR-001). The Hindi machines read every path (getCode,
  * codeTree.cs:784).
  */
+export function matchParityPaths(
+  cat: ParityCatalogue,
+  lattice: Lattice,
+  counters?: Counters,
+): ParityMatch[] {
+  const [first, ...rest] = lattice;
+  if (!first) return [];
+  const kept = first.flatMap((e, i) => (e.weights.length > 0 ? [i] : []));
+  const trimmed = [kept.map((i) => first[i] as Edge), ...rest];
+  // Per metre, its first matched form (forms are numbered as-written first).
+  const byMetre = new Map<number, number>();
+  for (const p of matchAll(trimmed, cat.compiled, counters)) {
+    const f = cat.forms[p];
+    if (f && (byMetre.get(f.metre) ?? Infinity) > p) byMetre.set(f.metre, p);
+  }
+  const found = new Map<number, ParityMatch>();
+  for (const [metre, p] of byMetre) {
+    const m = cat.metres[metre];
+    const f = cat.forms[p];
+    if (!m || !f) continue;
+    const best = cheapestPath(trimmed, cat.patterns, p);
+    const path = best ? best.path.map((e, w) => (w === 0 ? (kept[e] ?? e) : e)) : null;
+    found.set(metre, { metre: m, form: f.form, path });
+  }
+  const hindi = matchHindiParity(lattice);
+  cat.metres.forEach((m, i) => {
+    if (hindi.has(m.legacyIndex) && (m.group === "hindi" || m.group === "zamzama"))
+      found.set(i, { metre: m, form: "hindi", path: null });
+  });
+  return [...found.entries()].sort(([a], [b]) => a - b).map(([, m]) => m);
+}
+
+/** The metres a parity lattice fits (matchParityPaths), metres only. */
 export function matchParity(
   cat: ParityCatalogue,
   lattice: Lattice,
   counters?: Counters,
 ): CatalogueMetre[] {
-  const [first, ...rest] = lattice;
-  if (!first) return [];
-  const trimmed = [first.filter((e) => e.weights.length > 0), ...rest];
-  const metres = new Set<number>();
-  for (const p of matchAll(trimmed, cat.compiled, counters)) {
-    const f = cat.forms[p];
-    if (f) metres.add(f.metre);
-  }
-  const hindi = matchHindiParity(lattice);
-  cat.metres.forEach((m, i) => {
-    if (hindi.has(m.legacyIndex) && (m.group === "hindi" || m.group === "zamzama")) metres.add(i);
-  });
-  return [...metres].sort((a, b) => a - b).flatMap((i) => cat.metres[i] ?? []);
+  return matchParityPaths(cat, lattice, counters).map((m) => m.metre);
 }
 
 /** Cross-word rules, lattice and matcher in one step (parity profile). */

@@ -152,6 +152,16 @@ describe("R-CRW-011: izafat after a vowel-final word", () => {
     const [w] = crossWordParity(parse("شوخیٔ|5|5|==\tتحریر|5|7|-=="));
     expect(w?.readings.map((r) => r.rules)).toEqual([["R-CRW-011"], ["R-CRW-011"]]);
   });
+  test("R-CRW-011 R-CRW-030: each added reading names the reading it came from", () => {
+    // ی-final izafat adds a reading after the others (Scansion.cs:3822–3890);
+    // alif-wasl adds one per reading ending in a long or a short (:3971–4002).
+    const [w] = crossWordParity(parse("شوخیٔ|5|5|==,-=,=\tتحریر|5|7|-=="));
+    expect(w?.readings.map((r) => r.code)).toEqual(["=-x", "--x", "-x", "==x", "-=x", "=x"]);
+    expect(w?.origin).toEqual([0, 1, 2, 0, 1, 2]);
+    const [g] = crossWordParity(parse("دل|2|1|=,x,-\tاب|2|2|="));
+    expect(g?.graft.map((r) => r.code)).toEqual(["-", ""]);
+    expect(g?.origin).toEqual([0, 1, 2, 0, 2]);
+  });
 });
 
 describe("R-CRW-020: ataf", () => {
@@ -237,6 +247,7 @@ describe("parityLattice: legacy findMeter's tree children", () => {
     word: "w",
     readings: codes.map((code) => ({ code, rules: ["R"] })),
     graft: graft.map((code) => ({ code, rules: ["R-CRW-030"] })),
+    origin: [...codes.keys(), ...graft.map(() => 0)],
   });
   const kept = (codes: string[], graft: string[] = []): [number, string][] =>
     (parityLattice([word(codes, graft)])[0] ?? []).map((e) => [e.reading, e.code]);

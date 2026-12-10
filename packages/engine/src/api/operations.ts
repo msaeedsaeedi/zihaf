@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The operation table (ADR-021, as amended): each operation once, as plain
+// data. HTTP routes, MCP tools, CLI commands and worker messages are
+// adapters over it. Input shapes are checked by the Zod schemas in
+// apps/worker; the ceilings here are checked by `checkLimits` before the
+// engine runs, and a request above one is rejected, never lowered
+// (docs/reference/c-interface-reference.md).
+
+import type { MetreGroup } from "../catalogue/artefact.ts";
+import type { Profile } from "./config.ts";
+import type { Engine } from "./engine.ts";
+import type { IslahResult, MetreEntry, PoemResult, Versions } from "./result.ts";
+
+export const CHANNELS = ["worker", "cli", "http", "mcp"] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** Per-request ceilings; a missing one is not limited. */
+export interface Limits {
+  readonly lines?: number;
+  /** Characters over all lines. */
+  readonly chars?: number;
+  readonly islahBudget?: number;
+}
+
+export interface ScanInput {
+  readonly lines: string[];
+  readonly profile?: Profile;
+  readonly metreGroups?: MetreGroup[];
+}
+export interface IslahInput {
+  readonly lines: string[];
+  /** Line index in focus. */
+  readonly focus?: number;
+  readonly islahBudget?: number;
+  readonly profile?: Profile;
+}
+export interface ListMetresInput {
+  readonly group?: MetreGroup;
+  readonly query?: string;
+}
+export interface GetMetreInput {
+  readonly id: string;
+}
+export type VersionInput = Record<string, never>;
+
+export interface Operation<I, O> {
+  readonly name: string;
+  readonly summary: string;
+  /** Name of the result type in the published JSON Schema. */
+  readonly result: string;
+  readonly limits: Readonly<Record<Channel, Limits>>;
+  run(engine: Engine, input: I): O;
+}
+
+// Web worker and CLI: ≤200 lines, budget ≤3. HTTP and remote MCP: ≤24
+// lines, 4,000 characters, budget ≤2, sized to the Worker CPU limit (§8
+// "Bounded work"; adjusted by WP-API-02).
+const LOCAL: Limits = { lines: 200, islahBudget: 3 };
+const REMOTE: Limits = { lines: 24, chars: 4000, islahBudget: 2 };
+const POEM_LIMITS = { worker: LOCAL, cli: LOCAL, http: REMOTE, mcp: REMOTE } as const;
+const NO_LIMITS = { worker: {}, cli: {}, http: {}, mcp: {} } as const;
+
+export const OPERATIONS = {
+  scanPoem: {
+    name: "scanPoem",
+    summary: "Scan one or more lines; one line is a poem of one line.",
+    result: "PoemResult",
+    limits: POEM_LIMITS,
+    run: (engine, input) =>
+      engine.scanPoem(input.lines, {
+        ...(input.profile && { profile: input.profile }),
+        ...(input.metreGroups && { metreGroups: input.metreGroups }),
+      }),
+  } satisfies Operation<ScanInput, PoemResult>,
+  islah: {
+    name: "islah",
+    summary: "Diagnose a line against the metre of its poem.",
+    result: "IslahResult",
+    limits: POEM_LIMITS,
+    run: (engine, input) =>
+      engine.islah(input.lines, input.focus, {
+        ...(input.profile && { profile: input.profile }),
+        ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
+      }),
+  } satisfies Operation<IslahInput, IslahResult>,
+  listMetres: {
+    name: "listMetres",
+    summary: "List the metre catalogue, optionally by group or a text query.",
+    result: "MetreList",
+    limits: NO_LIMITS,
+    run: (engine, input) => engine.metres(input.group, input.query),
+  } satisfies Operation<ListMetresInput, MetreEntry[]>,
+  getMetre: {
+    name: "getMetre",
+    summary: "One metre by its stable ID; null if there is none.",
+    result: "MetreEntryOrNull",
+    limits: NO_LIMITS,
+    run: (engine, input) => engine.metre(input.id),
+  } satisfies Operation<GetMetreInput, MetreEntry | null>,
+  version: {
+    name: "version",
+    summary: "Versions of the engine, artefacts and configuration.",
+    result: "Versions",
+    limits: NO_LIMITS,
+    run: (engine, _input) => engine.versions,
+  } satisfies Operation<VersionInput, Versions>,
+} as const;
+
+export type OperationName = keyof typeof OPERATIONS;
+
+/** A ceiling a request goes over. */
+export interface Violation {
+  readonly limit: keyof Limits;
+  readonly max: number;
+  readonly actual: number;
+}
+
+/** The ceilings of `op` on `channel` that `input` goes over; empty if none. */
+export function checkLimits(
+  op: OperationName,
+  channel: Channel,
+  input: { readonly lines?: readonly string[]; readonly islahBudget?: number },
+): Violation[] {
+  const limits: Limits = OPERATIONS[op].limits[channel];
+  const out: Violation[] = [];
+  const over = (limit: keyof Limits, actual: number): void => {
+    const max = limits[limit];
+    if (max !== undefined && actual > max) out.push({ limit, max, actual });
+  };
+  if (input.lines) {
+    over("lines", input.lines.length);
+    over(
+      "chars",
+      input.lines.reduce((n, l) => n + l.length, 0),
+    );
+  }
+  if (input.islahBudget !== undefined) over("islahBudget", input.islahBudget);
+  return out;
+}
