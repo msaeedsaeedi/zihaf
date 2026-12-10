@@ -39,8 +39,34 @@ function verseLines(block: string): string[] {
       .filter((l) => !l.startsWith("*") && !/نسخ[ہۂ]/u.test(l))
       // A line wholly in quotes is an editor's marker ("اختتامِ حصہِ غزلیات").
       .filter((l) => !/^["“”«].*["“”»]$/u.test(l))
+      // An editor's note ("نوٹ: …"), or a heading made only of heading words
+      // ("غزل (مطلع ثانی)"), which the word count above lets through.
+      .filter(
+        (l) =>
+          !/^نوٹ\s*:/u.test(l) &&
+          !l.split(" ").every((w) => HEADING_WORDS.has(w.replace(/[()]/gu, ""))),
+      )
+      // A footnote mark inside a line (جانا*, غلطیدنِ*بسمل) stands between words.
+      .map((l) => l.replace(/\*+/gu, " ").replace(/ {2,}/gu, " ").trim())
   );
 }
+
+const HEADING_WORDS = new Set([
+  "غزل",
+  "قطعہ",
+  "رباعی",
+  "مطلع",
+  "مقطع",
+  "ثانی",
+  "ثالث",
+  "دیگر",
+  "فرد",
+  "ق",
+  "",
+]);
+
+/** Marks a section whose text was cut by a pasted heading. */
+const DAMAGED = "\u0000damaged";
 
 const DIGITS: Record<string, string> = {
   "۰": "0",
@@ -61,16 +87,31 @@ export interface DiwanSection {
   readonly lines: readonly string[];
 }
 
-/** The numbered ghazals of a diwan page; sections without a number or with fewer than two lines are skipped. */
+/**
+ * The numbered ghazals of a diwan page. Skipped: sections without a number or
+ * with fewer than two lines, a section cut by a pasted heading, and a repeat
+ * of a section number already on the page.
+ */
 export function parseDiwanPage(wikitext: string): DiwanSection[] {
-  const text = wikitext.replace(/\{\{Header[\s\S]*?\}\}/i, "");
+  const text = wikitext
+    .replace(/\{\{Header[\s\S]*?\}\}/i, "")
+    // A heading glued to the end of a verse is a paste into the middle of a
+    // poem (ردیف ے, revision 142: ghazal 163 inside 167). The poem it cuts is
+    // incomplete, so it is dropped; the pasted copy repeats a section number.
+    .replace(/^(.*\S)[^\S\n]*(==[^=\n]+==)[^\S\n]*$/gmu, `$1\n${DAMAGED}\n$2`);
   const parts = text.split(/^==\s*(.+?)\s*==\s*$/mu);
   const out: DiwanSection[] = [];
+  const seen = new Set<string>();
   for (let i = 1; i < parts.length; i += 2) {
     const n = (parts[i] ?? "").replace(/[۰-۹]/gu, (d) => DIGITS[d] ?? d).match(/^(\d+)\D*$/u);
-    const lines = verseLines(parts[i + 1] ?? "");
-    if (n?.[1] !== undefined && lines.length >= 2)
-      out.push({ section: String(Number(n[1])), lines });
+    if (n?.[1] === undefined) continue;
+    const section = String(Number(n[1]));
+    const body = parts[i + 1] ?? "";
+    const repeat = seen.has(section);
+    seen.add(section);
+    if (repeat || body.includes(DAMAGED)) continue;
+    const lines = verseLines(body);
+    if (lines.length >= 2) out.push({ section, lines });
   }
   return out;
 }

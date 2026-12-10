@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
+  carryChecked,
   cleanLine,
   corrupt,
   type CorpusFiles,
@@ -88,6 +89,59 @@ describe("Wikisource text", () => {
     expect(parsePoemPage("<poem>\nغزل\n</poem>")).toBe(undefined);
     expect(parseDiwanPage("کوئی سرخی نہیں اور کوئی سطر")).toEqual([]);
   });
+
+  // دیوان غالب/غزلیات/ردیف ے, revision 142, lines 121–167: ghazal 163 is
+  // pasted into the last couplet of 167, heading and all.
+  test("a heading glued to a verse drops the interrupted section and the repeat", () => {
+    const page = [
+      "== 163 ==",
+      "بساطِ عجز میں تھا ایک دل یک قطرہ خوں وہ بھی <br>",
+      "سو رہتا ہے بہ اندازِ چکیدن سر نگوں وہ بھی",
+      "== 167 ==",
+      "قسم کھائی ہے اس کافر نے کاغذ کے جلانے کی <br>",
+      "لپٹنا پرنیاں میں شعلۂ آتش کا آساں ہے",
+      "لکد کوبِ حوادث کا تحمّل کر\u2009== 163 ==\u00a0",
+      "بساطِ عجز میں تھا ایک دل یک قطرہ خوں وہ بھی <br>",
+      "سو رہتا ہے بہ اندازِ چکیدن سر نگوں وہ بھی",
+      " نہیں سکتی <br>",
+      "مری طاقت کہ ضامن تھی بتوں کے ناز اٹھانے کی",
+      "== 168 ==",
+      "ہماری سادگی تھی التفاتِ ناز پر مرنا <br>",
+      "ترا آنا نہ تھا ظالم مگر تمہید جانے کی",
+    ].join("\n");
+    expect(parseDiwanPage(page).map((s) => [s.section, s.lines.length])).toEqual([
+      ["163", 2],
+      ["168", 2],
+    ]);
+  });
+
+  test("a repeated section number keeps the first section only", () => {
+    const page =
+      "== 5 ==\nایک دو تین چار <br>\nپانچ چھ سات آٹھ\n== 5 ==\nنو دس گیارہ بارہ <br>\nتیرہ چودہ پندرہ سولہ";
+    expect(parseDiwanPage(page)).toEqual([
+      { section: "5", lines: ["ایک دو تین چار", "پانچ چھ سات آٹھ"] },
+    ]);
+  });
+
+  test("a footnote mark inside a line becomes a space; a note line is dropped", () => {
+    const page = [
+      "<poem>",
+      "کہ اندازِ بخوں غلطیدنِ*بسمل پسند آیا",
+      "جانا* کہ اک بزرگ ہمیں ہم سفر ملے",
+      "* نسخۂ مہر میں یوں ہے",
+      "نوٹ: غلام رسول مہر کو اس پر شک ہے کہ یہ غزل غالب کی نہیں",
+      "</poem>",
+    ].join("\n");
+    expect(parsePoemPage(page)?.lines).toEqual([
+      "کہ اندازِ بخوں غلطیدنِ بسمل پسند آیا",
+      "جانا کہ اک بزرگ ہمیں ہم سفر ملے",
+    ]);
+  });
+
+  test("a heading line of three words is dropped, a verse beginning غزل is kept", () => {
+    const page = "<poem>\nغزل (مطلع ثانی)\nقطعہ مطلع ثالث\nغزل کہی ہے میں نے ابھی\n</poem>";
+    expect(parsePoemPage(page)?.lines).toEqual(["غزل کہی ہے میں نے ابھی"]);
+  });
 });
 
 describe("split", () => {
@@ -153,6 +207,24 @@ describe("broken lines", () => {
     expect(new Set(a.map((c) => c.from)).size).toBe(25);
     expect(corrupt(lines, 25, 7)).toEqual(a);
     expect(corrupt(lines, 25, 8)).not.toEqual(a);
+  });
+
+  test("a verdict follows its broken line when a rebuild renumbers the rows", () => {
+    const old = [
+      { id: "broken:1", from: "ghalib:1:1:1", text: "ایک دو تین", checked: "" },
+      {
+        id: "broken:2",
+        from: "ghalib:1:1:2",
+        text: "چار پانچ چھ",
+        checked: "broken (maintainer, 2026-12-10)",
+      },
+    ];
+    const fresh = [
+      { from: "ghalib:1:1:3", text: "سات آٹھ نو" },
+      { from: "ghalib:1:1:2", text: "چار پانچ چھ" },
+      { from: "ghalib:1:1:2", text: "چار پانچ سات" },
+    ];
+    expect(carryChecked(old, fresh)).toEqual(["", "broken (maintainer, 2026-12-10)", ""]);
   });
 
   test("asking for more lines than qualify gives every qualifying line once", () => {
