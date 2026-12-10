@@ -2,14 +2,15 @@
   "name": "zihaf",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/worker"
   ],
   "type": "module",
   "scripts": {
     "typecheck": "tsc -b",
-    "lint": "oxlint --type-aware --deny-warnings packages",
-    "fmt": "oxfmt packages package.json tsconfig.json tsconfig.base.json",
-    "fmt:check": "oxfmt --check packages package.json tsconfig.json tsconfig.base.json",
+    "lint": "oxlint --type-aware --deny-warnings packages apps/worker tools/schema",
+    "fmt": "oxfmt packages apps/worker/src apps/worker/test apps/worker/package.json apps/worker/tsconfig.json tools/schema package.json tsconfig.json tsconfig.base.json",
+    "fmt:check": "oxfmt --check packages apps/worker/src apps/worker/test apps/worker/package.json apps/worker/tsconfig.json tools/schema package.json tsconfig.json tsconfig.base.json",
     "test": "bun test",
     "lint:data": "bun packages/data/scripts/lint-data.ts",
     "build": "bun packages/data/scripts/build-lexicon.ts && bun packages/data/scripts/build-catalogue.ts && sh apps/web/build.sh",

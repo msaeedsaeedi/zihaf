@@ -17,6 +17,7 @@ import {
   type LegacyWord,
   matchAll,
   matchParity,
+  matchParityPaths,
   type ParityCatalogue,
   type Pattern,
   type PatternForm,
@@ -177,6 +178,33 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-MTR-030 R-MTR-050:
     }).length;
     expect(untrimmed).toBeGreaterThan(0);
     expect(cases.filter((c) => c.error !== undefined).length).toBeGreaterThan(10);
+  });
+
+  test("R-RNK-001: each fixed metre's path is one legacy lists for it", () => {
+    const bad: string[] = [];
+    let checked = 0;
+    for (const c of cases) {
+      if (c.error !== undefined) continue;
+      const lattice = parityLattice(crossWordParity(parse(c.in)));
+      for (const m of matchParityPaths(CAT, lattice)) {
+        if (m.form === "hindi") {
+          if (m.path !== null) bad.push(`${c.in}: Hindi ${m.metre.legacyIndex} has a path`);
+          continue;
+        }
+        // Legacy's codeRef for each word: the reading the edge stands for.
+        const refs = m.path?.map((e, w) => lattice[w]?.[e]?.reading);
+        const legacy = (c.results ?? [])
+          .filter((p) => p.meters.includes(m.metre.legacyIndex))
+          .map((p) => JSON.stringify(p.refs));
+        checked++;
+        if (!legacy.includes(JSON.stringify(refs)))
+          bad.push(
+            `${c.in}: ${m.metre.legacyIndex} engine ${JSON.stringify(refs)} legacy ${legacy.join(" ")}`,
+          );
+      }
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(checked).toBeGreaterThan(3_000);
   });
 
   test("work counters are filled in", () => {

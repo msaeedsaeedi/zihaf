@@ -962,7 +962,21 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Effect | Order: by line, then reading paths in tree order (words left to right; each word's readings in lexicon order, graft readings last), then metres in search order (R-MTR-050). Hindi and zamzama matches follow the fixed metres. A word's repeated readings are partly collapsed (`Scansion.cs:337–399`, `codeTree.cs:24–64`). |
 | Cost | All 0. |
 | Examples | The behaviour diff (WP-QA-01) compares this order with the oracle. |
-| Tests | WP-ENG-05 and WP-QA-01; names contain `R-RNK-001`. |
+| Tests | WP-ENG-05 and WP-QA-01; names contain `R-RNK-001`. `packages/data/test/api.test.ts` checks that each fixed metre's path in the API result is one legacy lists for that metre. |
+
+#### R-RNK-040 Result levels
+
+| Field | Content |
+|---|---|
+| Status | proposed (`notSure`, margins); the other three levels built (WP-ENG-12) |
+| Profiles | both |
+| Source | §6 "Ranking"; App. A (result schema); `packages/engine/src/api/engine.ts`. |
+| Statement | Each line result has one level: *fits*, *not sure*, *does not fit* or *not checked*, and a margin between the best match and the next. |
+| Applies | Every line result. |
+| Effect | Built: *not checked* when there is nothing to scan; in the improved profile also when the line is over the word budget (R-TOK-040), a scanned word has no reading (`lex.unknown_word`), or only Hindi and zamzama metres are asked for, which it does not check yet; in the parity profile also when legacy throws (`eng.legacy_fault`). Otherwise *fits* when at least one metre matches and *does not fit* when none does. Proposed: *not sure* and the margin (*clear*, *close*) from learned costs (WP-ENG-09, E1); until then `margin` is null. |
+| Cost | – |
+| Examples | Spot-check P01 (prose): *does not fit*; a line with an unknown word in the improved profile: *not checked*. |
+| Tests | `packages/data/test/api.test.ts`; names contain `WP-ENG-12`. |
 
 #### R-RNK-050 Final tie-break
 

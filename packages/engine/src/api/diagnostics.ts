@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Diagnostics as the result schema gives them: a stable code, a severity,
+// the rule that raised it and an English message. Urdu messages wait for
+// WP-ENG-11, where the wording is set with the expert (§8 "Web app views").
+
+import type { DiagnosticResult, Severity, Span } from "./result.ts";
+
+interface Kind {
+  readonly severity: Severity;
+  readonly rule: string | null;
+  readonly en: string;
+}
+
+/** Every diagnostic code the engine gives, with its severity, rule and message. */
+export const DIAGNOSTICS = {
+  "nrm.heh_aspirate": {
+    severity: "info",
+    rule: "R-NRM-013",
+    en: "ه after a letter that may form an aspirate was kept as ہ.",
+  },
+  "nrm.orphan_mark": {
+    severity: "warning",
+    rule: "R-NRM-040",
+    en: "A diacritic has no letter before it.",
+  },
+  "nrm.mark_ignored": {
+    severity: "info",
+    rule: "R-NRM-040",
+    en: "A mark outside the diacritic range was ignored.",
+  },
+  "tok.not_scanned": {
+    severity: "info",
+    rule: "R-TOK-030",
+    en: "Digits or Latin text are shown but not scanned.",
+  },
+  "tok.stray_dropped": {
+    severity: "info",
+    rule: "R-TOK-031",
+    en: "A lone ھ, ں or ق was dropped.",
+  },
+  "tok.line_too_long": {
+    severity: "error",
+    rule: "R-TOK-040",
+    en: "The line has too many words to scan.",
+  },
+  "tok.nothing_to_scan": {
+    severity: "info",
+    rule: null,
+    en: "The line has no words to scan.",
+  },
+  "lex.unknown_word": {
+    severity: "error",
+    rule: "R-LEX-001",
+    en: "The word has no reading in the lexicon, so the line is not checked.",
+  },
+  "eng.legacy_fault": {
+    severity: "error",
+    rule: null,
+    en: "The legacy engine fails on this line, so the parity profile does too.",
+  },
+  "api.hindi_not_built": {
+    severity: "info",
+    rule: "R-MTR-020",
+    en: "Hindi and zamzama metres are not checked in the improved profile yet.",
+  },
+  "api.islah_not_built": {
+    severity: "info",
+    rule: null,
+    en: "Islah is not built yet (WP-ENG-08): no candidates.",
+  },
+} as const satisfies Record<string, Kind>;
+
+export type DiagnosticKind = keyof typeof DIAGNOSTICS;
+
+/** A diagnostic of a known code; `detail` is added to the message. */
+export function diagnostic(
+  code: DiagnosticKind,
+  span: Span | null,
+  detail?: string,
+): DiagnosticResult {
+  const k: Kind = DIAGNOSTICS[code];
+  return {
+    code,
+    severity: k.severity,
+    rule: k.rule,
+    message: { ur: null, en: detail === undefined ? k.en : `${k.en} (${detail})` },
+    span,
+  };
+}
+
+/** A notice that a part of the result is not built yet. */
+export const notBuilt = (what: "hindi" | "islah"): DiagnosticResult =>
+  diagnostic(what === "hindi" ? "api.hindi_not_built" : "api.islah_not_built", null);

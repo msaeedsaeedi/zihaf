@@ -25,6 +25,7 @@ import {
   removeAraab,
   removeFrom,
 } from "../weights/legacy.ts";
+import type { Source } from "./format.ts";
 import type { Lexicon } from "./read.ts";
 
 /** A word as legacy's lookup leaves it, for the cross-word rules. */
@@ -39,6 +40,14 @@ export interface LookedUp {
    */
   readonly ids: readonly string[];
   readonly readings: readonly WordCode[];
+  /** For each reading, the lexicon rows it came from (provenance; empty for guesswork). */
+  readonly from: readonly (readonly Entry[])[];
+}
+
+/** A lexicon row a reading came from. */
+export interface Entry {
+  readonly id: string;
+  readonly source: Source;
 }
 
 const DERIVED = ["R-LEX-020"];
@@ -53,6 +62,8 @@ interface Words {
   ids: string[];
   codes: string[];
   rules: string[][];
+  /** Rows per code. */
+  from: Entry[][];
   /** Found by derivation, which leaves legacy's length at 0. */
   derived?: boolean;
 }
@@ -67,13 +78,14 @@ const endsWith = (s: string, ...cs: string[]): boolean =>
  */
 function findWord(lex: Lexicon, word: string, withAlif = false): Words {
   const key = removeAraab(word);
-  const out: Words = { word, ids: [], codes: [], rules: [] };
+  const out: Words = { word, ids: [], codes: [], rules: [], from: [] };
   if (lex.find(key) < 0) return out;
   let prev = "";
   for (const r of lex.readings(key)) {
     if (r.shadowed || (r.source === "alif-final" && !withAlif)) continue;
     out.codes.push(r.weight);
     out.rules.push(r.source === "alif-final" ? ["R-LEX-060"] : []);
+    out.from.push([{ id: r.id, source: r.source }]);
     // An exception row's id once for all its codes (:1683–1701).
     const id = r.source === "alif-final" ? "" : r.id;
     if (!(r.source === "exception" && id === prev)) out.ids.push(id);
@@ -84,7 +96,7 @@ function findWord(lex: Lexicon, word: string, withAlif = false): Words {
 
 /** The first of `forms` the dictionary finds, or the last one tried. */
 function firstFound(lex: Lexicon, forms: readonly string[]): Words {
-  let w: Words = { word: "", ids: [], codes: [], rules: [] };
+  let w: Words = { word: "", ids: [], codes: [], rules: [], from: [] };
   for (const f of forms) {
     w = findWord(lex, f);
     if (w.ids.length > 0) break;
@@ -151,9 +163,16 @@ function derive(lex: Lexicon, word: string): Words {
   const stripped = removeAraab(word);
   const n = stripped.length;
   let flag = true;
-  let res: Words = { word, ids: [], codes: [], rules: [] };
+  let res: Words = { word, ids: [], codes: [], rules: [], from: [] };
   const take = (wd: Words): void => {
-    res = { word, ids: wd.ids, codes: wd.codes, rules: wd.codes.map(() => DERIVED), derived: true };
+    res = {
+      word,
+      ids: wd.ids,
+      codes: wd.codes,
+      rules: wd.codes.map(() => DERIVED),
+      from: wd.from,
+      derived: true,
+    };
   };
   /** The stem found as itself (`form1`), not as its infinitive. */
   const asItself = (wd: Words, cut: number): boolean =>
@@ -370,18 +389,21 @@ function compoundWord(lex: Lexicon, word: string): Words | undefined {
       if (second.ids.length === 0) {
         if (tail.length <= 2) {
           second.codes.push(lengthTwoScan(tail));
+          second.from.push([]);
           second.ids.push("");
           flag = true;
         }
       } else flag = true;
     } else if (second.ids.length > 0 && head.length <= 2) {
       first.codes.push(lengthTwoScan(head));
+      first.from.push([]);
       first.ids.push("");
       flag = true;
     }
     if (flag) {
       const codes = first.codes.flatMap((a) => second.codes.map((b) => a + b));
-      return { word: head + tail, ids: first.ids, codes, rules: codes.map(() => SPLIT) };
+      const from = first.from.flatMap((a) => second.from.map((b) => [...a, ...b]));
+      return { word: head + tail, ids: first.ids, codes, rules: codes.map(() => SPLIT), from };
     }
   }
   return undefined;
@@ -399,14 +421,20 @@ export function lookupParity(lex: Lexicon, word: string): LookedUp {
     w.codes.map((code, k) => ({ code, rules: w.rules[k] ?? [] }));
   if (found.ids.length > 0) {
     const length = found.derived === true ? 0 : stripped.length;
-    return { word, length, ids: found.ids, readings: readings(found) };
+    return { word, length, ids: found.ids, readings: readings(found), from: found.from };
   }
   let code = guessCode(word);
   let length = stripped.length;
   if (stripped.length > 4 && code === "") {
     const split = compoundWord(lex, word);
     if (split !== undefined)
-      return { word: split.word, length: 0, ids: split.ids, readings: readings(split) };
+      return {
+        word: split.word,
+        length: 0,
+        ids: split.ids,
+        readings: readings(split),
+        from: split.from,
+      };
     // Unsplit, legacy keeps the split's `new Words()` (:3185, :3258) and
     // adds `---` to it, so the length is 0 there too.
     length = 0;
@@ -417,5 +445,6 @@ export function lookupParity(lex: Lexicon, word: string): LookedUp {
     length,
     ids: [""],
     readings: [{ code, rules: code === "---" ? UNKNOWN : GUESSED }],
+    from: [[]],
   };
 }

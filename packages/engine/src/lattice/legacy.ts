@@ -42,6 +42,12 @@ export interface CrossWordResult {
   readonly readings: readonly WordCode[];
   /** Alif-wasl readings (legacy `taqtiWordGraft`), added after the others. */
   readonly graft: readonly WordCode[];
+  /**
+   * For each reading, then each graft, the input reading it came from: the
+   * ی-final izafat adds a reading (R-CRW-011) and alif-wasl one per reading
+   * (R-CRW-030), so positions alone do not say.
+   */
+  readonly origin: readonly number[];
 }
 
 interface Mutable {
@@ -51,6 +57,8 @@ interface Mutable {
   code: string[];
   rules: string[][];
   graft: WordCode[];
+  origin: number[];
+  graftOrigin: number[];
 }
 
 const last = (s: string): string => at(s, s.length - 1);
@@ -144,6 +152,7 @@ function izafat(words: Mutable[]): void {
           } else if (t === "ی") {
             wrd.code.push(`${code}x`);
             wrd.rules.push(rules);
+            wrd.origin.push(wrd.origin[k] ?? k);
             wrd.code[k] = `${dropLast(code)}-x`;
           } else {
             wrd.code[k] = `${dropLast(code)}-x`;
@@ -215,6 +224,8 @@ function alifWasl(words: Mutable[]): void {
       const e = last(code);
       if (e === "=") prev.graft.push({ code: `${dropLast(code)}-`, rules });
       else if (e === "-") prev.graft.push({ code: dropLast(code), rules });
+      else continue;
+      prev.graftOrigin.push(prev.origin[k] ?? k);
     }
   }
 }
@@ -231,6 +242,8 @@ export function crossWordParity(line: readonly LegacyWord[]): CrossWordResult[] 
     code: w.readings.map((r) => r.code),
     rules: w.readings.map((r) => [...r.rules]),
     graft: [],
+    origin: w.readings.map((_, k) => k),
+    graftOrigin: [],
   }));
   article(words);
   izafat(words);
@@ -240,5 +253,6 @@ export function crossWordParity(line: readonly LegacyWord[]): CrossWordResult[] 
     word: w.word,
     readings: w.code.map((code, k) => ({ code, rules: w.rules[k] ?? [] })),
     graft: w.graft,
+    origin: [...w.origin, ...w.graftOrigin],
   }));
 }

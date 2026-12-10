@@ -8,15 +8,20 @@
 | Scan line | text | line result |
 | Scan poem | lines | poem result |
 | Islah | lines; optional line in focus | islah result |
-| Metres | – | catalogue entries |
+| Metres | optional group and text query | catalogue entries |
+| Metre | metre ID | catalogue entry, or none |
+
+`createEngine` in `packages/engine/src/api/` (WP-ENG-12). Each operation takes optional configuration overrides for that call. Built so far: scan in both profiles; Hindi and zamzama only in the parity profile; islah returns the focus line (by default the first line that does not fit) with no candidates and an `api.islah_not_built` diagnostic until WP-ENG-08; a poem has no dominant metre until WP-ENG-07.
 
 | Configuration | Meaning | Default |
 |------------------------------|----------------------------------------------------------------------------------------------------|--------------------------|
 | `profile` | parity or improved | improved |
 | `islahBudget` | maximum edits considered; a channel may set a lower ceiling (below) | 3 |
-| `maxReadingsPerWord` | cap on readings kept per word | 8 |
+| `maxReadingsPerWord` | cap on readings kept per word, improved profile (the parity profile keeps legacy's readings) | 8 |
 | `metreGroups` | regular, rubai, hindi, zamzama | all |
-| `language` | language of messages | ur |
+| `language` | language of messages in text output (results carry both) | ur |
+
+**Operation table.** `OPERATIONS` in `packages/engine/src/api/operations.ts` lists `scanPoem`, `islah`, `listMetres`, `getMetre` and `version`, each with its handler, result type and ceilings per channel (`worker`, `cli`, `http`, `mcp`); `checkLimits` reports a request over a ceiling; the channels call it before they run an operation, and the operations themselves enforce nothing (the HTTP API and MCP come with WP-API-01). `OPERATION_SCHEMAS` in `apps/worker/src/schemas.ts` gives each operation's input and result as Zod schemas.
 
 **Defaults and channel ceilings.** The engine default applies wherever a caller does not set a value. Each channel's ceiling is part of the operation's limits in the registry (ADR-021) and is checked before the engine runs; a request above it is rejected with a problem-details error, never silently lowered.
 
@@ -24,6 +29,7 @@
 |------------------------------|----------------|------------------|----------------------------|
 | `islahBudget` | 3 | ≤3 | ≤2 (Worker CPU limit) |
 | Lines per request | – | ≤200 | ≤24 |
+| Characters per request | – | – | ≤4,000 |
 
 ## Worker messages (INT-03)
 
