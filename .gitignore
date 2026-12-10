@@ -30,6 +30,9 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Paper build output
+paper/build/
+
 # Local research scratch (the research phase ended 2026-12-05; its notes are in git history)
 /research/
 .tsbuild/

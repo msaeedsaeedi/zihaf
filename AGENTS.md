@@ -21,6 +21,7 @@ bun install && bun run check
 | `apps/web`, `apps/worker` | Site build (a placeholder until WP-WEB-01) and the Worker configuration; `bun run build`. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
+| `paper/` | Research paper draft (LaTeX → PDF, `paper/build.sh`, WP-RES-04); results only from `docs/evidence/`. |
 | `tools/oracle` | The 2015 engine run unchanged, for parity. |
 | `tools/ci`, `tools/review` | CI helpers (file budget) and the opencode review gate. |
 
@@ -40,6 +41,7 @@ bun install && bun run check
    | `docs/evidence/oracle-validation.md` | `tools/oracle/validate.py`, which prints only the generated part: copy the committed hand-written section back in by hand |
    | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, mode `fuzzy 99` (see the test that reads it) |
    | `docs/build/` | `docs/build.sh` |
+   | `paper/build/` | `paper/build.sh` |
    | `apps/web/dist/` | `apps/web/build.sh` (`bun run build`) |
    | `data/corpus/` (except `broken.tsv` and `README.md`) | `packages/data/scripts/fetch-corpus.ts` |
    | `data/corpus/broken.tsv` (except its `checked` column) | `packages/data/scripts/broken-corpus.ts` (oracle) |

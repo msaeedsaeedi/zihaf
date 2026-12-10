@@ -1,0 +1,53 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% Prosody statements follow Pritchett and Khan (R1) and the legacy code (R24);
+% the expert has not reviewed them yet (OQ-03). Legacy facts: architecture
+% document Ch. 3, checked at upstream commit 058fcd6.
+\section{Background}\label{sec:background}
+
+\subsection{Urdu metre}\label{sec:metre}
+
+Urdu metre, \term{'aruuz}{عروض}, counts syllable weight, not stress \citep{pritchett-handbook}. We follow the handbook's model, which is also the model of the 2015 engine.
+
+\paragraph{Weight.} A short syllable is a consonant with a short vowel. A long syllable has a long vowel or is closed by a consonant. A syllable with a long vowel and a closing consonant, or with two closing consonants, counts as a long followed by a short \citep{pritchett-handbook}. We write short as \wt{-} and long as \wt{=}. Because short vowels are rarely written, a word's weights cannot be read off its letters; a tool needs a lexicon of syllable splits, or a way to guess them.
+
+\paragraph{Feet and metres.} A metre, \term{bahr}{بحر}, is a fixed weight pattern for one line (\emph{misra}), named as a sequence of feet (\emph{arkaan}). Each foot is named by a mnemonic word whose own syllables have the foot's weights, for example \emph{fā'ilātun} for \wt{=-==} \citep{pritchett-handbook}. A metre's name gives its family, its number of feet and the systematic alterations of its feet, \term{zihafat}{زحافات}. The opening line of Ghalib's diwan is in \emph{ramal muthamman mahzuf}: four feet of the \emph{ramal} family, the last shortened, \wt{=-== =-== =-== =-=} (\cref{fig:ghalib}).
+
+\begin{figure}[tb]
+  \centering
+  \begin{tikzpicture}[zihaf]
+    \node (verse) {\fontsize{12.5}{20}\selectfont\foreignlanguage{urdu}{\zihafnastaliq نقش فریادی ہے کس کی شوخیِ تحریر کا}};
+    \node[below=3.5mm of verse, inner sep=0pt] (pattern) {%
+      \setlength\tabcolsep{7pt}\renewcommand\arraystretch{1.05}%
+      \begin{tabular}{@{}cccc@{}}
+        \normalsize\wt{=-==} & \normalsize\wt{=-==} & \normalsize\wt{=-==} & \normalsize\wt{=-=} \\[0.3ex]
+        {\scriptsize\itshape fā'ilātun} & {\scriptsize\itshape fā'ilātun} & {\scriptsize\itshape fā'ilātun} & {\scriptsize\itshape fā'ilun}
+      \end{tabular}};
+  \end{tikzpicture}
+  \caption{The opening line of Ghalib's diwan and the pattern of its metre, \emph{ramal muthamman mahzuf}: three feet \emph{fā'ilātun} and a last foot shortened to \emph{fā'ilun}. The weights read left to right; they are not aligned with the words above.}\label{fig:ghalib}
+\end{figure}
+
+The 2015 engine stores this ghazal with that metre name, and the oracle reproduces it on all ten of its lines (\cref{sec:oracle}).
+
+\paragraph{Licences.} Poets may read some syllables either way. The handbook lists, among others: a word-final long vowel read short in many words; the izafat and the conjunction \emph{-o-}, which add a syllable that may be short or long; the elision of a word-initial alif, which joins a consonant to the next word; one extra short syllable at the end of a line, allowed in every metre but one; and, in some metres, a caesura that no word may cross \citep{pritchett-handbook}. Licences make scansion a search. A line of ten words with two or three readings each has thousands of possible weight sequences.
+
+\paragraph{Hindi metres.} A separate group, built on repeated feet in which one long may be replaced by two shorts, so the length of a line in syllables varies. The handbook describes Mir's metre in this way \citep{pritchett-handbook}.
+
+\paragraph{The poem.} All lines of a ghazal share one metre \citep{pritchett-handbook}. A line that fits no metre on its own can therefore be diagnosed against the metre the other lines agree on.
+
+\paragraph{Diagnosis.} \emph{Islah} is the teacher's correction of a line. For software it means: find the nearest metre, say which word breaks it, and suggest what would fit.
+
+\subsection{The 2015 Aruuz engine}\label{sec:legacy}
+
+Aruuz was written in 2014--15 by Sayed Zeeshan Asghar, with contributions from Sawood Alam, and published under the GNU GPL version~2 \citep{asghar-aruuz}. It is an ASP.NET web application backed by MySQL. The scansion code is mostly in one file of \num{5835} lines. The site, aruuz.com, is still online, so the live engine has probably changed since the published code; everything below describes the code at upstream commit \texttt{058fcd6}.
+
+\paragraph{Pipeline.} For each word, the engine looks for the first table that has it: exceptions with fixed weights, the main lexicon of syllable splits, plurals, spelling variations. If none has it, it tries suffix derivation from a known stem, then letter-count rules, then compound splitting. Weights are computed from the splits at request time. A final long vowel becomes flexible unless the word is marked Arabic, or Persian and ending in alif. Rules for the Arabic article, izafat and the conjunction then overwrite the previous word's weights, and alif elision adds alternative readings \citep{asghar-aruuz}.
+
+\paragraph{Matching.} The engine enumerates a tree of every combination of readings and walks it against each metre in four forms: as written, with an extra final short, with a short at the caesura, and with both. Hindi metres are checked by small state machines over a total length in morae \citep{asghar-aruuz}. The cost of a line therefore grows with the product of its words' readings and is paid once per metre.
+
+\paragraph{Catalogue.} The metres are listed, not derived from feet and alterations: 129 regular metres, 12 rubai metres and 11 Hindi and zamzama metres \citep{asghar-aruuz}.
+
+\paragraph{Diagnosis.} For a line that fits no metre, the engine compares reading strings with metre patterns by Levenshtein distance. The distance threshold is set at each call site, 2 in most places and up to 7 in one. At poem level, diagnosis keeps the metre with the lowest mean distance and scans the line again against it \citep{asghar-aruuz}.
+
+\paragraph{Lexicon.} Four tables: \num{79943} entries with syllable splits, \num{12361} plurals, \num{3206} spelling variations and 838 exceptions. A digit suffix separates homographs: \num{4134} entries over \num{2742} spellings. About \qty{30}{\percent} of the main entries carry no language of origin, and the source of the dictionary is not stated \citep{asghar-aruuz}.
+
+\paragraph{Why rebuild.} The engine's knowledge (lexicon, catalogue, rules) is its value; its structure limits it. Weights are computed per request, lookup is a database query per word, every reading combination is enumerated per metre, and diagnosis counts every syllable edit the same. There is no measure of how often it accepts what it should refuse. Zihaf keeps the knowledge, and keeps the 2015 engine itself, run unchanged, as an oracle for what ``the same behaviour'' means (\cref{sec:oracle}).
