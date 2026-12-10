@@ -103,5 +103,6 @@ export function cheapestPath(
   });
 
   const done = states.get(k(PLAIN, 2 * p.tokens.length));
-  return done ? { pattern: index, cost: done.cost, path: done.path } : undefined;
+  // The pattern's own cost is the same on every path, so it is added last.
+  return done ? { pattern: index, cost: done.cost + (p.cost ?? 0), path: done.path } : undefined;
 }

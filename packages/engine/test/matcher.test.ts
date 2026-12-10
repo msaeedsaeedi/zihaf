@@ -140,6 +140,17 @@ describe("worked examples", () => {
     expect(matchAll(carriedOnly, compile([fixed("===", [2])]))).toEqual([]);
   });
 
+  test("R-MTR-002: a pattern's own cost adds to its match", () => {
+    const lat: Lattice = [[plain("=", 1), plain("x", 0)], [plain("-")]];
+    // The path cost picks reading 1 (cost 0); the pattern adds 2.
+    expect(scanExact(lat, [{ tokens: ["=", "-"], caesuras: [], cost: 2 }])).toEqual([
+      { pattern: 0, cost: 2, path: [1, 0] },
+    ]);
+    expect(scanExact(lat, [{ tokens: ["=", "-"], caesuras: [] }])).toEqual([
+      { pattern: 0, cost: 0, path: [1, 0] },
+    ]);
+  });
+
   test("R-MTR-002: in parity the extra final short takes -, not x", () => {
     const p: Pattern = { tokens: ["=", "S"], caesuras: [] };
     expect(scanExact([[plain("=-")]], [p])).toEqual([{ pattern: 0, cost: 0, path: [0] }]);
@@ -295,6 +306,12 @@ describe("§6.9: compile and cheapestPath reject patterns they cannot match", ()
     expect(bad(fixed("=", [1]))).toBe(
       "pattern 1: caesuras must be increasing integers from 1 to 0, got [1]",
     );
+    // A pattern's cost is a whole number from 0.
+    for (const cost of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(bad({ tokens: ["="], caesuras: [], cost })).toBe(
+        `pattern 1: cost must be a whole number from 0, got ${cost}`,
+      );
+    expect(bad({ tokens: ["="], caesuras: [], cost: 0 })).toBe("accepted");
     // Legacy caesuras (parity, R-MTR-010) have the same range.
     expect(bad({ tokens: ["=", "="], caesuras: [], legacyCaesuras: [2] })).toBe(
       `pattern 1: legacy caesuras must be increasing integers from 1 to 1, got [2]`,

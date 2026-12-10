@@ -107,10 +107,16 @@ function derived(lat: Lattice, seeds: readonly number[]): Pattern | undefined {
   return { tokens: tokens.length > 15 ? tokens.slice(0, 15) : tokens, caesuras: [] };
 }
 
+// Some patterns carry a cost of their own (a metre licence).
+const priced = (p: fc.Arbitrary<Pattern>): fc.Arbitrary<Pattern> =>
+  fc
+    .tuple(p, fc.option(fc.nat(3), { nil: undefined }))
+    .map(([q, cost]) => (cost === undefined ? q : { ...q, cost }));
+
 export const scanCase: fc.Arbitrary<{ lattice: Lattice; patterns: Pattern[] }> = fc
   .tuple(
     lattice,
-    fc.array(fc.oneof(fixedPattern, hindiPattern), { maxLength: 6 }),
+    fc.array(fc.oneof(priced(fixedPattern), priced(hindiPattern)), { maxLength: 6 }),
     fc.array(fc.array(fc.nat(1000), { minLength: 8, maxLength: 8 }), {
       minLength: 3,
       maxLength: 5,
@@ -121,7 +127,7 @@ export const scanCase: fc.Arbitrary<{ lattice: Lattice; patterns: Pattern[] }> =
       const p = derived(lat, seeds);
       return p ? [p] : [];
     });
-    const patterns = [...random, ...fromPaths];
+    const patterns = [...random, ...fromPaths.map((p, i) => (i % 2 ? { ...p, cost: i } : p))];
     return {
       lattice: lat,
       patterns: patterns.length > 0 ? patterns : [{ tokens: ["="], caesuras: [] }],
