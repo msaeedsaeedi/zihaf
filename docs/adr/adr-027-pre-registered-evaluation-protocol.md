@@ -1,0 +1,13 @@
+---
+id: ADR-027
+title: "Pre-registered evaluation protocol"
+status: proposed
+---
+
+**Context.** Chapter 17 sketched the evaluation: research questions, a split by poem, one run, bootstrap intervals and McNemar's test. Turning it into a protocol that can be frozen (WP-RES-01) showed four gaps. Lines in a poem are not independent, so tests that treat them as independent overstate certainty. The trusted broken set keeps only lines the legacy oracle rejects, so on it the oracle's over-acceptance is zero by construction. Only Ghalib will have metre labels at first, so costs cannot yet be learned on one poet and tested on another. And the sketch did not say which comparisons are claims, how cutoffs are chosen, or what is reported when a claim fails.
+
+**Decision.** The protocol in `docs/evidence/eval-protocol.md` is the evaluation plan, frozen by the tag `eval-protocol-v1` with Chapter 17 and the scoring script. Six directed hypotheses (H1–H6) are the confirmatory claims; everything else is exploratory and labelled so. Intervals and tests resample poems, not lines (paired bootstrap), with Holm's procedure over H1–H6; McNemar's test is reported but never decides a claim. Over-acceptance is tested on corruptions of held-out lines that no engine has filtered, with a person's blind check of a sample as the noise floor; the oracle-filtered trusted broken set stays a development set. Zihaf's *fits* cutoff is chosen on development data to match the strict baseline's acceptance of real verse. The primary evaluation is within Ghalib, by poem; a cross-poet result is secondary and depends on a second labelled divan. Held-out labels are made after the systems are frozen, blind to engine output. Every pre-registered result is reported whatever its outcome, with the fallback stated per claim.
+
+**Consequences.** Intervals are wider than line-level ones and the claims fewer, but they hold up to review. T-broken and T-prose must be built (T-prose before the freeze, T-broken by the run), and the broken-set generator needs an unfiltered mode. The scoring script must exist before the tag, so WP-RES-01 is not done until it does. The QR-16 bar stays a product requirement measured on its own inputs; the research claims use only held-out data. A metre prior learned and tested on Ghalib alone may look better than it would on other poets; the paper says so.
+
+**Rejected.** Line-level McNemar as the deciding test (ignores clustering in poems); scoring over-acceptance on the trusted broken set (biased toward the oracle by construction); choosing cutoffs on the test part or by reading the test curves; dropping the cross-poet idea silently (it stays as a secondary result and a stated limitation); labelling held-out lines with any engine's help (C-08).

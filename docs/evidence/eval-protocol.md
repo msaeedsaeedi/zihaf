@@ -1,0 +1,155 @@
+# Evaluation protocol v1
+
+Pre-registered evaluation protocol for the research track (WP-RES-01, ADR-027). Chapter 17 of the architecture document summarises it; this file is the full text. Tag `eval-protocol-v1` freezes this file, Chapter 17 and the scoring script. After the tag, every change is added to the change log at the end with its date and reason, and the paper lists each one.
+
+The protocol fixes what is measured, on which data, against which systems, with which statistics, and what the paper says if a claim fails. It is fixed before cost learning (WP-ENG-09) starts, so no result can shape it.
+
+**State.** Proposed, 10 December 2026. Not yet tagged: the tag waits for the maintainer's acceptance of ADR-027 and for the scoring script (§9).
+
+## 1. Claims and hypotheses
+
+The research questions are those of Chapter 17. Each confirmatory hypothesis below has a direction, a metric, a data set and a comparison. Everything else the paper reports is exploratory and is labelled so.
+
+| ID | RQ | Hypothesis | Metric | Data | Compared with |
+|---|---|---|---|---|---|
+| H1 | RQ1 | The improved profile identifies the metre of more held-out lines than the 2015 engine. | BM-ACC-01, family level | T-labelled | Legacy oracle |
+| H2 | RQ1 | The improved profile gets every syllable right on more held-out lines than the 2015 engine. | BM-ACC-09 | T-golden | Legacy oracle |
+| H3 | RQ2 | At the same acceptance of real verse, Zihaf accepts fewer broken lines than urdubahr.com's engine at cost ≤ 2. | BM-ACC-07, broken | T-verse, T-broken | urdubahr.com at cost ≤ 2 |
+| H4 | RQ2 | At the same cutoff as H3, Zihaf accepts less prose than urdubahr.com's engine at cost ≤ 2. | BM-ACC-07, prose | T-prose | urdubahr.com at cost ≤ 2 |
+| H5 | RQ3 | Learned costs get every syllable right on more held-out lines than flat costs. | BM-ACC-09 | T-golden | Improved profile with all costs flat |
+| H6 | RQ4 | Islah with prosodic costs puts the broken word first more often than unit-cost edit distance. | BM-ACC-05, word rank 1, poem context | T-broken | Parity profile (legacy Levenshtein) |
+
+RQ5 (annotator agreement) is a measurement, not a hypothesis; §6 says how it is computed and how it is used.
+
+H3 is a joint claim: Zihaf's broken-line acceptance is lower, *and* its verse acceptance is not lower than the baseline's by more than 1 percentage point. Both parts must hold.
+
+The QR-16 bar (Chapter 4) was set from the scale benchmark, which ran the baselines over the whole diwan, held-out poems included (§8). QR-16 is a product requirement and is checked on its own inputs. H3 and H4 are the research claims and are tested only on the held-out sets below.
+
+## 2. Data
+
+### 2.1 Development and held-out test
+
+The split is the one built in WP-DAT-05 (`data/corpus/README.md`, "Split"): by poem, by a salted hash of the poem ID, about 70% development and 30% held-out, with the poems that hold a spot-check line kept in development. Only the fetch script and the data lint open the held-out part. A test fails if other code names it, and the data lint fails if a held-out line appears in another corpus (L-34).
+
+Development data may be used for anything: building, debugging, cost learning, choosing cutoffs and looking at errors. Held-out data is used once, by the evaluation run (§7).
+
+### 2.2 Test sets
+
+| Name | Content | Truth | Built |
+|---|---|---|---|
+| T-verse | Every line of the held-out Ghalib poems. | – (acceptance only) | Exists (WP-DAT-05). |
+| T-labelled | T-verse with the poem's metre as each line's label, except lines the labels mark as irregular. | Metre per poem, from Pritchett's labels [@R2] if permitted (OQ-08). | After OQ-08. |
+| T-golden | The held-out part of the golden corpus. | Metre and per-word weights, labelled from published sources and reviewed by the expert (ADR-026). | WP-DAT-05, after OQ-08 and the expert. |
+| T-broken | One corruption of each T-verse line, made by the broken-set generator's operations (drop, add or replace one word; a replacement differs by at least two letters) with the seed string `zihaf-eval-1`. **No engine filters it.** | Broken word and poem metre known by construction. | At the evaluation run. |
+| T-prose | Prose sentences of 6–14 words from Urdu Wikipedia articles with pinned revisions, none of them among the 40 articles of the scale benchmark, split 70/30 by article with the same hash rule. | Not verse. | Before the freeze (§7). |
+
+**Why T-broken is not engine-filtered.** The trusted broken set in `data/corpus/broken.tsv` keeps only corruptions the legacy oracle rejects. On that set the oracle's over-acceptance is zero by construction, and any tool that agrees with the oracle looks good. It remains a development set. For the test, every corruption counts, and a person checks a random sample of 100 T-broken lines (seed `zihaf-eval-1-check`) without seeing any engine's output: does the line still scan in the poem's metre? The paper reports that share next to every T-broken rate, as the rate's noise floor.
+
+**Labels are made blind.** Held-out labels are entered and reviewed after the systems are frozen (§7) and without any engine's output on those lines. A held-out line found to be mistyped stays as it is (Wikisource's typing errors are realistic input, Chapter 17); a line the expert rules not to be verse is excluded before the run, with the reason recorded.
+
+### 2.3 Cross-poet testing
+
+Chapter 17 planned to learn costs on one poet and test on another. Only Ghalib will have metre labels at first (OQ-08). The primary evaluation is therefore within Ghalib, by poem. If a second poet's labelled divan exists before the freeze, costs learned on Ghalib's development part are also tested on it, and that result is reported as a secondary, cross-poet result. If none exists, the paper states that the metre prior and the costs were learned and tested on one poet's work, as a limitation.
+
+## 3. Systems
+
+| System | What runs | Recorded |
+|---|---|---|
+| Zihaf, improved profile | Engine with learned costs (WP-ENG-09). | Engine commit; lexicon, catalogue, costs and configuration hashes. |
+| Zihaf, ablations | The improved profile with one cost kind flat: licence costs, reading priors, metre prior; and with all three flat. | As above, plus the switch. |
+| Zihaf, parity profile | All costs zero, legacy tie order; legacy Levenshtein islah. | As above. |
+| Legacy oracle | The 2015 engine run unchanged (`tools/oracle/`), mode `exact`. | Oracle build string (for example `aruuz@058fcd6+driver@3`). |
+| Aruuz-Nigar [@R23] | Run locally as a black box through its Python API. | Repository commit and run date. |
+| urdubahr.com's engine [@R43] | The in-page engine run locally (`docs/evidence/tools/ub_run.mjs`), at cost ≤ 2 and at the site's cutoff (cost ≤ 5). | SHA-256 of the engine file and the date it was saved. |
+| Majority metre | The most frequent metre family among development labels, for every line. | The family. |
+
+Rekhta Taqti and arooz.org are not part of the evaluation: they can be compared only by hand on small samples (C-07). Baseline outputs are kept locally for re-scoring and are not redistributed (App. F, method).
+
+The parity profile agrees with the oracle at MS-2 or every difference is classified. The paper therefore reports the oracle, and the parity profile only where its result differs.
+
+## 4. Metrics
+
+All metrics are computed by the scoring script from one output file per system and test set. A system that gives no answer, crashes or times out on a line scores that line as wrong (or, for over-acceptance, as not accepted). The count of such lines is reported per system.
+
+**BM-ACC-01, line top-1 metre.** A line is correct if the system's first-ranked metre is in the label's metre family (catalogue families, Chapter 6). Systems that return several metres without a rank, or a tie at the top, get partial credit: the share of the tied metres that are in the label's family. Exact-metre accuracy is reported as a secondary number, at the granularity the labels give.
+
+**BM-ACC-02, ghazal metre.** A poem is correct if the system's poem-level metre is in the label's family. Exploratory: T-labelled holds too few poems for a confirmatory test.
+
+**BM-ACC-09, full-line taqti.** A line is correct if the system's first-ranked reading gives every syllable the golden weight, in the golden metre. A reading that splits a word into a different number of syllables is wrong.
+
+**BM-ACC-10, reading recall.** A line counts if the golden reading is among the readings the system shows. Exploratory.
+
+**BM-ACC-07, over-acceptance.** A line is *accepted* if the system says it fits a metre. For Zihaf, *accepted* means result level *fits*; *not sure* counts as not accepted, and the share accepted at *fits or not sure* is reported as well. Reported on T-verse (acceptance of real verse), T-broken and T-prose.
+
+**BM-ACC-05, islah localisation.** On T-broken, with the poem's label as the true metre, in three modes: single line, poem context (the other lines of the poem as written) and pinned metre. *Word rank 1*: the word the system names first is the corrupted word; for a dropped word, either neighbour of the gap counts. *Top-3 metre* (single-line mode only): the true metre's family is among the three nearest. H6 uses word rank 1 in poem context; the rest is exploratory.
+
+**Exploratory, always reported.** Results per metre family, per corruption type and per rule involved; BM-ACC-08 (noise robustness) on noised T-golden lines; error categories from a reading of every wrong line in T-golden by the maintainer, after the run.
+
+## 5. Cutoffs
+
+Every choice of threshold is made on development data, before the run, and recorded in the configuration hash.
+
+- **Zihaf's *fits* cutoff.** The smallest cost cutoff at which Zihaf's acceptance of development Ghalib lines is at least urdubahr.com's at cost ≤ 2 on the same lines. This is the operating point of H3 and H4. If no cutoff reaches it, the largest cutoff is used and H3's verse condition will fail visibly.
+- **Baselines** run at their own cutoff (Aruuz-Nigar and the oracle have none) and, for urdubahr.com, also at cost ≤ 2.
+- **Curves.** For the two systems with a cost cutoff, the paper also shows acceptance of T-broken and T-prose against acceptance of T-verse over the whole range of cutoffs. The curves are descriptive; no cutoff is chosen from them.
+
+## 6. Statistics
+
+**Unit.** Lines in one poem are not independent: they share a metre, words and a scribe. Resampling is therefore by poem (T-labelled, T-golden, T-verse, T-broken) or by article (T-prose).
+
+**Confidence intervals.** Every rate and every difference between two systems gets a 95% interval from the percentile bootstrap [@R50] over poems, paired where two systems are compared (both systems scored on the same resampled poems), with 10,000 resamples and the seed string `zihaf-eval-1-boot`.
+
+**Tests.** For H1–H6, the one-sided p-value is that of the paired bootstrap test of Berg-Kirkpatrick, Burkett and Klein [@R49], resampling poems: with δ the observed difference and δ*ᵦ the difference in resample *b*, p = (1 + #{b : δ*ᵦ > 2δ}) / (B + 1). H3's verse condition is a non-inferiority check: the upper end of the one-sided 95% interval for (baseline − Zihaf) verse acceptance must be below 1 percentage point.
+
+**Multiple comparisons.** H1–H6 are one family. Holm's procedure [@R47] holds the family-wise error rate at 0.05. A hypothesis is supported only if Holm rejects it; H3 also needs its verse condition.
+
+**McNemar.** For binary per-line outcomes, McNemar's exact test [@R46] is reported beside the bootstrap, as Chapter 17 first planned. It treats lines as independent, so it is secondary and never decides a claim.
+
+**Agreement (RQ5).** Cohen's κ [@R48] on metre family over the agreement sample, and on syllable weight over the syllables of words that both annotators split the same way; the share of words split differently is reported separately. Intervals by bootstrap over lines. κ is computed on the labels as first given, before any discussion. If κ on metre family is below 0.8, the paper also reports RQ1 on the lines where both annotators agree.
+
+**Precision.** Rates are reported to one decimal place, with the counts behind them (lines correct and lines scored). No result is rounded to cross a threshold.
+
+## 7. Procedure
+
+1. **Tag.** The maintainer accepts ADR-027; this file, Chapter 17 and the scoring script are tagged `eval-protocol-v1`.
+2. **Learn and tune on development data only.** Costs (WP-ENG-09), cutoffs (§5) and any engine or lexicon change use development data. A pull request whose evidence is a held-out line is rejected.
+3. **Build the remaining test sets.** T-prose before the freeze; T-labelled and T-golden labels after it (§2.2).
+4. **Freeze.** Record the engine commit, every data and configuration hash, each baseline's commit, file hash or date, and the cutoffs, in a freeze file committed before the run.
+5. **Label and review.** Held-out labels entered and reviewed by the expert, blind to engine output (ADR-026). The agreement sample is labelled by the second annotator (WP-RES-02, OQ-17).
+6. **Run once.** WP-RES-03 runs one command that checks the held-out hash list, builds T-broken, runs every system, scores and writes the results with the freeze file's hashes. The output is committed as evidence.
+7. **Bugs after the run.** A bug in the scoring script or the harness, not in a system, is fixed and the run repeated; both runs are reported. A bug in Zihaf found after the run is fixed for the product, but the paper's numbers are those of the frozen system; a rerun with the fix may be reported as exploratory, labelled so.
+
+**Preconditions for step 6.** MS-2 reached; a learned profile frozen; T-labelled and T-golden labelled and reviewed. If OQ-08 is refused and no other source of metre labels for the held-out poems exists, H1 is not tested and the paper says so; labels are never taken from any engine's output (C-08 applies to labels in the same way).
+
+## 8. Known exposure of the held-out part
+
+These happened before the split or the protocol, and are disclosed in the paper:
+
+- The scale benchmark (5 December 2026, App. F) ran Aruuz-Nigar and urdubahr.com's engine over the whole diwan, held-out poems included. Its whole-diwan statistics (for example, the common guessed spellings such as ں forms and ۓ) informed the coverage pack and the noon-ghunna variant (R-WGT-050). No Zihaf cost or cutoff was learned from it.
+- urdubahr.com's izafat model states that it was trained on Ghalib and Mir, so Ghalib is partly in-sample for that baseline (App. F).
+- The maintainer knows Ghalib's diwan as a reader. The rule in §7 step 2 is what keeps held-out lines out of the engine's evidence.
+
+## 9. What is reported if a claim fails
+
+Every pre-registered result is reported, whatever its outcome. No metric, baseline or test set is dropped after the run.
+
+| If | The paper says |
+|---|---|
+| H1 or H2 fails | The improved profile does not beat the 2015 engine on held-out verse. Contribution 1 then rests on exactness (agreement with the reference matcher) and cost (work counters), which do not use the held-out part. |
+| H3 or H4 fails | Over-acceptance is reported as a measurement of the tools, not as an improvement by Zihaf. If H3's verse condition fails, the paper says Zihaf refuses broken lines only by refusing verse too. |
+| H5 fails | Learned costs did not help full-line taqti on this data. The ablations are reported as measured. ADR-008's acceptance (BM-ACC-03, on development data) is a separate decision. |
+| H6 fails | Weighted islah does not locate broken words better than edit distance. |
+| κ is low | The test set's labels are less reliable than assumed; RQ1 is also reported on agreed lines (§6). |
+| A precondition is missing | The affected hypothesis is reported as not tested, with the reason. |
+
+No new hypotheses are tested on the held-out part after the run. Patterns found in the results may be stated as observations for future work.
+
+## 10. Scoring script
+
+The scoring script is part of the tag. It reads system outputs in the result schema (App. A) or a simple metre-per-line file, and implements §4 and §6 exactly. Before the tag it is tested on hand-made outputs with known scores, including the partial-credit, no-answer and dropped-word cases, and its bootstrap and Holm results against exact values on small inputs. It does not exist yet; issue #45 stays open until it does.
+
+## Change log
+
+| Date | Change | Reason |
+|---|---|---|
+| 10 Dec 2026 | First version (proposed). | WP-RES-01. |

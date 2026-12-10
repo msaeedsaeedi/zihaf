@@ -14,6 +14,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `tools/fetch_prose.py` | Urdu prose sentences from the full text of 40 large Urdu Wikipedia articles. |
 | `tools/ub_load.mjs`, `tools/ub_run.mjs` | Run urdubahr.com's engine locally over a corpus (the engine file itself is not included; see the comment in `ub_load.mjs`). |
 | `tools/compare.py`, `tools/sweep.py` | Compare two engines on verse, broken lines and prose; sweep urdubahr's acceptance cutoff. |
+| `eval-protocol.md` | The pre-registered evaluation protocol (WP-RES-01, ADR-027): hypotheses, test sets, systems, metrics, cutoffs, statistics, procedure and what is reported if a claim fails. Frozen by the tag `eval-protocol-v1`; later changes go in its change log. |
 | `oracle-validation.md` | Oracle validation report (WP-ORC-02): the stored Ghalib ghazals and the spot-check set, with each difference explained. Regenerate with `python3 -I tools/oracle/validate.py`. |
 | `weights-parity.md` | Weight parity report (WP-ENG-03): the port of legacy `assignCode` and the unknown-word guesswork against the oracle, and L-12 on the lexicon. Regenerate with `bun packages/data/scripts/weights-parity.ts`. |
 | `lexicon-artefact.md` | Lexicon artefact (WP-ENG-02): its size (the minimal automaton against a plain trie, raw, gzip and brotli, against QR-06) and its lookups against the oracle, each difference with its cause. Regenerate with `bun packages/data/scripts/build-lexicon.ts --report`. |

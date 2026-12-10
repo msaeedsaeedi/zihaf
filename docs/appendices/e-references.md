@@ -1,6 +1,6 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
@@ -125,4 +125,19 @@ R44
 
 R45
 : Urdu Wikisource. Author pages of Mir Taqi Mir, Dagh Dehlvi, Haidar Ali Atish, Nazeer Akbarabadi, Ibrahim Zauq, Momin Khan Momin, Mirza Rafi Sauda, Khwaja Mir Dard, Imam Bakhsh Nasikh and Amir Minai, and the poems they link to; fetched 8 December 2026, revisions in `data/corpus/sources.tsv`. <https://ur.wikisource.org>
+
+R46
+: Q. McNemar. Note on the sampling error of the difference between correlated proportions or percentages. *Psychometrika* 12(2):153–157, 1947.
+
+R47
+: S. Holm. A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics* 6(2):65–70, 1979.
+
+R48
+: J. Cohen. A coefficient of agreement for nominal scales. *Educational and Psychological Measurement* 20(1):37–46, 1960.
+
+R49
+: T. Berg-Kirkpatrick, D. Burkett and D. Klein. An empirical investigation of statistical significance in NLP. In *Proceedings of EMNLP-CoNLL 2012*, pages 995–1005. <https://aclanthology.org/D12-1091/>
+
+R50
+: B. Efron and R. J. Tibshirani. *An Introduction to the Bootstrap*. Chapman & Hall, 1993.
 :::
