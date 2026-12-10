@@ -24,6 +24,8 @@ export interface LatticeEdge extends Edge {
 
 export type LabelledLattice = readonly (readonly LatticeEdge[])[];
 
+const isWeights = (code: string): boolean => /^[-=x]*$/.test(code);
+
 function weights(code: string): Weight[] {
   return Array.from(code, (c) => {
     if (c === "=" || c === "-" || c === "x") return c;
@@ -49,6 +51,11 @@ export function parityLattice(words: readonly CrossWordResult[]): LatticeEdge[][
     const edges: LatticeEdge[] = [];
     all.forEach((r, reading) => {
       if (reading > 0 && first && r.code === first.code) return;
+      // Two held legacy exceptions have a code with other characters (=X,
+      // a madda mark; data/lexicon/migration/held.tsv). Legacy compares
+      // characters, and its Hindi machines find no transition for them, so
+      // such a reading fits no metre (R-MTR-001, R-MTR-020): no edge.
+      if (!isWeights(r.code)) return;
       edges.push({
         from: PLAIN,
         to: PLAIN,

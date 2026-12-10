@@ -34,7 +34,7 @@ using Aruuz.Models;
 
 public static class Driver
 {
-    const string Oracle = "aruuz@058fcd6+driver@5";
+    const string Oracle = "aruuz@058fcd6+driver@6";
 
     public static int Main(string[] args)
     {
@@ -64,13 +64,14 @@ public static class Driver
                 output.WriteLine(Run(i + 1, text, body));
             }
         }
-        else if (mode == "crossword" || mode == "metre")
+        else if (mode == "crossword" || mode == "metre" || mode == "scan")
         {
             for (int i = 0; i < lines.Count; i++)
             {
                 string text = lines[i];
                 Func<string> body;
                 if (mode == "crossword") body = () => CrossWord(text);
+                else if (mode == "scan") body = () => ScanLine(text);
                 else body = () => Metre(text);
                 output.WriteLine(Run(i + 1, text, body));
             }
@@ -91,7 +92,7 @@ public static class Driver
         }
         else
         {
-            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem | assign | words | guess | crossword | metre");
+            Console.Error.WriteLine("usage: oracle.exe exact | fuzzy [errorParam] | poem | assign | words | guess | crossword | metre | scan");
             return 2;
         }
         output.Flush();
@@ -279,6 +280,22 @@ public static class Driver
     {
         var scn = NewScansion(false, 2);
         scn.addLine(CodedLine(text));
+        return Paths(scn);
+    }
+
+    // A raw line as the site takes it: Lines cleans it, Scan looks each word
+    // up (dictionary, derivation, guesswork), runs the cross-word rules and
+    // findMeter. Printed as for `metre`.
+    static string ScanLine(string text)
+    {
+        var scn = NewScansion(false, 2);
+        scn.addLine(new Lines(text.Trim()));
+        if (scn.numLines == 0) return "[]";
+        return Paths(scn);
+    }
+
+    static string Paths(Scansion scn)
+    {
         var parts = new List<string>();
         foreach (scanPath p in scn.Scan(0))
         {

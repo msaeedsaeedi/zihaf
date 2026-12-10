@@ -2,3 +2,4 @@
 export * from "./artefact.ts";
 export * from "./parity.ts";
 export * from "./improved.ts";
+export * from "./hindi.ts";

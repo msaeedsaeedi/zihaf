@@ -281,8 +281,15 @@ describe("parityLattice: legacy findMeter's tree children", () => {
       expect(e.rules.length).toBeGreaterThan(0);
     }
   });
-  test("a code with another symbol is refused", () => {
-    expect(() => parityLattice([word(["=?"])])).toThrow("is not =, - or x");
+  // Held legacy rows =X and a madda mark (held.tsv). Legacy's matchers find
+  // nothing for another character (StateMachine.cs:28–37), so such a
+  // reading fits no metre (R-MTR-001, R-MTR-020).
+  test("R-MTR-020: a code with another symbol has no edge; the rest keep their numbers", () => {
+    expect(kept(["-x", "=X", "\u0653=x", "="])).toEqual([
+      [0, "-x"],
+      [3, "="],
+    ]);
+    expect(kept(["=X"])).toEqual([]);
   });
 });
 

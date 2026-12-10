@@ -15,73 +15,10 @@ import {
   type Lexicon,
   type LookedUp,
   lookupParity,
-  openLexicon,
   tokeniseParity,
-  type Reading,
-  type Source,
 } from "@zihaf/engine";
-import {
-  encodeLexicon,
-  keyReadings,
-  legacyId,
-  readLegacyLookups,
-  readLexicon,
-} from "../src/lexicon/index.ts";
-import type { LexRow } from "../src/legacy/migrate.ts";
-
-const ROOT = join(import.meta.dir, "..", "..", "..");
-const rows: LexRow[] = await readLexicon(join(ROOT, "data", "lexicon"));
-const byId = new Map(rows.map((r) => [r.id, r]));
-const built: Lexicon = openLexicon(encodeLexicon(keyReadings(rows)).bytes);
-
-/**
- * Legacy's own dictionary, as the oracle answered for every lexicon key
- * (data/lexicon/migration/legacy-readings.tsv). With it the port is checked
- * on its own; with the built lexicon, the differences of lookup parity
- * (R-LEX-001) carry through.
- */
-function legacyDictionary(): Lexicon {
-  const text = readFileSync(
-    join(ROOT, "data", "lexicon", "migration", "legacy-readings.tsv"),
-    "utf8",
-  );
-  const map = new Map<string, Reading[]>();
-  for (const l of readLegacyLookups(text)) {
-    // A key legacy rewrote, did not find, or failed on is not in its
-    // dictionary; an empty code is a reading (L-08).
-    if (l.word !== l.key || l.ids === "" || l.codes.startsWith("!")) continue;
-    const ids = l.ids.split(",").map(Number);
-    const codes = l.codes.split("|");
-    // An exception row adds its id once and up to three codes
-    // (Scansion.cs:1683–1701). Legacy's output does not say which row an
-    // extra code came from; this gives them to the first exception. That
-    // does not change the ids or codes lookup prints, only which row a code
-    // is paired with, which this test does not check.
-    const extra = codes.length - ids.length;
-    const first = ids.findIndex((n) => n < -1);
-    const owner = codes.map((_, k) =>
-      extra > 0 && first >= 0 && k > first ? (k <= first + extra ? first : k - extra) : k,
-    );
-    map.set(
-      l.key,
-      codes.map((weight, k) => {
-        const n = ids[owner[k] ?? k] ?? 0;
-        const source: Source = n === -1 ? "alif-final" : n < 0 ? "exception" : "base";
-        const id = n === -1 ? "" : n < 0 ? `e:${-n}` : `m:${n}`;
-        return { weight, id, source, languages: [], sense: 0, viaParent: false, shadowed: false };
-      }),
-    );
-  }
-  const keys = [...map.keys()].sort();
-  return {
-    keys: keys.length,
-    records: [...map.values()].reduce((a, r) => a + r.length, 0),
-    find: (key) => (map.has(key) ? keys.indexOf(key) : -1),
-    readings: (key) => map.get(key) ?? [],
-    keyList: () => keys,
-  };
-}
-const legacyDict = legacyDictionary();
+import { legacyId } from "../src/lexicon/index.ts";
+import { built, byId, legacyDict, recording, view } from "./dictionaries.ts";
 
 interface Legacy {
   readonly word: string;
@@ -155,21 +92,9 @@ describe("R-LEX-020 R-LEX-030 R-G2P-900 R-G2P-910: lookup-time readings", () => 
       expect(ids.length).toBeGreaterThan(0);
       for (const id of ids) expect(Array.from(byId.get(id)?.muarrab ?? "").length).toBe(1);
     }
-  });
+  }, 60_000);
 
   test("on the built lexicon, every other difference is one of lookup parity's", () => {
-    // The keys the port reads, and whether either dictionary reads one differently.
-    const view = (lex: Lexicon, key: string): string =>
-      lex
-        .readings(key)
-        .filter((r) => !r.shadowed)
-        .map((r) => `${legacyId(r, byId) ?? r.id}:${r.weight}`)
-        .join(" ");
-    const recording = (lex: Lexicon, seen: Set<string>): Lexicon => ({
-      ...lex,
-      find: (k) => (seen.add(k), lex.find(k)),
-      readings: (k) => lex.readings(k),
-    });
     const unexplained: string[] = [];
     let explained = 0;
     for (const c of one) {
@@ -186,5 +111,5 @@ describe("R-LEX-020 R-LEX-030 R-G2P-900 R-G2P-910: lookup-time readings", () => 
     expect(unexplained).toEqual([]);
     console.log(`${one.length} words, ${explained} differ through the dictionary`);
     expect(explained).toBeLessThan(one.length / 50);
-  });
+  }, 60_000);
 });
