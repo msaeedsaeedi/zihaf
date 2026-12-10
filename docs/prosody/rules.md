@@ -784,7 +784,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Profiles | both |
 | Source | `Scansion.cs:3894–3967`; `isConsonantPlusConsonant` `:266–284`. |
 | Statement | The conjunction و joins the previous word: it adds a short vowel to that word's last syllable and loses its own syllable. |
-| Applies | The token is exactly و and is not the first word. Improved: not after a word in izafat (R-CRW-010/011) or before an article (R-CRW-040), which already give that boundary its vowel. |
+| Applies | The token is exactly و and is not the first word. Improved: not after a word in izafat (R-CRW-010/011), which already gives that boundary its vowel. |
 | Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. Improved: the same weights as an extra reading, the plain one stays; the boundary after the word is *vowel carried* (R-MTR-010), و then has an empty edge, and the final `x` becomes two edges, short and long. |
 | Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long. |
 | Examples | دوست و دشمن: دوست `==`, و empty *(oracle)*; مے و مینا: مے `-=` *(oracle)*. |

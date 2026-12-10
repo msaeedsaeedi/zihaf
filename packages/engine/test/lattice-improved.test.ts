@@ -263,6 +263,45 @@ describe("R-MTR-010: a carried boundary is no caesura", () => {
   });
 });
 
+describe("edge cases (review of #98)", () => {
+  test("R-CRW-010: a two-letter word in izafat is R-CRW-010 even when it ends in a vowel", () => {
+    const [w] = improvedLattice(line("کاِ:=- دل:="));
+    expect(w?.[0]?.code).toBe("xx");
+    expect(w?.[0]?.rules).toEqual(["R", "R-CRW-010"]);
+  });
+  test("R-CRW-010: an empty reading takes no izafat and carries nothing", () => {
+    expect(scan("نظرِ: دل:=")).toEqual(["= 0"]);
+    expect(improvedLattice(line("نظرِ: دل:="))[0]?.[0]?.rules).toEqual(["R"]);
+  });
+  test("R-CRW-040: an empty reading on either side of the article is left untagged", () => {
+    expect(improvedLattice(line("دارُ:=- السلام:"))[1]?.[0]?.rules).toEqual(["R"]);
+    expect(improvedLattice(line("دارُ: السلام:==-"))[0]?.[0]?.rules).toEqual(["R"]);
+  });
+  test("R-CRW-040 R-CRW-010: the article word can itself be in izafat", () => {
+    expect(scan("دارُ:=- السلامِ:==- دل:=")).toEqual(set("===-= 0 carried@4", "===== 1 carried@4"));
+  });
+  test("R-CRW-020: two و in a row: each may join the word before it (دل, two consonants, gives xx)", () => {
+    expect(scan("دل:= و:- و:- دل:=")).toEqual(
+      set("=--= 0", "=-= 0 carried@2", "=== 1 carried@2", "x--= 0 carried@2", "x=-= 1 carried@2"),
+    );
+  });
+  test("R-CRW-020: a line of only و is one plain short", () => {
+    expect(scan("و:-")).toEqual(["- 0"]);
+  });
+  test("R-CRW-020 R-CRW-030: alif-wasl onto a word that then takes ataf", () => {
+    expect(scan("دل:= اب:= و:-")).toEqual(
+      set(
+        "==- 0",
+        "-=- 1 carried@1",
+        "=-- 0 carried@3",
+        "=-= 1 carried@3",
+        "--- 1 carried@1,3",
+        "--= 2 carried@1,3",
+      ),
+    );
+  });
+});
+
 describe("improvedLattice", () => {
   test("a line of plain words is the plain lattice", () => {
     const l = improvedLattice(line("دل:=,x تو:x"));

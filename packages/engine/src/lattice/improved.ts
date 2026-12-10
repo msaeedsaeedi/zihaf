@@ -96,7 +96,6 @@ function beforeArticle(word: string, code: string): string {
 /** R-CRW-010/011 on a word with a typed izafat mark; may give two codes. */
 function izafatCodes(word: string, code: string): string[] {
   if (removeAraab(word).length === 2) return ["xx"];
-  if (code === "") return [code];
   const head = code.slice(0, -1);
   if (code.endsWith("-")) return [`${head}x`];
   const t = lastLetter(word);
@@ -160,36 +159,39 @@ export function improvedLattice(
     let rs: PricedCode[] = [...w.readings];
     // The article removes this word's first syllable (R-CRW-040).
     if (i > 0 && articleBefore[i - 1])
-      rs = rs.map((r) => ({ ...r, code: r.code.slice(1), rules: [...r.rules, "R-CRW-040"] }));
+      rs = rs.map((r) =>
+        r.code === "" ? r : { ...r, code: r.code.slice(1), rules: [...r.rules, "R-CRW-040"] },
+      );
     articleBefore[i] = article(w.word, next);
     if (articleBefore[i])
-      rs = rs.map((r) => ({
-        ...r,
-        code: beforeArticle(w.word, r.code),
-        rules: [...r.rules, "R-CRW-040"],
-      }));
+      rs = rs.map((r) =>
+        r.code === ""
+          ? r
+          : { ...r, code: beforeArticle(w.word, r.code), rules: [...r.rules, "R-CRW-040"] },
+      );
     // Izafat at the line end links to nothing (R-CRW-010 "Applies").
     izafat[i] = typedIzafat(w.word) && i < n - 1;
     if (izafat[i]) {
-      const rule = izafatRule(w.word);
+      const rule = removeAraab(w.word).length === 2 ? "R-CRW-010" : izafatRule(w.word);
       rs = rs.flatMap((r) =>
-        izafatCodes(w.word, r.code).map((code) => ({ ...r, code, rules: [...r.rules, rule] })),
+        // An empty reading has no syllable for the vowel to join.
+        r.code === ""
+          ? [r]
+          : izafatCodes(w.word, r.code).map((code) => ({ ...r, code, rules: [...r.rules, rule] })),
       );
     }
     base.push(rs);
   }
 
   // Which words take ataf from their predecessor.
-  const ataf = words.map(
-    (w, i) => i > 0 && w.word === "و" && !izafat[i - 1] && !articleBefore[i - 1],
-  );
+  const ataf = words.map((w, i) => i > 0 && w.word === "و" && !izafat[i - 1]);
 
   const variants: Variant[][] = words.map((w, i) => {
     const rs = base[i] as PricedCode[];
     const next = words[i + 1];
     const out: Variant[] = [];
     rs.forEach((r, reading) => {
-      if (izafat[i]) {
+      if (izafat[i] && r.code !== "") {
         out.push({ ...r, reading, to: VOWEL_CARRIED, longCost: costs.izafatLong });
         return;
       }
