@@ -89,43 +89,41 @@ const held = new Set(
     .filter((w) => w !== ""),
 );
 
-/** Lines that differ from legacy and do not go through a held word. */
-function differences(lex: Lexicon, explain: (seen: Set<string>, c: Case) => boolean) {
-  const unexplained: string[] = [];
-  let throughHeld = 0;
-  let explained = 0;
-  for (const c of cases) {
-    const seen = new Set<string>();
-    const got = engine(recording(lex, seen), c.in);
-    if (got === legacy(c)) continue;
-    if ([...seen].some((k) => held.has(k))) throughHeld++;
-    else if (explain(seen, c)) explained++;
-    else unexplained.push(`${c.id} ${c.in}\n  legacy ${legacy(c)}\n  engine ${got}`);
-  }
-  return { unexplained, throughHeld, explained };
-}
+/**
+ * The lines that differ from legacy on its own dictionary, each because a
+ * word goes through a held row: ہمسایہ (twice, once as ہمسایۂ), بسمل
+ * (بسملی), دگرگوں, and اینڈنا (اینڈا, where legacy throws).
+ */
+const THROUGH_HELD = ["mir:1130:2", "mir:6559:258", "mir:6571:68", "mir:6624:127", "mir:6765:13"];
 
 describe("R-MTR-020 R-LEX-001 R-NRM-900: whole lines, parity with the oracle", () => {
-  test("on legacy's own dictionary, every line fits legacy's metres", () => {
-    const d = differences(legacyDict, () => false);
-    expect(d.unexplained.slice(0, 10)).toEqual([]);
-    expect(cases.length).toBeGreaterThan(3_000);
-    // A handful of lines, not a hidden class of failures.
-    expect(d.throughHeld).toBeLessThan(10);
-    console.log(`${cases.length} lines, ${d.throughHeld} differ through a held word`);
+  test("on legacy's own dictionary, every line fits legacy's metres but five through held words", () => {
+    const differ: string[] = [];
+    for (const c of cases) {
+      const seen = new Set<string>();
+      if (engine(recording(legacyDict, seen), c.in) === legacy(c)) continue;
+      differ.push(c.id);
+      // Each goes through a held word.
+      expect([c.id, [...seen].some((k) => held.has(k))]).toEqual([c.id, true]);
+    }
+    expect(differ).toEqual(THROUGH_HELD);
+    expect(cases.length).toBe(3_611);
   }, 120_000);
 
-  test("on the built lexicon, every difference goes through a word lookup parity knows", () => {
-    const d = differences(
-      built,
-      (seen, c) =>
-        engine(legacyDict, c.in) === legacy(c) &&
-        [...seen].some((k) => view(built, k) !== view(legacyDict, k)),
-    );
-    expect(d.unexplained.slice(0, 10)).toEqual([]);
-    console.log(
-      `${cases.length} lines, ${d.explained} differ through the dictionary, ${d.throughHeld} through a held word`,
-    );
+  test("on the built lexicon, every other difference goes through a word lookup parity knows", () => {
+    const unexplained: string[] = [];
+    let explained = 0;
+    for (const c of cases) {
+      const seen = new Set<string>();
+      const got = engine(recording(built, seen), c.in);
+      if (got === legacy(c) || THROUGH_HELD.includes(c.id)) continue;
+      const dictDiffers = [...seen].some((k) => view(built, k) !== view(legacyDict, k));
+      if (engine(legacyDict, c.in) === legacy(c) && dictDiffers) explained++;
+      else unexplained.push(`${c.id} ${c.in}\n  legacy ${legacy(c)}\n  engine ${got}`);
+    }
+    expect(unexplained.slice(0, 10)).toEqual([]);
+    expect(explained).toBeGreaterThan(0);
+    console.log(`${cases.length} lines, ${explained} more differ through the dictionary`);
   }, 120_000);
 
   // The oracle's answers on the spot-check set, which parity keeps. T04 and

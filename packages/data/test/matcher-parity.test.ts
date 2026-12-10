@@ -173,7 +173,7 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-MTR-030 R-MTR-050:
       const lattice = parityLattice(crossWordParity(parse(c.in)));
       const metres = new Set(matchAll(lattice, CAT.compiled).map((p) => CAT.forms[p]?.metre ?? -1));
       const got = [...metres].sort((a, b) => a - b).map((m) => CAT.metres[m]?.legacyIndex);
-      return JSON.stringify(got) !== JSON.stringify(legacyUnion(c));
+      return JSON.stringify(got) !== JSON.stringify(fixedOf(legacyUnion(c)));
     }).length;
     expect(untrimmed).toBeGreaterThan(0);
     expect(cases.filter((c) => c.error !== undefined).length).toBeGreaterThan(10);
@@ -188,8 +188,7 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-MTR-030 R-MTR-050:
   });
 });
 
-/** Legacy's metres over all paths of a line, in its search order (R-MTR-050). */
-/** Every metre legacy finds on the line, fixed and Hindi (R-MTR-020), in its order. */
+/** Every metre legacy finds on the line, fixed and Hindi (R-MTR-020), in search order (R-MTR-050). */
 function legacyUnion(c: Case): number[] {
   return [...new Set((c.results ?? []).flatMap((p) => p.meters))].sort((a, b) => rank(a) - rank(b));
 }

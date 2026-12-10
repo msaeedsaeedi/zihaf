@@ -110,7 +110,9 @@ export function parityCatalogue(artefact: CatalogueArtefact): ParityCatalogue {
 
 /**
  * The metres a parity lattice fits, in legacy's search order: the fixed
- * metres, then Hindi and zamzama (R-MTR-020). For the fixed metres legacy
+ * metres, then Hindi and zamzama (R-MTR-020), each once. Legacy lists
+ * results per path, so its Hindi metres come in path order; a set of
+ * metres does not keep that order. For the fixed metres legacy
  * drops a path whose first reading is empty: isMatch fails when nothing has
  * been read yet (codeTree.cs:534), so those edges are removed first
  * (R-MTR-001). The Hindi machines read every path (getCode,
