@@ -774,7 +774,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Effect | Same weights as R-CRW-010/011; the plain reading stays. |
 | Cost | `licence.izafat_implied` (A5). |
 | Examples | دل ناداں (B13): دلِ `-x` added. |
-| Tests | WP-ENG-04; names contain `R-CRW-012`. |
+| Tests | Not built: needs a part of speech the lexicon does not have (issue #97). Names will contain `R-CRW-012`. |
 
 #### R-CRW-020 Ataf
 
