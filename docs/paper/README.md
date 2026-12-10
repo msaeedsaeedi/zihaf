@@ -1,22 +1,42 @@
 # Paper draft (WP-RES-04)
 
-Draft of the first research paper from Zihaf ([Ch. 17](../chapters/17-research-plan.md)). Only the parts that do not depend on results are written: they can be checked now and do not change when the held-out evaluation (WP-RES-03) is run. It is not part of the architecture document's PDF.
+Draft of the first research paper from Zihaf ([Ch. 17](../chapters/17-research-plan.md)), in LaTeX. Only the parts that do not depend on results are written: they can be checked now and do not change when the held-out evaluation (WP-RES-03) is run. It is not part of the architecture document's PDF.
 
-| File | Section | State |
+| File | What | State |
 |---|---|---|
-| `01-introduction.md` | Introduction | Draft; contributions and results left as marked gaps |
-| `02-background.md` | Urdu metre and the 2015 Aruuz engine | Draft |
-| `03-related-work.md` | Related work | Draft; cited sources only |
-| `04-data.md` | Data: corpora, lexicon, metre catalogue, oracle | Draft; labels pending OQ-08 |
-| – | Method, evaluation, results, discussion | Not started: they follow the protocol and the run |
+| `main.tex` | Title, abstract, section order | Title is a neutral working title; abstract pending |
+| `sections/introduction.tex` | Introduction | Draft; contributions and results left as marked gaps |
+| `sections/background.tex` | Urdu metre and the 2015 Aruuz engine | Draft |
+| `sections/related-work.tex` | Related work | Draft; cited sources only |
+| `sections/data.tex` | Corpora, lexicon, metre catalogue, oracle | Draft; labels pending OQ-08 |
+| – | Method, evaluation, discussion, reproducibility | Placeholders in `main.tex`; they follow the protocol and the run |
+| `references.bib` | Bibliography | Copied from the architecture document's App. E, with each R-number |
+| `zihaf-paper.sty` | Preamble: fonts, Urdu, citations, tables, gap macros | |
+| `build.sh`, `Dockerfile` | Build in Docker | |
 
-**Venue.** Not chosen (OQ-16). The draft has no length or format limit yet. Section order follows a usual ACL-style paper so it can be cut down to any of the venues in [§17 "Venues"](../chapters/17-research-plan.md).
+## Building
+
+```sh
+docs/paper/build.sh          # draft: docs/paper/build/main.pdf, gaps shown in colour
+docs/paper/build.sh final    # fails while any gap is left
+```
+
+LuaLaTeX (LuaHBTeX), biber and latexmk from Debian's TeX Live, in Docker; nothing to install locally. The build fails on a LaTeX error, an undefined reference or an undefined citation. Fonts are the architecture document's (`docs/fonts`): Source Serif 4, Inter, JetBrains Mono, and Noto Nastaliq Urdu and Noto Naskh Arabic, shaped by HarfBuzz.
+
+**Writing conventions.**
+
+- `\result{H3}` marks where a measured result goes; `\pending{…}` marks data, text or decisions not there yet. Drafts show both in colour; a `final` build stops at the first one, so a submission cannot carry a gap.
+- `\citep` and `\citet` (natbib style, through biblatex), `\Cref` for cross-references, `\num` and `\qty{…}{\percent}` (siunitx) for numbers.
+- `\wt{=-==}` for weight strings, `\ur{…}` for Urdu in a sentence, `\term{taqti'}{تقطیع}` for a term with its Urdu spelling, the `urduverse` environment for a line of verse in Nastaliq.
+- Section files hold text only; everything about layout is in `zihaf-paper.sty`. When the venue is chosen (OQ-16), its class or style replaces the layout there. If the venue requires BibTeX with natbib instead of biblatex, only the citation block in the preamble changes, not the sections.
+
+**Venue.** Not chosen (OQ-16). Section order follows a usual ACL-style paper, so it can be cut down to any of the venues in [§17 "Venues"](../chapters/17-research-plan.md).
 
 ## Rules for this draft
 
-- **No results.** Nothing here states how well Zihaf does. Where a result will go, the text says `[RESULT: …]` and names the hypothesis or metric.
+- **No results.** Nothing here states how well Zihaf does. Where a result will go, the text has `\result{…}` naming the hypothesis or metric.
 - **No model output as a prosody fact (C-08).** Statements about Urdu metre follow Pritchett and Khan's handbook [R1] or the legacy code [R24], and are cited. The rule specification and the examples in it are not yet reviewed by the expert (OQ-03); the paper says so where it matters.
-- **Cited, verifiable sources only.** Every work cited is in the architecture document's references (App. E), which records when each was checked. Works the draft might cite but that nobody has checked yet are listed at the end of `03-related-work.md` under "Not yet verified" and are not cited in the text.
+- **Cited, verifiable sources only.** Every work cited is in the architecture document's references (App. E), which records when each was checked. Works the draft might cite but that nobody has checked yet are listed in a draft-only list at the end of `sections/related-work.tex` and are not cited; a `final` build leaves the list out.
 - **Modest claims about other tools.** The spot checks are small (≤ 50 lines, one run each) and describe kinds of failure, not rankings (App. F). Web tools change without notice; every statement about one carries its date.
 - **Numbers only from recorded evidence.** Each number in the draft is in the table below with its source. A number that cannot be traced to one of these files does not go in.
 
@@ -31,8 +51,8 @@ Draft of the first research paper from Zihaf ([Ch. 17](../chapters/17-research-p
 | Artefact: 88,871 keys, 98,836 readings, 777,697 bytes brotli; lookup parity 40,872 of 41,180 | `docs/evidence/lexicon-artefact.md` (generated) |
 | Weight parity: 97,758 readings; 13,000 and 2,407 random inputs | `docs/evidence/weights-parity.md` (generated) |
 | Oracle validation: 35 of 37 stored lines | `docs/evidence/oracle-validation.md` (generated) |
-| Corpora: Ghalib 3,159 lines in 271 ghazals; development 2,372; held-out 787 lines in 71 poems (26%); differential 19,264 lines, ≤ 3,500 per poet; spot-check 50; trusted broken 622; 885 source pages | `data/corpus/README.md`; Ch. 7 "Corpora" |
-| Tool spot checks and the benchmark at scale (all percentages) | App. F (`docs/appendices/f-evidence.md`) |
+| Corpora: Ghalib 3,159 lines in 271 ghazals; development 2,372; held-out 787 lines in 71 poems (26%), so 200 development poems; differential 19,264 lines, ≤ 3,500 per poet; spot-check 50; trusted broken 622; 885 source pages | `data/corpus/README.md`; Ch. 7 "Corpora" |
+| Tool spot checks, the Aruuz-Nigar run over Ghalib (9.2% of tokens guessed, 53.8% of lines with a guessed word) and the benchmark at scale (all percentages) | App. F (`docs/appendices/f-evidence.md`) |
 | Tiryaki's figures (77.6%, 28.4%, 90.6%), UPMVM's (94.6 and 94.4 F1) | App. F, "Prior work read in full" |
 
 ## Open decisions
@@ -42,4 +62,4 @@ Draft of the first research paper from Zihaf ([Ch. 17](../chapters/17-research-p
 - **Which contributions the paper makes** (Ch. 17, "Candidate contributions"): decided at WP-RES-04, after the run.
 - **Author list and credit to the original author** (OQ-01): the draft names no authors.
 
-**Waiting on others.** OQ-08 (Pritchett's permission to use her Ghalib labels as test truth, asked 8 December 2026) blocks the labelled corpus and golden v0, and so §4.1's label counts. OQ-03 (the prosody expert, approached at MS-3 under ADR-026) blocks the review of every prosody statement in §2 and of the golden lines.
+**Waiting on others.** OQ-08 (Pritchett's permission to use her Ghalib labels as test truth, asked 8 December 2026) blocks the labelled corpus and golden v0, and so the label counts in the data section. OQ-03 (the prosody expert, approached at MS-3 under ADR-026) blocks the review of every prosody statement in the background section and of the golden lines.

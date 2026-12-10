@@ -1,0 +1,72 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% Every number: README.md, "Sources of numbers". Metre labels wait for OQ-08;
+% golden lines for the expert (ADR-026).
+\section{Data}\label{sec:data}
+
+All data is in the repository under stated licences. Poems are public domain: every poet died before 1915. Lexicon and catalogue derive from the 2015 engine and stay under its GPL version~2.
+
+\subsection{Corpora}\label{sec:corpora}
+
+The verse comes from Urdu Wikisource \citep{wikisource-ghalib,wikisource-poets}. Every page is pinned to a revision (885 pages), so the text can be fetched again byte for byte. Wikisource's transcriptions are licensed CC BY-SA 4.0, and the corpora are kept as a separate data set under that licence. Typing errors are kept: they are realistic input. \Cref{tab:corpora} lists the corpora.
+
+\begin{table}[htb]
+  \centering\small
+  \caption{Corpora. Line counts after cleaning.}\label{tab:corpora}
+  \begin{tabularx}{\linewidth}{@{}l L r@{}}
+    \toprule
+    Corpus & Content & Lines \\
+    \midrule
+    Ghalib & Ghalib's Urdu ghazals, 271 poems & \num{3159} \\
+    \quad development & 200 poems & \num{2372} \\
+    \quad held-out & 71 poems (\qty{26}{\percent}) & 787 \\
+    Differential & Unlabelled lines by ten classical poets, whole poems, at most \num{3500} per poet & \num{19264} \\
+    Spot-check & The lines used to test other tools by hand; expected metres not yet checked by an expert & 50 \\
+    Trusted broken & Corruptions of development lines that the 2015 engine rejects although it accepts the original & 622 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Cleaning.} Markup is removed and spaces collapsed. Headings, separators, dates and editors' notes are dropped. A Wikisource page in which one ghazal had been pasted into another loses the damaged ghazal. Footnote marks inside a line become spaces.
+
+\paragraph{Split.} Ghalib's poems are split once, by poem, into development and held-out parts. A poem is held out if a salted hash of its ID falls below \qty{30}{\percent} of the hash range, so adding poems never moves another. Poems that contain a spot-check line stay in development, because tests read the spot-check set; this leaves \qty{26}{\percent} of the poems held out. The held-out lines are listed by hash. A test fails if code other than the fetch script and the data lint refers to them, and the lint fails if a held-out line appears in any other corpus. The pre-registered protocol fixes how the held-out part is used.
+
+\paragraph{Labels.} The metre of each ghazal will come from Pritchett's \emph{A Desertful of Roses} \citep{pritchett-desertful}, used as test truth only with her permission, which has been asked for. Golden lines, with metre and per-word weights, will be labelled by the maintainer from published sources and reviewed by a prosody expert before any held-out line is scored; none is labelled yet. \pending{label counts, golden size, expert review, agreement sample}
+
+\paragraph{Broken lines.} The trusted broken set corrupts development lines of 6--14 words by dropping one word, adding one (a short word or a word from the corpus), or replacing one with a word at least two letters longer or shorter, from a fixed seed. It keeps the corruptions that the 2015 engine rejects although it accepts the line they came from. It is built with one engine, so it is a development set. \pending{how the held-out broken and prose sets are built, from the protocol}
+
+\subsection{Lexicon}\label{sec:lexicon}
+
+The lexicon is migrated from the 2015 engine's MySQL dump at upstream commit \texttt{058fcd6} (\cref{tab:lexicon}). Only the four lexicon tables are read; site data with personal information is never parsed. Dropped rows are exact duplicates or duplicates after cleaning. Homograph digit suffixes become sense numbers. The lexicon is stored as text tables, one per initial letter, and linted in continuous integration.
+
+\begin{table}[htb]
+  \centering\small
+  \caption{Lexicon migration from the 2015 dump. Every table reconciles: read = written + dropped + held.}\label{tab:lexicon}
+  \begin{tabular}{@{}l S[table-format=5.0] S[table-format=5.0] S[table-format=3.0] S[table-format=3.0]@{}}
+    \toprule
+    Table & {Read} & {Written} & {Dropped} & {Held for review} \\
+    \midrule
+    Main entries & 79943 & 79386 & 399 & 158 \\
+    Plurals & 12361 & 12210 & 151 & 0 \\
+    Spelling variations & 3206 & 3191 & 15 & 0 \\
+    Exceptions & 838 & 812 & 13 & 13 \\
+    \midrule
+    Total & 96348 & 95599 & 578 & 171 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For the engine, the lexicon is compiled into one binary file: a minimal automaton over the lookup keys and a fixed-size record per reading, with weights computed at build time. From the \num{95599} rows it holds \num{88871} keys and \num{98836} readings in \num{777697} bytes after brotli compression. Looked up on their own, \num{40872} of \num{41180} single-word keys return the same rows and weights as the 2015 engine; each of the other 308 has a recorded cause, mostly a row dropped as a duplicate or held for review.
+
+\subsection{Metre catalogue}\label{sec:catalogue}
+
+The catalogue is exported from the 2015 engine's metre arrays: 152 metres and 37 feet as tables. The export rebuilds the original arrays exactly, checked against a digest of the legacy file. Oddities in the arrays are listed, not fixed; eight metres break a catalogue check and carry a recorded waiver.
+
+\subsection{The oracle}\label{sec:oracle}
+
+The 2015 engine itself is the reference for ``the same behaviour'' \citep{asghar-aruuz}. Its scansion classes are compiled unchanged under Mono and run against MySQL 5.6 loaded from the original dump with the original collation, because lookup depends on it. Lines go in, JSON comes out.
+
+\paragraph{Validation.} The dump stores four Ghalib ghazals with their metre names. The oracle reproduces the stored metre on 35 of their 37 lines; both misses are words missing from the lexicon.
+
+\paragraph{Weights.} The port of the engine's weight assignment agrees with the oracle on all \num{97758} lexicon readings in each context in which the engine weighs them, and on \num{13000} random readings and \num{2407} random unknown words from a fixed seed, including the inputs on which the original code throws an exception.
+
+The oracle defines the parity profile: the rebuilt engine must agree with it, or classify each difference, before any improvement is measured. \pending{parity on the differential set}

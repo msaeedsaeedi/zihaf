@@ -3,6 +3,7 @@ docs/build/
 docs/.quarto/
 docs/.cache/
 docs/index.typ
+docs/paper/build/
 docs/*.log
 
 # Temporaries the data scripts leave if a run is killed mid-write
