@@ -307,11 +307,13 @@ describe("§6.9: compile and cheapestPath reject patterns they cannot match", ()
       "pattern 1: caesuras must be increasing integers from 1 to 0, got [1]",
     );
     // A pattern's cost is a whole number from 0.
-    for (const cost of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])
+    // Above 2^53 an added path cost would be lost.
+    for (const cost of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53])
       expect(bad({ tokens: ["="], caesuras: [], cost })).toBe(
         `pattern 1: cost must be a whole number from 0, got ${cost}`,
       );
     expect(bad({ tokens: ["="], caesuras: [], cost: 0 })).toBe("accepted");
+    expect(bad({ tokens: ["="], caesuras: [], cost: Number.MAX_SAFE_INTEGER })).toBe("accepted");
     // Legacy caesuras (parity, R-MTR-010) have the same range.
     expect(bad({ tokens: ["=", "="], caesuras: [], legacyCaesuras: [2] })).toBe(
       `pattern 1: legacy caesuras must be increasing integers from 1 to 1, got [2]`,

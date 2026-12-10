@@ -4,9 +4,11 @@
 // packages/data/test/matcher-parity.test.ts; these tests pin the pieces.
 
 import { describe, expect, test } from "bun:test";
+import fc from "fast-check";
 import {
   CATALOGUE_FORMAT,
   type CatalogueMetre,
+  comparePaths,
   decodeCatalogue,
   improvedCatalogue,
   matchImproved,
@@ -17,6 +19,8 @@ import {
   searchRank,
   VOWEL_CARRIED,
 } from "../src/index.ts";
+import { lattice } from "./arbitraries.ts";
+import { allPaths, referenceScan } from "./reference.ts";
 
 const metre = (over: Partial<CatalogueMetre> = {}): CatalogueMetre => ({
   id: "m",
@@ -251,6 +255,10 @@ describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's v
       { form: "caesura-short", tokens: "=-=-=-=", caesuras: [4], cost: 3 },
       { form: "both", tokens: "=-=-=-=-", caesuras: [4], cost: 5 },
     ]);
+    // caesura_short alone gives no final short, and no "both".
+    expect(
+      forms(metre({ pattern: "=-/=+=-/=", variants: ["caesura_short"] })).map((f) => f.form),
+    ).toEqual(["as-written", "caesura-short"]);
     // A caesura metre without caesura_short keeps only the plain caesura.
     expect(
       forms(metre({ pattern: "=-/=+=-/=", variants: ["final_short"] })).map((f) => f.form),
@@ -313,5 +321,65 @@ describe("R-MTR-010 R-RNK-050: improved matches, cheapest form first", () => {
     const cat = improvedCatalogue(decodeCatalogue(artefact(metre({ pattern: "==" }))) as never);
     const got = matchImproved(cat, [[edge("=", 2), edge("x", 1)], [edge("=")]]);
     expect(got.map((m) => [m.form, m.cost, m.path])).toEqual([["as-written", 1, [1, 0]]]);
+  });
+});
+
+describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference matcher", () => {
+  // Random catalogues, some metres taken from a path of the lattice so that
+  // matches occur; lattices with carries, empty readings and path costs.
+  const metreFrom = (weights: readonly string[], seed: number, i: number): CatalogueMetre => {
+    const ts = weights.map((w, k) => (w === "x" ? ((seed >> k) & 1 ? "=" : "-") : w));
+    // Sometimes drop the last syllable, so the final-short form is what fits.
+    if (seed % 3 === 0 && ts.length > 2 && ts.at(-1) === "-") ts.pop();
+    const c = ts.length > 2 && seed % 2 === 0 ? 1 + (seed % (ts.length - 1)) : undefined;
+    const pattern =
+      c === undefined ? ts.join("") : `${ts.slice(0, c).join("")}+${ts.slice(c).join("")}`;
+    const variants: ("final_short" | "caesura_short")[] = [];
+    if (seed % 5 !== 0) variants.push("final_short");
+    if (c !== undefined && seed % 7 !== 0) variants.push("caesura_short");
+    return metre({ id: `m${i}`, legacyIndex: i, usage: seed % 4 === 0 ? 0 : 1, pattern, variants });
+  };
+  const scanCaseImproved = fc
+    .tuple(lattice, fc.array(fc.nat(10_000), { minLength: 1, maxLength: 5 }))
+    .map(([lat, seeds]) => {
+      const ps = allPaths(lat).filter((p) => p.weights.length > 0);
+      const metres = seeds.flatMap((s, i) => {
+        const p = ps[s % Math.max(1, ps.length)];
+        return p ? [metreFrom(p.weights, s, i)] : [];
+      });
+      return { lattice: lat, metres };
+    })
+    .filter(({ metres }) => metres.length > 0);
+
+  test("10,000 random lattices: same metres, forms, costs and paths", () => {
+    let matched = 0;
+    fc.assert(
+      fc.property(scanCaseImproved, ({ lattice: lat, metres }) => {
+        const cat = improvedCatalogue(decodeCatalogue(artefact(...metres)) as never, {
+          finalShort: 2,
+          caesuraShort: 3,
+        });
+        const best = new Map<number, { cost: number; path: readonly number[]; pattern: number }>();
+        for (const m of referenceScan(lat, cat.patterns)) {
+          const f = cat.forms[m.pattern];
+          if (!f) continue;
+          const prev = best.get(f.metre);
+          if (!prev || comparePaths(m.cost, m.path, prev.cost, prev.path) < 0)
+            best.set(f.metre, { cost: m.cost, path: m.path, pattern: m.pattern });
+        }
+        const want = [...best.entries()]
+          .sort(([a, x], [b, y]) => x.cost - y.cost || a - b)
+          .map(([i, b]) =>
+            JSON.stringify([cat.metres[i]?.id, cat.forms[b.pattern]?.form, b.cost, b.path]),
+          );
+        const got = matchImproved(cat, lat).map((m) =>
+          JSON.stringify([m.metre.id, m.form, m.cost, m.path]),
+        );
+        expect(got).toEqual(want);
+        if (want.length > 0) matched++;
+      }),
+      { numRuns: 10_000, seed: 29 },
+    );
+    expect(matched).toBeGreaterThan(2_000);
   });
 });

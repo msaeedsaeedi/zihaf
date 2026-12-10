@@ -120,33 +120,46 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-RNK-050: improved 
       const code = p.codes.join("");
       const ends = boundaries(p.codes);
       const legacy = new Set(p.meters.filter((x) => x < 141));
-      const improved = new Set(
-        matchImproved(CAT, lattice(p.codes)).map((m) => m.metre.legacyIndex),
+      // The form each metre matched by, so each reason names its form.
+      const improved = new Map(
+        matchImproved(CAT, lattice(p.codes)).map((m) => [m.metre.legacyIndex, m.form]),
       );
       for (const m of FIXED) {
         const inL = legacy.has(m.legacyIndex);
         const inI = improved.has(m.legacyIndex);
         if (inL === inI) continue;
         if (inL) {
-          // Legacy fits, improved does not.
-          const all = formsOf(m, true);
-          if (all.some((f) => fits(code, f, ends)))
+          // Legacy fits, improved does not. Either only a form the entry
+          // does not allow fits, or an allowed form fits but for a word
+          // across its caesura.
+          const allowed = formsOf(m);
+          const names = new Set(allowed.map((f) => f.name));
+          const disallowed = formsOf(m, true).filter((f) => !names.has(f.name));
+          if (allowed.some((f) => fits(code, f, ends)))
+            unexplained.push(`${m.id} allowed form fits: ${JSON.stringify(p.codes)}`);
+          else if (disallowed.some((f) => fits(code, f, ends)))
             note("variant not in the catalogue (R-MTR-002/003)");
-          else if (all.some((f) => fits(code, f, ends, false)))
+          else if (allowed.some((f) => fits(code, f, ends, false)))
             note("caesura inside a word (R-MTR-010)");
           else unexplained.push(`${m.id} legacy only: ${JSON.stringify(p.codes)}`);
         } else {
           // Improved fits, legacy does not.
+          const form = improved.get(m.legacyIndex);
           const plain = m.pattern.replaceAll("/", "");
           const c = plain.indexOf("+");
-          const n = plain.replace("+", "").length;
           let end = 0;
           const crossed =
             c >= 0 &&
             p.codes.some((w) => (end += w.length) === c + 1 && w.length >= 2 && !w.endsWith("-"));
-          if (code.length > n && code.endsWith("x"))
+          // Legacy refuses x in the extra final short; only a form with one
+          // can be explained so.
+          if ((form === "final-short" || form === "both") && code.endsWith("x"))
             note("x fills the extra final short (R-MTR-002)");
-          else if (crossed) note("legacy's partial caesura check (R-MTR-010)");
+          // A word of two or more syllables ending at c + 1 crosses the
+          // caesura at c, so only the caesura-short forms can match here,
+          // and legacy refuses that word unless it ends in -.
+          else if ((form === "caesura-short" || form === "both") && crossed)
+            note("legacy's partial caesura check (R-MTR-010)");
           else unexplained.push(`${m.id} improved only: ${JSON.stringify(p.codes)}`);
         }
       }
