@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // @zihaf/engine — pre-release. So far: normaliser and tokeniser (WP-ENG-01),
 // the lexicon artefact reader (WP-ENG-02), the legacy weight port
-// (WP-ENG-03) and the matching kernel prototype (WP-ENG-14).
+// (WP-ENG-03), the matching kernel prototype (WP-ENG-14) and the parity
+// lattice with the legacy cross-word rules (WP-ENG-04).
 export * from "./kernel/index.ts";
+export * from "./lattice/index.ts";
 export * from "./lexicon/index.ts";
 export * from "./text/index.ts";
 export * from "./weights/index.ts";
