@@ -40,7 +40,9 @@ export function resolveConfig(
   base: EngineConfig,
   overrides: Partial<EngineConfig> = {},
 ): EngineConfig {
-  const c = { ...base, ...overrides };
+  // An override left undefined keeps the base value.
+  const set = Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined));
+  const c: EngineConfig = { ...base, ...set };
   if (!(PROFILES as readonly string[]).includes(c.profile))
     throw new RangeError(`config: profile ${JSON.stringify(c.profile)}`);
   if (!(LANGUAGES as readonly string[]).includes(c.language))

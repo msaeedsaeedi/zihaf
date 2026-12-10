@@ -9,7 +9,9 @@ import {
   layout,
   LEXICON_FORMAT,
   LEXICON_MAGIC,
+  MAX_WEIGHT,
   type Section,
+  SOURCES,
   type Source,
   unpackId,
   unpackInfo,
@@ -83,12 +85,29 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
     if (b > 0x7f) throw new Error("lexicon: meta is not ASCII");
     metaText += String.fromCharCode(b);
   }
-  const meta = JSON.parse(metaText) as { languageSets?: unknown };
+  let meta: { languageSets?: unknown };
+  try {
+    meta = JSON.parse(metaText) as { languageSets?: unknown };
+  } catch {
+    throw new Error("lexicon: meta is not JSON");
+  }
   if (!Array.isArray(meta.languageSets) || !meta.languageSets.every((s) => typeof s === "string"))
     throw new Error("lexicon: meta has no languageSets");
   const languageSets: readonly (readonly string[])[] = (meta.languageSets as string[]).map((s) =>
     s === "" ? [] : s.split(","),
   );
+
+  checkStructure(counts, {
+    alphabet,
+    nodeFirst,
+    nodeFinal,
+    edgeSymbol,
+    edgeTarget,
+    edgeSkip,
+    keyFirst,
+    records,
+    languageSets: languageSets.length,
+  });
 
   const symbolOf = (cp: number): number => {
     let lo = 0;
@@ -160,4 +179,79 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
   };
 
   return { keys: counts.nKeys, records: counts.nRecords, find, readings, keyList };
+}
+
+interface Arrays {
+  readonly alphabet: Uint32Array;
+  readonly nodeFirst: Uint32Array;
+  readonly nodeFinal: Uint8Array;
+  readonly edgeSymbol: Uint8Array;
+  readonly edgeTarget: Uint32Array;
+  readonly edgeSkip: Uint32Array;
+  readonly keyFirst: Uint32Array;
+  readonly records: Uint32Array;
+  readonly languageSets: number;
+}
+
+/**
+ * Checks every invariant the reader relies on, once, when the artefact is
+ * opened (INT-01: the engine fails on a corrupt artefact at creation, not
+ * while scanning). The builder (packages/data/src/lexicon/build.ts) numbers
+ * nodes in post-order after the root, so a non-root node's targets come
+ * before it: the graph has no cycle. An edge's skip is the number of keys
+ * that sort before its subtree: the node's own key, then earlier siblings'.
+ */
+function checkStructure(c: Counts, a: Arrays): void {
+  const bad = (what: string): never => {
+    throw new Error(`lexicon: corrupt artefact (${what})`);
+  };
+  // Keys are in the BMP (the builder refuses others), in code point order.
+  for (let i = 0; i < c.nAlphabet; i++) {
+    const cp = a.alphabet[i] ?? 0;
+    if (cp > 0xffff) bad("alphabet symbol");
+    if (i > 0 && cp <= (a.alphabet[i - 1] ?? 0)) bad("alphabet order");
+  }
+  if (c.nNodes < 1 || a.nodeFirst[0] !== 0 || a.nodeFirst[c.nNodes] !== c.nEdges)
+    bad("node offsets");
+  const keysUnder = new Float64Array(c.nNodes);
+  // Children first: every non-root node in index order, then the root.
+  const order = [...Array.from({ length: c.nNodes - 1 }, (_, i) => i + 1), 0];
+  for (const n of order) {
+    const first = a.nodeFirst[n] ?? 0;
+    const end = a.nodeFirst[n + 1] ?? 0;
+    if (end < first || end > c.nEdges) bad(`node ${n} offsets`);
+    const final = a.nodeFinal[n] ?? 0;
+    if (final > 1) bad(`node ${n} final flag`);
+    let rank = final;
+    for (let e = first; e < end; e++) {
+      const sym = a.edgeSymbol[e] ?? 0;
+      if (sym >= c.nAlphabet || (e > first && sym <= (a.edgeSymbol[e - 1] ?? 0)))
+        bad(`edge ${e} symbol`);
+      const t = a.edgeTarget[e] ?? 0;
+      if (t < 1 || t >= c.nNodes || (n > 0 && t >= n)) bad(`edge ${e} target`);
+      if (a.edgeSkip[e] !== rank) bad(`edge ${e} skip`);
+      rank += keysUnder[t] ?? 0;
+    }
+    keysUnder[n] = rank;
+  }
+  if (keysUnder[0] !== c.nKeys) bad("key count");
+  if (a.keyFirst[0] !== 0 || a.keyFirst[c.nKeys] !== c.nRecords) bad("key offsets");
+  for (let k = 0; k < c.nKeys; k++)
+    if ((a.keyFirst[k + 1] ?? 0) < (a.keyFirst[k] ?? 0)) bad(`key ${k} offsets`);
+  for (let r = 0; r < c.nRecords; r++) {
+    const w = a.records[3 * r] ?? 0;
+    const len = w & 15;
+    // Bits past the weight are 0; a 14-symbol weight fills all 32 (a shift
+    // by 32 is a shift by 0 in JavaScript).
+    const used = 4 + 2 * len;
+    if (len > MAX_WEIGHT || (used < 32 && w >>> used !== 0)) bad(`record ${r} weight`);
+    for (let i = 0; i < len; i++) if (((w >>> (4 + 2 * i)) & 3) === 3) bad(`record ${r} weight`);
+    const id = a.records[3 * r + 1] ?? 0;
+    const origin = id >>> 29;
+    if (origin === 7 ? (id & (2 ** 29 - 1)) !== 0 : origin >= 5 || (id & (2 ** 29 - 1)) === 0)
+      bad(`record ${r} id`);
+    const info = a.records[3 * r + 2] ?? 0;
+    if (((info >>> 16) & 7) >= SOURCES.length || info >>> 25 !== 0) bad(`record ${r} info`);
+    if ((info & 0xffff) >= a.languageSets) bad(`record ${r} language set`);
+  }
 }

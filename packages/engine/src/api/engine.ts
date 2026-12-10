@@ -280,7 +280,10 @@ export function createEngine(
       if (line.scan) diagnostics.push(diagnostic("tok.nothing_to_scan", null));
       return { level: "notChecked", words, matches: [], diagnostics };
     }
-    if (priced.some((p) => p.length === 0))
+    // An unknown word, or no metre the improved profile can check (only Hindi
+    // and zamzama asked for): nothing was checked (R-RNK-040).
+    const cat = improvedCat(c);
+    if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
     const lattice = improvedLattice(
       scanned.map((w, i) => ({ word: line.tokens[w]?.text ?? "", readings: priced[i] ?? [] })),
@@ -293,7 +296,7 @@ export function createEngine(
       });
       return out;
     };
-    const matches = matchImproved(improvedCat(c), lattice, counters).map((m): MetreMatchResult => ({
+    const matches = matchImproved(cat, lattice, counters).map((m): MetreMatchResult => ({
       metreId: m.metre.id,
       family: null,
       frequency: m.metre.frequency,
@@ -335,7 +338,7 @@ export function createEngine(
   ): IslahResult {
     const results = lines.map((l) => scanLine(l, overrides));
     const at =
-      focus !== undefined && focus >= 0 && focus < results.length
+      focus !== undefined && Number.isInteger(focus) && focus >= 0 && focus < results.length
         ? focus
         : Math.max(
             0,

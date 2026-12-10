@@ -973,7 +973,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | §6 "Ranking"; App. A (result schema); `packages/engine/src/api/engine.ts`. |
 | Statement | Each line result has one level: *fits*, *not sure*, *does not fit* or *not checked*, and a margin between the best match and the next. |
 | Applies | Every line result. |
-| Effect | Built: *not checked* when there is nothing to scan, the line is over the word budget (R-TOK-040), a scanned word has no reading in the improved profile (`lex.unknown_word`), or legacy throws in the parity profile (`eng.legacy_fault`); otherwise *fits* when at least one metre matches and *does not fit* when none does. Proposed: *not sure* and the margin (*clear*, *close*) from learned costs (WP-ENG-09, E1); until then `margin` is null. |
+| Effect | Built: *not checked* when there is nothing to scan; in the improved profile also when the line is over the word budget (R-TOK-040), a scanned word has no reading (`lex.unknown_word`), or only Hindi and zamzama metres are asked for, which it does not check yet; in the parity profile also when legacy throws (`eng.legacy_fault`). Otherwise *fits* when at least one metre matches and *does not fit* when none does. Proposed: *not sure* and the margin (*clear*, *close*) from learned costs (WP-ENG-09, E1); until then `margin` is null. |
 | Cost | – |
 | Examples | Spot-check P01 (prose): *does not fit*; a line with an unknown word in the improved profile: *not checked*. |
 | Tests | `packages/data/test/api.test.ts`; names contain `WP-ENG-12`. |

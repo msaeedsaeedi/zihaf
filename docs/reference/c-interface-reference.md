@@ -21,7 +21,7 @@
 | `metreGroups` | regular, rubai, hindi, zamzama | all |
 | `language` | language of messages in text output (results carry both) | ur |
 
-**Operation table.** `OPERATIONS` in `packages/engine/src/api/operations.ts` lists `scanPoem`, `islah`, `listMetres`, `getMetre` and `version`, each with its handler, result type and ceilings per channel (`worker`, `cli`, `http`, `mcp`); `checkLimits` reports a request over a ceiling. `OPERATION_SCHEMAS` in `apps/worker/src/schemas.ts` gives each operation's input and result as Zod schemas.
+**Operation table.** `OPERATIONS` in `packages/engine/src/api/operations.ts` lists `scanPoem`, `islah`, `listMetres`, `getMetre` and `version`, each with its handler, result type and ceilings per channel (`worker`, `cli`, `http`, `mcp`); `checkLimits` reports a request over a ceiling; the channels call it before they run an operation, and the operations themselves enforce nothing (the HTTP API and MCP come with WP-API-01). `OPERATION_SCHEMAS` in `apps/worker/src/schemas.ts` gives each operation's input and result as Zod schemas.
 
 **Defaults and channel ceilings.** The engine default applies wherever a caller does not set a value. Each channel's ceiling is part of the operation's limits in the registry (ADR-021) and is checked before the engine runs; a request above it is rejected with a problem-details error, never silently lowered.
 

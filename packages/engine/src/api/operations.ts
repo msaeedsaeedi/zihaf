@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The operation table (ADR-021, as amended): each operation once, as plain
 // data. HTTP routes, MCP tools, CLI commands and worker messages are
-// adapters over it. Input shapes are checked by the Zod schemas in
-// apps/worker; the ceilings here are checked by `checkLimits` before the
-// engine runs, and a request above one is rejected, never lowered
-// (docs/reference/c-interface-reference.md).
+// adapters over it. Each channel checks input shapes with the Zod schemas in
+// apps/worker and the ceilings here with `checkLimits` before it runs an
+// operation, and rejects a request above a ceiling, never lowers it
+// (docs/reference/c-interface-reference.md). `run` itself enforces nothing:
+// the channels do (the CLI, WP-API-01 for HTTP and MCP).
 
 import type { MetreGroup } from "../catalogue/artefact.ts";
 import type { Profile } from "./config.ts";

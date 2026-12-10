@@ -302,6 +302,14 @@ describe("WP-ENG-12: the improved profile through the API", () => {
     expect(flagged(engine.scanLine("دل"))).toBe(true);
     expect(flagged(engine.scanLine("دل", { metreGroups: ["regular"] }))).toBe(false);
     expect(flagged(engine.scanLine("دل", { profile: "parity" }))).toBe(false);
+    // With only those groups nothing is checked at all: not "does not fit".
+    for (const g of ["hindi", "zamzama"] as const) {
+      const r = engine.scanLine("دل ہے", { metreGroups: [g] });
+      expect([r.level, r.matches]).toEqual(["notChecked", []]);
+    }
+    expect(engine.scanLine("دل ہے", { metreGroups: ["hindi", "rubai"] }).level).not.toBe(
+      "notChecked",
+    );
   });
 
   test("digits are shown, not scanned, and get path -1", () => {
@@ -320,7 +328,7 @@ describe("WP-ENG-12: the improved profile through the API", () => {
 });
 
 describe("WP-ENG-12: user input never makes the engine throw (INT-01)", () => {
-  test("any text, both profiles", () => {
+  test("text from Urdu letters, marks, digits, Latin and punctuation, both profiles", () => {
     fc.assert(
       fc.property(
         fc.string({ unit: fc.constantFrom(..."دل ہے کا ںھقِ،۔ 12abا‌ًٰ ".split("")) }),
@@ -388,6 +396,11 @@ describe("WP-ENG-12: configuration", () => {
     for (const b of bad)
       expect(() => resolveConfig(DEFAULT_CONFIG, b as never)).toThrow(RangeError);
     expect(resolveConfig(DEFAULT_CONFIG, { islahBudget: 0 }).islahBudget).toBe(0);
+    // An override left undefined keeps the default.
+    const loose = { islahBudget: undefined, profile: undefined } as unknown as Partial<
+      typeof DEFAULT_CONFIG
+    >;
+    expect(resolveConfig(DEFAULT_CONFIG, loose)).toEqual(DEFAULT_CONFIG);
   });
 
   test("the config hash follows the configuration; groups are put in catalogue order", () => {
@@ -455,7 +468,9 @@ describe("WP-ENG-12: metres, islah and version operations", () => {
     // By default the first line that does not fit.
     expect(r.line.input).toBe(prose);
     expect(engine.islah(lines, 0, { profile: "parity" }).line.input).toBe(fits);
-    expect(engine.islah(lines, 9, { profile: "parity" }).line.input).toBe(prose);
+    // A focus that is not a line index falls back to the default.
+    for (const f of [9, -1, 0.5, Number.NaN])
+      expect(engine.islah(lines, f, { profile: "parity" }).line.input).toBe(prose);
     expect(engine.islah([fits], undefined, { profile: "parity" }).line.input).toBe(fits);
     expect(r.candidates).toEqual([]);
     expect(r.hedged).toBe(true);

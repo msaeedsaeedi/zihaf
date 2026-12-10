@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
-import { openLexicon } from "@zihaf/engine";
+import { HEADER_WORDS, layout, openLexicon, type Section } from "@zihaf/engine";
 import type { LexRow } from "../src/legacy/migrate.ts";
 import {
   alifFinal,
@@ -274,6 +274,80 @@ describe("WP-ENG-02: automaton and artefact", () => {
     const metaEnd = b.lastIndexOf("}".charCodeAt(0));
     expect(() => openLexicon(edit((c) => (c[metaEnd] = 0xc3)))).toThrow("not ASCII");
   });
+  test("WP-ENG-02 INT-01: a corrupt automaton or record is refused when opened", () => {
+    const b = encodeLexicon(sample).bytes;
+    const h = new Uint32Array(b.slice(0, HEADER_WORDS * 4).buffer);
+    const c = {
+      nAlphabet: h[2] ?? 0,
+      nNodes: h[3] ?? 0,
+      nEdges: h[4] ?? 0,
+      nKeys: h[5] ?? 0,
+      nRecords: h[6] ?? 0,
+      metaBytes: h[7] ?? 0,
+    };
+    const l = layout(c);
+    const get = (x: Uint8Array, s: Section, i: number, size: 1 | 4 = 4): number =>
+      size === 1
+        ? (x[s.offset + i] ?? 0)
+        : new DataView(x.buffer).getUint32(s.offset + 4 * i, true);
+    const put = (s: Section, i: number, v: number, size: 1 | 4 = 4): Uint8Array => {
+      const x = b.slice();
+      if (size === 1) x[s.offset + i] = v;
+      else new DataView(x.buffer).setUint32(s.offset + 4 * i, v, true);
+      return x;
+    };
+    const rootEnd = get(b, l.nodeFirst, 1);
+    // A non-root node with an edge, to point it at itself.
+    const node = Array.from({ length: c.nNodes }, (_, n) => n).find(
+      (n) => n > 0 && get(b, l.nodeFirst, n + 1) > get(b, l.nodeFirst, n),
+    );
+    const its = get(b, l.nodeFirst, node ?? 0);
+    const cases: [string, Uint8Array][] = [
+      ["alphabet order", put(l.alphabet, 1, get(b, l.alphabet, 0))],
+      ["alphabet symbol", put(l.alphabet, c.nAlphabet - 1, 0x110000)],
+      ["node offsets", put(l.nodeFirst, 0, 1)],
+      ["node 1 final flag", put(l.nodeFinal, 1, 2, 1)],
+      ["edge 0 target", put(l.edgeTarget, 0, 0)],
+      [`edge ${its} target`, put(l.edgeTarget, its, node ?? 0)],
+      [
+        `edge ${rootEnd - 1} skip`,
+        put(l.edgeSkip, rootEnd - 1, get(b, l.edgeSkip, rootEnd - 1) + 1),
+      ],
+      ["key offsets", put(l.keyFirst, 0, 1)],
+      ["record 0 weight", put(l.records, 0, 1 | (3 << 4))],
+      ["record 0 id", put(l.records, 1, (6 << 29) >>> 0)],
+      ["record 0 info", put(l.records, 2, 7 << 16)],
+      ["record 0 language set", put(l.records, 2, 0xffff)],
+    ];
+    for (const [what, x] of cases)
+      expect(() => openLexicon(x)).toThrow(`corrupt artefact (${what})`);
+  });
+
+  test("WP-ENG-02 INT-01: after any one byte changes, opening throws or lookups end", () => {
+    const b = encodeLexicon(sample).bytes;
+    const keys = [...sample.keys(), "دلو", "کہہ", "x"];
+    fc.assert(
+      fc.property(
+        fc.integer({ min: HEADER_WORDS * 4, max: b.length - 1 }),
+        fc.integer({ min: 1, max: 255 }),
+        (at, mask) => {
+          const x = b.slice();
+          x[at] = (x[at] ?? 0) ^ mask;
+          let lex: ReturnType<typeof openLexicon>;
+          try {
+            lex = openLexicon(x);
+          } catch (e) {
+            expect(String(e)).toContain("lexicon:");
+            return;
+          }
+          for (const k of keys) lex.readings(k);
+          lex.keyList();
+        },
+      ),
+      { numRuns: 2000, seed: 20261211 },
+    );
+  });
+
   test("WP-ENG-02: unsorted keys are refused", () => {
     expect(() => automaton(["ب", "ا"], true)).toThrow("not sorted");
     expect(() => automaton(["ا", "ا"], true)).toThrow("not sorted");
