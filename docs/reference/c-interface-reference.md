@@ -11,7 +11,7 @@
 | Metres | optional group and text query | catalogue entries |
 | Metre | metre ID | catalogue entry, or none |
 
-`createEngine` in `packages/engine/src/api/` (WP-ENG-12). Each operation takes optional configuration overrides for that call. Built so far: scan in both profiles; Hindi and zamzama only in the parity profile; islah returns the focus line (by default the first line that does not fit) with no candidates and an `api.islah_not_built` diagnostic until WP-ENG-08; a poem has no dominant metre until WP-ENG-07.
+`createEngine` in `packages/engine/src/api/` (WP-ENG-12). Each operation takes optional configuration overrides for that call. Built so far: scan in both profiles, Hindi and zamzama included; islah returns the focus line (by default the first line that does not fit) with no candidates and an `api.islah_not_built` diagnostic until WP-ENG-08; a poem has no dominant metre until WP-ENG-07.
 
 | Configuration | Meaning | Default |
 |------------------------------|----------------------------------------------------------------------------------------------------|--------------------------|
@@ -20,6 +20,9 @@
 | `maxReadingsPerWord` | cap on readings kept per word, improved profile (the parity profile keeps legacy's readings) | 8 |
 | `metreGroups` | regular, rubai, hindi, zamzama | all |
 | `language` | language of messages in text output (results carry both) | ur |
+| `lookupDerived` | improved profile: suffix derivation for a word not in the lexicon (R-LEX-020, `lex.derived`) | true |
+| `lookupCompound` | improved profile: split a word not in the lexicon into two known words (R-LEX-030, `lex.compound`) | true |
+| `lookupNoonVariant` | improved profile: read the ں variant of a ن entry (R-WGT-050, `lex.noon_variant`) | true |
 
 **Operation table.** `OPERATIONS` in `packages/engine/src/api/operations.ts` lists `scanPoem`, `islah`, `listMetres`, `getMetre` and `version`, each with its handler, result type and ceilings per channel (`worker`, `cli`, `http`, `mcp`); `checkLimits` reports a request over a ceiling; the channels call it before they run an operation, and the operations themselves enforce nothing (the HTTP API and MCP come with WP-API-01). `OPERATION_SCHEMAS` in `apps/worker/src/schemas.ts` gives each operation's input and result as Zod schemas.
 

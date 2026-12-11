@@ -16,6 +16,7 @@ import type { Counters } from "../kernel/match.ts";
 import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
 import { improvedLattice, type PricedCode } from "../lattice/improved.ts";
 import { crossWordParity } from "../lattice/legacy.ts";
+import { lookupImproved } from "../lexicon/improved-lookup.ts";
 import { type Entry, lookupParity } from "../lexicon/legacy-lookup.ts";
 import type { Source } from "../lexicon/format.ts";
 import { type Lexicon, openLexicon } from "../lexicon/read.ts";
@@ -73,11 +74,6 @@ const SOURCE: Record<Source, ReadingSource> = {
   variation: "variation",
   "noon-ghunna": "variation",
   exception: "exception",
-};
-/** The rule behind a lexicon source that is itself a rule. */
-const SOURCE_RULE: Partial<Record<Source, string>> = {
-  "alif-final": "R-LEX-060",
-  "noon-ghunna": "R-WGT-050",
 };
 
 const VARIANT: Record<string, Variant> = {
@@ -237,29 +233,28 @@ export function createEngine(
     const words: WordAnalysis[] = [];
     const scanned: number[] = [];
     const priced: PricedCode[][] = [];
+    const switches = {
+      derived: c.lookupDerived,
+      compound: c.lookupCompound,
+      noonVariant: c.lookupNoonVariant,
+    };
     for (const t of line.tokens) {
       const readings: ReadingResult[] = [];
       const codes: PricedCode[] = [];
       if (t.scan) {
-        // Every source of the artefact, shadowed rows included; one reading
-        // per weight, its rows merged, in lexicon order (R-LEX-001).
-        for (const r of lex.readings(t.key)) {
-          const same = readings.findIndex((x) => x.weights === r.weight);
-          if (same >= 0) {
-            readings[same]?.entryIds.push(r.id);
-            continue;
-          }
-          if (readings.length >= c.maxReadingsPerWord) continue;
-          const rule = SOURCE_RULE[r.source];
+        // The first source with readings (R-LEX-001); one per weight.
+        for (const r of lookupImproved(lex, t, switches)) {
+          if (readings.length >= c.maxReadingsPerWord) break;
+          if (readings.some((x) => x.weights === r.weight)) continue;
           readings.push({
             weights: r.weight,
             syllables: null,
-            cost: 0,
-            rules: rule ? [rule] : [],
-            source: SOURCE[r.source],
-            entryIds: [r.id],
+            cost: r.cost,
+            rules: [...r.rules],
+            source: r.source === "derived" || r.source === "compound" ? r.source : SOURCE[r.source],
+            entryIds: [...r.ids],
           });
-          codes.push({ code: r.weight, rules: rule ? [rule] : [], cost: 0 });
+          codes.push({ code: r.weight, rules: [...r.rules], cost: r.cost });
         }
         scanned.push(words.length);
         priced.push(codes);

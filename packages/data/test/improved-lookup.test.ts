@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// WP-ENG-15 (#109): the improved profile's lookup sources after the
+// lexicon's own rows (R-LEX-001): suffix derivation (R-LEX-020), the
+// compound split (R-LEX-030) and the ں variant (R-WGT-050), each a switch
+// with a floor cost.
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  createEngine,
+  DEFAULT_CONFIG,
+  type LookupSwitches,
+  lookupImproved,
+  lookupParity,
+  PROVISIONAL_LOOKUP_COSTS,
+  resolveConfig,
+} from "@zihaf/engine";
+import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
+import { built, ROOT, rows } from "./dictionaries.ts";
+
+const ALL: LookupSwitches = { derived: true, compound: true, noonVariant: true };
+const NONE: LookupSwitches = { derived: false, compound: false, noonVariant: false };
+const look = (key: string, sw: LookupSwitches, joins: number[] = []) =>
+  lookupImproved(built, { key, joins }, sw);
+const has = (key: string): boolean => built.find(key) >= 0 && built.readings(key).length > 0;
+
+describe("R-LEX-001: the improved lookup takes the first source with readings", () => {
+  test("a word in the lexicon gets its own rows at no cost, whatever the switches", () => {
+    for (const sw of [ALL, NONE]) {
+      const r = look("دل", sw);
+      expect(r.length).toBeGreaterThan(0);
+      expect(
+        r.every((x) => x.cost === 0 && x.source !== "derived" && x.source !== "compound"),
+      ).toBe(true);
+    }
+  });
+
+  test("the floor costs are 1 each until WP-ENG-09", () => {
+    expect(PROVISIONAL_LOOKUP_COSTS).toEqual({ derived: 1, compound: 1, noonVariant: 1 });
+  });
+});
+
+describe("R-LEX-020: suffix derivation in the improved profile, at lex.derived", () => {
+  // The oracle fixture's words (lookup-time.jsonl) that the parity port
+  // derives and that have no row of their own. The parity port is checked
+  // against legacy on them; the improved profile runs the same derivation on
+  // every row it reads, shadowed ones included.
+  const derivedByParity = readFileSync(
+    join(import.meta.dir, "fixtures", "lookup-time.jsonl"),
+    "utf8",
+  )
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as { in: string; results?: unknown[] })
+    .filter((c) => c.results !== undefined && built.find(c.in) < 0)
+    .flatMap((c) => {
+      try {
+        const p = lookupParity(built, c.in);
+        return p.readings.every((r) => r.rules.includes("R-LEX-020"))
+          ? [{ word: c.in, codes: [...new Set(p.readings.map((r) => r.code))] }]
+          : [];
+      } catch {
+        return [];
+      }
+    });
+
+  test("it gives legacy's readings, plus any from rows legacy does not see", () => {
+    let same = 0;
+    let more = 0;
+    const other: string[] = [];
+    for (const { word, codes } of derivedByParity) {
+      const got = look(word, { ...NONE, derived: true });
+      expect(got.every((r) => r.source === "derived" && r.cost === 1)).toBe(true);
+      expect(got.every((r) => r.rules.includes("R-LEX-020") && r.ids.length > 0)).toBe(true);
+      const weights = got.map((r) => r.weight);
+      if (JSON.stringify(weights) === JSON.stringify(codes)) same++;
+      else if (codes.every((c) => weights.includes(c))) more++;
+      else other.push(`${word} ${codes.join(",")} → ${weights.join(",")}`);
+    }
+    expect([derivedByParity.length, same, more]).toEqual([3236, 3214, 21]);
+    // A shadowed row is found as a shorter stem before legacy's infinitive
+    // (دابنا), so one of legacy's two readings is not derived.
+    expect(other).toEqual(["دابتے =-x,-=x → =-x"]);
+  });
+
+  test("off, the same words are unknown", () => {
+    for (const { word } of derivedByParity.slice(0, 200))
+      expect(look(word, { ...NONE, compound: true }).some((r) => r.source === "derived")).toBe(
+        false,
+      );
+  });
+
+  test("a word of the lexicon is not derived again", () => {
+    expect(has("لیتا")).toBe(false);
+    expect(look("لیتا", ALL).map((r) => r.source)).toEqual(["derived"]);
+  });
+});
+
+describe("R-LEX-030: the compound split in the improved profile, at lex.compound", () => {
+  test("two known words typed without a space get their joined readings", () => {
+    // ہے and کس are both in the lexicon; ہےکس is not.
+    expect([has("ہے"), has("کس"), has("ہےکس")]).toEqual([true, true, false]);
+    const got = look("ہےکس", { ...NONE, compound: true });
+    const want = look("ہے", NONE).flatMap((a) => look("کس", NONE).map((b) => a.weight + b.weight));
+    expect(got.map((r) => r.weight)).toEqual(want);
+    expect(got.every((r) => r.source === "compound" && r.cost === 1)).toBe(true);
+    expect(got.every((r) => r.rules.at(-1) === "R-LEX-030")).toBe(true);
+    // Off, nothing.
+    expect(look("ہےکس", { ...NONE, derived: true })).toEqual([]);
+  });
+
+  test("R-TOK-010: a ZWNJ boundary is tried before the cuts from the left", () => {
+    // سرخانہ cuts as سر + خانہ and as سرخا + نہ; the first cut from the left
+    // wins unless a ZWNJ marks the other.
+    const at = (joins: number[]) =>
+      look("سرخانہ", { ...NONE, compound: true }, joins).map((r) => r.ids.length);
+    const left = look("سرخانہ", { ...NONE, compound: true });
+    const zwnj = look("سرخانہ", { ...NONE, compound: true }, [4]);
+    const parts = (a: string, b: string) =>
+      look(a, NONE).flatMap((x) => look(b, NONE).map((y) => x.weight + y.weight));
+    expect(left.map((r) => r.weight)).toEqual(parts("سر", "خانہ"));
+    expect(zwnj.map((r) => r.weight)).toEqual(parts("سرخا", "نہ"));
+    expect(at([4]).length).toBeGreaterThan(0);
+  });
+
+  test("no part is shorter than two letters", () => {
+    // و (one letter) is in the lexicon, so a cut after it would be found.
+    expect(has("و")).toBe(true);
+    const w = "ودل";
+    expect(has(w)).toBe(false);
+    expect(look(w, { ...NONE, compound: true })).toEqual([]);
+  });
+
+  test("the second part may derive, at both costs", () => {
+    // دل + لیتا: لیتا derives (R-LEX-020).
+    const got = look("دللیتا", { ...NONE, compound: true, derived: true });
+    expect(got.length).toBeGreaterThan(0);
+    expect(got.every((r) => r.cost === 2 && r.rules.includes("R-LEX-020"))).toBe(true);
+    expect(look("دللیتا", { ...NONE, compound: true })).toEqual([]);
+  });
+});
+
+describe("R-WGT-050: the ں variant of a ن entry costs lex.noon_variant", () => {
+  // A key whose only rows are the ں variant built from a ن entry.
+  const key = built
+    .keyList()
+    .find(
+      (k) =>
+        built.readings(k).length > 0 && built.readings(k).every((r) => r.source === "noon-ghunna"),
+    );
+
+  test("on, it is read at its cost; off, the word goes to derivation", () => {
+    expect(key).toBeDefined();
+    const k = key ?? "";
+    const on = look(k, { ...NONE, noonVariant: true });
+    expect(on.length).toBeGreaterThan(0);
+    expect(on.every((r) => r.cost === 1 && r.rules.includes("R-WGT-050"))).toBe(true);
+    expect(look(k, NONE)).toEqual([]);
+    expect(look(k, { ...NONE, derived: true }).every((r) => r.source === "derived")).toBe(true);
+  });
+});
+
+describe("WP-ENG-15: the switches are engine configuration", () => {
+  const catalogue: unknown = JSON.parse(
+    JSON.stringify(
+      catalogueArtefact(
+        readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+      ),
+    ),
+  );
+  const engine = createEngine({ lexicon: encodeLexicon(keyReadings(rows)).bytes, catalogue });
+
+  test("all three are on by default, and a non-boolean is refused", () => {
+    expect([
+      DEFAULT_CONFIG.lookupDerived,
+      DEFAULT_CONFIG.lookupCompound,
+      DEFAULT_CONFIG.lookupNoonVariant,
+    ]).toEqual([true, true, true]);
+    expect(() =>
+      resolveConfig(DEFAULT_CONFIG, { lookupDerived: "yes" as unknown as boolean }),
+    ).toThrow("lookupDerived must be true or false");
+  });
+
+  test("a derived word is shown with its source and cost, and off it is unknown", () => {
+    const on = engine.scanLine("لیتا رہا");
+    expect(on.words[0]?.readings.map((r) => [r.source, r.cost, r.rules])).toEqual([
+      ["derived", 1, ["R-LEX-020"]],
+    ]);
+    const off = engine.scanLine("لیتا رہا", { lookupDerived: false });
+    expect(off.level).toBe("notChecked");
+    expect(off.diagnostics.map((d) => d.code)).toContain("lex.unknown_word");
+    // Each switch changes the configuration hash.
+    expect(on.versions.config).not.toBe(off.versions.config);
+  });
+});

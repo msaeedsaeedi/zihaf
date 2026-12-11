@@ -18,6 +18,7 @@
 import type { WordCode } from "../lattice/legacy.ts";
 import {
   at,
+  LegacyFault,
   guessCode,
   isVowelPlusH,
   lengthTwoScan,
@@ -368,6 +369,25 @@ function derive(lex: Lexicon, word: string): Words {
       res.codes = res.codes.map((c) => (last(c) === "=" ? `${remove(c, c.length - 1, 1)}x` : c));
   }
   return res;
+}
+
+/**
+ * Suffix derivation (R-LEX-020) alone, for the improved profile: the
+ * derived codes and the stem's rows, or undefined if no stem is found or
+ * legacy's code would throw there. `lex` is the view the caller wants the
+ * stems looked up in.
+ */
+export function derivedReadings(
+  lex: Lexicon,
+  word: string,
+): { readonly codes: readonly string[]; readonly from: readonly (readonly Entry[])[] } | undefined {
+  try {
+    const d = derive(lex, word);
+    return d.ids.length > 0 ? { codes: d.codes, from: d.from } : undefined;
+  } catch (e) {
+    if (e instanceof LegacyFault) return undefined;
+    throw e;
+  }
 }
 
 /** wordCode (:1839): the dictionary with the rule of R-LEX-060, then derivation. */

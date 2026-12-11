@@ -71,7 +71,7 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
       checked++;
       if (hindiOf(r).length > 0) fit++;
     }
-    expect([mir.length, checked, fit]).toEqual([467, 231, 185]);
+    expect([mir.length, checked, fit]).toEqual([467, 381, 307]);
   });
 });
 
@@ -110,6 +110,6 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
       const h = hindiOf(r).length;
       if (h > 0 && h === r.matches.length) onlyHindi++;
     }
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 302, 68, 13]);
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 467, 117, 30]);
   });
 });

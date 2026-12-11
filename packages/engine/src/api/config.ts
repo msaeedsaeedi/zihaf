@@ -20,6 +20,16 @@ export interface EngineConfig {
   readonly metreGroups: readonly MetreGroup[];
   /** Language of messages in text output. */
   readonly language: Language;
+  /**
+   * Improved profile, lookup sources after the lexicon's own rows (R-LEX-001,
+   * WP-ENG-15): suffix derivation (R-LEX-020, `lex.derived`), the compound
+   * split (R-LEX-030, `lex.compound`) and the ں variant of a ن entry
+   * (R-WGT-050, `lex.noon_variant`). Each is a switch measured on and off
+   * (ADR-028).
+   */
+  readonly lookupDerived: boolean;
+  readonly lookupCompound: boolean;
+  readonly lookupNoonVariant: boolean;
 }
 
 export const DEFAULT_CONFIG: EngineConfig = {
@@ -28,6 +38,9 @@ export const DEFAULT_CONFIG: EngineConfig = {
   maxReadingsPerWord: 8,
   metreGroups: METRE_GROUPS,
   language: "ur",
+  lookupDerived: true,
+  lookupCompound: true,
+  lookupNoonVariant: true,
 };
 
 const whole = (v: number, min: number, name: string): void => {
@@ -47,6 +60,8 @@ export function resolveConfig(
     throw new RangeError(`config: profile ${JSON.stringify(c.profile)}`);
   if (!(LANGUAGES as readonly string[]).includes(c.language))
     throw new RangeError(`config: language ${JSON.stringify(c.language)}`);
+  for (const k of ["lookupDerived", "lookupCompound", "lookupNoonVariant"] as const)
+    if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
   whole(c.islahBudget, 0, "islahBudget");
   whole(c.maxReadingsPerWord, 1, "maxReadingsPerWord");
   for (const g of c.metreGroups)
@@ -81,6 +96,15 @@ export function hash53(data: Uint8Array | string): string {
 /** Hash of a resolved configuration (key order fixed). */
 export function configHash(c: EngineConfig): string {
   return hash53(
-    JSON.stringify([c.profile, c.islahBudget, c.maxReadingsPerWord, c.metreGroups, c.language]),
+    JSON.stringify([
+      c.profile,
+      c.islahBudget,
+      c.maxReadingsPerWord,
+      c.metreGroups,
+      c.language,
+      c.lookupDerived,
+      c.lookupCompound,
+      c.lookupNoonVariant,
+    ]),
   );
 }
