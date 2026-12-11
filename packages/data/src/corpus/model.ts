@@ -11,6 +11,7 @@ export const HEADERS = {
   differential: ["poem", "n", "poet", "text", "source"],
   spotCheck: ["id", "group", "text", "metre", "source"],
   broken: ["id", "text", "from", "op", "checked"],
+  corrections: ["line", "kind", "wikisource", "corrected", "source", "checked"],
 } as const;
 
 export type Table = keyof typeof HEADERS;

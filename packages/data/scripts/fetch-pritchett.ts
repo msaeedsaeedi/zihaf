@@ -13,50 +13,34 @@
 // --compare checks a hand-made table (ghazal, code, …: her G code in the
 // second column) against the pages, and reports ghazals it lacks.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readMetres } from "../src/catalogue/index.ts";
 import {
+  ghazalPage,
   matchEntry,
   parseGhazalPage,
   parseIndexPage,
   parseMetreChart,
+  PRITCHETT_CHART,
+  PRITCHETT_INDEXES,
+  PRITCHETT_SITE,
+  pritchettPages,
   readTable,
 } from "../src/corpus/index.ts";
 import { count, tsvTable, writeAll } from "../src/write.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
-const SITE = "https://franpritchett.com/00ghalib/";
-const INDEXES = ["a", "bm", "nh", "ye_1", "ye_2"].map((p) => `ghazindex_${p}.html`);
-const CHART = "about/txt_meters.html";
 
 const args = process.argv.slice(2);
 const opt = (name: string): string | undefined => {
   const i = args.indexOf(name);
   return i < 0 ? undefined : args[i + 1];
 };
-const cache = opt("--cache") ?? join(homedir(), ".cache", "zihaf", "pritchett");
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const site = pritchettPages(opt("--cache"));
+const page = site.page;
 
-let fetched = 0;
-/** A page from the cache, or fetched 3 s after the previous request. */
-async function page(path: string): Promise<string> {
-  const file = join(cache, path.replaceAll("/", "_"));
-  if (existsSync(file)) return readFileSync(file, "utf8");
-  await sleep(3000);
-  const res = await fetch(SITE + path, {
-    headers: { "User-Agent": "zihaf-data/1 (Urdu metre research; one request per 3 s)" },
-  });
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  const html = await res.text();
-  mkdirSync(cache, { recursive: true });
-  writeFileSync(file, html);
-  fetched++;
-  return html;
-}
-
-const chart = parseMetreChart(await page(CHART));
+const chart = parseMetreChart(await page(PRITCHETT_CHART));
 const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
 const byCode = new Map<string, string>();
 for (const [code, pattern] of chart) {
@@ -65,7 +49,7 @@ for (const [code, pattern] of chart) {
 }
 
 const entries = [];
-for (const p of INDEXES) entries.push(...parseIndexPage(await page(p)));
+for (const p of PRITCHETT_INDEXES) entries.push(...parseIndexPage(await page(p)));
 entries.sort((a, b) => a.ghazal - b.ghazal);
 for (const [i, e] of entries.entries())
   if (e.ghazal !== i + 1) throw new Error(`index: ghazal ${i + 1} missing or repeated`);
@@ -91,8 +75,7 @@ const rows: string[][] = [];
 const claimed = new Map<string, number>();
 let unmapped = 0;
 for (const e of entries) {
-  const n = String(e.ghazal).padStart(3, "0");
-  const { code, arshi } = parseGhazalPage(await page(`${n}/index_${n}.html`));
+  const { code, arshi } = parseGhazalPage(await page(ghazalPage(e.ghazal)));
   const metre = byCode.get(code) ?? "";
   if (metre === "") unmapped++;
   const m = matchEntry(e, poems);
@@ -110,7 +93,7 @@ for (const e of entries) {
     e.first,
     m?.poem ?? "",
     m === null ? "" : m.score.toFixed(2),
-    `${SITE}${n}/index_${n}.html`,
+    PRITCHETT_SITE + ghazalPage(e.ghazal),
   ]);
 }
 
@@ -124,7 +107,7 @@ await writeAll(
   ]),
 );
 console.log(
-  `${count(rows.length)} ghazals (${fetched} pages fetched); ${claimed.size} of ${poems.size} development poems matched; ${unmapped} codes without a single catalogue metre`,
+  `${count(rows.length)} ghazals (${site.fetched()} pages fetched); ${claimed.size} of ${poems.size} development poems matched; ${unmapped} codes without a single catalogue metre`,
 );
 
 const compare = opt("--compare");

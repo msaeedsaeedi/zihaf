@@ -7,13 +7,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readMetres } from "../src/catalogue/index.ts";
 import {
+  compareText,
   matchEntry,
   parseGhazalPage,
   parseIndexPage,
   parseMetreChart,
+  parseVerses,
   readTable,
   romanSkeleton,
   similarity,
+  textSkeleton,
   urduSkeleton,
 } from "../src/corpus/index.ts";
 
@@ -102,6 +105,118 @@ describe("page parsers", () => {
       ["G1", "=-==/=-==/=-="],
       ["G4", "=-=/-===+=-=/-==="],
     ]);
+  });
+});
+
+// Shapes of her ghazal pages: a plain heading (001), a path through the
+// parent folder (097), a verse she marks as left out of the divan (1,6x), a
+// bracketed heading quoting another ghazal's verse after a comment with a
+// link (008 quotes 2,1), and a verse whose paragraph she left unclosed (093).
+const GHAZAL = `<div class="verse-entry">
+<h3 class="verse-number">{<a href="1_01.html">1,1</a>}</h3>
+<p class="verse-text">
+  <em class="urdu">naqsh faryaadii hai kis kii sho;xii-e ta;hriir kaa</em>
+  <br />
+    <em class="urdu">kaa;Ga;zii hai pairahan har paikar-e ta.sviir kaa</em></p>
+</div>
+<div class="verse-entry">
+  <h3 class="verse-number">{<a href="../097/97_02.html">97,2</a>}</h3>
+  <p class="verse-text"> <em class="urdu">kab se huu;N kyaa bataa))uu;N jahaan-e
+    ;xaraab me;N<br />
+    shab'haa-e hijr ko bhii rakhuu;N gar ;hisaab me;N</em></p>
+</div>
+<div class="verse-entry">
+  <h3 class="verse-number">[<a href="../002/2_01.html">2,1</a>]</h3>
+  <p class="comment"> in Arshi the verse is a <a href="../apparatus/terms_index.html#fard">fard</a>.</p>
+  <p class="verse-text"> <em class="urdu">jaraa;hat tu;hfah<br />mubaarak baad asad</em></p>
+</div>
+<div class="verse-entry">
+<h3 class="verse-number">{<a href="1_06x.html">1,6x</a>}</h3>
+<p class="verse-text">
+  <em class="urdu">;xisht pusht-e dast-e ((ajz<br />
+  pur hu))aa hai sail se</em><em class="urdu"></em></p>
+</div>
+<div class="verse-entry">
+  <h3 class="verse-number">{<a href="../093/93_01.html">93,1</a>}</h3>
+  <p class="verse-text"> <em class="urdu">mat mardumak-e diidah me;N<br />
+    hai;N jam((a suvaidaa-e dil</em>
+  </div>
+  <div class="barrier"><h3 class="diamonds"><img src="x.gif" /></h3>`;
+
+describe("ghazal verses", () => {
+  test("every {G,V} verse, with its two lines; bracketed quotations skipped", () => {
+    expect(parseVerses(GHAZAL)).toEqual([
+      {
+        verse: 1,
+        unpublished: false,
+        lines: [ROMAN[0] ?? "", "kaa;Ga;zii hai pairahan har paikar-e ta.sviir kaa"],
+      },
+      {
+        verse: 2,
+        unpublished: false,
+        lines: [
+          "kab se huu;N kyaa bataa))uu;N jahaan-e ;xaraab me;N",
+          "shab'haa-e hijr ko bhii rakhuu;N gar ;hisaab me;N",
+        ],
+      },
+      {
+        verse: 6,
+        unpublished: true,
+        lines: [";xisht pusht-e dast-e ((ajz", "pur hu))aa hai sail se"],
+      },
+      {
+        verse: 1,
+        unpublished: false,
+        lines: ["mat mardumak-e diidah me;N", "hai;N jam((a suvaidaa-e dil"],
+      },
+    ]);
+  });
+  test("a verse without two lines, or a page without verses, is an error", () => {
+    expect(() =>
+      parseVerses(
+        `<h3 class="verse-number">{<a href="5_03.html">5,3</a>}</h3><p class="verse-text">one</p>`,
+      ),
+    ).toThrow("verse 03");
+    expect(() => parseVerses("<h2>Ghazal 5</h2>")).toThrow("no verses");
+  });
+});
+
+describe("comparing text", () => {
+  test("a word's final h is dropped on both sides, so spellings of a final vowel agree", () => {
+    // tamaashaa / تماشہ, gilah / گلا, bah ruu-e / بروئے.
+    expect(textSkeleton("tamaashaa kar", "roman")).toBe(textSkeleton("تماشہ کر", "urdu"));
+    expect(textSkeleton("kaa gilah", "roman")).toBe(textSkeleton("کا گلا", "urdu"));
+    expect(textSkeleton("bah ruu-e kaar", "roman")).toBe(textSkeleton("بروئے کار", "urdu"));
+    // Exact: ت م ش ک ر, the final h of tamaashah gone.
+    expect(textSkeleton("تماشہ کر", "urdu")).toBe("tmSkr");
+  });
+  test("a wrong letter, a missing word and a missing space still differ", () => {
+    const her = "nahii;N hai za;xm ko))ii ba;xye ke dar-;xvur mire tan me;N";
+    expect(textSkeleton("نہیں ہے زخم کوئی بخیے کے درخور مرے تن میں", "urdu")).toBe(
+      textSkeleton(her, "roman"),
+    );
+    expect(textSkeleton("نہیں ہے رخم کوئی بخیے کے درخور مرے تن میں", "urdu")).not.toBe(
+      textSkeleton(her, "roman"),
+    );
+    // ہےکس: one word, so ہے keeps its h.
+    expect(textSkeleton("ہےکس", "urdu")).not.toBe(textSkeleton("hai kis", "roman"));
+  });
+  test("each of our lines beside her closest line, wherever it is in the ghazal", () => {
+    const verses = parseVerses(GHAZAL);
+    const out = compareText(
+      [
+        "شب ہائے ہجر کو بھی رکھوں گر حساب میں",
+        "نقش فریادی ہےکس کی شوخئ تحریر کا",
+        "دل ناداں تجھے ہوا کیا ہے",
+      ],
+      verses,
+    );
+    expect(out.map((m) => m.at).slice(0, 2)).toEqual(["2.2", "1.1"]);
+    expect(out[0]?.score).toBe(1);
+    expect(out[1]?.score).toBeLessThan(1);
+    expect(out[1]?.score).toBeGreaterThan(0.9);
+    expect(out[2]?.score).toBeLessThan(0.5);
+    expect(compareText(["x"], [])).toEqual([{ ours: "x", hers: "", at: "", score: 0 }]);
   });
 });
 

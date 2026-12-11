@@ -55,7 +55,7 @@ LuaLaTeX (LuaHBTeX) from Debian's TeX Live, with Debian's biber and latexmk pack
 | Artefact: 88,871 keys, 98,836 readings, 777,697 bytes brotli; lookup parity 40,872 of 41,180 | `docs/evidence/lexicon-artefact.md` (generated) |
 | Weight parity: 97,758 readings; 13,000 and 2,407 random inputs | `docs/evidence/weights-parity.md` (generated) |
 | Oracle validation: 35 of 37 stored lines | `docs/evidence/oracle-validation.md` (generated) |
-| Corpora: Ghalib 3,159 lines in 271 ghazals; development 2,372; held-out 787 lines in 71 poems (26%), so 200 development poems; differential 19,264 lines, ≤ 3,500 per poet; spot-check 50; trusted broken 622; 885 source pages | `data/corpus/README.md`; Ch. 7 "Corpora" |
+| Corpora: Ghalib 3,157 lines in 271 ghazals; development 2,371; held-out 786 lines in 71 poems (26%), so 200 development poems; differential 19,264 lines, ≤ 3,500 per poet; spot-check 50; trusted broken 622; 885 source pages | `data/corpus/README.md`; Ch. 7 "Corpora" |
 | Tool spot checks, the Aruuz-Nigar run over Ghalib (9.2% of tokens guessed, 53.8% of lines with a guessed word) and the benchmark at scale (all percentages) | App. F (`docs/appendices/f-evidence.md`) |
 | Tiryaki's figures (77.6%, 28.4%, 90.6%), UPMVM's (94.6 and 94.4 F1) | App. F, "Prior work read in full" |
 

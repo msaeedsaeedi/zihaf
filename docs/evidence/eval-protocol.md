@@ -136,6 +136,7 @@ These happened before the split or the protocol, and are disclosed in the paper:
 - The scale benchmark (5 December 2026, App. F) ran Aruuz-Nigar and urdubahr.com's engine over the whole diwan, held-out poems included. Its whole-diwan statistics (for example, the common guessed spellings such as ں forms and ۓ) informed the coverage pack and the noon-ghunna variant (R-WGT-050). No Zihaf cost or cutoff was learned from it.
 - The improved profile's costs, and its metre prior above all, are learned partly from Ghalib's development poems, so held-out Ghalib is unseen text by a seen poet. The cross-poet profile (§2.3) measures what that is worth.
 - urdubahr.com's izafat model states that it was trained on Ghalib and Mir, so Ghalib is partly in-sample for that baseline (App. F).
+- The held-out text was compared with Pritchett's by a script that prints only counts and line IDs (#119, ADR-030): of 734 lines in the 62 poems matched to her ghazals, 30 differ from her text and 11 of those do not fit her metre in the legacy engine. They stay as typed (§2.2), so at most 11 lines of T-verse may fail for a typing error, the same for every system. No agent read the lines. The same cleaning as the development part removed tatweel from held-out lines and dropped one editor's note.
 - The maintainer knows Ghalib's diwan as a reader. The rule in §7 step 2 is what keeps held-out lines out of the engine's evidence.
 
 ## 9. What is reported if a claim fails
@@ -180,3 +181,4 @@ The scoring script is part of the tag: `packages/data/scripts/score.ts`, with it
 | 10 Dec 2026 | First version, accepted. | WP-RES-01. |
 | 11 Dec 2026 | T-labelled and T-golden take their labels from the expert through the review dashboard (WP-QA-06), not from Pritchett; her published labels are a cross-check, and agreement with them is reported. H1 is untested if the expert does not label the held-out poems. Before the tag. | No reply to OQ-08 (ADR-029). |
 | 11 Dec 2026 | Scoring script built (§10), with the choices §4 and §6 left open written down. Before the tag. | #45. |
+| 11 Dec 2026 | §8: the held-out text checked against Pritchett's by counts only; mistyped lines stay as §2.2 says. After the tag; no procedure changed. | #119, ADR-030. |

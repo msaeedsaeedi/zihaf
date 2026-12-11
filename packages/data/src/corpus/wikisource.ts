@@ -5,9 +5,15 @@
 // single-poem pages with the text in a `<poem>` block. Typing errors are kept
 // on purpose: they are realistic input (App. F, "Real text").
 
-/** One line of verse as typed on the page: spaces collapsed, markup removed. */
+/**
+ * One line of verse as typed on the page: spaces collapsed, markup and
+ * tatweel removed. Tatweel (U+0640) only stretches a letter; the engine
+ * removes it too (R-NRM-030), but a corpus line keeps no character a reader
+ * cannot see (#119).
+ */
 export function cleanLine(s: string): string {
   return s
+    .replace(/\u0640/gu, "")
     .replace(/<[^>]*>/g, " ")
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
     .replace(/'''?/g, "")
@@ -35,8 +41,10 @@ function verseLines(block: string): string[] {
       // than three Urdu words; no line of verse does.
       .filter((l) => l.split(" ").filter((w) => URDU_LETTER.test(w)).length >= 3)
       // Editorial notes (variant readings) start with * or name a manuscript
-      // (نسخہ, نسخۂ); the same filter as the research run (fetch_ghalib.py).
-      .filter((l) => !l.startsWith("*") && !/نسخ[ہۂ]/u.test(l))
+      // (نسخہ, نسخۂ, or نسخوں in the plural: ghalib:40:235, #119); the
+      // research run (fetch_ghalib.py) had the first two. نسخے alone is not
+      // matched: verse uses it (nazir:7400).
+      .filter((l) => !l.startsWith("*") && !/نسخ[ہۂ]|نسخوں/u.test(l))
       // A line wholly in quotes is an editor's marker ("اختتامِ حصہِ غزلیات").
       .filter((l) => !/^["“”«].*["“”»]$/u.test(l))
       // An editor's note ("نوٹ: …"), or a heading made only of heading words

@@ -8,11 +8,15 @@
 //   bun packages/data/scripts/fetch-corpus.ts --update   fetch the current revisions and pin them
 //
 // Writes data/corpus/{sources,ghalib,differential,spot-check}.tsv and
-// data/corpus/test/{ghalib.tsv,hashes.txt}. Labels are not touched.
+// data/corpus/test/{ghalib.tsv,hashes.txt}, with the corrections of
+// data/corpus/corrections.tsv applied to Ghalib's development lines.
+// Labels are not touched.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  applyCorrections,
+  readCorrections,
   lineHash,
   lineKey,
   parseDiwanPage,
@@ -245,8 +249,20 @@ for (const p of POETS) {
 // set is read by tests, and the held-out part must not be (§7).
 const forcedDev = new Set(ghalib.filter((r) => spotKeys.has(lineKey(r.text))).map((r) => r.poem));
 const isTest = (poem: string): boolean => !forcedDev.has(poem) && splitOf(poem) === "test";
-const dev = ghalib.filter((r) => !isTest(r.poem));
-const test = ghalib.filter((r) => isTest(r.poem));
+
+// Typing errors in development lines that Pritchett's text shows, corrected
+// in a reviewed table (#119, ADR-030). Held-out lines stay as typed (eval
+// protocol §2.2); the lint rejects a correction for one (L-36).
+const corrections = readCorrections(
+  readFileSync(join(CORPUS, "corrections.tsv"), "utf8"),
+  "corrections.tsv",
+);
+for (const c of corrections)
+  if (isTest(c.line.replace(/:\d+$/u, "")))
+    throw new Error(`corrections.tsv: ${c.line} is a held-out line`);
+const corrected = applyCorrections(ghalib, corrections);
+const dev = corrected.filter((r) => !isTest(r.poem));
+const test = corrected.filter((r) => isTest(r.poem));
 const hashes = [...new Set(test.map((r) => lineHash(r.text)))].sort();
 
 const cappedSources = new Set([...ghalib, ...capped].map((r) => r.source));

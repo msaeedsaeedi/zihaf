@@ -51,7 +51,7 @@ bun install && bun run check
    | `docs/build/` | `docs/build.sh` |
    | `paper/build/` | `paper/build.sh` |
    | `apps/web/dist/` | `apps/web/build.sh` (`bun run build`) |
-   | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv` and `README.md`) | `packages/data/scripts/fetch-corpus.ts` |
+   | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `packages/data/scripts/fetch-corpus.ts`, which applies `corrections.tsv` |
    | `data/corpus/pritchett-ghalib.tsv` | `packages/data/scripts/fetch-pritchett.ts` |
    | `data/corpus/broken.tsv` (except its `checked` column) | `packages/data/scripts/broken-corpus.ts` (oracle) |
 

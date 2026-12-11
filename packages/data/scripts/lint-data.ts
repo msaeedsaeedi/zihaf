@@ -70,6 +70,7 @@ const corpus = lintCorpus({
   broken: await text(join(CORPUS, "broken.tsv")),
   testGhalib: await text(join(CORPUS, "test", "ghalib.tsv")),
   testHashes: await text(join(CORPUS, "test", "hashes.txt")),
+  corrections: await text(join(CORPUS, "corrections.tsv")),
 });
 for (const i of corpus) console.error(`data/corpus/${i.file} ${i.rule}: ${i.message}`);
 const lexErrors = lex.filter((i) => i.level === "error");

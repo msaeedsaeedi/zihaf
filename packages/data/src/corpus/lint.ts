@@ -10,7 +10,10 @@
 //   L-34  the hash list is exactly the held-out lines, and no other corpus
 //         line is one of them (a leak)
 //   L-35  a broken line names a development line and differs from it
+//   L-36  a correction names a development line, of a known kind, and the
+//         line has its corrected text (the corpus was rebuilt after it)
 
+import { CORRECTION_KINDS } from "./corrections.ts";
 import { lineId, readTable, type Row } from "./model.ts";
 import { lineHash, lineKey, splitOf } from "./split.ts";
 
@@ -22,6 +25,7 @@ export interface CorpusFiles {
   readonly broken: string;
   readonly testGhalib: string;
   readonly testHashes: string;
+  readonly corrections: string;
 }
 
 export interface CorpusFinding {
@@ -54,6 +58,7 @@ export function lintCorpus(f: CorpusFiles): CorpusFinding[] {
   const spot = parse("spotCheck", f.spotCheck, "spot-check.tsv", ["metre", "source"]);
   const broken = parse("broken", f.broken, "broken.tsv", ["checked"]);
   const test = parse("ghalib", f.testGhalib, "test/ghalib.tsv");
+  const corrections = parse("corrections", f.corrections, "corrections.tsv", ["checked"]);
 
   // L-31
   const numbered = (rows: readonly { poem: string; n: string }[], file: string): void => {
@@ -140,6 +145,8 @@ export function lintCorpus(f: CorpusFiles): CorpusFinding[] {
     [diff.map((r) => [lineId(r), r.text] as const), "differential.tsv"],
     [spot.map((r) => [r.id, r.text] as const), "spot-check.tsv"],
     [broken.map((r) => [r.id, r.text] as const), "broken.tsv"],
+    [corrections.map((r) => [r.line, r.wikisource] as const), "corrections.tsv"],
+    [corrections.map((r) => [r.line, r.corrected] as const), "corrections.tsv"],
   ] as const)
     for (const [id, text] of texts)
       if (heldOut.has(lineHash(text))) err("L-34", file, `${id} is a held-out line`);
@@ -154,6 +161,20 @@ export function lintCorpus(f: CorpusFiles): CorpusFinding[] {
       err("L-35", "broken.tsv", `${b.id}: ${b.from} is not a development line`);
     else if (lineKey(from) === lineKey(b.text))
       err("L-35", "broken.tsv", `${b.id}: same as ${b.from}`);
+  }
+
+  // L-36
+  for (const c of corrections) {
+    if (!(CORRECTION_KINDS as readonly string[]).includes(c.kind))
+      err("L-36", "corrections.tsv", `${c.line}: unknown kind ${c.kind}`);
+    const text = devText.get(c.line);
+    if (text === undefined) err("L-36", "corrections.tsv", `${c.line} is not a development line`);
+    else if (text !== c.corrected)
+      err(
+        "L-36",
+        "corrections.tsv",
+        `${c.line} is not corrected in ghalib.tsv: rerun fetch-corpus.ts`,
+      );
   }
   return out;
 }
