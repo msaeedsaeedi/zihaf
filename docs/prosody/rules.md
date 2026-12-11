@@ -684,7 +684,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | One more closed syllable. |
 | Cost | Parity: 0. Improved: `licence.tashdid_dropped` for the undoubled reading. |
 | Examples | محبّت with shadda: مح-بت. |
-| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved: optional doubling with `licence.tashdid_dropped` is not built (#110). |
+| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved: optional doubling with `licence.tashdid_dropped` is not built (#34). The improved profile weighs a word from its letters only for unknown words, which get no reading until the unknown-word model (WP-ENG-10, #34); a word in the lexicon already carries its doubling from the vowelled form. The rule waits for #34 and is built with it. |
 
 #### R-WGT-080 Glides and silent و
 
@@ -698,7 +698,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | Weights as stated. |
 | Cost | `wgt.glide`, `wgt.silent_waw`. |
 | Examples | ہوئی `-x` (the proposed rule, for an unknown or derived word). Legacy differs: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
-| Tests | The rule, `wgt.glide` and `wgt.silent_waw` are not built (#110); names will contain `R-WGT-080`. |
+| Tests | The rule, `wgt.glide` and `wgt.silent_waw` are not built (#34); names will contain `R-WGT-080`. It waits for the unknown-word model (WP-ENG-10). Derived forms (R-LEX-020) take their weights from the stem's lexicon reading, and its suffix rules, not from letter counts (ہوائے `-=x`, فرمائیں `==x`; the split کمخواب `==-` from خواب `=-`), so the rule has no word to weigh until the model gives readings to unknown words. |
 
 ### Unknown words
 
