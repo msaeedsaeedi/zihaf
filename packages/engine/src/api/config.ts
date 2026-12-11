@@ -5,6 +5,7 @@
 // and throws.
 
 import { METRE_GROUPS, type MetreGroup } from "../catalogue/artefact.ts";
+import { checkCosts, type Costs, DEFAULT_COSTS } from "./costs.ts";
 
 export const PROFILES = ["parity", "improved"] as const;
 export type Profile = (typeof PROFILES)[number];
@@ -30,6 +31,8 @@ export interface EngineConfig {
   readonly lookupDerived: boolean;
   readonly lookupCompound: boolean;
   readonly lookupNoonVariant: boolean;
+  /** Improved profile: the ranking costs (R-RNK-010..030, WP-ENG-09). */
+  readonly costs: Costs;
 }
 
 export const DEFAULT_CONFIG: EngineConfig = {
@@ -41,6 +44,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
   lookupDerived: true,
   lookupCompound: true,
   lookupNoonVariant: true,
+  costs: DEFAULT_COSTS,
 };
 
 const whole = (v: number, min: number, name: string): void => {
@@ -62,6 +66,7 @@ export function resolveConfig(
     throw new RangeError(`config: language ${JSON.stringify(c.language)}`);
   for (const k of ["lookupDerived", "lookupCompound", "lookupNoonVariant"] as const)
     if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
+  checkCosts(c.costs);
   whole(c.islahBudget, 0, "islahBudget");
   whole(c.maxReadingsPerWord, 1, "maxReadingsPerWord");
   for (const g of c.metreGroups)
@@ -105,6 +110,7 @@ export function configHash(c: EngineConfig): string {
       c.lookupDerived,
       c.lookupCompound,
       c.lookupNoonVariant,
+      c.costs,
     ]),
   );
 }

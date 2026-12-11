@@ -128,6 +128,21 @@ interface Variant {
   readonly to: Carry;
   /** Cost of reading a final rule-made `x` long; undefined leaves `x` as it is. */
   readonly longCost?: number;
+  /** The licence this variant offers (with longCost: reading the `x` long). */
+  readonly licence?: Licence;
+}
+
+/** A licence by its field in LicenceCosts. */
+export type Licence = keyof LicenceCosts;
+
+/**
+ * An edge of the improved lattice, with the licence it is a choice of: an
+ * edge whose `used` is true pays that licence's cost, one whose `used` is
+ * false is the free alternative at the same place. Cost learning counts
+ * them (WP-ENG-09); the matcher does not read it.
+ */
+export interface ImprovedEdge extends LatticeEdge {
+  readonly licence?: { readonly kind: Licence; readonly used: boolean };
 }
 
 function toWeights(code: string): Weight[] {
@@ -147,7 +162,7 @@ function toWeights(code: string): Weight[] {
 export function improvedLattice(
   words: readonly WordReadings[],
   costs: LicenceCosts = PROVISIONAL_COSTS,
-): LatticeEdge[][] {
+): ImprovedEdge[][] {
   const n = words.length;
   // Readings after the rules the text asks for, word by word.
   const base: PricedCode[][] = [];
@@ -192,7 +207,13 @@ export function improvedLattice(
     const out: Variant[] = [];
     rs.forEach((r, reading) => {
       if (izafat[i] && r.code !== "") {
-        out.push({ ...r, reading, to: VOWEL_CARRIED, longCost: costs.izafatLong });
+        out.push({
+          ...r,
+          reading,
+          to: VOWEL_CARRIED,
+          longCost: costs.izafatLong,
+          licence: "izafatLong",
+        });
         return;
       }
       out.push({ ...r, reading, to: PLAIN });
@@ -206,6 +227,7 @@ export function improvedLattice(
             cost: r.cost,
             to: VOWEL_CARRIED,
             longCost: costs.atafLong,
+            licence: "atafLong",
           });
       }
       const first = next?.word[0];
@@ -223,6 +245,7 @@ export function improvedLattice(
             rules: [...r.rules, "R-CRW-030"],
             cost: r.cost + costs.alifWasl,
             to: CONSONANT_CARRIED,
+            licence: "alifWasl",
           });
       }
     });
@@ -235,7 +258,7 @@ export function improvedLattice(
     // edges reach, so no edge hangs from a state nothing enters.
     const incoming = new Set<Carry>([PLAIN]);
     for (const v of variants[i - 1] ?? []) incoming.add(v.to);
-    const edges: LatticeEdge[] = [];
+    const edges: ImprovedEdge[] = [];
     for (const from of incoming) {
       // After ataf, و has joined the word before it: no syllable of its own.
       if (from === VOWEL_CARRIED && ataf[i]) {
@@ -254,13 +277,27 @@ export function improvedLattice(
         const weights = toWeights(v.code);
         const common = { from, to: v.to, reading: v.reading, code: v.code, rules: v.rules };
         if (v.longCost !== undefined && weights[weights.length - 1] === "x") {
-          edges.push({ ...common, weights: [...weights.slice(0, -1), "-"], cost: v.cost });
+          const kind = v.licence;
+          edges.push({
+            ...common,
+            weights: [...weights.slice(0, -1), "-"],
+            cost: v.cost,
+            ...(kind && { licence: { kind, used: false } }),
+          });
           edges.push({
             ...common,
             weights: [...weights.slice(0, -1), "="],
             cost: v.cost + v.longCost,
+            ...(kind && { licence: { kind, used: true } }),
           });
-        } else edges.push({ ...common, weights, cost: v.cost });
+        } else if (v.licence === "alifWasl")
+          edges.push({
+            ...common,
+            weights,
+            cost: v.cost,
+            licence: { kind: "alifWasl", used: true },
+          });
+        else edges.push({ ...common, weights, cost: v.cost });
       }
     }
     return edges;

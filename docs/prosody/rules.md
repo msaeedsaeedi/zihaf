@@ -129,9 +129,9 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | ID | Title | Status | Source | Expert question |
 |---|---|---|---|---|
 | R-RNK-001 | Parity: all costs zero, legacy result order | legacy-only | `Scansion.cs:4232–4725`, `codeTree.cs:24–64`, `:812–915` | – |
-| R-RNK-010 | Licence costs, learned, with a floor and a ceiling | proposed | ADR-008; §6 "Ranking" | A1, A2 |
+| R-RNK-010 | Licence costs, learned, with a floor and a ceiling | proposed; built (cross-poet costs) | ADR-008; §6 "Ranking" | A1, A2 |
 | R-RNK-020 | Reading priors | proposed | §6 "Ranking" | – |
-| R-RNK-030 | Metre prior from frequency class | proposed | §6 "Ranking" | B4, OQ-14 |
+| R-RNK-030 | Metre prior from frequency class | proposed; built | §6 "Ranking" | B4, OQ-14 |
 | R-RNK-040 | Result levels: fits, not sure, does not fit, not checked | proposed | §6 "Ranking"; App. A | E1 |
 | R-RNK-050 | Final tie-break: cost, lexicon order, rule order | proposed | §6 "Model"; `packages/engine/src/kernel/model.ts` | – |
 
@@ -902,7 +902,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Statement | In the Hindi (mutaqarib-based) and zamzama (mutadarik-based) metres a long may be replaced by two shorts. Parity checks lines with legacy's state machines and a total length in morae, not a fixed pattern. Improved, proposed: each metre's catalogue pattern, where `(=)` is a long that may be two shorts in its place (Pritchett and Khaliq's Russell model, R1 §6.2). |
 | Applies | Every reading path, after the fixed metres, including a path whose first reading is empty, which the fixed metres skip (R-MTR-001; `getCode`, `codeTree.cs:784`). Each `x` is tried as `-` and `=` (`patternTree.cs:18–51`); the last syllable of the last word's reading counts as `=` if it is `x`, and nothing changes when that reading is empty (`codeTree.cs:162–167`). The original Hindi machine runs first, then zamzama (`patternTree.cs:52–89`). |
 | Effect | A path fits if no transition fails and its morae (long 2, short 1) are one of the metre's even totals ending in a long, or that total plus one ending in a long and a short (zamzama: 32/33, 24/25, 16/17, `patternTree.cs:130–177`; Hindi: 30/31, 22/23, 32/33, 14/15, 16/17, 10/11, 24/25, 8/9, `:323–450`). Legacy does not check the machine's final state. A character other than `=`, `-` or `x` has no transition (`StateMachine.cs:28–37`); two held legacy rows have one (`held.tsv`), and the parity lattice drops such readings. Legacy reports one result per accepted expansion of `x`, so a path can give a metre more than once. The lengths are legacy's, kept in the engine by legacy index: for zamzama 151 (16/17) the catalogue pattern `(=)=/(=)=/(=)=/(=)` gives 14 morae, a mismatch left for the expert (C-08). Improved: a path fits the metre's pattern with each `(=)` read as `=` or `--`, and every other syllable as written, so shorts come in pairs and a long splits only where the catalogue marks it. Two entries end in `(=)`, so their last long may split: Hindi 148 (`=(=)/=(=)`) and zamzama 151; the handbook says the line ends in a long, a mismatch left for the expert (C-08, B1); the extra final short where the entry lists `final_short` (R-MTR-002); no caesura, as the catalogue gives none. Zamzama 151 follows its pattern (14 morae). The handbook's freer rule (shorts in pairs anywhere, at most one long between the two, any length) and syncopation (`- = -`) are not built: measured on the improved lattices, they accept far more broken lines and prose (ADR-031). They wait for the expert (B1, through the review dashboard, #116). |
-| Cost | Parity: 0. Improved: `licence.hindi_split` per long read as two shorts, a provisional 1 until WP-ENG-09 (`PROVISIONAL_METRE_COSTS`), plus `licence.final_short` for the extra final short. |
+| Cost | Parity: 0. Improved: `licence.hindi_split` per long read as two shorts, learned (R-RNK-010; 1, the floor, in the cross-poet costs), plus `licence.final_short` for the extra final short. |
 | Examples | Ghazal 3 of the validation set: the poem mode also lists بحرِ ہندی/ متقارب مسدس مضاعف (`docs/evidence/oracle-validation.md`). |
 | Tests | `packages/data/test/hindi-parity.test.ts`: on every line of the `metre` fixture, each Hindi and zamzama metre is found as often as legacy finds it (legacy's `compressList` garbles the per-path codes, so lines are compared by counts). `packages/data/test/scan-parity.test.ts`: whole lines through the parity pipeline against the oracle's `scan` mode (`packages/data/test/fixtures/scan.jsonl`, 3,611 lines (3,561 of Mir, 50 of the spot-check set)). `packages/engine/test/lattice.test.ts`, "R-MTR-020: a code with another symbol has no edge". Improved: `packages/engine/test/matcher.test.ts` (the kernel against the reference matcher, with split costs, and on patterns over one machine word), `packages/engine/test/catalogue.test.ts` (forms and costs, "R-MTR-020: …"), `packages/data/test/matcher-improved.test.ts` (every fixture path against a string definition from `metres.tsv`), `packages/data/test/hindi-improved.test.ts` (Mir's lines, and the prose and broken lines that still fit), and the generated corpora (`packages/data/test/generated.test.ts`). |
 
@@ -963,6 +963,48 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | All 0. |
 | Examples | The behaviour diff (WP-QA-01) compares this order with the oracle. |
 | Tests | WP-ENG-05 and WP-QA-01; names contain `R-RNK-001`. `packages/data/test/api.test.ts` checks that each fixed metre's path in the API result is one legacy lists for that metre. |
+
+#### R-RNK-010 Licence costs, learned
+
+| Field | Content |
+|---|---|
+| Status | proposed (ADR-008, pending its acceptance condition) |
+| Profiles | improved |
+| Source | ADR-008; §6 "Stage 6". |
+| Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`) stay at the floor: a word's derived, split or ں reading is its only reading, so the cost is the same on every path of the line. |
+| Effect | Ranking only; no path is removed. |
+| Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. |
+| Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |
+| Tests | `packages/data/test/cost-learning.test.ts`; names contain `R-RNK-010`. The default is the cross-poet profile, learned by self-training without Ghalib (WP-ENG-09); learning with the expert's Ghalib labels is not built (#33), waiting for them (#116). |
+
+#### R-RNK-020 Reading priors
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | §6 "Reading priors"; [@R37]. |
+| Statement | Each reading carries a learned prior cost, so the more usual reading wins where the metre allows both. |
+| Applies | Words with more than one reading. |
+| Effect | Ranking only. |
+| Cost | Per reading. |
+| Examples | – |
+| Tests | Not built (#33): the lexicon artefact has no field for a learned prior, and the learner counts licences only. |
+
+#### R-RNK-030 Metre prior from frequency class
+
+| Field | Content |
+|---|---|
+| Status | proposed |
+| Profiles | improved |
+| Source | §6 "Stage 6"; catalogue `frequency` (OQ-14's default: legacy's usage flag). |
+| Statement | A match costs `metre.prior` by its metre's frequency class: per metre, the class's training lines over its metres, add-one smoothed, in bits below the best class, rounded, between 0 and 8. |
+| Applies | Every improved match. |
+| Effect | Added to the match's cost; matches are reordered by cost, ties keeping search order (R-RNK-050). |
+| Cost | `metre.prior`: learned, in `packages/engine/src/api/learned-costs.ts`. |
+| Examples | Common metres 0; rare metres 8 (1 training line in 13 rare metres against 6,269 in 139 common ones). |
+| Tests | `packages/data/test/cost-learning.test.ts`; names contain `R-RNK-030`. |
 
 #### R-RNK-040 Result levels
 
