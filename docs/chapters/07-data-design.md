@@ -111,7 +111,7 @@ Data pipeline. Every step runs in GitHub Actions; merge-to-live target is 15 min
 
 ## Operational data
 
-Two tables in D1: *reports* (versions, engine output, optional consented text, triage status) and an *audit log*. Unknown-word counts are deferred with FR-LEX-03. None stores IP addresses, user agents or identifiers of people. Columns and retention are in [Appendix @sec-formats].
+Two tables in D1: *reports* (versions, engine output, optional consented text, triage status) and an *audit log*. Unknown-word counts are deferred with FR-LEX-03 (ADR-023). None stores IP addresses, user agents or identifiers of people. Columns and retention are in [Appendix @sec-formats].
 
 ## Legacy migration {#sec-migration}
 

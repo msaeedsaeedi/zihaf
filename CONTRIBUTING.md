@@ -74,7 +74,17 @@ Rules (checked by [`.githooks/commit-msg`](.githooks/commit-msg) locally and by 
 ## Pull requests
 
 - Keep PRs small: one concern each. A large feature lands as several PRs behind a flag.
-- Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md); link the issue with `Closes #…`.
+- Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md); link the issue with `Closes #…` only if the PR meets every acceptance criterion of the issue. Tick each box in the issue, with the evidence (a test, a measurement, a section) in the PR. If any criterion is left, write `Refs #…` and say what is left and where it goes.
+
+### Deferred work
+
+Work a PR leaves for later needs an owner: an open issue, a work package in chapter 15, or an open question. "Later" with no owner is how the improved profile's lookup sources went unbuilt (#109).
+
+- Every sentence in `docs/` (except the changelog in `docs/index.md`) that puts work off ("not built yet", "not implemented", "deferred", "later work", "waits for") names its owner in the same sentence (`#…`, `WP-…`, `OQ-…`, or the `ADR-…` that decided it), or says the work is not planned.
+- A rule entry in `docs/prosody/rules.md` names a cost or diagnostic only if the engine has it. Otherwise a sentence of its Tests field names it, says it is not built and gives the issue: "Improved: `lex.derived` is not built (#109)." This matters most for rules listed under both profiles, where one profile can be built and the other not.
+- A Tests field's "names contain `R-…`" must match a test name; write "names will contain" for tests not written yet.
+- `packages/data/test/owners.test.ts` checks these as part of `bun test`. It reads wording, so it cannot tell whether a cited issue is still open or the right one, and the engine names some costs only in doc comments; a reviewer checks those.
+- The PR description lists what the PR defers and where each item goes. If an item has no issue yet, file one before merging.
 - Reviewers are requested automatically from [`CODEOWNERS`](.github/CODEOWNERS).
 
 ## CI

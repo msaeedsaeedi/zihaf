@@ -90,6 +90,6 @@ Built so far (`apps/cli`, run as `bun run zihaf …` in a checkout): `scan`, `is
 - **Options.** `--profile`, `--groups`, `--max-readings` (scan) and `--budget` (islah) set the configuration. Values outside the table above, or input over the CLI's ceilings, are refused, never cut down.
 - **Output.** `--format json` prints the engine's result unchanged (`PoemResult`, `IslahResult`, the metre entries, `Versions`; the schema tests in `apps/worker` check those against the schema). Text output is for reading and is not a stable format.
 - **Artefacts.** Read from `packages/data/dist`, or `--data dir`. Each file must match the size and SHA-256 in `version.json`.
-- **Exit codes.** 0 done; 1 failed (unreadable input, missing or corrupt artefacts, unknown metre, not built); 2 usage error. A line that does not fit is a result, not a failure.
+- **Exit codes.** 0 done; 1 failed (unreadable input, missing or corrupt artefacts, unknown metre, a command not built yet (`mcp`, WP-API-01)); 2 usage error. A line that does not fit is a result, not a failure.
 
 Packages: `@zihaf/engine`, `@zihaf/data` (artefacts, versioned with the data), `@zihaf/cli`.

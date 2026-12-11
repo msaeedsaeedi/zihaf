@@ -46,7 +46,7 @@ The agent lists tools and sends a whole ghazal in one call. Any Worker instance 
 
 Environments: *local* (local Worker and database, artefacts from the working tree), *preview* (one per pull request, used by end-to-end tests), *production* (from `main` after all gates; no manual deploys).
 
-Previews are Worker Previews of the same Worker, each reachable at `pr-<number>-zihaf.<subdomain>.workers.dev` until its pull request is merged or closed (workflow `preview`, §12). The URLs are public unless Cloudflare Access protects them. The deployment from `main` described above is not built yet: production holds the one manual deploy of 8 December 2026. Until the site (WP-WEB-01) and the Worker script (WP-API-01) exist, the Worker serves static assets only: a placeholder page and the data artefacts, built by `bun run build` into `apps/web/dist` (configuration `apps/worker/wrangler.jsonc`).
+Previews are Worker Previews of the same Worker, each reachable at `pr-<number>-zihaf.<subdomain>.workers.dev` until its pull request is merged or closed (workflow `preview`, §12). The URLs are public unless Cloudflare Access protects them. The deployment from `main` described above is not built yet (#106): production holds the one manual deploy of 8 December 2026. Until the site (WP-WEB-01) and the Worker script (WP-API-01) exist, the Worker serves static assets only: a placeholder page and the data artefacts, built by `bun run build` into `apps/web/dist` (configuration `apps/worker/wrangler.jsonc`).
 
 ## Capacity on the free plan
 

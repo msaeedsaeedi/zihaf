@@ -80,7 +80,7 @@ The two criteria every issue carries (docs updated, IDs in commits) are not list
 ## 4. Requirements against work packages
 
 - **FRs marked later:** all are owned by ADR-023, which defers them past v1 (FR-LEX-03, FR-MTR-02; FR-TAQ-11 and FR-ISL-06 were already later). FR-LEX-01 is withdrawn.
-- **QRs with no work package** in chapter 15's "Serves" column: QR-07 (byte-identical on any runtime), QR-08 (offline), QR-09 (cost), QR-10 (privacy) and QR-11 (accessibility). Chapter 11 names a verification for none of them: it lists an accessibility check for web and API as blocking, without naming QR-11, and that check is not built. #112 assigns owners and checks.
+- **QRs with no work package** in chapter 15's "Serves" column: QR-07 (byte-identical on any runtime), QR-08 (offline), QR-09 (cost), QR-10 (privacy) and QR-11 (accessibility). Chapter 11 names a verification for none of them: it lists an accessibility check for web and API as blocking, without naming QR-11, and that check is not built (#112). #112 assigns owners and checks.
 
 ## Not covered
 
