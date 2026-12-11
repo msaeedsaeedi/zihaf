@@ -52,6 +52,15 @@ Metamorphic
 
 Generators use fixed seeds; every CI run rebuilds the same sets.
 
+**Built (WP-QA-03).** `packages/data/src/generated/` holds the tiling and corruption generators; `packages/data/scripts/generated-corpora.ts` runs them in both profiles and writes `docs/evidence/generated-corpora.md`.
+
+- **Words.** Taken from the development Ghalib text, and kept only if the engine reads one alone with a single reading from the lexicon. Words open to cross-word rules are left out: alif-wasl, ataf, izafat marks (R-CRW-010).
+- **Tiling.** Covers every regular and rubai metre, in its pattern and in each variant form its catalogue entry lists (R-MTR-002..004), with a word boundary at each caesura. The extra short takes only a word ending in `-`, which both profiles accept. The Hindi and zamzama metres wait for their matching (WP-ENG-06, #30).
+- **Corruption.** Each base-form line gets one change: a word dropped, a word added, or a word replaced by one of other weights. A corruption is kept only if the line then fits no form of its metre that the profile accepts, even with `x` filling the extra short. Parity accepts both extra shorts in every metre (R-MTR-002, R-MTR-003), whatever the catalogue lists. The truth is written in the scoring script's fields (`metre`, `broken`).
+- **First run (11 December 2026).** 2,990 of 2,990 tiled lines get their metre in each profile, and no corruption still fits its metre.
+- **Gates.** A test runs both generators through the engine and fails on any miss. A second test breaks one metre in the catalogue artefact and expects exactly that metre's lines to miss, which shows the gate can fail.
+- **Not yet measured.** Islah accuracy on the corruption set (BM-ACC-05) waits for islah (WP-ENG-08, #32). The metamorphic checks are not built yet (#122).
+
 ## Benchmark suite
 
 | ID | Metric | Dataset | Target or gate |
