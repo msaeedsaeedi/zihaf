@@ -22,6 +22,6 @@ status: accepted
 
 **Consequences.** Nothing outside the project blocks it. Labels now cost expert time, which the dashboard exists to make small, one confirmation per ghazal or row. Cost learning (WP-ENG-09) and H1 wait for the labelled Ghalib batch instead of OQ-08. If the expert never labels the held-out poems, H1 is not tested, as the protocol already says.
 
-**Rejected.** Using Pritchett's labels without permission (her site refuses automated clients, and we asked first). Labelling from engine output, ours or another tool's (C-08). Leaving MS-1 open until someone replies.
+**Rejected.** Using Pritchett's labels without permission: we asked first, and silence is not permission. Labelling from engine output, ours or another tool's (C-08). Leaving MS-1 open until someone replies.
 
 **Amends.** ADR-026: golden v0 and the labelled corpora are no longer seeded from Pritchett's labels.

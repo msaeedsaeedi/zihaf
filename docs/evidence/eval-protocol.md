@@ -4,7 +4,7 @@ Pre-registered evaluation protocol for the research track (WP-RES-01, ADR-027). 
 
 The protocol fixes what is measured, on which data, against which systems, with which statistics, and what the paper says if a claim fails. It is fixed before cost learning (WP-ENG-09) starts, so no result can shape it.
 
-**State.** Accepted by the maintainer, 10 December 2026 (ADR-027). Not yet tagged: the tag waits for the scoring script (§10, #45).
+**State.** Accepted by the maintainer, 10 December 2026 (ADR-027); label source of T-labelled and T-golden changed by the maintainer, 11 December 2026 (ADR-029). Not yet tagged: the tag waits for the scoring script (§10, #45).
 
 ## 1. Claims and hypotheses
 
@@ -162,3 +162,4 @@ The scoring script is part of the tag. It reads system outputs in the result sch
 | Date | Change | Reason |
 |---|---|---|
 | 10 Dec 2026 | First version, accepted. | WP-RES-01. |
+| 11 Dec 2026 | T-labelled and T-golden take their labels from the expert through the review dashboard (WP-QA-06), not from Pritchett; H1 is untested if the expert does not label the held-out poems. Before the tag. | No reply to OQ-08 (ADR-029). |
