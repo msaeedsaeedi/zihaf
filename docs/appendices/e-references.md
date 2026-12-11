@@ -7,7 +7,7 @@ R1
 : F. W. Pritchett and Khaliq Ahmad Khan. *Urdu Meter: A Practical Handbook*. Online edition, Columbia University.
 
 R2
-: F. W. Pritchett. *A Desertful of Roses: The Urdu Ghazals of Mirza Asadullah Khan Ghalib*. Columbia University. <https://www.columbia.edu/itc/mealac/pritchett/00ghalib/>
+: F. W. Pritchett. *A Desertful of Roses: The Urdu Ghazals of Mirza Asadullah Khan Ghalib*. <https://franpritchett.com/00ghalib/> (formerly at Columbia University)
 
 R3
 : R. Baeza-Yates and G. H. Gonnet. A new approach to text searching. *Communications of the ACM* 35(10):74–82, 1992.

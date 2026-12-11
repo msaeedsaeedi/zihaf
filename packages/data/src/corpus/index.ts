@@ -4,3 +4,4 @@ export * from "./split.ts";
 export * from "./wikisource.ts";
 export * from "./broken.ts";
 export * from "./lint.ts";
+export * from "./pritchett.ts";
