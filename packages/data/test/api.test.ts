@@ -19,7 +19,6 @@ import {
   ENGINE_VERSION,
   type Engine,
   hash53,
-  type LineResult,
   OPERATIONS,
   resolveConfig,
   tokenise,
@@ -183,7 +182,8 @@ describe("WP-ENG-12 R-RNK-001: the parity profile through the API, against the o
 
 /** The metre's pattern as a regular expression over `-` and `=` for a variant (R-MTR-001..004). */
 function patternOf(pattern: string, variant: string): RegExp {
-  const [a = "", b] = pattern.replaceAll("/", "").split("+");
+  // A Hindi or zamzama (=) is a long or two shorts (R-MTR-020).
+  const [a = "", b] = pattern.replaceAll("/", "").replaceAll("(=)", "(?:=|--)").split("+");
   const body =
     variant === "caesuraShort" || variant === "both" ? `${a}-${b ?? ""}` : `${a}${b ?? ""}`;
   const tail = variant === "finalShort" || variant === "both" ? "-" : "";
@@ -221,7 +221,7 @@ describe("WP-ENG-12: the improved profile through the API", () => {
     ];
     for (const [r, isImproved] of all)
       for (const m of r.matches) {
-        if (m.weights === null) continue; // Hindi and zamzama (R-MTR-020)
+        if (m.weights === null) continue; // parity's Hindi and zamzama machines (R-MTR-020)
         // The path names a reading of each word, or -1 where none is taken.
         expect(m.path?.length).toBe(r.words.length);
         m.path?.forEach((k, w) => {
@@ -297,19 +297,30 @@ describe("WP-ENG-12: the improved profile through the API", () => {
     expect(r.words[1]?.confidence).toBeNull();
   });
 
-  test("Hindi and zamzama are flagged as not built in the improved profile only", () => {
-    const flagged = (l: LineResult) => l.diagnostics.some((d) => d.code === "api.hindi_not_built");
-    expect(flagged(engine.scanLine("دل"))).toBe(true);
-    expect(flagged(engine.scanLine("دل", { metreGroups: ["regular"] }))).toBe(false);
-    expect(flagged(engine.scanLine("دل", { profile: "parity" }))).toBe(false);
-    // With only those groups nothing is checked at all: not "does not fit".
+  test("R-MTR-020: the improved profile checks Hindi and zamzama metres too", () => {
+    // Nothing says they are missing any more.
+    expect(Object.keys(DIAGNOSTICS)).not.toContain("api.hindi_not_built");
+    // With only those groups a line is checked: "does not fit", not "not checked".
     for (const g of ["hindi", "zamzama"] as const) {
       const r = engine.scanLine("دل ہے", { metreGroups: [g] });
-      expect([r.level, r.matches]).toEqual(["notChecked", []]);
+      expect([r.level, r.matches, r.diagnostics]).toEqual(["noFit", [], []]);
     }
-    expect(engine.scanLine("دل ہے", { metreGroups: ["hindi", "rubai"] }).level).not.toBe(
-      "notChecked",
-    );
+    // An artefact with no metre in the groups asked for checks nothing (R-RNK-040).
+    const regularOnly = createEngine({
+      lexicon,
+      catalogue: {
+        ...(catalogue as { metres: { group: string }[] }),
+        metres: (catalogue as { metres: { group: string }[] }).metres.filter(
+          (m) => m.group === "regular",
+        ),
+      },
+    });
+    expect(regularOnly.scanLine("دل ہے", { metreGroups: ["hindi"] }).level).toBe("notChecked");
+    // Mir's line (r4 T04) fits Hindi metre with one long read as two shorts.
+    const mir = engine.scanLine("پتا پتا بوٹا بوٹا حال ہمارا جانے ہے", { metreGroups: ["hindi"] });
+    expect(mir.matches.map((m) => [m.metreId, m.variant, m.cost, m.weights])).toEqual([
+      ["hindi-mutaqarib-musamman-muzaaf", "base", 1, "=x=x=x=x=--=x=xx"],
+    ]);
   });
 
   test("digits are shown, not scanned, and get path -1", () => {

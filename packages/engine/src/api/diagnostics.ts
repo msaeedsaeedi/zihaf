@@ -58,11 +58,6 @@ export const DIAGNOSTICS = {
     rule: null,
     en: "The legacy engine fails on this line, so the parity profile does too.",
   },
-  "api.hindi_not_built": {
-    severity: "info",
-    rule: "R-MTR-020",
-    en: "Hindi and zamzama metres are not checked in the improved profile yet.",
-  },
   "api.islah_not_built": {
     severity: "info",
     rule: null,
@@ -89,5 +84,5 @@ export function diagnostic(
 }
 
 /** A notice that a part of the result is not built yet. */
-export const notBuilt = (what: "hindi" | "islah"): DiagnosticResult =>
-  diagnostic(what === "hindi" ? "api.hindi_not_built" : "api.islah_not_built", null);
+export const notBuilt = (what: "islah"): DiagnosticResult =>
+  diagnostic(`api.${what}_not_built`, null);

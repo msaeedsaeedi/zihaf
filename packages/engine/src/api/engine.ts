@@ -234,8 +234,6 @@ export function createEngine(
     const diagnostics: DiagnosticResult[] = line.diagnostics.map((d: Diagnostic) =>
       diagnostic(d.code, { start: d.from, end: d.to }),
     );
-    if (c.metreGroups.some((g) => g === "hindi" || g === "zamzama"))
-      diagnostics.push(notBuilt("hindi"));
     const words: WordAnalysis[] = [];
     const scanned: number[] = [];
     const priced: PricedCode[][] = [];
@@ -280,8 +278,8 @@ export function createEngine(
       if (line.scan) diagnostics.push(diagnostic("tok.nothing_to_scan", null));
       return { level: "notChecked", words, matches: [], diagnostics };
     }
-    // An unknown word, or no metre the improved profile can check (only Hindi
-    // and zamzama asked for): nothing was checked (R-RNK-040).
+    // An unknown word, or no metre in the groups asked for (an artefact
+    // without them): nothing was checked (R-RNK-040).
     const cat = improvedCat(c);
     if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };

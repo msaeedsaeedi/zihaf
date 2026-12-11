@@ -104,14 +104,19 @@ function derived(lat: Lattice, seeds: readonly number[]): Pattern | undefined {
     } else if (w === "=" && next() % 2 === 0) tokens.push("L");
     else tokens.push(w === "=" ? "=" : "-");
   }
-  return { tokens: tokens.length > 15 ? tokens.slice(0, 15) : tokens, caesuras: [] };
+  return { tokens, caesuras: [] };
 }
 
-// Some patterns carry a cost of their own (a metre licence).
+// Some patterns carry a cost of their own (a metre licence), and some with
+// substitutable longs a cost per split (R-MTR-020).
 const priced = (p: fc.Arbitrary<Pattern>): fc.Arbitrary<Pattern> =>
   fc
-    .tuple(p, fc.option(fc.nat(3), { nil: undefined }))
-    .map(([q, cost]) => (cost === undefined ? q : { ...q, cost }));
+    .tuple(p, fc.option(fc.nat(3), { nil: undefined }), fc.option(fc.nat(3), { nil: undefined }))
+    .map(([q, cost, splitCost]) => ({
+      ...q,
+      ...(cost === undefined ? {} : { cost }),
+      ...(splitCost === undefined || !q.tokens.includes("L") ? {} : { splitCost }),
+    }));
 
 export const scanCase: fc.Arbitrary<{ lattice: Lattice; patterns: Pattern[] }> = fc
   .tuple(
@@ -127,9 +132,51 @@ export const scanCase: fc.Arbitrary<{ lattice: Lattice; patterns: Pattern[] }> =
       const p = derived(lat, seeds);
       return p ? [p] : [];
     });
-    const patterns = [...random, ...fromPaths.map((p, i) => (i % 2 ? { ...p, cost: i } : p))];
+    const patterns = [
+      ...random,
+      ...fromPaths.map((p, i) => {
+        const q = i % 2 ? { ...p, cost: i } : p;
+        return q.tokens.includes("L") && i % 3 !== 2 ? { ...q, splitCost: i % 3 } : q;
+      }),
+    ];
     return {
       lattice: lat,
       patterns: patterns.length > 0 ? patterns : [{ tokens: ["="], caesuras: [] }],
+    };
+  });
+
+/**
+ * Long lines and Hindi-style patterns only: up to 10 words of one or two
+ * readings, so patterns run past 15 tokens and their automata past one
+ * machine word (R-MTR-020). Few readings keep the reference's enumeration small.
+ */
+export const longHindiCase: fc.Arbitrary<{ lattice: Lattice; patterns: Pattern[] }> = fc
+  .tuple(
+    fc.array(
+      fc.array(
+        fc.record({
+          from: fc.constant<Carry>(0),
+          to: fc.constant<Carry>(0),
+          weights: fc.array(weight, { minLength: 1, maxLength: 4 }),
+          cost: fc.nat(3),
+        }),
+        { minLength: 1, maxLength: 2 },
+      ),
+      { minLength: 6, maxLength: 10 },
+    ),
+    fc.array(fc.array(fc.nat(1000), { minLength: 8, maxLength: 8 }), {
+      minLength: 2,
+      maxLength: 4,
+    }),
+    fc.nat(3),
+  )
+  .map(([lat, seedSets, splitCost]) => {
+    const patterns = seedSets.flatMap((seeds) => {
+      const p = derived(lat, seeds);
+      return p?.tokens.includes("L") ? [{ ...p, splitCost }] : [];
+    });
+    return {
+      lattice: lat,
+      patterns: patterns.length > 0 ? patterns : [{ tokens: ["L"], caesuras: [] }],
     };
   });

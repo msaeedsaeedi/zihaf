@@ -11,6 +11,7 @@ import {
   comparePaths,
   decodeCatalogue,
   improvedCatalogue,
+  patternTokens,
   matchImproved,
   PROVISIONAL_METRE_COSTS,
   parityCatalogue,
@@ -173,7 +174,7 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004: parity forms", () => {
     );
   });
 
-  test("Hindi and zamzama metres are left to WP-ENG-06", () => {
+  test("in parity, Hindi and zamzama metres go to legacy's machines, not to pattern forms", () => {
     const cat = parityCatalogue(
       decodeCatalogue(
         artefact(
@@ -223,13 +224,14 @@ describe("R-MTR-001: in parity an empty first reading never matches", () => {
 });
 
 describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's variants", () => {
-  const forms = (m: CatalogueMetre, costs = { finalShort: 2, caesuraShort: 3 }) => {
+  const forms = (m: CatalogueMetre, costs = { finalShort: 2, caesuraShort: 3, hindiSplit: 4 }) => {
     const cat = improvedCatalogue(decodeCatalogue(artefact(m)) as never, costs);
     return cat.patterns.map((p, i) => ({
       form: cat.forms[i]?.form,
       tokens: p.tokens.join(""),
       caesuras: p.caesuras,
       cost: p.cost,
+      ...(p.splitCost === undefined ? {} : { splitCost: p.splitCost }),
     }));
   };
 
@@ -265,8 +267,26 @@ describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's v
     ).toEqual(["as-written", "final-short"]);
   });
 
+  test("R-MTR-020: a Hindi or zamzama (=) is a substitutable long, each split at its cost", () => {
+    const hindi = { group: "hindi" as const, usage: null };
+    expect(forms(metre({ ...hindi, pattern: "=(=)/=(=)/=", variants: ["final_short"] }))).toEqual([
+      { form: "as-written", tokens: "=L=L=", caesuras: [], cost: 0, splitCost: 4 },
+      { form: "final-short", tokens: "=L=L=-", caesuras: [], cost: 2, splitCost: 4 },
+    ]);
+    expect(
+      forms(metre({ group: "zamzama", usage: null, pattern: "(=)=/(=)", variants: [] })),
+    ).toEqual([{ form: "as-written", tokens: "L=L", caesuras: [], cost: 0, splitCost: 4 }]);
+    // L is written only as (=), and never with a caesura. The artefact decoder
+    // refuses both too; patternTokens does not rely on it.
+    expect(() => patternTokens("=L/=")).toThrow("pattern =L/=: L");
+    expect(() => patternTokens("=(=)+=(=)")).toThrow("a caesura with substitutable longs");
+    expect(patternTokens("=(=)/=").tokens).toEqual(["=", "L", "="]);
+    // A regular metre has no substitutable long, so no split cost.
+    expect(forms(metre({ pattern: "==", variants: [] }))[0]).not.toHaveProperty("splitCost");
+  });
+
   test("the provisional costs are 1 each", () => {
-    expect(PROVISIONAL_METRE_COSTS).toEqual({ finalShort: 1, caesuraShort: 1 });
+    expect(PROVISIONAL_METRE_COSTS).toEqual({ finalShort: 1, caesuraShort: 1, hindiSplit: 1 });
   });
 });
 
@@ -292,6 +312,31 @@ describe("R-MTR-010 R-RNK-050: improved matches, cheapest form first", () => {
       ["long", "as-written", 0],
       ["short", "final-short", 1],
     ]);
+  });
+
+  test("R-MTR-020: a split long costs licence.hindi_split; the metre without splits comes first", () => {
+    const cat = improvedCatalogue(
+      decodeCatalogue(
+        artefact(
+          metre({ id: "h", legacyIndex: 1, group: "hindi", usage: null, pattern: "=(=)/=(=)/=" }),
+          metre({ id: "r", legacyIndex: 2, pattern: "=--=--=", variants: [] }),
+        ),
+      ) as never,
+    );
+    // =--=--= is the regular metre as written, and the Hindi one with two splits.
+    expect(matchImproved(cat, [[edge("=--=--=")]]).map((m) => [m.metre.id, m.cost])).toEqual([
+      ["r", 0],
+      ["h", 2],
+    ]);
+    // One split costs 1; a lone short is no split, and fits nothing.
+    expect(matchImproved(cat, [[edge("=--===")]]).map((m) => [m.metre.id, m.cost])).toEqual([
+      ["h", 1],
+    ]);
+    expect(matchImproved(cat, [[edge("=-===")]])).toEqual([]);
+    // Of two readings, the one with fewer splits is the path.
+    expect(matchImproved(cat, [[edge("=--==="), edge("=====")]]).map((m) => m.path)).toEqual([[1]]);
+    // The last long is no (=), so it never splits.
+    expect(matchImproved(cat, [[edge("====--")]])).toEqual([]);
   });
 
   test("x fills the extra final short in the improved profile", () => {
@@ -331,6 +376,27 @@ describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference m
     const ts = weights.map((w, k) => (w === "x" ? ((seed >> k) & 1 ? "=" : "-") : w));
     // Sometimes drop the last syllable, so the final-short form is what fits.
     if (seed % 3 === 0 && ts.length > 2 && ts.at(-1) === "-") ts.pop();
+    // Some are Hindi metres: two shorts, and some longs, folded into (=)
+    // (R-MTR-020); no caesura.
+    if (seed % 4 === 1) {
+      let pattern = "";
+      for (let k = 0; k < ts.length; k++) {
+        if (ts[k] === "-" && ts[k + 1] === "-") {
+          pattern += "(=)";
+          k++;
+        } else if (ts[k] === "=" && (seed >> k) & 1) pattern += "(=)";
+        else pattern += ts[k];
+      }
+      const variants = seed % 5 === 0 ? [] : (["final_short"] as const);
+      return metre({
+        id: `m${i}`,
+        legacyIndex: i,
+        group: "hindi",
+        usage: null,
+        pattern,
+        variants: [...variants],
+      });
+    }
     const c = ts.length > 2 && seed % 2 === 0 ? 1 + (seed % (ts.length - 1)) : undefined;
     const pattern =
       c === undefined ? ts.join("") : `${ts.slice(0, c).join("")}+${ts.slice(c).join("")}`;
@@ -353,11 +419,13 @@ describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference m
 
   test("10,000 random lattices: same metres, forms, costs and paths", () => {
     let matched = 0;
+    let hindi = 0;
     fc.assert(
       fc.property(scanCaseImproved, ({ lattice: lat, metres }) => {
         const cat = improvedCatalogue(decodeCatalogue(artefact(...metres)) as never, {
           finalShort: 2,
           caesuraShort: 3,
+          hindiSplit: 4,
         });
         const best = new Map<number, { cost: number; path: readonly number[]; pattern: number }>();
         for (const m of referenceScan(lat, cat.patterns)) {
@@ -377,9 +445,12 @@ describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference m
         );
         expect(got).toEqual(want);
         if (want.length > 0) matched++;
+        if (got.some((g) => cat.metres.find((m) => g.startsWith(`["${m.id}"`))?.group === "hindi"))
+          hindi++;
       }),
       { numRuns: 10_000, seed: 29 },
     );
     expect(matched).toBeGreaterThan(2_000);
+    expect(hindi).toBeGreaterThan(500);
   });
 });

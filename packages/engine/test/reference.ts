@@ -65,29 +65,52 @@ export function allPaths(lattice: Lattice): Path[] {
 }
 
 /**
- * Every concrete weight string of a pattern: each `L` is `=` or `--`. `S`
- * stays `S`, a short that only `-` fills, and `X` stays `X`, a syllable only
- * `x` fills.
+ * Every concrete weight string of a pattern, with how many of its `L` it
+ * reads as `--` rather than `=`. `S` stays `S`, a short that only `-`
+ * fills, and `X` stays `X`, a syllable only `x` fills.
  */
-export function expand(p: Pattern): string[] {
-  return p.tokens.reduce<string[]>(
-    (acc, t) => acc.flatMap((s) => (t === "L" ? [s + "=", s + "--"] : [s + t])),
-    [""],
+export function expandCounted(p: Pattern): { form: string; splits: number }[] {
+  return p.tokens.reduce<{ form: string; splits: number }[]>(
+    (acc, t) =>
+      acc.flatMap(({ form, splits }) =>
+        t === "L"
+          ? [
+              { form: form + "=", splits },
+              { form: form + "--", splits: splits + 1 },
+            ]
+          : [{ form: form + t, splits }],
+      ),
+    [{ form: "", splits: 0 }],
   );
 }
 
-export function pathMatches(path: Path, p: Pattern): boolean {
+/**
+ * The fewest splits with which `path` matches `p`, or undefined if it does
+ * not match (§6 "Model": an exact match).
+ */
+export function pathSplits(path: Path, p: Pattern): number | undefined {
   // R-MTR-010: every caesura falls on a plain word boundary.
-  if (!p.caesuras.every((c) => path.plainBoundaries.has(c))) return false;
+  if (!p.caesuras.every((c) => path.plainBoundaries.has(c))) return undefined;
   // R-MTR-010, parity: no word of two or more syllables ends one syllable
   // after a legacy caesura unless its last weight is `-`.
   for (const c of p.legacyCaesuras ?? [])
-    if (path.words.some((w) => w.end === c + 1 && w.length >= 2 && w.last !== "-")) return false;
+    if (path.words.some((w) => w.end === c + 1 && w.length >= 2 && w.last !== "-"))
+      return undefined;
   const fits = (w: Weight, t: string | undefined): boolean =>
     t === "S" ? w === "-" : t === "X" ? w === "x" : w === "x" || w === t;
-  return expand(p).some(
-    (s) => s.length === path.weights.length && path.weights.every((w, k) => fits(w, s[k])),
-  );
+  let fewest: number | undefined;
+  for (const { form, splits } of expandCounted(p))
+    if (
+      form.length === path.weights.length &&
+      path.weights.every((w, k) => fits(w, form[k])) &&
+      (fewest === undefined || splits < fewest)
+    )
+      fewest = splits;
+  return fewest;
+}
+
+export function pathMatches(path: Path, p: Pattern): boolean {
+  return pathSplits(path, p) !== undefined;
 }
 
 /** All exact matches with their cheapest path, by pattern index. */
@@ -95,10 +118,14 @@ export function referenceScan(lattice: Lattice, patterns: readonly Pattern[]): M
   const paths = allPaths(lattice);
   const out: Match[] = [];
   patterns.forEach((p, i) => {
-    let best: Path | undefined;
+    let best: { cost: number; edges: readonly number[] } | undefined;
     for (const path of paths) {
-      if (!pathMatches(path, p)) continue;
-      if (!best || comparePaths(path.cost, path.edges, best.cost, best.edges) < 0) best = path;
+      const splits = pathSplits(path, p);
+      if (splits === undefined) continue;
+      // Each long read as two shorts costs the pattern's split cost (R-MTR-020).
+      const cost = path.cost + splits * (p.splitCost ?? 0);
+      if (!best || comparePaths(cost, path.edges, best.cost, best.edges) < 0)
+        best = { cost, edges: path.edges };
     }
     // A pattern's own cost (a metre licence, R-MTR-002..004) adds to every
     // path, so it does not change which path is cheapest.

@@ -60,6 +60,11 @@ export interface Pattern {
    * as the extra final short (R-MTR-002..004, improved profile). Default 0.
    */
   readonly cost?: number;
+  /**
+   * Cost of each `L` read as two shorts (`licence.hindi_split`, R-MTR-020,
+   * improved profile), added along the path. Default 0.
+   */
+  readonly splitCost?: number;
 }
 
 /** An exact match and the cheapest path that produces it. */

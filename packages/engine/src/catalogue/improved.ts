@@ -9,6 +9,12 @@
 // (R-MTR-010): a word boundary whose last carry state is plain. In the
 // caesura-short form the extra short ends the first half-line, so the
 // caesura falls after it.
+//
+// Hindi and zamzama metres (R-MTR-020, ADR-031) are matched by their
+// catalogue patterns: each `(=)` is a long that may be read as two shorts in
+// its place (token `L`, the automaton track), at `licence.hindi_split` per
+// split. The handbook's freer rule (shorts in pairs anywhere, a long between
+// them) is left to the expert (B1).
 
 import { type Catalogue, compile } from "../kernel/compile.ts";
 import { type Counters, matchAll } from "../kernel/match.ts";
@@ -23,10 +29,16 @@ export interface MetreCosts {
   readonly finalShort: number;
   /** `licence.caesura_short` (R-MTR-003). */
   readonly caesuraShort: number;
+  /** `licence.hindi_split`, per long read as two shorts (R-MTR-020). */
+  readonly hindiSplit: number;
 }
 
 /** A floor of 1 for each licence until WP-ENG-09 learns the costs. */
-export const PROVISIONAL_METRE_COSTS: MetreCosts = { finalShort: 1, caesuraShort: 1 };
+export const PROVISIONAL_METRE_COSTS: MetreCosts = {
+  finalShort: 1,
+  caesuraShort: 1,
+  hindiSplit: 1,
+};
 
 /** The improved profile's forms of a metre (R-MTR-001..004). */
 export type ImprovedForm = "as-written" | "final-short" | "caesura-short" | "both";
@@ -49,20 +61,25 @@ export interface MetreMatch {
   readonly path: readonly number[];
 }
 
-function tokens(pattern: string): { tokens: Token[]; caesura: number | undefined } {
-  const plain = pattern.replaceAll("/", "");
+/**
+ * A catalogue pattern as tokens: `=` and `-`, and `(=)`, a long that may be
+ * two shorts (`L`, R-MTR-020); `/` between feet, `+` at the caesura.
+ */
+export function patternTokens(pattern: string): { tokens: Token[]; caesura: number | undefined } {
+  // `L` is only ever written `(=)`, and these metres have no caesura.
+  if (pattern.includes("L")) throw new Error(`catalogue: pattern ${pattern}: L`);
+  if (pattern.includes("(=)") && pattern.includes("+"))
+    throw new Error(`catalogue: pattern ${pattern}: a caesura with substitutable longs`);
+  const plain = pattern.replaceAll("/", "").replaceAll("(=)", "L");
   const at = plain.indexOf("+");
   const ts = Array.from(plain.replace("+", ""), (c) => {
-    if (c !== "=" && c !== "-") throw new Error(`catalogue: pattern ${pattern}: ${c}`);
+    if (c !== "=" && c !== "-" && c !== "L") throw new Error(`catalogue: pattern ${pattern}: ${c}`);
     return c as Token;
   });
   return { tokens: ts, caesura: at >= 0 ? at : undefined };
 }
 
-/**
- * Expands the regular and rubai metres into the forms their entries allow.
- * Hindi and zamzama metres (R-MTR-020) are left out until WP-ENG-06.
- */
+/** Expands every metre into the forms its entry allows (R-MTR-001..004, R-MTR-020). */
 export function improvedCatalogue(
   artefact: CatalogueArtefact,
   costs: MetreCosts = PROVISIONAL_METRE_COSTS,
@@ -71,10 +88,10 @@ export function improvedCatalogue(
   const patterns: Pattern[] = [];
   const forms: { metre: number; form: ImprovedForm }[] = [];
   metres.forEach((m, metre) => {
-    if (m.group !== "regular" && m.group !== "rubai") return;
-    const { tokens: ts, caesura } = tokens(m.pattern);
+    const { tokens: ts, caesura } = patternTokens(m.pattern);
+    const split = ts.includes("L") ? { splitCost: costs.hindiSplit } : {};
     const add = (form: ImprovedForm, t: Token[], caesuras: number[], cost: number): void => {
-      patterns.push({ tokens: t, caesuras, cost });
+      patterns.push({ tokens: t, caesuras, cost, ...split });
       forms.push({ metre, form });
     };
     const final = m.variants.includes("final_short");
@@ -82,9 +99,9 @@ export function improvedCatalogue(
     add("as-written", ts, at, 0);
     if (final) add("final-short", [...ts, "-"], at, costs.finalShort);
     if (caesura !== undefined && m.variants.includes("caesura_short")) {
-      const split: Token[] = [...ts.slice(0, caesura), "-", ...ts.slice(caesura)];
-      add("caesura-short", split, [caesura + 1], costs.caesuraShort);
-      if (final) add("both", [...split, "-"], [caesura + 1], costs.finalShort + costs.caesuraShort);
+      const cut: Token[] = [...ts.slice(0, caesura), "-", ...ts.slice(caesura)];
+      add("caesura-short", cut, [caesura + 1], costs.caesuraShort);
+      if (final) add("both", [...cut, "-"], [caesura + 1], costs.finalShort + costs.caesuraShort);
     }
   });
   return { metres, patterns, forms, compiled: compile(patterns) };

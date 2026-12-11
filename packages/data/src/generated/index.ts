@@ -18,7 +18,8 @@ export interface Word {
 
 /**
  * One accepted shape of a metre: segments split at the caesuras, in `=` and
- * `-`, with `S` for an extra short (R-MTR-002, R-MTR-003). A word boundary
+ * `-`, with `S` for an extra short (R-MTR-002, R-MTR-003) and `L` for a
+ * Hindi or zamzama long that may be two shorts (R-MTR-020). A word boundary
  * falls between segments (R-MTR-010).
  */
 export interface Form {
@@ -28,16 +29,16 @@ export interface Form {
 
 /**
  * The forms of a metre: its pattern, and one form per catalogue variant it
- * lists, both when it lists both (R-MTR-004). Only metres of `=`, `-`, `/`
- * and `+` are tiled; the Hindi and zamzama metres, whose longs may split into
- * two shorts (R-MTR-020), wait for #30.
+ * lists, both when it lists both (R-MTR-004). Patterns are of `=`, `-`, `/`,
+ * `+` and `(=)`, which becomes `L` (R-MTR-020); anything else is refused.
  */
 export function formsOf(m: {
   readonly pattern: string;
   readonly variants: readonly Variant[];
 }): Form[] {
-  if (!/^[=\-/+]+$/u.test(m.pattern)) throw new Error(`forms: pattern ${m.pattern} not tiled`);
-  const base = m.pattern.replace(/\//gu, "").split("+");
+  if (!/^(?:[=\-/+]|\(=\))+$/u.test(m.pattern))
+    throw new Error(`forms: pattern ${m.pattern} not tiled`);
+  const base = m.pattern.replace(/\//gu, "").replace(/\(=\)/gu, "L").split("+");
   const out: Form[] = [{ form: "base", segments: base }];
   const fin = m.variants.includes("final_short");
   const cae = m.variants.includes("caesura_short") && base.length > 1;
@@ -71,14 +72,26 @@ export function acceptedForms(
  * fits no form even leniently).
  */
 export function fitsForm(weights: string, form: string, lenient = false): boolean {
-  if (weights.length !== form.length) return false;
-  for (let i = 0; i < form.length; i++) {
-    const w = weights[i];
-    const t = form[i];
-    if (t === "S" ? !(w === "-" || (lenient && w === "x")) : !(w === t || w === "x")) return false;
-  }
-  return true;
+  const ok = (w: string | undefined, t: string | undefined): boolean =>
+    t === "S" ? w === "-" || (lenient && w === "x") : w !== undefined && (w === t || w === "x");
+  // `L` is `=` or two shorts (R-MTR-020), so lengths may differ: try both.
+  const go = (i: number, j: number): boolean => {
+    if (j === form.length) return i === weights.length;
+    const t = form[j];
+    if (t === "L")
+      return (
+        (ok(weights[i], "=") && go(i + 1, j + 1)) ||
+        (ok(weights[i], "-") && ok(weights[i + 1], "-") && go(i + 2, j + 1))
+      );
+    return ok(weights[i], t) && go(i + 1, j + 1);
+  };
+  if (!form.includes("L") && weights.length !== form.length) return false;
+  return go(0, 0);
 }
+
+/** A concrete shape of a segment: each `L` read as `=` or `--` at random. */
+const concrete = (seg: string, rng: () => number): string =>
+  seg.includes("L") ? seg.replace(/L/gu, () => (rng() < 0.5 ? "=" : "--")) : seg;
 
 /** Whether weights fit the start of `rest` (a word placed at a position). */
 const fitsAt = (weights: string, rest: string): boolean =>
@@ -95,7 +108,8 @@ const TRIES = 200;
 
 /**
  * Words that tile each segment exactly, chosen at random from `vocab`; null
- * if some segment cannot be tiled in {@link TRIES} attempts.
+ * if some segment cannot be tiled in {@link TRIES} attempts. Each attempt
+ * reads every `L` of the segment afresh as `=` or `--` (R-MTR-020).
  */
 export function tile(
   segments: readonly string[],
@@ -103,9 +117,11 @@ export function tile(
   rng: () => number,
 ): Word[][] | null {
   const out: Word[][] = [];
-  for (const seg of segments) {
+  for (const shape of segments) {
     let done: Word[] | null = null;
     for (let t = 0; t < TRIES && done === null; t++) {
+      // A segment without `L` draws nothing here, so its tiling is unchanged.
+      const seg = concrete(shape, rng);
       const words: Word[] = [];
       let pos = 0;
       while (pos < seg.length) {

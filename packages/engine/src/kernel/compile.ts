@@ -33,18 +33,21 @@ export interface FixedTrack {
 
 /**
  * Automaton track. Automaton state 2t means "at the start of token t",
- * 2t + 1 "after the first short of an `L` at token t"; 2n is final. A step
- * is three shifts and masks, so all states of one pattern move together.
+ * 2t + 1 "after the first short of an `L` at token t"; 2n is final. The
+ * states are bits over `width` machine words; a step is three masks and two
+ * shifts per word, so all states of one pattern move together.
  */
 export interface Automaton {
   readonly index: number;
+  /** Machine words per state set: enough for 2n + 1 bits. */
+  readonly width: number;
   /** States that move to the next token on a long. */
-  readonly onLong: number;
+  readonly onLong: Uint32Array;
   /** States at a short token, or halfway through an `L`: next token on a short. */
-  readonly onShort: number;
+  readonly onShort: Uint32Array;
   /** States at an `L` token: halfway on a short. */
-  readonly toMid: number;
-  readonly final: number;
+  readonly toMid: Uint32Array;
+  readonly final: Uint32Array;
 }
 
 export interface Catalogue {
@@ -53,8 +56,11 @@ export interface Catalogue {
   readonly automata: readonly Automaton[];
 }
 
-/** Longest automaton pattern: 2n + 1 states must fit in 32 bits. */
-export const MAX_AUTOMATON_TOKENS = 15;
+/**
+ * Longest automaton pattern. The catalogue's longest, a Hindi metre with its
+ * extra final short, has 17 tokens; the limit only bounds the state words.
+ */
+export const MAX_AUTOMATON_TOKENS = 63;
 
 /**
  * Throws unless pattern `i` is one the kernel can match: at least one token,
@@ -80,6 +86,8 @@ export function checkPattern(p: Pattern, i: number): void {
   };
   if (p.cost !== undefined && !(Number.isSafeInteger(p.cost) && p.cost >= 0))
     throw new Error(`pattern ${i}: cost must be a whole number from 0, got ${p.cost}`);
+  if (p.splitCost !== undefined && !(Number.isSafeInteger(p.splitCost) && p.splitCost >= 0))
+    throw new Error(`pattern ${i}: split cost must be a whole number from 0, got ${p.splitCost}`);
   increasing(p.caesuras, "caesuras");
   increasing(p.legacyCaesuras ?? [], "legacy caesuras");
   if (p.tokens.includes("L")) {
@@ -138,38 +146,73 @@ export function compile(patterns: readonly Pattern[]): Catalogue {
 }
 
 function automaton(index: number, p: Pattern): Automaton {
-  let onLong = 0;
-  let onShort = 0;
-  let toMid = 0;
+  const n = p.tokens.length;
+  const width = Math.floor((2 * n) / 32) + 1;
+  const onLong = new Uint32Array(width);
+  const onShort = new Uint32Array(width);
+  const toMid = new Uint32Array(width);
+  const final = new Uint32Array(width);
+  const put = (m: Uint32Array, state: number): void => {
+    const w = state >>> 5;
+    m[w] = ((m[w] ?? 0) | (1 << (state & 31))) >>> 0;
+  };
   p.tokens.forEach((t, k) => {
-    const at = 1 << (2 * k);
-    const mid = 1 << (2 * k + 1);
-    if (t === "=") onLong |= at;
-    if (t === "-") onShort |= at;
+    if (t === "=") put(onLong, 2 * k);
+    if (t === "-") put(onShort, 2 * k);
     if (t === "L") {
-      onLong |= at;
-      toMid |= at;
-      onShort |= mid;
+      put(onLong, 2 * k);
+      put(toMid, 2 * k);
+      put(onShort, 2 * k + 1);
     }
   });
-  return {
-    index,
-    onLong: onLong >>> 0,
-    onShort: onShort >>> 0,
-    toMid: toMid >>> 0,
-    final: (1 << (2 * p.tokens.length)) >>> 0,
-  };
+  put(final, 2 * n);
+  return { index, width, onLong, onShort, toMid, final };
 }
 
-/** One automaton step on a syllable weight; `x` takes both branches. */
-export function step(a: Automaton, s: number, w: "=" | "-" | "x"): number {
-  let next = 0;
-  if (w !== "-") next |= (s & a.onLong) << 2;
-  if (w !== "=") {
-    // From the start of a short token: two states on. Halfway through an L: one.
-    const atShort = s & a.onShort & 0x55555555;
-    const midShort = s & a.onShort & 0xaaaaaaaa;
-    next |= (atShort << 2) | (midShort << 1) | ((s & a.toMid) << 1);
+const EVEN = 0x55555555;
+const ODD = 0xaaaaaaaa;
+
+/**
+ * One automaton step on a syllable weight; `x` takes both branches. Reads
+ * `width` words of `s` from `from` and writes the next states into `out` at
+ * `to`; returns whether any state is left.
+ */
+export function step(
+  a: Automaton,
+  s: Uint32Array,
+  from: number,
+  out: Uint32Array,
+  to: number,
+  w: "=" | "-" | "x",
+): boolean {
+  // Words move up by two states (to the next token) or by one (into or out
+  // of the middle of an `L`); a shift carries the top bits into the next word.
+  let carry2 = 0;
+  let carry1 = 0;
+  let alive = 0;
+  for (let j = 0; j < a.width; j++) {
+    const x = s[from + j] ?? 0;
+    let by2 = 0;
+    let by1 = 0;
+    if (w !== "-") by2 |= x & (a.onLong[j] ?? 0);
+    if (w !== "=") {
+      const sh = x & (a.onShort[j] ?? 0);
+      // From the start of a short token: the next token. Halfway through an
+      // L: its end, one state on. At an L: its middle, one state on.
+      by2 |= sh & EVEN;
+      by1 |= (sh & ODD) | (x & (a.toMid[j] ?? 0));
+    }
+    const next = ((by2 << 2) | carry2 | (by1 << 1) | carry1) >>> 0;
+    carry2 = by2 >>> 30;
+    carry1 = by1 >>> 31;
+    out[to + j] = next;
+    alive |= next;
   }
-  return next >>> 0;
+  return alive !== 0;
+}
+
+/** Whether the state words of `a` at `from` include its final state. */
+export function isFinal(a: Automaton, s: Uint32Array, from: number): boolean {
+  for (let j = 0; j < a.width; j++) if (((s[from + j] ?? 0) & (a.final[j] ?? 0)) !== 0) return true;
+  return false;
 }

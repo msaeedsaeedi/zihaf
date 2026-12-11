@@ -44,8 +44,27 @@ describe("forms of a metre (R-MTR-002..004)", () => {
   test("caesura_short in a metre without a caesura adds nothing", () => {
     expect(formsOf(metre("-===", ["caesura_short"])).map((f) => f.form)).toEqual(["base"]);
   });
-  test("a pattern with optional or other tokens is refused (Hindi and zamzama, #30)", () => {
-    expect(() => formsOf(metre("=(=)/=(=)/="))).toThrow("pattern");
+  test("R-MTR-020: a Hindi or zamzama (=) becomes L; other tokens are refused", () => {
+    expect(formsOf(metre("=(=)/=(=)/=", ["final_short"]))).toEqual([
+      { form: "base", segments: ["=L=L="] },
+      { form: "final_short", segments: ["=L=L=S"] },
+    ]);
+    expect(() => formsOf(metre("=(-)/="))).toThrow("pattern");
+    expect(() => formsOf(metre("=(=/="))).toThrow("pattern");
+    expect(() => formsOf(metre("=L/="))).toThrow("pattern");
+  });
+  test("R-MTR-020: L fits = or two shorts, never one short or a split across L and =", () => {
+    expect(fitsForm("=", "L")).toBe(true);
+    expect(fitsForm("--", "L")).toBe(true);
+    expect(fitsForm("xx", "L")).toBe(true);
+    expect(fitsForm("x", "L")).toBe(true);
+    expect(fitsForm("-", "L")).toBe(false);
+    expect(fitsForm("=-", "L")).toBe(false);
+    expect(fitsForm("---", "L")).toBe(false);
+    expect(fitsForm("=--==", "=L==")).toBe(true);
+    expect(fitsForm("=-=-=", "=L==")).toBe(false);
+    expect(fitsForm("=---=", "=L=")).toBe(false);
+    expect(fitsForm("==--", "=L=")).toBe(false);
   });
 });
 
@@ -226,5 +245,20 @@ describe("through the engine (both profiles)", () => {
       const missed = new Set(g.tiled.filter((t) => !t.ok).map((t) => t.metre));
       expect([...missed]).toEqual(["ramal-musamman-mahzuf"]);
     }
+  });
+
+  test("R-MTR-020: a Hindi long that may no longer split is caught (improved)", () => {
+    // Every (=) of one Hindi metre made a plain long in the engine's artefact:
+    // tiled lines that read one as two shorts no longer fit it.
+    const id = "hindi-mutaqarib-musaddas-muzaaf";
+    const engine = engineWith((a) => {
+      const m = a.metres.find((x) => x.id === id);
+      if (m === undefined) throw new Error(`no ${id}`);
+      m.pattern = m.pattern.replaceAll("(=)", "=");
+    });
+    const p = "improved";
+    const g = generate(engine, vocabulary(engine, words, p), metres, p, 4, "zihaf-generated-test");
+    const missed = new Set(g.tiled.filter((t) => !t.ok).map((t) => t.metre));
+    expect([...missed]).toEqual([id]);
   });
 });
