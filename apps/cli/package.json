@@ -8,6 +8,14 @@
     "zihaf": "./src/main.ts"
   },
   "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test",
+    "start": "bun src/main.ts"
+  },
   "dependencies": {
     "@zihaf/engine": "workspace:*"
   },

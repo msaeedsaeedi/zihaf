@@ -12,20 +12,21 @@ An engine and site for Urdu taqti' (metrical scansion) and islah, rebuilt from t
 bun install && bun run check
 ```
 
-`bun run check` runs the type check, Oxlint, the Oxfmt check, `bun test` and the data lint (`bun run lint:data`). CI runs the same through the required `ci` check. Run `bun run fmt` to format. The legacy oracle (`tools/oracle/`, needs Docker) is the executable definition of parity; see its README.
+`bun run check` runs, through Turborepo, each package's type check, Oxlint, Oxfmt check and tests, and the data lint (`bun run lint:data`). Unchanged packages are replayed from the cache. CI runs the same through the required `ci` check. Run `bun run format` to format.
+
+Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format`, `format:check` and `test` scripts, and `build` where it builds something. Its other jobs are named scripts in its own `package.json`: list them with `bun run --cwd <package>`, and run one with `bun run --cwd <package> <script>`. Do not add path lists or command chains to the root `package.json`; give the package a script and, if Turborepo should run it, a task in `turbo.json`. Packages import each other by name (`@zihaf/data/lexicon`), never by relative path. The legacy oracle (`tools/oracle/`, needs Docker) is the executable definition of parity; see its README.
 
 | Path | What |
 |---|---|
 | `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
 | `packages/data` | Data tools: legacy migration, catalogue export, lint. |
-| `apps/web`, `apps/worker` | The Astro site (Preact islands, ADR-018; `bun run check:web` runs `astro check` with the package's own TypeScript 6) and the Worker: its configuration and the operation registry's Zod schemas (ADR-021); `bun run build`. |
+| `apps/web`, `apps/worker` | The Astro site (Preact islands, ADR-018; its `typecheck` runs `astro check` with the package's own TypeScript 6) and the Worker: its configuration, the operation registry's Zod schemas (ADR-021) and the JSON Schema generator (`schema`); `bun run build`. |
 | `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf build-data` writes. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
 | `paper/` | Research paper draft (LaTeX → PDF, `paper/build.sh`, WP-RES-04); results only from `docs/evidence/`. |
 | `tools/oracle` | The 2015 engine run unchanged, for parity. |
 | `tools/ci`, `tools/review` | CI helpers (file budget) and the opencode review gate. |
-| `tools/schema` | Writes the published JSON Schema from the Zod schemas. |
 
 ## Non-negotiables
 
@@ -40,7 +41,7 @@ bun install && bun run check
    | `packages/engine/test/fixtures/crossword.jsonl` | `packages/data/scripts/crossword-parity.ts` (oracle) |
    | `packages/engine/test/fixtures/metre.jsonl` | `packages/data/scripts/metre-parity.ts` (oracle) |
    | `packages/data/test/fixtures/scan.jsonl` | `packages/data/scripts/scan-parity.ts` (oracle) |
-   | `packages/engine/schema/zihaf.schema.json` | `tools/schema/build.ts` |
+   | `packages/engine/schema/zihaf.schema.json` | `apps/worker/scripts/build-schema.ts` (`bun run --cwd apps/worker schema`) |
    | `packages/data/test/fixtures/lookup-time.jsonl` | `packages/data/scripts/lookup-time-parity.ts` (oracle) |
    | `data/lexicon/migration/legacy-readings.tsv` | `packages/data/scripts/lexicon-parity.ts` (oracle) |
    | `docs/evidence/generated-corpora.md` | `packages/data/scripts/generated-corpora.ts --report` |

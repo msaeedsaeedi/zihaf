@@ -10,6 +10,6 @@
   "previews": {},
   "assets": {
     "directory": "../web/dist",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+  },
 }

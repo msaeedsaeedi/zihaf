@@ -1,0 +1,22 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/**"]
+    },
+    "lint:data": {
+      "inputs": ["scripts/lint-data.ts", "src/**", "$TURBO_ROOT$/data/**"],
+      "outputs": []
+    },
+    "build": {
+      "inputs": [
+        "scripts/build-*.ts",
+        "src/**",
+        "$TURBO_ROOT$/data/lexicon/**",
+        "$TURBO_ROOT$/data/catalogue/**"
+      ],
+      "outputs": ["dist/**"]
+    }
+  }
+}

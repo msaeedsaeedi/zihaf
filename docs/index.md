@@ -57,6 +57,7 @@
 | 1.0.41 | 11 Dec 2026 | R-WGT-080 (glides, silent و) and R-WGT-070's doubling in words weighed from their letters wait for the unknown-word model (WP-ENG-10, #34): in the improved profile only unknown words are weighed from their letters. R-WGT-070's undoubled reading for a known word with typed shadda stays with #110, waiting for vowelled forms in the artefact. |
 | 1.0.42 | 11 Dec 2026 | Cost learning (WP-ENG-09, #33): ranking costs are configuration; the improved profile's default is the cross-poet profile, learned by self-training on the differential corpus (final short 2, caesura short 5, rare metres 8); R-RNK-010, R-RNK-020 and R-RNK-030 entries; ADR-008 amended. |
 | 1.0.43 | 11 Dec 2026 | Site skeleton (WP-WEB-01, #41): Astro 7 and Preact islands in `apps/web`; design tokens with a dark scheme; Noto Nastaliq Urdu and Noto Naskh Arabic self-hosted and subset (210 KB, QR-06); Urdu right to left by default with English switched in place (FR-UI-01); a build check for direction, both languages, font size and other-origin loads. §9, §10. |
+| 1.0.44 | 11 Dec 2026 | Per-package tooling (ADR-032): every package has its own `typecheck`, `lint`, `format`, `format:check`, `test` and `build` scripts, and named scripts for its other jobs; Turborepo runs and caches them; one shared Oxlint and Oxfmt configuration; packages import each other through `exports`; the JSON Schema generator moves into `apps/worker`. §12. |
 
 ## Status {.unnumbered}
 

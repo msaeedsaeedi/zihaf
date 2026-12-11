@@ -89,7 +89,7 @@ Work a PR leaves for later needs an owner: an open issue, a work package in chap
 
 ## CI
 
-One check gates every PR: **`ci`** (`.github/workflows/ci.yml`), a single job per push. It checks the PR title against Conventional Commits, runs `bun run check` (type check, lint, format, tests) if code or workspace config changed, and builds the PDF if `docs/` changed; a PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`; to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
+One check gates every PR: **`ci`** (`.github/workflows/ci.yml`), a single job per push. It checks the PR title against Conventional Commits, runs `bun run check` (each package's type check, lint, format check and tests, through Turborepo) if code or workspace config changed, and builds the PDF if `docs/` changed; a PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`; to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
 
 Editing the PR title re-runs just the title check (`.github/workflows/pr-title.yml`).
 

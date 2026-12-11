@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**", "$TURBO_ROOT$/tools/ci/**"],
+      "outputs": ["dist/**"],
+      "env": ["ASTRO_TELEMETRY_DISABLED"]
+    },
+    "typecheck": {
+      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**"]
+    }
+  }
+}

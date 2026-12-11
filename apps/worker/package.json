@@ -8,6 +8,14 @@
   "exports": {
     "./schemas": "./src/schemas.ts"
   },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test",
+    "schema": "bun scripts/build-schema.ts"
+  },
   "dependencies": {
     "@zihaf/engine": "workspace:*",
     "zod": "4.6.7"

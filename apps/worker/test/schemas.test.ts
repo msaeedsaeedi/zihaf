@@ -21,12 +21,8 @@ import {
   type Versions as VersionsT,
 } from "@zihaf/engine";
 import type * as z from "zod";
-import { catalogueArtefact, readMetres } from "../../../packages/data/src/catalogue/index.ts";
-import {
-  encodeLexicon,
-  keyReadings,
-  readLexicon,
-} from "../../../packages/data/src/lexicon/index.ts";
+import { catalogueArtefact, readMetres } from "@zihaf/data/catalogue";
+import { encodeLexicon, keyReadings, readLexicon } from "@zihaf/data/lexicon";
 import { jsonSchema, jsonSchemaText } from "../src/json-schema.ts";
 import {
   GetMetreInput,
@@ -151,7 +147,7 @@ describe("WP-ENG-12 ADR-021: the schemas reject malformed values", () => {
 });
 
 describe("WP-ENG-12 INT-02: the published JSON Schema", () => {
-  test("packages/engine/schema/zihaf.schema.json is generated from the schemas (tools/schema/build.ts)", () => {
+  test("packages/engine/schema/zihaf.schema.json is generated from the schemas (apps/worker/scripts/build-schema.ts)", () => {
     const committed = readFileSync(
       join(ROOT, "packages", "engine", "schema", "zihaf.schema.json"),
       "utf8",
