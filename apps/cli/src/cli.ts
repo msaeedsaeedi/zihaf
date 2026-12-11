@@ -44,7 +44,6 @@ const SCRIPTS = join(REPO, "packages", "data", "scripts");
 /** Commands of INT-08 not built yet, and the work package that builds each. */
 const LATER: Readonly<Record<string, string>> = {
   bench: "WP-QA-02",
-  diff: "WP-QA-01",
   mcp: "WP-API-01",
 };
 
@@ -56,7 +55,9 @@ export const USAGE = `usage: zihaf <command> [options]
   version          versions of the engine, artefacts and configuration
   lint [args]      lint the lexicon, catalogue and corpus (data lint)
   build-data       build the artefacts from data/ into packages/data/dist
-  bench, diff, mcp not built yet
+  diff [args]      behaviour diff against a git ref: --base ref (default main),
+                   --out report.md, --json changes.json
+  bench, mcp       not built yet
 
 options for scan and islah:
   --profile parity|improved   default improved
@@ -157,6 +158,7 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
     return EXIT.ok;
   }
   if (command === "lint") return io.runScript(join(SCRIPTS, "lint-data.ts"), rest);
+  if (command === "diff") return io.runScript(join(SCRIPTS, "behaviour-diff.ts"), rest);
   if (command === "build-data") {
     if (rest.length > 0) usage("build-data takes no arguments");
     const lexicon = await io.runScript(join(SCRIPTS, "build-lexicon.ts"), []);

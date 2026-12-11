@@ -12,12 +12,14 @@ People trust the verdict on their poetry, so verification is part of the archite
 | Golden corpus | Expert-verified metre and per-word weights | 100% or approved deviation |
 | Labelled corpus | Metre per ghazal on whole divans | QR-01 threshold |
 | Oracle comparison | Legacy versus new engine on 10–20k lines | none unclassified at launch |
-| Behaviour diff | Previous release versus this PR on all corpora | must be acknowledged |
+| Behaviour diff | The PR's base versus its head on every development corpus line, both profiles; the held-out part is never scanned | must be acknowledged |
 | Generated corpora | Synthetic in-metre lines; corrupted lines for islah | thresholds |
 | Cross-runtime | Golden run in Bun, Node, Workers, Chromium, Firefox, WebKit | identical results |
 | Benchmarks | Accuracy, speed, size, interactive latency | work counters blocking |
 | Web and API | Contract, integration, end-to-end, accessibility | blocking |
 | Security | Secret scan, dependency audit, CSP check | blocking |
+
+**Behaviour diff (WP-QA-01).** `bun run zihaf diff` (`packages/data/scripts/behaviour-diff.ts`) checks out the base commit into a temporary worktree, builds both engines with their own artefacts from their own `data/`, and runs both on the working tree's development lines: the spot-check set, Ghalib's development part, the differential set and the broken set, 22,308 lines in each profile. A result changes when its level, its set of metres, a metre's variant or its weights change; costs and diagnostics alone do not count. The workflow `behaviour.yml` posts the report as one comment per pull request, updated on each push; the job that runs the pull request's code has a read-only token, and the job that posts runs none. While results change, the check fails until a reviewer adds the `behaviour-change` label. Held-out lines are never scanned: they belong to the one evaluation run ([Ch. @sec-research]). A base older than the engine API (WP-ENG-12) cannot be compared.
 
 ## Legacy oracle {#sec-oracle}
 

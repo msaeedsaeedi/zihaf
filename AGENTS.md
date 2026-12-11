@@ -54,7 +54,7 @@ bun install && bun run check
    | `data/corpus/broken.tsv` (except its `checked` column) | `packages/data/scripts/broken-corpus.ts` (oracle) |
 
    The lexicon (`data/lexicon/u*.tsv`) and the catalogue (`data/catalogue/`) are the source now: change them by reviewed pull request, not by rerunning the legacy migration or export.
-4. **Run the checks before opening a pull request:** `bun run check`; the behaviour diff once it exists (WP-QA-01). Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.
+4. **Run the checks before opening a pull request:** `bun run check`; for a change to the engine or data, the behaviour diff (`bun run zihaf diff`, WP-QA-01), whose changed results a reviewer acknowledges. Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.
 5. **Model output is never a prosody fact (C-08).** It does not become a rule, lexicon entry, golden line, metre or expert answer without a cited source or the prosody expert's review. Do not guess word origins, weights or metre names.
 6. **A human is the author of record.** You prepare changes; a person reviews, signs off and merges them.
 7. **Keep private data out.** Never commit the legacy dump, oracle output for the private `inputdata` lines (C-05), secrets, or personal data.
