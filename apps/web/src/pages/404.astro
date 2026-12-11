@@ -1,0 +1,10 @@
+---
+// SPDX-License-Identifier: GPL-2.0-only
+// Served for unknown paths (wrangler.jsonc: not_found_handling "404-page").
+import Base from "../layouts/Base.astro";
+import T from "../components/T.astro";
+---
+<Base title={{ ur: "صفحہ نہیں ملا", en: "Not found" }}>
+  <h1><T k="notFound.title" /></h1>
+  <p><a href="/"><T k="notFound.back" /></a></p>
+</Base>

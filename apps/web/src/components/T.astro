@@ -1,0 +1,12 @@
+---
+// SPDX-License-Identifier: GPL-2.0-only
+// One UI string in both languages (FR-UI-01). CSS shows the span whose lang
+// matches <html lang>, so switching needs no reload and no script for
+// static text; each span carries its own lang and dir for screen readers.
+import { DIRECTION, LANGUAGES, messages, type MessageKey } from "../i18n/messages.ts";
+interface Props {
+  k: MessageKey;
+}
+const { k } = Astro.props;
+---
+{LANGUAGES.map((l) => <span class="t" lang={l} dir={DIRECTION[l]}>{messages[l][k]}</span>)}

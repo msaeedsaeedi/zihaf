@@ -36,3 +36,6 @@ paper/build/
 # Local research scratch (the research phase ended 2026-12-05; its notes are in git history)
 /research/
 .tsbuild/
+
+# Astro type stubs (astro check, astro build)
+apps/web/.astro/

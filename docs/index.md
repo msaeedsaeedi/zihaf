@@ -56,6 +56,7 @@
 | 1.0.40 | 11 Dec 2026 | Improved-profile lookup sources (WP-ENG-15, #109): suffix derivation (R-LEX-020, `lex.derived`), the compound split with parts of at least two letters, ZWNJ boundaries first (R-LEX-030, `lex.compound`), and a cost for the ں variant (R-WGT-050, `lex.noon_variant`), each a configuration switch measured on and off and on by default. Improved *fits* on Ghalib rises from 52.4% to 73.8%; broken lines given *fits* from 10.9% to 18.8%, within QR-16. |
 | 1.0.41 | 11 Dec 2026 | R-WGT-080 (glides, silent و) and R-WGT-070's doubling in words weighed from their letters wait for the unknown-word model (WP-ENG-10, #34): in the improved profile only unknown words are weighed from their letters. R-WGT-070's undoubled reading for a known word with typed shadda stays with #110, waiting for vowelled forms in the artefact. |
 | 1.0.42 | 11 Dec 2026 | Cost learning (WP-ENG-09, #33): ranking costs are configuration; the improved profile's default is the cross-poet profile, learned by self-training on the differential corpus (final short 2, caesura short 5, rare metres 8); R-RNK-010, R-RNK-020 and R-RNK-030 entries; ADR-008 amended. |
+| 1.0.43 | 11 Dec 2026 | Site skeleton (WP-WEB-01, #41): Astro 7 and Preact islands in `apps/web`; design tokens with a dark scheme; Noto Nastaliq Urdu and Noto Naskh Arabic self-hosted and subset (210 KB, QR-06); Urdu right to left by default with English switched in place (FR-UI-01); a build check for direction, both languages, font size and other-origin loads. §9, §10. |
 
 ## Status {.unnumbered}
 

@@ -1,0 +1,163 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* Base styles (WP-WEB-01). Fonts are self-hosted and subset
+   (tools/fonts/subset.sh, QR-06); Vite gives them content-hashed names. */
+@import "./tokens.css";
+
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  src: url("../fonts/NotoNastaliqUrdu-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  src: url("../fonts/NotoNaskhArabic-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  src: url("../fonts/NotoNaskhArabic-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+html[lang="ur"] body {
+  font: var(--size-md) / var(--leading-urdu) var(--font-urdu);
+}
+html[lang="en"] body {
+  font: var(--size-md) / var(--leading-latin) var(--font-latin);
+}
+
+/* In-place language switch (FR-UI-01): both strings are in the page; show
+   the one in the page's language. */
+html[lang="ur"] .t:not([lang="ur"]),
+html[lang="en"] .t:not([lang="en"]) {
+  display: none;
+}
+
+/* Verse is always Urdu, whatever the UI language. */
+.verse {
+  font-family: var(--font-verse);
+  font-size: var(--size-verse);
+  line-height: var(--leading-verse);
+  direction: rtl;
+}
+
+/* Weights and IDs inside Urdu text keep their order (§10). */
+.wt,
+.id {
+  unicode-bidi: isolate;
+  direction: ltr;
+  font-family: var(--font-mono);
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  top: -3rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.skip:focus {
+  top: var(--space-2);
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding-inline: var(--space-3);
+}
+
+header.site {
+  border-block-end: 1px solid var(--color-border);
+}
+header.site .wrap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+header.site .name {
+  font-size: var(--size-lg);
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lang-switch {
+  font: inherit;
+  font-size: var(--size-sm);
+  color: var(--color-fg);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+}
+.lang-switch[lang="ur"] {
+  font-family: var(--font-urdu);
+}
+.lang-switch[lang="en"] {
+  font-family: var(--font-latin);
+}
+
+main {
+  flex: 1;
+  padding-block: var(--space-5);
+}
+
+h1 {
+  font-size: var(--size-xl);
+  line-height: 1.4;
+  margin: 0 0 var(--space-3);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+footer.site {
+  border-block-start: 1px solid var(--color-border);
+  font-size: var(--size-sm);
+  color: var(--color-muted);
+}
+footer.site .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
