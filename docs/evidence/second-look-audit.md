@@ -9,9 +9,9 @@ The oracle runs used `tools/oracle/run.sh` in modes `words`, `guess`, `assign` a
 | Part | Checked | Found | Action |
 |---|---|---|---|
 | Rule examples marked *(oracle)* | 34 concrete examples, plus 3 normaliser rules | 3 wrong, 5 gave a metrical reading as if it were the code, 1 oracle-mode difference | Corrected in this PR; #114 |
-| Closed issues | 23 issues with checklists | 1 closed with a criterion unmet (#30), 1 decision left with no owner (#64) | #30 reopened (#111); #113 |
+| Closed issues | 23 issues with checklists | 1 closed with a criterion unmet (#30), 1 decision left with no owner (#64) | #30 reopened on 11 Dec 2026; #113 |
 | Rule status | 32 *legacy-only* rules; the cost and test names of every rule | R-WGT-030 not a legacy rule; 17 unowned costs and test names; R-LEX-040 unowned | #111, #110 |
-| Requirements | 49 FR and QR | 5 QRs with no work package, 3 of them with no verification | #112 |
+| Requirements | 49 FR and QR | 5 QRs with no work package and no named verification | #112 |
 
 No closed issue had a ticked box. Every criterion below was checked against the repository, not against the PR text.
 
@@ -51,7 +51,7 @@ The two criteria every issue carries (docs updated, IDs in commits) are not list
 | #13 Toolchain spike | stack in one workspace; checks pass; versions recorded; OQ-11 closed | met | OQ-11 closed 6 Dec 2026 (ch. 16) |
 | #14 Issue backlog | every work package has an issue | met | every WP in ch. 15 has an issue, including WP-ENG-15/16 (#109, #110) |
 | #15 Oracle harness | Docker image; JSON output; MySQL 5.6 | met | `tools/oracle/`, `db/Dockerfile` pins `mysql:5.6` |
-| #16 Oracle validation | 4 ghazals and 50 lines explained | met | `docs/evidence/oracle-validation.md` |
+| #16 Oracle validation | 4 ghazals and 50 lines explained | met, with a caveat | `docs/evidence/oracle-validation.md`; its expectations were set by the maintainer and are unverified until the expert's 50 lines replace them at MS-3 (ADR-026) |
 | #17 Migration tool | lexicon files; cleaning report; reconciled counts | met | `data/lexicon/`, `data/lexicon/migration/` |
 | #18 Lexicon lint | L-01–L-12 in CI | met | `bun run lint:data` in `check` |
 | #19 Catalogue export | files; round-trip test; L-20–L-26 | met | `data/catalogue/`, round-trip test, L-20–L-27 |
@@ -65,22 +65,22 @@ The two criteria every issue carries (docs updated, IDs in commits) are not list
 | #36 API and CLI | API; operation registry; JSON Schema; CLI | met | `packages/engine/src/api/`, `zihaf.schema.json`, `apps/cli` |
 | #38 Behaviour diff | CI comment | met | `behaviour.yml` |
 | #39 Benchmark harness | suite, counters, baseline ADR; measured on and off | met | `docs/evidence/benchmark.md`, ADR-028 |
-| #63 Document 1.0 | spike and matcher folded in; no inconsistency; ADRs from then on | met | `meta/document.yml` 1.0.x; ADRs since |
+| #63 Document 1.0 | spike and matcher folded in; no inconsistency; ADRs from then on | met | `docs/meta/document.yml` 1.0.x; ADRs since |
 | #64 npm names | scope reserved; owner and 2FA recorded | met, one gap | scope reserved through the npm org; the unscoped name `zihaf` was "left as a separate decision" with no owner: #113 |
 | #86 Lookup-time readings | in legacy order; oracle parity; Tests fields | met for parity | `lookup-time.test.ts`; its improved counterpart had no owner: #109 |
-| #30 Hindi and zamzama (closed earlier, now reopened) | "prose and broken lines fail" | **not met** | reopened in #111 |
+| #30 Hindi and zamzama (closed by PR #102, reopened 11 Dec 2026) | "prose and broken lines fail" | **not met** | reopened with a comment listing what is left |
 
 ## 3. Rule status against code and tests
 
 - **Legacy-only rules:** 32 on `main`. R-WGT-030 had no test and was wrong (next item). Of the other 31, 28 have tests backed by an oracle fixture or by examples run through the oracle; the remaining three are the normaliser rules in part 1, now checked.
 - **R-WGT-030** was called legacy-only, but legacy has no general final-cluster rule. It reads دوست `=-` only from its exceptions table (#111 corrects the entry).
-- **Improved-profile costs and test names** that a rule cites but nothing builds: 17 at first, all now owned (#109, #110, #30, #34, #97). PR #111's test keeps it that way.
+- **Improved-profile costs and test names** that a rule cites but nothing builds: 17 at first, all now owned (#109, #110, #30, #34, #97). PR #111's test keeps it that way. Among them, R-LEX-010, R-NRM-041 and R-WGT-080 promise tests that do not exist; on this branch their Tests fields still say so, and #111 rewrites them as not built (#110).
 - **R-LEX-040** (spelling variants) had no owner: added to #110.
 
 ## 4. Requirements against work packages
 
 - **FRs marked later:** all are owned by ADR-023, which defers them past v1 (FR-LEX-03, FR-MTR-02; FR-TAQ-11 and FR-ISL-06 were already later). FR-LEX-01 is withdrawn.
-- **QRs with no work package** in chapter 15's "Serves" column: QR-07 (byte-identical on any runtime), QR-08 (offline), QR-09 (cost), QR-10 (privacy) and QR-11 (accessibility). QR-07, QR-09 and QR-10 also have no verification. #112 assigns owners and checks.
+- **QRs with no work package** in chapter 15's "Serves" column: QR-07 (byte-identical on any runtime), QR-08 (offline), QR-09 (cost), QR-10 (privacy) and QR-11 (accessibility). Chapter 11 names a verification for none of them: it lists an accessibility check for web and API as blocking, without naming QR-11, and that check is not built. #112 assigns owners and checks.
 
 ## Not covered
 

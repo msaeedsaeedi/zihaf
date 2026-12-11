@@ -697,7 +697,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Applies | Unknown words and derived forms. |
 | Effect | Weights as stated. |
 | Cost | `wgt.glide`, `wgt.silent_waw`. |
-| Examples | ہوئی `-x`. Legacy: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
+| Examples | ہوئی `-x` (the proposed rule, for an unknown or derived word). Legacy differs: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
 | Tests | WP-ENG-03; names contain `R-WGT-080`. |
 
 ### Unknown words
