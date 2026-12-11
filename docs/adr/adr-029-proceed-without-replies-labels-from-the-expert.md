@@ -1,6 +1,6 @@
 ---
 id: ADR-029
-title: "Proceed without the two replies; labels come from the expert through a review dashboard"
+title: "Proceed without the two replies; labels come from the expert, cross-checked against Pritchett's"
 status: accepted
 ---
 
@@ -9,9 +9,10 @@ status: accepted
 **Decision.** The project goes ahead without either reply.
 
 - **OQ-01:** closed. Zihaf stays an independent rebuild under ADR-025, credited as NOTICE and AUTHORS already do. A later reply reopens it.
-- **OQ-08:** closed. Pritchett's labels and exercise key are not used as data. Her handbook stays a cited reference for rules and provisional defaults, as before [@R1].
+- **OQ-08:** closed. Permission was asked as a courtesy. A metre name per ghazal is a published scholarly fact, so it is cited rather than licensed. Pritchett's metre for each Ghalib ghazal is used as a cited cross-check, not as the truth (below). Her translations and commentary are not copied, and the exercise key is not used. Her handbook stays a cited reference for rules and provisional defaults [@R1].
 - **OQ-13:** stays open. The withheld security details are still not published (the maintainer decides).
 - **Where labels come from:** the metre labels for golden v0 and the labelled corpora come from the expert, through a review dashboard (WP-QA-06). The dashboard explains the project, and shows each item with the engine's candidate answer. The expert confirms or corrects each item, and the decisions are imported into the data by script. A candidate is never a label until the expert confirms it (C-08).
+- **Cross-check:** the maintainer copies Pritchett's metre for each Ghalib ghazal from *A Desertful of Roses* [@R2], by hand or from pages the maintainer saves in a browser, never fetched by script: metre only, one row per ghazal, each citing its page, in `data/corpus/pritchett-ghalib.tsv`. The expert labels the Ghalib batch without seeing these rows, so the two stay independent. Afterwards, agreement between the expert and Pritchett is reported, and each disagreement goes back to the expert, who decides.
 - **First batches:**
   - the question sheet (`docs/evidence/expert-questions.md`);
   - the 96 cited coverage rows (WP-DAT-07);
@@ -20,8 +21,8 @@ status: accepted
   - golden candidates.
 - **MS-1:** WP-DAT-05 and WP-DAT-07 keep only what needs no expert. The review parts move to WP-QA-06, so MS-1 can close.
 
-**Consequences.** Nothing outside the project blocks it. Labels now cost expert time, which the dashboard exists to make small, one confirmation per ghazal or row. Cost learning (WP-ENG-09) and H1 wait for the labelled Ghalib batch instead of OQ-08. If the expert never labels the held-out poems, H1 is not tested, as the protocol already says.
+**Consequences.** Nothing outside the project blocks it. Labels now cost expert time, which the dashboard exists to make small, one confirmation per ghazal or row. Cost learning (WP-ENG-09) and H1 wait for the labelled Ghalib batch instead of OQ-08. If the expert never labels the held-out poems, H1 is not tested, as the protocol already says. The cross-check gives a second, published source for every Ghalib label, and an agreement figure for the paper.
 
-**Rejected.** Using Pritchett's labels without permission: we asked first, and silence is not permission. Labelling from engine output, ours or another tool's (C-08). Leaving MS-1 open until someone replies.
+**Rejected.** Pritchett's labels as the truth: one source, unreviewed, and the expert would be checking rather than labelling. Showing them to the expert while labelling: that would make the agreement figure meaningless. Fetching her site by script or by driving a browser: it refuses automated clients. Labelling from engine output, ours or another tool's (C-08). Leaving MS-1 open until someone replies.
 
-**Amends.** ADR-026: golden v0 and the labelled corpora are no longer seeded from Pritchett's labels.
+**Amends.** ADR-026: golden v0 and the labelled corpora are no longer seeded from Pritchett's labels; her labels are a cross-check.

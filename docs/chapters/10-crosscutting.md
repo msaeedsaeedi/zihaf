@@ -53,7 +53,7 @@ HTML is network-first with an offline copy; scripts, fonts and artefacts have co
 - Code and this document: GPL-2.0-only, SPDX header in every file (ADR-014).
 - `NOTICE` and `AUTHORS` credit Sayed Zeeshan Asghar and the Aruuz contributors; the site has an attribution page.
 - The dictionary is redistributed under the upstream GPL-2.0 (ADR-025); its original source is not stated. If a credible claim appears, rows with legacy origin IDs are withdrawn and rebuilt from sources with known licences, starting with words the corpora use.
-- Corpora: public-domain poets only, one citation per line. Text taken from Wikisource keeps its CC BY-SA attribution per page in a separate data set. Pritchett's metre labels and the handbook's exercise key are not used, since she did not reply to the request (OQ-08, ADR-029); her translations and commentary are not copied.
+- Corpora: public-domain poets only, one citation per line. Text taken from Wikisource keeps its CC BY-SA attribution per page in a separate data set. Pritchett's metre for each Ghalib ghazal is cited and used as a cross-check of the expert's labels (OQ-08, ADR-029); her translations and commentary are not copied, and the handbook's exercise key is not used.
 - Fonts: Noto Nastaliq Urdu and Noto Naskh Arabic, both under the SIL Open Font License.
 
 ## Error handling

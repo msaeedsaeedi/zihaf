@@ -162,4 +162,4 @@ The scoring script is part of the tag. It reads system outputs in the result sch
 | Date | Change | Reason |
 |---|---|---|
 | 10 Dec 2026 | First version, accepted. | WP-RES-01. |
-| 11 Dec 2026 | T-labelled and T-golden take their labels from the expert through the review dashboard (WP-QA-06), not from Pritchett; H1 is untested if the expert does not label the held-out poems. Before the tag. | No reply to OQ-08 (ADR-029). |
+| 11 Dec 2026 | T-labelled and T-golden take their labels from the expert through the review dashboard (WP-QA-06), not from Pritchett; her published labels are a cross-check, and agreement with them is reported. H1 is untested if the expert does not label the held-out poems. Before the tag. | No reply to OQ-08 (ADR-029). |

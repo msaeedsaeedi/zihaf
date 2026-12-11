@@ -91,5 +91,5 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | A-01 | A prosody expert can review about 50 disputed items per batch. | RSK-01 mitigation |
 | A-02 | The legacy engine classes can run headless against the MySQL dump. | Windows runner (WP-ORC-01) |
 | A-03 | Browsers support Web Workers, ES2022 and Cache Storage. | Static notice |
-| A-04 | *Dropped 11 Dec 2026*: Pritchett's labels are not used (OQ-08, ADR-029). Metre labels come from the expert through the review dashboard (WP-QA-06). | – |
+| A-04 | *Changed 11 Dec 2026*: Pritchett's metre labels for Ghalib are a cited cross-check, not test truth; test truth comes from the expert through the review dashboard (WP-QA-06, ADR-029). | Expert labels |
 | A-05 | The 10,000 most frequent entries cover most tokens in classical verse. | Affects lexicon splitting only |

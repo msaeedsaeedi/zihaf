@@ -9,7 +9,7 @@
 | OQ-05 | Keep legacy fuzzy thresholds as user-visible behaviour, or only in parity? | Expert, maintainer | MS-4 |
 | OQ-06 | *Closed 4 Dec 2026*: no unknown-word opt-in in v1 (ADR-023). | Maintainer | MS-3 |
 | OQ-07 | Would the Aruuz Nigar maintainer co-own the public benchmark? | Maintainer | WP-QA-05 |
-| OQ-08 | *Closed 11 Dec 2026, no reply*: Pritchett's Ghalib labels and exercise key are not used; metre labels come from the expert through the review dashboard (WP-QA-06, ADR-029). Asked 8 Dec 2026. | Maintainer; F. W. Pritchett | – |
+| OQ-08 | *Closed 11 Dec 2026, no reply*: permission was a courtesy; Pritchett's metre per Ghalib ghazal is cited and used as a cross-check of the expert's labels, which the expert gives without seeing hers; the exercise key is not used (ADR-029). Asked 8 Dec 2026. | Maintainer; F. W. Pritchett | – |
 | OQ-09 | *Closed for v1, 4 Dec 2026*: Code Mode deferred (ADR-023); reopen with WP-AGT-04. | Maintainer | WP-AGT-04 |
 | OQ-10 | Order of Devanagari input and qafiya/radif within MS-5. | Maintainer | MS-5 |
 | OQ-11 | *Closed 6 Dec 2026*: `astro check` refuses TypeScript 7.0; `apps/web` keeps TypeScript 6 for it while the rest stays on 7 (toolchain spike, `docs/evidence/toolchain-spike/`). Revisit when 7.1 and `@astrojs/ts-content-mapper` are stable. | Maintainer | WP-WEB-01 |
