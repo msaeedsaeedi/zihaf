@@ -16,15 +16,15 @@ There were two ways to fix them:
 - **What a row holds:** the line, the kind (`letter`, `word`, `spacing` or `order`), the Wikisource text it replaces, the corrected text, her verse page, and who checked it.
 - **What is corrected:**
   - a spacing error, always, where her text confirms the words;
-  - a wrong letter, word or word order, only when the Wikisource line does not fit her metre and her reading is the line's. A variant that scans is another edition's text and stays.
+  - a wrong letter, word or word order, only when the Wikisource line does not fit her metre and her reading is the line's. A variant that scans is another edition's text and stays, unless a person reviewing the sheet confirms it is a typing error.
 - **Safeguards:**
   - The fetch fails if a row's Wikisource text is no longer the line's, so a change upstream is seen, not overwritten.
   - The lint (L-36) fails if a row names no development line, or if `ghalib.tsv` lacks the corrected text.
-- **Her text is the evidence** (C-08): the agent proposes rows, citing her page, and a person accepts them by review. Lines that differ but are not corrected are listed in `data/corpus/review/pritchett-text.tsv` for the maintainer.
+- **Her text is the evidence** (C-08): the agent proposes rows, citing her page, and a person accepts them by review. Lines that differ but are not corrected are listed in `data/corpus/review/pritchett-text.tsv`, with a person's verdict on each.
 - **Held-out lines stay as typed**, as the evaluation protocol already requires (§2.2). They are checked by a script that prints only counts and line IDs, so no agent reads them. 30 of the 734 lines compared differ, and 11 of those do not fit her metre. The protocol reports these counts (§8) and the paper discloses them.
 - **The cleaning removes two more things:** tatweel (U+0640), which the engine removes anyway (R-NRM-030), and editors' notes that name manuscripts in the plural (نسخوں).
 
-**Consequences.** The development text is closer to the poet's, and every change is a reviewed row with a citation, not a hand edit to a generated file. 17 lines were corrected on 11 December 2026. The corpus no longer purely mirrors Wikisource. `sources.tsv` still cites the page each line came from, and the table records every difference from it. The realistic typing errors the corpus kept on purpose now come from the broken set and the generated corpora (WP-QA-03) instead, where they are labelled as errors. The held-out part keeps its typing errors, so at most 11 lines (1.4%) of T-verse may fail for a typing error, the same for every system.
+**Consequences.** The development text is closer to the poet's, and every change is a reviewed row with a citation, not a hand edit to a generated file. 19 lines were corrected on 11 December 2026: 17 by the rule, and 2 that a reviewer marked as typing errors in the sheet (گبھرا, and a missing space). The reviewer marked the other 61 as 35 variants, 18 spellings and 8 verses her edition lacks. The corpus no longer purely mirrors Wikisource. `sources.tsv` still cites the page each line came from, and the table records every difference from it. The realistic typing errors the corpus kept on purpose now come from the broken set and the generated corpora (WP-QA-03) instead, where they are labelled as errors. The held-out part keeps its typing errors, so at most 11 lines (1.4%) of T-verse may fail for a typing error, the same for every system.
 
 **Rejected.**
 
