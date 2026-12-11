@@ -6,6 +6,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": true,
+  // `wrangler preview` requires the block; previews need no settings of their own.
+  "previews": {},
   "assets": {
     "directory": "../web/dist",
     "not_found_handling": "404-page"

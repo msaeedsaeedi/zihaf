@@ -43,6 +43,7 @@
 | 1.0.27 | 11 Dec 2026 | Engine API (WP-ENG-12, part 1): `createEngine` with scan line, scan poem, islah, metres and versions in both profiles; every field of the result schema, with fields later work packages fill set to null or empty and flagged by diagnostics; the operation table with each channel's ceilings; Zod schemas in `apps/worker` and the generated JSON Schema `packages/engine/schema/zihaf.schema.json`. Result levels as built: R-RNK-040. |
 | 1.0.28 | 11 Dec 2026 | CLI (WP-ENG-12, part 2): `zihaf scan`, `islah`, `metres`, `version`, `lint` and `build-data` in `apps/cli`, through the operation table with the CLI's ceilings; artefacts checked against `version.json`; `bench`, `diff` and `mcp` named with the work packages that build them. |
 | 1.0.29 | 11 Dec 2026 | Behaviour diff (WP-QA-01): `zihaf diff` compares every development corpus result between a git ref and the working tree in both profiles; the `behaviour` workflow posts it on each pull request and asks for the `behaviour-change` label when results change (§11). The held-out part is never scanned. |
+| 1.0.30 | 11 Dec 2026 | Previews (§12): each pull request gets a Worker Preview, deleted with its GitHub deployments marked inactive when the pull request is merged or closed. §9 records that the deployment from `main` is not built yet. |
 
 ## Status {.unnumbered}
 
