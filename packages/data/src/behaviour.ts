@@ -54,6 +54,8 @@ export function developmentLines(root: string): CorpusLine[] {
  */
 export interface ScanResult {
   readonly level: string;
+  /** Kernel work for this line (§11, "Work counters instead of time"). */
+  readonly work?: Work;
   readonly matches: readonly {
     readonly metreId: string;
     readonly variant: string;
@@ -83,10 +85,92 @@ export function outcome(r: ScanResult): string {
 /** Outcomes per profile, aligned with `lines`. */
 export type Snapshot = Readonly<Record<Profile, readonly string[]>>;
 
+/** Work counters as the engine reports them per line (result schema, `work`). */
+export interface Work {
+  readonly states: number;
+  readonly edges: number;
+  readonly ops: number;
+}
+export const COUNTERS = ["states", "edges", "ops"] as const;
+
+/** One pass over the lines: outcomes, summed work and wall time per profile. */
+export interface Run {
+  readonly outcomes: Snapshot;
+  readonly work: Readonly<Record<Profile, Work>>;
+  readonly ms: Readonly<Record<Profile, number>>;
+}
+
+export function run(engine: Scanner, lines: readonly CorpusLine[]): Run {
+  const outcomes: Record<Profile, string[]> = { parity: [], improved: [] };
+  const work: Record<Profile, Work> = {
+    parity: { states: 0, edges: 0, ops: 0 },
+    improved: { states: 0, edges: 0, ops: 0 },
+  };
+  const ms: Record<Profile, number> = { parity: 0, improved: 0 };
+  for (const profile of PROFILES) {
+    const t = performance.now();
+    let w = work[profile];
+    for (const l of lines) {
+      const r = engine.scanLine(l.text, { profile });
+      outcomes[profile].push(outcome(r));
+      if (r.work)
+        w = {
+          states: w.states + r.work.states,
+          edges: w.edges + r.work.edges,
+          ops: w.ops + r.work.ops,
+        };
+    }
+    work[profile] = w;
+    ms[profile] = performance.now() - t;
+  }
+  return { outcomes, work, ms };
+}
+
 export function snapshot(engine: Scanner, lines: readonly CorpusLine[]): Snapshot {
-  const of = (profile: Profile): string[] =>
-    lines.map((l) => outcome(engine.scanLine(l.text, { profile })));
-  return { parity: of("parity"), improved: of("improved") };
+  return run(engine, lines).outcomes;
+}
+
+/** CI fails when a work counter's total grows by more than this share (§11). */
+export const WORK_TOLERANCE = 0.1;
+
+export interface WorkRow {
+  readonly profile: Profile;
+  readonly counter: (typeof COUNTERS)[number];
+  readonly base: number;
+  readonly head: number;
+  /** head / base − 1; 0 when both are 0, Infinity when only base is 0. */
+  readonly change: number;
+  readonly over: boolean;
+}
+
+export function compareWork(
+  base: Readonly<Record<Profile, Work>>,
+  head: Readonly<Record<Profile, Work>>,
+): WorkRow[] {
+  return PROFILES.flatMap((profile) =>
+    COUNTERS.map((counter): WorkRow => {
+      const b = base[profile][counter];
+      const h = head[profile][counter];
+      const change = b === 0 ? (h === 0 ? 0 : Number.POSITIVE_INFINITY) : h / b - 1;
+      // Compared on the integer increase: h / b − 1 is 0.10000000000000009 for
+      // 110 / 100, which would flag exactly +10%.
+      return { profile, counter, base: b, head: h, change, over: h - b > b * WORK_TOLERANCE };
+    }),
+  );
+}
+
+const median = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length === 0 ? 0 : s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
+};
+
+/** Medians of wall times from runs taken in turn (base, head, base, head, …). */
+export function medianMs(runs: readonly Run[]): Record<Profile, number> {
+  return {
+    parity: median(runs.map((r) => r.ms.parity)),
+    improved: median(runs.map((r) => r.ms.improved)),
+  };
 }
 
 export interface Change {
@@ -142,6 +226,46 @@ const cell = (s: string): string => {
   return t.length > CELL_MAX ? `${t.slice(0, CELL_MAX - 1)}…` : t;
 };
 
+const pct = (x: number): string =>
+  x === Number.POSITIVE_INFINITY ? "new" : `${x > 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+
+function workSection(rows: readonly WorkRow[]): string[] {
+  const over = rows.filter((r) => r.over);
+  return [
+    `**Work counters** (BM-WRK-01; CI fails above +${WORK_TOLERANCE * 100}% unless acknowledged with the \`work-increase\` label, §11):`,
+    "",
+    "| Profile | Counter | Base | Head | Change |",
+    "|---|---|--:|--:|--:|",
+    ...rows.map(
+      (r) =>
+        `| ${r.profile} | ${r.counter} | ${r.base.toLocaleString("en")} | ${r.head.toLocaleString("en")} | ${pct(r.change)}${r.over ? " ⚠" : ""} |`,
+    ),
+    "",
+    ...(over.length > 0
+      ? [`**Work grew by more than ${WORK_TOLERANCE * 100}%** on ${over.length} counter(s).`, ""]
+      : []),
+  ];
+}
+
+function timeSection(t: {
+  readonly base: Readonly<Record<Profile, number>>;
+  readonly head: Readonly<Record<Profile, number>>;
+  readonly runs: number;
+}): string[] {
+  const s = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
+  return [
+    `**Wall time** for all lines, median of ${t.runs} runs each, base and head in turn on one runner; published, not gated (ADR-015):`,
+    "",
+    "| Profile | Base | Head | Change |",
+    "|---|--:|--:|--:|",
+    ...PROFILES.map(
+      (p) =>
+        `| ${p} | ${s(t.base[p])} | ${s(t.head[p])} | ${pct(t.base[p] === 0 ? 0 : t.head[p] / t.base[p] - 1)} |`,
+    ),
+    "",
+  ];
+}
+
 /**
  * The report CI posts: counts, then changed lines, at most `limit` of them
  * and only while the report stays within REPORT_MAX characters; the rest are
@@ -154,6 +278,14 @@ export function report(
     readonly head: string;
     readonly lines: number;
     readonly limit: number;
+    /** Work counters, base against head (BM-WRK-01). */
+    readonly work?: readonly WorkRow[];
+    /** Median wall time per profile and the number of interleaved runs each. */
+    readonly time?: {
+      readonly base: Readonly<Record<Profile, number>>;
+      readonly head: Readonly<Record<Profile, number>>;
+      readonly runs: number;
+    };
   },
 ): string {
   const head = [
@@ -162,6 +294,8 @@ export function report(
     "",
     `${o.lines.toLocaleString("en")} development corpus lines × 2 profiles, ${o.base} → ${o.head}. The held-out part is not scanned.`,
     "",
+    ...(o.work ? workSection(o.work) : []),
+    ...(o.time ? timeSection(o.time) : []),
   ];
   if (changes.length === 0) return [...head, "No result changed.", ""].join("\n");
   const top = [

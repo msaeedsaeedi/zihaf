@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The benchmark suite (WP-QA-02) and the work counter comparison CI gates
+// on (BM-WRK-01, ADR-015).
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createEngine, type EngineConfig } from "@zihaf/engine";
+import {
+  compareWork,
+  type CorpusLine,
+  developmentLines,
+  medianMs,
+  report,
+  type Run,
+  run,
+  WORK_TOLERANCE,
+} from "../src/behaviour.ts";
+import {
+  type BenchEngine,
+  benchmark,
+  benchReport,
+  readOracleLines,
+  SIZE_BUDGET,
+  type VariantResult,
+} from "../src/bench.ts";
+import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
+import { ROOT, rows } from "./dictionaries.ts";
+
+const w = (states: number, edges: number, ops: number) => ({ states, edges, ops });
+
+describe("BM-WRK-01: work counters, base against head", () => {
+  test("a counter over +10% is flagged; exactly +10% is not; a new counter from 0 is", () => {
+    const rows = compareWork(
+      { parity: w(100, 200, 0), improved: w(1000, 50, 0) },
+      { parity: w(110, 221, 0), improved: w(900, 50, 7) },
+    );
+    const at = (p: string, c: string) => rows.find((r) => r.profile === p && r.counter === c);
+    expect(WORK_TOLERANCE).toBe(0.1);
+    expect([at("parity", "states")?.over, at("parity", "edges")?.over]).toEqual([false, true]);
+    expect(at("parity", "edges")?.change).toBeCloseTo(0.105, 10);
+    expect(at("improved", "states")?.change).toBeCloseTo(-0.1, 10);
+    expect(at("improved", "states")?.over).toBe(false);
+    expect([at("parity", "ops")?.change, at("parity", "ops")?.over]).toEqual([0, false]);
+    expect([at("improved", "ops")?.change, at("improved", "ops")?.over]).toEqual([
+      Number.POSITIVE_INFINITY,
+      true,
+    ]);
+    expect(rows.map((r) => `${r.profile} ${r.counter}`)).toEqual([
+      "parity states",
+      "parity edges",
+      "parity ops",
+      "improved states",
+      "improved edges",
+      "improved ops",
+    ]);
+  });
+
+  test("medians of interleaved runs, odd and even counts", () => {
+    const r = (parity: number, improved: number): Run => ({
+      outcomes: { parity: [], improved: [] },
+      work: { parity: w(0, 0, 0), improved: w(0, 0, 0) },
+      ms: { parity, improved },
+    });
+    expect(medianMs([r(5, 1), r(1, 9), r(3, 4)])).toEqual({ parity: 3, improved: 4 });
+    expect(medianMs([r(5, 1), r(1, 9)])).toEqual({ parity: 3, improved: 5 });
+  });
+
+  test("the report shows the counters, warns above the tolerance and shows times", () => {
+    const work = compareWork(
+      { parity: w(100, 10, 0), improved: w(10, 10, 10) },
+      { parity: w(150, 10, 0), improved: w(10, 10, 10) },
+    );
+    const text = report([], {
+      base: "a",
+      head: "b",
+      lines: 3,
+      limit: 5,
+      work,
+      time: {
+        base: { parity: 2000, improved: 1000 },
+        head: { parity: 1500, improved: 1000 },
+        runs: 3,
+      },
+    });
+    expect(text).toContain("| parity | states | 100 | 150 | +50.0% ⚠ |");
+    expect(text).toContain("| parity | ops | 0 | 0 | 0.0% |");
+    expect(text).toContain("**Work grew by more than 10%** on 1 counter(s).");
+    expect(text).toContain("median of 3 runs each");
+    expect(text).toContain("| parity | 2.00 s | 1.50 s | -25.0% |");
+    expect(text).toContain("No result changed.");
+    const calm = report([], {
+      base: "a",
+      head: "b",
+      lines: 3,
+      limit: 5,
+      work: compareWork(
+        { parity: w(1, 1, 1), improved: w(1, 1, 1) },
+        { parity: w(1, 1, 1), improved: w(1, 1, 1) },
+      ),
+    });
+    expect(calm).not.toContain("Work grew");
+  });
+});
+
+describe("WP-QA-02: the suite", () => {
+  const lexicon = encodeLexicon(keyReadings(rows)).bytes;
+  const artefact = catalogueArtefact(
+    readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+  );
+  const engine = createEngine({
+    lexicon,
+    catalogue: JSON.parse(JSON.stringify(artefact)) as unknown,
+  });
+  const idOf = new Map(artefact.metres.map((m) => [m.legacyIndex, m.id]));
+
+  test("the work summed by run() equals the sum of each line's work from the engine", () => {
+    const lines = developmentLines(ROOT).slice(0, 120);
+    const r = run(engine, lines);
+    for (const profile of ["parity", "improved"] as const) {
+      const sum = { states: 0, edges: 0, ops: 0 };
+      for (const l of lines) {
+        const x = engine.scanLine(l.text, { profile }).work;
+        sum.states += x.states;
+        sum.edges += x.edges;
+        sum.ops += x.ops;
+      }
+      expect(r.work[profile]).toEqual(sum);
+      expect(sum.states).toBeGreaterThan(0);
+    }
+  });
+
+  test("acceptance, oracle agreement, work and timing per variant, on a fake engine with exact answers", () => {
+    // Fits when the text has "ok"; with strict, a "?" makes it not checked;
+    // matches metre "m" when it has "m"; one unit of work per line. Each line
+    // takes as many milliseconds as it has characters.
+    let cost = 0;
+    const fake: BenchEngine<{ strict: boolean }> = {
+      scanLine: (text, o) => {
+        cost = text.length;
+        return {
+          level:
+            o?.strict && text.includes("?") ? "notChecked" : text.includes("ok") ? "fits" : "noFit",
+          matches: text.includes("m") ? [{ metreId: "m" }] : [],
+          work: w(1, 2, 3),
+        };
+      },
+    };
+    const lines: CorpusLine[] = [
+      { corpus: "verse", id: "1", text: "ok m" },
+      { corpus: "verse", id: "2", text: "ok ?" },
+      { corpus: "broken", id: "3", text: "no" },
+      { corpus: "broken", id: "4", text: "ok" },
+    ];
+    let clock = 0;
+    const results = benchmark(
+      fake,
+      [
+        { name: "loose", overrides: { strict: false } },
+        { name: "strict", overrides: { strict: true } },
+      ],
+      {
+        lines,
+        oracle: [
+          { id: "a", text: "m", metres: ["m"] },
+          { id: "b", text: "x", metres: ["m"] },
+          { id: "c", text: "x", metres: null },
+        ],
+        timed: "verse",
+      },
+      // The clock moves by the last line's cost: a line's time is its length.
+      // Only the verse lines (4 characters) are timed; the broken ones are 2.
+      () => (clock += cost),
+    );
+    expect(results).toEqual([
+      {
+        name: "loose",
+        acceptance: [
+          { corpus: "verse", lines: 2, fits: 2 },
+          { corpus: "broken", lines: 2, fits: 1 },
+        ],
+        oracle: { lines: 2, agree: 1 },
+        work: w(7, 14, 21),
+        medianUs: 4000,
+      },
+      {
+        name: "strict",
+        acceptance: [
+          { corpus: "verse", lines: 2, fits: 1 },
+          { corpus: "broken", lines: 2, fits: 1 },
+        ],
+        oracle: { lines: 2, agree: 1 },
+        work: w(7, 14, 21),
+        medianUs: 4000,
+      },
+    ] satisfies VariantResult[]);
+  });
+
+  test("the oracle fixture reads as metre IDs; an error line has none; an unknown index fails", () => {
+    const lines = readOracleLines(
+      readFileSync(join(ROOT, "packages", "data", "test", "fixtures", "scan.jsonl"), "utf8"),
+      idOf,
+    );
+    expect(lines.length).toBe(3611);
+    const c03 = lines.find((l) => l.id === "spot:C03");
+    // The fixture lists legacy metres 92, 93 and 145 for C03.
+    expect(c03?.metres).toEqual([idOf.get(92), idOf.get(93), idOf.get(145)].map((x) => x ?? "?"));
+    expect(lines.filter((l) => l.metres === null).length).toBeGreaterThan(0);
+    expect(() =>
+      readOracleLines('{"id":"x","in":"a","results":[{"meters":[9999]}]}', idOf),
+    ).toThrow("x: legacy metre 9999 is not in the catalogue");
+  });
+
+  test("the parity profile agrees with legacy on the fixture except the 16 lines known to differ", () => {
+    const oracle = readOracleLines(
+      readFileSync(join(ROOT, "packages", "data", "test", "fixtures", "scan.jsonl"), "utf8"),
+      idOf,
+    );
+    const [r] = benchmark(
+      engine as BenchEngine<Partial<EngineConfig>>,
+      [{ name: "parity", overrides: { profile: "parity" } }],
+      {
+        lines: [],
+        oracle,
+        timed: "",
+      },
+    );
+    // api.test.ts lists 17 differing lines; one is a legacy fault, not scored here.
+    expect(r?.oracle).toEqual({ lines: 3608, agree: 3608 - 16 });
+  });
+
+  test("the evidence page has every measured row and names what is not measured", () => {
+    const r = (name: string, fits: number): VariantResult => ({
+      name,
+      acceptance: [
+        { corpus: "ghalib", lines: 200, fits },
+        { corpus: "broken", lines: 10, fits: 0 },
+      ],
+      oracle: { lines: 4, agree: 3 },
+      work: w(1234, 5, 6),
+      medianUs: 87.4,
+    });
+    const text = benchReport([r("parity", 150), r("improved", 99)], {
+      commit: "abc1234",
+      date: "2026-12-11",
+      runtime: "Bun 1.4.5 on linux-x64",
+      sizes: { engineBrotli: 16545, lexiconBrotli: 794989 },
+    });
+    expect(text).toContain("| | parity | improved |");
+    expect(text).toContain("| ghalib | 75.0% (150 of 200) | 49.5% (99 of 200) |");
+    expect(text).toContain("| broken | 0.0% (0 of 10) | 0.0% (0 of 10) |");
+    expect(text).toContain(
+      "| metres equal legacy's (BM-ACC-06) | 75.0% (3 of 4) | 75.0% (3 of 4) |",
+    );
+    expect(text).toContain("| states (BM-WRK-01) | 1,234 | 1,234 |");
+    expect(text).toContain(
+      "| median per differential line, µs (BM-SPD-02; QR-04 ≤200) | 87 | 87 |",
+    );
+    expect(text).toContain(
+      `| engine (BM-SIZ-01) | 16,545 | ${SIZE_BUDGET.engineBrotli.toLocaleString("en")} |`,
+    );
+    expect(text).toContain("| lexicon (BM-SIZ-02) | 794,989 | 1,200,000 |");
+    expect(text).toContain("Commit `abc1234`, 2026-12-11, Bun 1.4.5 on linux-x64.");
+    expect(text).toContain("Not measured yet, for want of labels");
+  });
+});

@@ -13,8 +13,10 @@ name: behaviour
 # Changed results must be acknowledged (§11): the check fails until a
 # reviewer adds the behaviour-change label, and the label event reruns it.
 # A push that changes results removes the label, so each new set of changes
-# is acknowledged again. If the diff fails, the comment says so. It is not a
-# required check.
+# is acknowledged again. Work counters (BM-WRK-01, ADR-015, ADR-028) are
+# gated the same way: a total more than 10% above the base's fails until the
+# work-increase label acknowledges it. If the diff fails, the comment says
+# so. It is not a required check.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -41,6 +43,7 @@ jobs:
       contents: read
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
+      work: ${{ steps.diff.outputs.work }}
     steps:
       # Full history, so the base commit can be checked out as a worktree.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,6 +68,7 @@ jobs:
             --head-name "$(printf '%.7s' "$HEAD_SHA")"
           cat "$RUNNER_TEMP/behaviour/report.md" >> "$GITHUB_STEP_SUMMARY"
           echo "changed=$(jq '.changes | length' "$RUNNER_TEMP/behaviour/changes.json")" >> "$GITHUB_OUTPUT"
+          echo "work=$(jq '.workIncrease' "$RUNNER_TEMP/behaviour/changes.json")" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -123,11 +127,24 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/behaviour-change" > /dev/null
 
+      - name: Withdraw an earlier work acknowledgement
+        if: >-
+          needs.diff.result == 'success' && needs.diff.outputs.work == 'true' &&
+          github.event.action == 'synchronize' &&
+          contains(github.event.pull_request.labels.*.name, 'work-increase') &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/work-increase" > /dev/null
+
       - name: Require acknowledgement
         env:
           RESULT: ${{ needs.diff.result }}
           ACTION: ${{ github.event.action }}
           CHANGED: ${{ needs.diff.outputs.changed }}
+          WORK: ${{ needs.diff.outputs.work }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           if [ "$RESULT" != success ]; then
@@ -136,8 +153,14 @@ jobs:
           fi
           # On a push the label was just withdrawn if it was there.
           if [ "$ACTION" = synchronize ]; then LABELS='[]'; fi
+          status=0
           if [ "$CHANGED" -gt 0 ] && ! printf '%s' "$LABELS" | grep -q '"behaviour-change"'; then
             echo "::error::$CHANGED results changed. Review the behaviour diff comment; a reviewer acknowledges it with the behaviour-change label."
-            exit 1
+            status=1
           fi
-          echo "$CHANGED changed results."
+          if [ "$WORK" = true ] && ! printf '%s' "$LABELS" | grep -q '"work-increase"'; then
+            echo "::error::A work counter grew by more than 10%. Review the comment; a reviewer acknowledges it with the work-increase label."
+            status=1
+          fi
+          echo "$CHANGED changed results; work increase: $WORK."
+          exit "$status"

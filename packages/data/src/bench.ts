@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The benchmark suite (WP-QA-02, §11 "Benchmark suite"). Each named variant
+// is an engine configuration; an improvement is measured on and off by
+// running it as two variants (§11 "Measuring improvements", ADR-028). What
+// needs labels the repository does not have yet (golden lines, labelled
+// divans, prose) is reported as not measured, never estimated.
+
+import type { CorpusLine, Work } from "./behaviour.ts";
+import { LEXICON_BUDGET } from "./lexicon/build.ts";
+
+/** The part of the engine the suite uses, with whatever overrides a variant sets. */
+export interface BenchEngine<C> {
+  scanLine(
+    text: string,
+    overrides?: C,
+  ): {
+    readonly level: string;
+    readonly matches: readonly { readonly metreId: string }[];
+    readonly work: Work;
+  };
+}
+
+export interface Variant<C> {
+  readonly name: string;
+  readonly overrides: C;
+}
+
+/** A line the legacy oracle scanned, with the metres it found (scan fixture). */
+export interface OracleLine {
+  readonly id: string;
+  readonly text: string;
+  /** Metre IDs legacy finds; null where legacy throws. */
+  readonly metres: readonly string[] | null;
+}
+
+export interface Acceptance {
+  readonly corpus: string;
+  readonly lines: number;
+  readonly fits: number;
+}
+
+export interface VariantResult {
+  readonly name: string;
+  /** BM-ACC-07 and its counterpart on verse: lines given *fits*, per corpus. */
+  readonly acceptance: readonly Acceptance[];
+  /** BM-ACC-06: lines whose metres equal legacy's, of the lines legacy scans. */
+  readonly oracle: { readonly lines: number; readonly agree: number };
+  /** BM-WRK-01: work summed over every line scanned. */
+  readonly work: Work;
+  /** BM-SPD-02: median microseconds per line over the timed sample. */
+  readonly medianUs: number;
+}
+
+const median = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length === 0 ? 0 : s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
+};
+
+const sameSet = (a: readonly string[], b: readonly string[]): boolean => {
+  const x = new Set(a);
+  const y = new Set(b);
+  return x.size === y.size && [...x].every((m) => y.has(m));
+};
+
+/**
+ * Runs every variant over the corpus lines and the oracle lines. `timed`
+ * names the corpus whose lines are timed one by one (BM-SPD-02 uses the
+ * differential sample); `now` is the clock, injected so tests can fix it.
+ */
+export function benchmark<C>(
+  engine: BenchEngine<C>,
+  variants: readonly Variant<C>[],
+  input: {
+    readonly lines: readonly CorpusLine[];
+    readonly oracle: readonly OracleLine[];
+    readonly timed: string;
+  },
+  now: () => number = () => performance.now(),
+): VariantResult[] {
+  const corpora = [...new Set(input.lines.map((l) => l.corpus))];
+  return variants.map((v) => {
+    const work = { states: 0, edges: 0, ops: 0 };
+    const add = (w: Work): void => {
+      work.states += w.states;
+      work.edges += w.edges;
+      work.ops += w.ops;
+    };
+    const fits = new Map<string, number>();
+    const us: number[] = [];
+    for (const l of input.lines) {
+      const t = now();
+      const r = engine.scanLine(l.text, v.overrides);
+      if (l.corpus === input.timed) us.push((now() - t) * 1000);
+      add(r.work);
+      if (r.level === "fits") fits.set(l.corpus, (fits.get(l.corpus) ?? 0) + 1);
+    }
+    let agree = 0;
+    let scanned = 0;
+    for (const o of input.oracle) {
+      const r = engine.scanLine(o.text, v.overrides);
+      add(r.work);
+      if (o.metres === null) continue;
+      scanned++;
+      if (
+        sameSet(
+          r.matches.map((m) => m.metreId),
+          o.metres,
+        )
+      )
+        agree++;
+    }
+    return {
+      name: v.name,
+      acceptance: corpora.map((corpus) => ({
+        corpus,
+        lines: input.lines.filter((l) => l.corpus === corpus).length,
+        fits: fits.get(corpus) ?? 0,
+      })),
+      oracle: { lines: scanned, agree },
+      work,
+      medianUs: median(us),
+    };
+  });
+}
+
+/** Reads the oracle's scan fixture (scan-parity.ts) with legacy metre indices mapped to IDs. */
+export function readOracleLines(jsonl: string, idOf: ReadonlyMap<number, string>): OracleLine[] {
+  return jsonl
+    .trim()
+    .split("\n")
+    .map((row) => {
+      const c = JSON.parse(row) as {
+        id: string;
+        in: string;
+        results?: { meters: number[] }[];
+        error?: string;
+      };
+      if (c.error !== undefined) return { id: c.id, text: c.in, metres: null };
+      const metres = new Set<string>();
+      for (const r of c.results ?? [])
+        for (const m of r.meters) {
+          const id = idOf.get(m);
+          if (id === undefined)
+            throw new Error(`${c.id}: legacy metre ${m} is not in the catalogue`);
+          metres.add(id);
+        }
+      return { id: c.id, text: c.in, metres: [...metres] };
+    });
+}
+
+export interface Sizes {
+  /** BM-SIZ-01: the engine bundle, minified, after brotli. */
+  readonly engineBrotli: number;
+  /** BM-SIZ-02: the lexicon artefact after brotli. */
+  readonly lexiconBrotli: number;
+}
+
+/** QR-06 budgets in bytes (brotli): engine 60 KB, lexicon 1.2 MB. */
+export const SIZE_BUDGET = { engineBrotli: 60_000, lexiconBrotli: LEXICON_BUDGET } as const;
+
+const share = (n: number, d: number): string => (d === 0 ? "–" : `${((100 * n) / d).toFixed(1)}%`);
+const num = (n: number): string => n.toLocaleString("en");
+
+/** The evidence page, docs/evidence/benchmark.md (generated by scripts/bench.ts). */
+export function benchReport(
+  results: readonly VariantResult[],
+  o: {
+    readonly commit: string;
+    readonly date: string;
+    readonly runtime: string;
+    readonly sizes: Sizes;
+  },
+): string {
+  const names = results.map((r) => r.name);
+  const row = (label: string, cells: readonly string[]): string =>
+    `| ${label} | ${cells.join(" | ")} |`;
+  const header = [`| | ${names.join(" | ")} |`, `|---|${names.map(() => "--:").join("|")}|`];
+  const corpora = results[0]?.acceptance.map((a) => a.corpus) ?? [];
+  return [
+    "# Benchmark",
+    "",
+    "Generated by `bun run zihaf bench --report` (`packages/data/scripts/bench.ts`, WP-QA-02); do not edit by hand. Benchmark IDs are those of the architecture document, §11. The baseline and how improvements are measured are in ADR-028.",
+    "",
+    `Commit \`${o.commit}\`, ${o.date}, ${o.runtime}. Times are from one machine and vary between runs; counts and shares do not.`,
+    "",
+    "## Accuracy",
+    "",
+    "Lines given *fits* (BM-ACC-07). Ghalib's development part and the differential set are verse, where *fits* is wanted; the broken set is corrupted verse the oracle rejects, where it is not. The held-out part is not scanned (ADR-027).",
+    "",
+    ...header,
+    ...corpora.map((c) =>
+      row(
+        c,
+        results.map((r) => {
+          const a = r.acceptance.find((x) => x.corpus === c);
+          return a ? `${share(a.fits, a.lines)} (${num(a.fits)} of ${num(a.lines)})` : "–";
+        }),
+      ),
+    ),
+    row(
+      "metres equal legacy's (BM-ACC-06)",
+      results.map(
+        (r) =>
+          `${share(r.oracle.agree, r.oracle.lines)} (${num(r.oracle.agree)} of ${num(r.oracle.lines)})`,
+      ),
+    ),
+    "",
+    "Not measured yet, for want of labels: metre accuracy (BM-ACC-01/02, golden lines and labelled divans), weight and full-line accuracy (BM-ACC-03/09/10), prose acceptance (QR-16's third set). BM-ACC-06 is scored on the oracle's scan fixture, lines legacy scans without throwing; the parity profile is built to agree with it, the improved profile is not.",
+    "",
+    "## Work and speed",
+    "",
+    ...header,
+    row(
+      "states (BM-WRK-01)",
+      results.map((r) => num(r.work.states)),
+    ),
+    row(
+      "edges",
+      results.map((r) => num(r.work.edges)),
+    ),
+    row(
+      "bitset operations",
+      results.map((r) => num(r.work.ops)),
+    ),
+    row(
+      "median per differential line, µs (BM-SPD-02; QR-04 ≤200)",
+      results.map((r) => r.medianUs.toFixed(0)),
+    ),
+    "",
+    "Work counters here are summed over every corpus and oracle line scanned. CI sums the same counters over the development corpus lines at a pull request's base and head and fails above +10% unless acknowledged (`behaviour` workflow, ADR-015).",
+    "",
+    "## Size",
+    "",
+    "| | Bytes (brotli) | Budget (QR-06) |",
+    "|---|--:|--:|",
+    `| engine (BM-SIZ-01) | ${num(o.sizes.engineBrotli)} | ${num(SIZE_BUDGET.engineBrotli)} |`,
+    `| lexicon (BM-SIZ-02) | ${num(o.sizes.lexiconBrotli)} | ${num(SIZE_BUDGET.lexiconBrotli)} |`,
+    "",
+    "Fonts (BM-SIZ-03) and browser timings (BM-INT-01..03) come with the site.",
+    "",
+  ].join("\n");
+}

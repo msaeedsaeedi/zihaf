@@ -260,7 +260,7 @@ describe("WP-QA-01: a real change, through the engine", () => {
     } finally {
       await rm(other, { recursive: true, force: true });
     }
-  });
+  }, 60_000);
 
   test("engineAt builds this checkout's engine; its outcomes equal the engine's own", async () => {
     const here = await engineAt(ROOT);

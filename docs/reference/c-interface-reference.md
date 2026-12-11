@@ -84,7 +84,7 @@ Tool descriptions state that verdicts come from a deterministic engine and that 
 | `zihaf diff` | Behaviour diff against a git ref |
 | `zihaf mcp` | MCP server over standard I/O for local agents |
 
-Built so far (`apps/cli`, run as `bun run zihaf …` in a checkout): `scan`, `islah`, `metres`, `lint`, `build-data`, `diff`, and `version`, which prints the versions of the engine, artefacts and configuration. `bench` (WP-QA-02) and `mcp` (WP-API-01) exit with a message naming their work package. The comparison with the oracle is not a `diff` mode: it runs in the parity tests on the oracle's recorded outputs ([§@sec-oracle]).
+Built so far (`apps/cli`, run as `bun run zihaf …` in a checkout): `scan`, `islah`, `metres`, `lint`, `build-data`, `diff`, `bench`, and `version`, which prints the versions of the engine, artefacts and configuration. `mcp` (WP-API-01) exits with a message naming its work package. The comparison with the oracle is not a `diff` mode: it runs in the parity tests on the oracle's recorded outputs ([§@sec-oracle]).
 
 - **Input.** A file, or standard input when no file is named or the file is `-`. One poem line per input line; blank lines are skipped, and text output numbers lines as in the input. `--focus` takes such a line number.
 - **Options.** `--profile`, `--groups`, `--max-readings` (scan) and `--budget` (islah) set the configuration. Values outside the table above, or input over the CLI's ceilings, are refused, never cut down.
