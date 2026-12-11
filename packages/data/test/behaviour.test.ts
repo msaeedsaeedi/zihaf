@@ -275,7 +275,13 @@ describe("WP-QA-01: a real change, through the engine", () => {
       const index = join(dir, "packages", "engine", "src", "index.ts");
       const message = `packages/engine/src/index.ts at ${dir} has no createEngine (older than WP-ENG-12?)`;
       await writeFile(index, "export const x = 1;\n");
-      await expect(engineAt(dir)).rejects.toThrow(message);
+      // Awaited, so a resolved promise fails here rather than after the test.
+      const failure = (root: string): Promise<string> =>
+        engineAt(root).then(
+          () => "resolved",
+          (e: unknown) => String(e),
+        );
+      expect(await failure(dir)).toContain(message);
       // An export of that name that is not a function is no engine API either.
       const other = await mkdtemp(join(tmpdir(), "zihaf-old-"));
       try {
@@ -284,7 +290,7 @@ describe("WP-QA-01: a real change, through the engine", () => {
           join(other, "packages", "engine", "src", "index.ts"),
           "export const createEngine = 1;\n",
         );
-        await expect(engineAt(other)).rejects.toThrow(
+        expect(await failure(other)).toContain(
           `packages/engine/src/index.ts at ${other} has no createEngine`,
         );
       } finally {
