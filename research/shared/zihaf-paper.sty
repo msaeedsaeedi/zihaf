@@ -48,7 +48,7 @@
 % ------------------------------------------------------------------ fonts
 \RequirePackage{fontspec}
 \RequirePackage[warnings-off={mathtools-colon,mathtools-overbracket}]{unicode-math}
-\defaultfontfeatures{Ligatures=TeX, Path=fonts/, Extension=.otf}
+\defaultfontfeatures{Ligatures=TeX, Path=../../shared/fonts/, Extension=.otf}
 % Oldstyle figures in running text; tables switch to lining tabular figures.
 \setmainfont{LibertinusSerif}[
   UprightFont=*-Regular, ItalicFont=*-Italic,
@@ -67,10 +67,10 @@
 % Nastaliq needs it.
 \RequirePackage[english, bidi=basic]{babel}
 \babelprovide[import]{urdu}
-\babelfont[urdu]{rm}[Renderer=HarfBuzz, Path=fonts/, Extension=.ttf,
+\babelfont[urdu]{rm}[Renderer=HarfBuzz, Path=../../shared/fonts/, Extension=.ttf,
   UprightFont=*-400, BoldFont=*-700]{NotoNaskhArabic}
 \newfontfamily\zihaf@nastaliq{NotoNastaliqUrdu}[Renderer=HarfBuzz,
-  Script=Arabic, Language=Urdu, Path=fonts/, Extension=.ttf,
+  Script=Arabic, Language=Urdu, Path=../../shared/fonts/, Extension=.ttf,
   UprightFont=*-400, BoldFont=*-700]
 % For figures that set verse themselves.
 \newcommand\zihafnastaliq{\zihaf@nastaliq}

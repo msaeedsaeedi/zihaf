@@ -2,8 +2,8 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "outDir": "../.tsbuild/paper",
-    "tsBuildInfoFile": "../.tsbuild/paper.tsbuildinfo",
+    "outDir": "../.tsbuild/research",
+    "tsBuildInfoFile": "../.tsbuild/research.tsbuildinfo",
     "types": ["bun"],
     "rewriteRelativeImportExtensions": false
   },

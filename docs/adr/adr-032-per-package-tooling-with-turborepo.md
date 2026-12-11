@@ -23,7 +23,7 @@ Contributors and agents chained several commands to do one thing, and the script
 
 **Decision.** Tooling belongs to a package, is written in TypeScript or is an ecosystem tool, and Turborepo runs it.
 
-- **Workspaces.** `packages/*`, `apps/*`, `tools/*`, `docs` and `paper` are all workspaces. Every package with code has `typecheck`, `lint`, `format`, `format:check` and `test` scripts, plus `build` where it builds. Its other jobs are named scripts in its own `package.json`, run with `bun run --cwd <package> <script>`. Examples: `parity:weights` in `tools/oracle`, `fetch` in `tools/corpus`, `schema` in `apps/worker`, `fonts` in `apps/web`, `pdf` in `docs` and `paper`.
+- **Workspaces.** `packages/*`, `apps/*`, `tools/*`, `docs` and `research` are all workspaces. Every package with code has `typecheck`, `lint`, `format`, `format:check` and `test` scripts, plus `build` where it builds. Its other jobs are named scripts in its own `package.json`, run with `bun run --cwd <package> <script>`. Examples: `parity:weights` in `tools/oracle`, `fetch` in `tools/corpus`, `schema` in `apps/worker`, `fonts` in `apps/web`, `pdf` in `docs` and `research`.
 - **Root.** Root scripts only delegate: `bun run check` is `turbo run typecheck lint format:check format:root:check test lint:data`, and `bun run build` is `turbo run build`. `turbo.json` declares each task's dependencies and inputs, and a package's own `turbo.json` adds what is particular to it: the repository's `data/` and `docs/` for the data package's tests. Turborepo caches results by those inputs.
 - **Configuration.** Oxlint and Oxfmt read one shared configuration each and run per package on `.`.
 - **Imports.** Packages import each other by name through `exports` (`@zihaf/data/lexicon`).
@@ -37,7 +37,8 @@ Contributors and agents chained several commands to do one thing, and the script
   - The fonts are subset by HarfBuzz through `subset-font`, with no Python.
 - **Ecosystem tools for the rest.**
   - Commit messages are checked by commitlint (`commitlint.config.ts`): locally through Lefthook, which `bun install` sets up, and on the PR title in CI.
-  - The PDF builds are TypeScript scripts in the `docs` and `paper` workspaces that run the same Docker images.
+  - The PDF builds are TypeScript scripts in the `docs` and `research` workspaces that run the same Docker images.
+  - `paper/` becomes `research/`, so more papers can follow: one folder per paper under `research/papers/`, with the layout, fonts and bibliography they share in `research/shared/`. `bun run --cwd research pdf <paper>` builds one.
 - **Removed.**
   - The opencode review gate, paused since 10 December in favour of the reviewer agent.
   - The research phase's Python scripts. They are kept in git at commit `7f0c65a`, which the evidence files cite. The urdubahr.com runner (`docs/evidence/tools/ub_*.mjs`) stays, because the evaluation protocol uses it.

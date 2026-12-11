@@ -24,10 +24,10 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 | `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf build-data` writes. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
-| `paper/` | Research paper draft (LaTeX → PDF, `bun run --cwd paper pdf`, WP-RES-04); results only from `docs/evidence/`. |
+| `research/` | Research papers (LaTeX → PDF), one folder each under `papers/`, sharing layout, fonts and bibliography in `shared/`: `bun run --cwd research pdf <paper>`. The first is `zihaf-engine` (WP-RES-04). Results only from `docs/evidence/`. |
 | `tools/oracle` | The 2015 engine run unchanged in Docker (`bun run --cwd tools/oracle run <mode>`), the legacy migration and the oracle parity generators. |
 | `tools/corpus` | Fetches the corpora from their pinned sources and checks the text against Pritchett's. |
-| `docs/`, `paper/` | Also workspaces: `bun run --cwd docs pdf`, `bun run --cwd paper pdf`. |
+| `docs/`, `research/` | Also workspaces, with a `pdf` script each. |
 
 ## Non-negotiables
 
@@ -53,7 +53,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `docs/evidence/oracle-validation.md` | `bun run --cwd tools/oracle validate`, which prints only the generated part: copy the committed hand-written section back in by hand |
    | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, `bun run --cwd tools/oracle run fuzzy 99` (see the test that reads it) |
    | `docs/build/` | `bun run --cwd docs pdf` |
-   | `paper/build/` | `bun run --cwd paper pdf` |
+   | `research/papers/*/build/` | `bun run --cwd research pdf <paper>` |
    | `apps/web/dist/` | `bun run build` (Astro, with the data-artefacts integration) |
    | `apps/web/src/fonts/` | `bun run --cwd apps/web fonts` (not run in CI) |
    | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |

@@ -73,8 +73,8 @@
       "name": "@zihaf/engine",
       "version": "0.0.0",
     },
-    "paper": {
-      "name": "@zihaf/paper",
+    "research": {
+      "name": "@zihaf/research",
       "version": "0.0.0",
       "dependencies": {
         "@zihaf/docs": "workspace:*",
@@ -599,7 +599,7 @@
 
     "@zihaf/oracle": ["@zihaf/oracle@workspace:tools/oracle"],
 
-    "@zihaf/paper": ["@zihaf/paper@workspace:paper"],
+    "@zihaf/research": ["@zihaf/research@workspace:research"],
 
     "@zihaf/web": ["@zihaf/web@workspace:apps/web"],
 

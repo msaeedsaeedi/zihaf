@@ -6,7 +6,7 @@
     "apps/*",
     "tools/*",
     "docs",
-    "paper"
+    "research"
   ],
   "type": "module",
   "scripts": {

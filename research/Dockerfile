@@ -1,6 +1,6 @@
-# Build image for the research paper: LuaLaTeX (LuaHBTeX, for Nastaliq through
+# Build image for the research papers: LuaLaTeX (LuaHBTeX, for Nastaliq through
 # HarfBuzz), biber and latexmk from Debian's TeX Live. Fonts are in
-# paper/fonts, so no font packages are needed.
+# research/shared/fonts, so no font packages are needed.
 FROM debian:trixie-slim
 
 RUN apt-get update \
@@ -11,4 +11,4 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && lualatex --version | head -n 1
 
-WORKDIR /paper
+WORKDIR /research

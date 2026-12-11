@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Docker helpers for the PDF builds (docs/, paper/): build the image (cached
+// Docker helpers for the PDF builds (docs/, research/): build the image (cached
 // unless its Dockerfile changes) and run a command in it as the current user,
 // with the folder mounted, so the outputs belong to the user.
 import { userInfo } from "node:os";
