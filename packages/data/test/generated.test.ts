@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Generated corpora (WP-QA-03; §11 "Generated corpora"): metre forms, the
+// tiling generator and the corruption generator, on hand-made words whose
+// weights are given, so the expected lines are worked out by hand.
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createEngine, PROFILES } from "@zihaf/engine";
+import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { mulberry32, readTable } from "../src/corpus/index.ts";
+import { generate, vocabulary } from "../src/generated/run.ts";
+import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
+import { corruptLine, fitsForm, formsOf, tile, type Word } from "../src/generated/index.ts";
+
+const metre = (pattern: string, variants: string[] = []) => ({
+  id: "m",
+  pattern,
+  variants: variants as ("final_short" | "caesura_short")[],
+});
+
+describe("forms of a metre (R-MTR-002..004)", () => {
+  test("the pattern alone, with feet joined and the caesura as a segment break", () => {
+    expect(formsOf(metre("-===/-==="))).toEqual([{ form: "base", segments: ["-===-==="] }]);
+    expect(formsOf(metre("=-=/-===+=-=/-==="))).toEqual([
+      { form: "base", segments: ["=-=-===", "=-=-==="] },
+    ]);
+  });
+  test("each listed variant adds a form; its extra short is S, which only - fills", () => {
+    expect(formsOf(metre("=-=/-===+=-=/-===", ["final_short", "caesura_short"]))).toEqual([
+      { form: "base", segments: ["=-=-===", "=-=-==="] },
+      { form: "final_short", segments: ["=-=-===", "=-=-===S"] },
+      { form: "caesura_short", segments: ["=-=-===S", "=-=-==="] },
+      { form: "both", segments: ["=-=-===S", "=-=-===S"] },
+    ]);
+  });
+  test("caesura_short in a metre without a caesura adds nothing", () => {
+    expect(formsOf(metre("-===", ["caesura_short"])).map((f) => f.form)).toEqual(["base"]);
+  });
+  test("a pattern with optional or other tokens is refused (Hindi and zamzama, #30)", () => {
+    expect(() => formsOf(metre("=(=)/=(=)/="))).toThrow("pattern");
+  });
+});
+
+describe("fitting weights to a form", () => {
+  test("x fills = and -, but not S; S takes only -", () => {
+    expect(fitsForm("x=x=", "-===")).toBe(true);
+    expect(fitsForm("-=-", "-=S")).toBe(true);
+    expect(fitsForm("-=x", "-=S")).toBe(false);
+    expect(fitsForm("-==", "-===")).toBe(false);
+    expect(fitsForm("==", "-=")).toBe(false);
+  });
+  test("leniently, x fills S too: the test for a line broken by construction", () => {
+    expect(fitsForm("-=x", "-=S", true)).toBe(true);
+    expect(fitsForm("-==", "-=S", true)).toBe(false);
+  });
+});
+
+// Weights: ab -=, c =, d x, e -, fg ==, h =-.
+const VOCAB: Word[] = [
+  { text: "ab", weights: "-=" },
+  { text: "c", weights: "=" },
+  { text: "d", weights: "x" },
+  { text: "e", weights: "-" },
+  { text: "fg", weights: "==" },
+  { text: "h", weights: "=-" },
+];
+const weightsOf = (words: readonly Word[]): string => words.map((w) => w.weights).join("");
+
+describe("tiling", () => {
+  test("every tiling fits its form segment by segment, a word boundary at each caesura", () => {
+    const rng = mulberry32(7);
+    for (let i = 0; i < 200; i++) {
+      const out = tile(["-===", "=-S"], VOCAB, rng);
+      expect(out).not.toBeNull();
+      const [first, second] = out ?? [];
+      expect(fitsForm(weightsOf(first ?? []), "-===")).toBe(true);
+      expect(fitsForm(weightsOf(second ?? []), "=-S")).toBe(true);
+    }
+  });
+  test("an extra short S is never filled by an x word", () => {
+    const rng = mulberry32(3);
+    const onlyX: Word[] = [{ text: "d", weights: "x" }];
+    expect(tile(["xS"], onlyX, rng)).toBeNull();
+  });
+  test("no vocabulary that fits: null, not a wrong line", () => {
+    expect(tile(["-=-="], [{ text: "c", weights: "=" }], mulberry32(1))).toBeNull();
+  });
+  test("the same seed gives the same lines", () => {
+    const a = tile(["-===-==="], VOCAB, mulberry32(42));
+    const b = tile(["-===-==="], VOCAB, mulberry32(42));
+    expect(a).toEqual(b);
+  });
+});
+
+describe("corruption", () => {
+  const line: Word[] = [
+    { text: "ab", weights: "-=" },
+    { text: "fg", weights: "==" },
+  ];
+  const forms = [{ form: "base", segments: ["-==="] }];
+  test("the corrupted line fits no form of the metre, and the truth names the word", () => {
+    const rng = mulberry32(11);
+    const seen = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const c = corruptLine(line, forms, VOCAB, rng);
+      expect(c).not.toBeNull();
+      if (c === null) continue;
+      seen.add(c.op);
+      const w = weightsOf(c.words);
+      expect(forms.some((f) => fitsForm(w, f.segments.join(""), true))).toBe(false);
+      if (c.op === "drop") {
+        expect(c.words).toHaveLength(1);
+        // The word after the gap: 0 if the first word went, 1 (past the end) if the last.
+        expect(c.words.map((x) => x.text)).toEqual(c.word === 0 ? ["fg"] : ["ab"]);
+      } else if (c.op === "add") {
+        expect(c.words).toHaveLength(3);
+        expect(c.words.filter((x, k) => k !== c.word).map((x) => x.text)).toEqual(["ab", "fg"]);
+      } else {
+        expect(c.words).toHaveLength(2);
+        expect(c.words[c.word]?.weights).not.toBe(line[c.word]?.weights);
+      }
+    }
+    expect([...seen].sort()).toEqual(["add", "drop", "replace"]);
+  });
+  test("no corruption possible: null", () => {
+    // One word, so nothing to drop; no vocabulary to add or replace with.
+    const one: Word[] = [{ text: "e", weights: "-" }];
+    expect(corruptLine(one, [{ form: "base", segments: ["-"] }], [], mulberry32(1))).toBeNull();
+    // Every replacement keeps the weights, and adding x... is still out: only
+    // a word of the same weight is offered, and replace needs a different one.
+    expect(
+      corruptLine(
+        one,
+        [{ form: "base", segments: ["-"] }],
+        [{ text: "e2", weights: "-" }],
+        mulberry32(1),
+      ),
+    ).not.toBeNull(); // adding e2 gives -- , which is broken
+  });
+});
+
+const ROOT = join(import.meta.dir, "..", "..", "..");
+const LEXICON = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "lexicon")))).bytes;
+
+describe("through the engine (both profiles)", () => {
+  const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
+  const engineWith = (edit?: (a: { metres: { id: string; pattern: string }[] }) => void) => {
+    const a = JSON.parse(JSON.stringify(catalogueArtefact(metres))) as {
+      metres: { id: string; pattern: string }[];
+    };
+    edit?.(a);
+    return createEngine({ lexicon: LEXICON, catalogue: a });
+  };
+  const words = readTable(
+    "ghalib",
+    readFileSync(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8"),
+    "ghalib.tsv",
+  ).flatMap((r) => r.text.split(" "));
+
+  test("WP-QA-03: every tiled line gets its metre, and no corruption keeps it", () => {
+    const engine = engineWith();
+    for (const p of PROFILES) {
+      const g = generate(
+        engine,
+        vocabulary(engine, words, p),
+        metres,
+        p,
+        2,
+        "zihaf-generated-test",
+      );
+      expect(g.untiled).toEqual([]);
+      expect(g.tiled.length).toBeGreaterThan(500);
+      expect(g.tiled.filter((t) => !t.ok).map((t) => t.id)).toEqual([]);
+      expect(g.corrupted.length).toBeGreaterThan(200);
+      expect(g.corrupted.filter((c) => c.accepted).map((c) => c.id)).toEqual([]);
+    }
+  });
+
+  test("a catalogue artefact error is caught: one metre's last long made short", () => {
+    // The generator reads the catalogue as written; the engine reads a broken artefact.
+    const engine = engineWith((a) => {
+      const m = a.metres.find((x) => x.id === "ramal-musamman-mahzuf");
+      if (m === undefined) throw new Error("no ramal-musamman-mahzuf");
+      m.pattern = `${m.pattern.slice(0, -1)}-`;
+    });
+    for (const p of PROFILES) {
+      const g = generate(
+        engine,
+        vocabulary(engine, words, p),
+        metres,
+        p,
+        2,
+        "zihaf-generated-test",
+      );
+      const missed = new Set(g.tiled.filter((t) => !t.ok).map((t) => t.metre));
+      expect([...missed]).toEqual(["ramal-musamman-mahzuf"]);
+    }
+  });
+});
