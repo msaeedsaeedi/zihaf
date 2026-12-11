@@ -14,24 +14,58 @@ export interface OwnerFinding {
 }
 
 const DEFERRAL =
-  /not built yet|not yet built|later work|comes? later|are later|is later|\bwaits? for\b/i;
-/** An issue, work package or open question owns the work; or it is declared out of scope. */
-const OWNER = /#\d+|\bWP-[A-Z]+-\d+|\bOQ-\d+|\bnot planned\b/;
-/** In a rule's Tests field: the parts not built and the issue that builds them. */
-const NOT_BUILT = /not built[^|]*#\d+/i;
+  /\bnot (?:yet )?(?:built|implemented|done)\b|\blater (?:work|release)|\bcomes? later|\b(?:are|is) later\b(?! in)|\bdeferred\b|\bstill to come\b|\bwaits? for\b/i;
+/** An issue, work package, open question or decision record owns the work; or it is declared out of scope. */
+const OWNER = /#\d+|\bWP-[A-Z]+-\d+|\bOQ-\d+|\bADR-\d+|\bnot planned\b/;
+/** A sentence of a rule's Tests field saying what is not built and which issue builds it. */
+const NOT_BUILT = /not built/i;
+const ISSUE = /#\d+/;
 
 /**
- * Sentences that put work off without naming its owner. Sentences end at a
- * full stop, colon or semicolon followed by a space, or at a line end; block
- * attribute lines (`::: {…}`) are skipped.
+ * Prose and table cells as units to split into sentences: wrapped prose lines
+ * are joined, each table row and list item stands alone, and headings, code
+ * blocks and block attribute lines (`::: {…}`) are skipped.
+ */
+function blocks(source: string): string[] {
+  let text = source;
+  const out: string[] = [];
+  let para: string[] = [];
+  let code = false;
+  // YAML front matter (an ADR's title) is metadata, not prose.
+  if (text.startsWith("---\n")) text = text.slice(text.indexOf("\n---", 3) + 4);
+  const flush = (): void => {
+    if (para.length > 0) out.push(para.join(" "));
+    para = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("```")) {
+      flush();
+      code = !code;
+      continue;
+    }
+    if (code) continue;
+    if (line === "" || line.startsWith(":::") || line.startsWith("#")) flush();
+    else if (line.startsWith("|") || /^([-*]|\d+\.) /.test(line)) {
+      flush();
+      out.push(line);
+    } else para.push(line);
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Sentences that put work off without naming its owner. A sentence ends at a
+ * full stop, question mark, exclamation mark or semicolon followed by a space,
+ * or at a table cell border. The owner must be in the same sentence; the check
+ * cannot tell whether a cited issue is open or a work package is the right one.
  */
 export function unownedDeferrals(file: string, text: string): OwnerFinding[] {
   const out: OwnerFinding[] = [];
-  for (const line of text.split("\n")) {
-    if (line.startsWith(":::")) continue;
-    for (const s of line.split(/(?<=[.;:])\s+/))
+  for (const b of blocks(text))
+    for (const s of b.split(/(?<=[.;!?])\s+|\s\|\s/))
       if (DEFERRAL.test(s) && !OWNER.test(s)) out.push({ file, what: s.trim() });
-  }
   return out;
 }
 
@@ -67,8 +101,12 @@ export function testNameIds(source: string): Set<string> {
 /**
  * Rule entries that promise what the code lacks: a cost or diagnostic name
  * (`lex.derived`) that `engineSource` never mentions, or a Tests field whose
- * "names contain `X`" has no test named with X. A Tests field that says what
- * is not built and gives its issue ("Improved: not built (#109)") owns both.
+ * "names contain `X`" has no test named with X ("names will contain" is for
+ * tests not written yet). A missing name is owned only by a sentence of the
+ * Tests field that names it, says "not built" and gives an issue
+ * ("Improved: `lex.derived` is not built (#109)."). A promised test name is
+ * never owned: it must exist. The engine names its licence costs in doc
+ * comments on camelCase fields, so a name in a comment counts.
  */
 export function ruleGaps(
   file: string,
@@ -79,19 +117,18 @@ export function ruleGaps(
   const out: OwnerFinding[] = [];
   for (const r of rules) {
     const tests = r.fields.get("Tests") ?? "";
-    if (NOT_BUILT.test(tests)) continue;
+    const owned = tests.split(/(?<=[.;])\s+/).filter((s) => NOT_BUILT.test(s) && ISSUE.test(s));
     const names = new Set(
       [...r.body.matchAll(/`((?:lex|wgt|licence|nrm|tok|eng|api|mtr|rnk)\.[a-z_]+)`/g)].map(
         (m) => m[1] ?? "",
       ),
     );
     for (const n of names)
-      if (!engineSource.includes(n))
+      if (!engineSource.includes(n) && !owned.some((s) => s.includes(`\`${n}\``)))
         out.push({ file, what: `${r.id}: \`${n}\` is not in the engine and no issue builds it` });
     for (const m of tests.matchAll(/names contain `([^`]+)`/g)) {
       const id = m[1] ?? "";
-      if (!testIds.has(id))
-        out.push({ file, what: `${r.id}: no test name contains \`${id}\` and no issue builds it` });
+      if (!testIds.has(id)) out.push({ file, what: `${r.id}: no test name contains \`${id}\`` });
     }
   }
   return out;

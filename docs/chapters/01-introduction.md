@@ -30,7 +30,7 @@ Honest when unsure
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | v1 | Taqti’ (scansion) of lines and poems; islah (diagnosis of metre errors with explanations and repair suggestions); metre reference pages; report-a-mistake flow; offline use; CLI and npm package; agent access through an MCP server. |
 | Later (v1.x) | Larger metre catalogue; qafiya and radif checks; Devanagari input; in-page agent tools (WebMCP); rhythm playback; opt-in unknown-word collection; public benchmark (ADR-023). |
-| Deferred | Word lookup (a dictionary view of a word's readings) in the UI, API, MCP and CLI. The lexicon remains internal engine data. May return after v1. |
+| Not planned for v1 | Word lookup (a dictionary view of a word's readings) in the UI, API, MCP and CLI. The lexicon remains internal engine data. May return after v1. |
 | Out of scope | User accounts, saved poems, poetry browsing or publishing, shareable result links, social features, challenges or gamification, Roman-script input, an originality check against published lines, generative AI in the engine (C-08), proprietary data sources. |
 
 Without accounts or share links, the only user content the system ever stores is a report the user chooses to submit (ADR-011, [§@sec-privacy]).
