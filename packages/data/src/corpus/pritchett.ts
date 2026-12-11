@@ -70,7 +70,7 @@ export function parseVerses(html: string): PritchettVerse[] {
   // another ghazal (008 quotes 2,1). A verse runs to the next heading of
   // either kind, so a quotation's text never becomes the verse before it.
   const re =
-    /class="verse-number">\s*\{\s*<a\s+href="(?:\.\.\/\d{3}\/)?\d+_(\d+)(x?)\.html">[^<]*<\/a>\s*\}([\s\S]*?)(?=class="verse-number"|$)/gu;
+    /class="verse-number">\s*\{\s*<a\s+href="?(?:\.\.\/\d{3}\/)?\d+_(\d+)(x?)\.html"?>[^<]*<\/a>\s*\}([\s\S]*?)(?=class="verse-number"|$)/gu;
   for (const m of html.matchAll(re)) {
     // The text ends at `</p>`, or at `</div>` where she left it unclosed (093).
     const body = /class="verse-text"[^>]*>([\s\S]*?)(?:<\/p>|<\/div>)/u.exec(m[3] ?? "")?.[1];
@@ -84,6 +84,11 @@ export function parseVerses(html: string): PritchettVerse[] {
     out.push({ verse: Number(m[1]), unpublished: m[2] === "x", lines: [a, b] });
   }
   if (out.length === 0) throw new Error("ghazal page: no verses");
+  // Her HTML is hand-written (004 and 006 leave an href unquoted): every
+  // `{…}` heading must have given a verse, or one was lost silently.
+  const headings = html.match(/class="verse-number">\s*\{/gu)?.length ?? 0;
+  if (headings !== out.length)
+    throw new Error(`ghazal page: ${headings} {G,V} headings, ${out.length} verses parsed`);
   return out;
 }
 

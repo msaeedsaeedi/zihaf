@@ -257,10 +257,20 @@ const corrections = readCorrections(
   readFileSync(join(CORPUS, "corrections.tsv"), "utf8"),
   "corrections.tsv",
 );
-for (const c of corrections)
+for (const c of corrections) {
   if (isTest(c.line.replace(/:\d+$/u, "")))
     throw new Error(`corrections.tsv: ${c.line} is a held-out line`);
+}
 const corrected = applyCorrections(ghalib, corrections);
+// The split keeps a poem in development by its spot-check lines as typed;
+// the lint (L-33) checks that on the corrected text. They agree unless a
+// correction removes a poem's only spot-check line.
+const pinnedAfter = new Set(
+  corrected.filter((r) => spotKeys.has(lineKey(r.text))).map((r) => r.poem),
+);
+for (const p of forcedDev)
+  if (!pinnedAfter.has(p))
+    throw new Error(`corrections.tsv: corrects the only spot-check line of ${p}`);
 const dev = corrected.filter((r) => !isTest(r.poem));
 const test = corrected.filter((r) => isTest(r.poem));
 const hashes = [...new Set(test.map((r) => lineHash(r.text)))].sort();

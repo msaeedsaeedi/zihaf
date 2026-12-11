@@ -369,7 +369,7 @@ describe("corpus lint", () => {
     expect(rules({ corrections: good.corrections.replace(`${dp}:2`, `${dp}:7`) })).toEqual([
       "L-36",
     ]);
-    // A held-out line's correction belongs in test/corrections.tsv, which no agent reads.
+    // Held-out lines stay as typed (eval protocol §2.2).
     expect(
       rules({ corrections: good.corrections.replace(`${dp}:2`, `${tp}:1`).replace(v2, t1) }),
     ).toContain("L-36");

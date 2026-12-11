@@ -111,7 +111,8 @@ describe("page parsers", () => {
 // Shapes of her ghazal pages: a plain heading (001), a path through the
 // parent folder (097), a verse she marks as left out of the divan (1,6x), a
 // bracketed heading quoting another ghazal's verse after a comment with a
-// link (008 quotes 2,1), and a verse whose paragraph she left unclosed (093).
+// link (008 quotes 2,1), a verse whose paragraph she left unclosed (093),
+// and an href without quotes (004, 006).
 const GHAZAL = `<div class="verse-entry">
 <h3 class="verse-number">{<a href="1_01.html">1,1</a>}</h3>
 <p class="verse-text">
@@ -131,7 +132,7 @@ const GHAZAL = `<div class="verse-entry">
   <p class="verse-text"> <em class="urdu">jaraa;hat tu;hfah<br />mubaarak baad asad</em></p>
 </div>
 <div class="verse-entry">
-<h3 class="verse-number">{<a href="1_06x.html">1,6x</a>}</h3>
+<h3 class="verse-number">{<a href=1_06x.html>1,6x</a>}</h3>
 <p class="verse-text">
   <em class="urdu">;xisht pusht-e dast-e ((ajz<br />
   pur hu))aa hai sail se</em><em class="urdu"></em></p>
@@ -170,6 +171,13 @@ describe("ghazal verses", () => {
         lines: ["mat mardumak-e diidah me;N", "hai;N jam((a suvaidaa-e dil"],
       },
     ]);
+  });
+  test("a {G,V} heading that does not parse is an error, not a lost verse", () => {
+    expect(() =>
+      parseVerses(
+        `${GHAZAL}<h3 class="verse-number">{<a href="/00ghalib/005/5_03.html">5,3</a>}</h3>`,
+      ),
+    ).toThrow("headings");
   });
   test("a verse without two lines, or a page without verses, is an error", () => {
     expect(() =>

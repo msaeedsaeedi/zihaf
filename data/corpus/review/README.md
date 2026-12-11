@@ -24,7 +24,7 @@ The verdicts go into `../broken.tsv`'s `checked` column as `<verdict> (maintaine
 
 **Status:** written 11 December 2026 by `packages/data/scripts/check-pritchett-text.ts` (#119, ADR-030), after the 17 corrections in `../corrections.tsv`. Not yet looked at.
 
-Every development line, in the poems matched to Pritchett's ghazals, whose consonants differ from her closest line: our text (`ours`), hers, romanized (`hers`, at `her_line`: ghazal, verse and line, `x` for a verse she marks as left out of the divan), the similarity (`score`), the legacy engine's verdict on our line (`level`), her metre and whether our line fits it (`fits_hers`), and her page. Lines outside her metre come first. A low score with `fits_hers` = `yes` is usually a verse her edition does not have.
+Every development line, in the poems matched to Pritchett's ghazals, whose consonants differ from her closest line: our text (`ours`), hers, romanized (`hers`, at `her_line`: ghazal, verse and line, `x` for a verse she marks as left out of the divan), the similarity (`score`), the legacy engine's verdict on our line (`level`), her metre and whether our line fits it (`fits_hers`), and her page. Lines outside her metre come first. A low score with `fits_hers` = `yes` is usually a verse her edition does not have. The comparison drops each word's final ہ on both sides, since the scripts write a final vowel unevenly, so a line that differs only by a final ہ is not listed.
 
 Fill in `verdict` with one of:
 
