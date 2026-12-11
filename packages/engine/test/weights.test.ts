@@ -107,6 +107,16 @@ describe("weights: rule examples (oracle `assign`)", () => {
     expect(w("دل", "د+ل+ل")).toBe("=");
     expect(lengthTwoScan("تو")).toBe("x");
   });
+  test("R-WGT-030: legacy has no final-cluster rule: = after the long, or =-- with a jazm", () => {
+    // Oracle `assign` (11 Dec 2026): legacy reads دوست =- only from its
+    // exceptions table; its weighing of the syllables gives these.
+    expect(w("دوست", "دوست")).toBe("==");
+    expect(w("گوشت", "گوشت")).toBe("==");
+    expect(w("دوست", "دوسْت")).toBe("=--");
+    expect(w("گوشت", "گوشْت")).toBe("=--");
+    // Oracle `guess`: an unknown word with a final cluster.
+    expect(guessCode("کارد")).toBe("==");
+  });
   test("R-WGT-040: a long vowel and a consonant scan =-", () => {
     expect(w("کار", "کار")).toBe("=-");
     expect(w("یار", "یار")).toBe("=-");

@@ -74,7 +74,16 @@ Rules (checked by [`.githooks/commit-msg`](.githooks/commit-msg) locally and by 
 ## Pull requests
 
 - Keep PRs small: one concern each. A large feature lands as several PRs behind a flag.
-- Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md); link the issue with `Closes #…`.
+- Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md); link the issue with `Closes #…` only if the PR meets every acceptance criterion of the issue. Tick each box in the issue, with the evidence (a test, a measurement, a section) in the PR. If any criterion is left, write `Refs #…` and say what is left and where it goes.
+
+### Deferred work
+
+Work a PR leaves for later needs an owner: an open issue, a work package in chapter 15, or an open question. "Later" with no owner is how the improved profile's lookup sources went unbuilt (#109).
+
+- Every sentence in `docs/` that puts work off ("not built yet", "later work", "waits for") names its owner (`#…`, `WP-…`, `OQ-…`), or says the work is not planned.
+- A rule entry in `docs/prosody/rules.md` names a cost or diagnostic only if the engine has it, and its Tests field names tests only if they exist. Otherwise its Tests field says what is not built and the issue that builds it: "Improved: not built (#109)". This matters most for rules listed under both profiles, where one profile can be built and the other not.
+- `packages/data/test/owners.test.ts` checks both, as part of `bun test`.
+- The PR description lists what the PR defers and where each item goes. If an item has no issue yet, file one before merging.
 - Reviewers are requested automatically from [`CODEOWNERS`](.github/CODEOWNERS).
 
 ## CI
