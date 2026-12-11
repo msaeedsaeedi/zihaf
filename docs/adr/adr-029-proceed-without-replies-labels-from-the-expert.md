@@ -1,0 +1,27 @@
+---
+id: ADR-029
+title: "Proceed without the two replies; labels come from the expert through a review dashboard"
+status: accepted
+---
+
+**Context.** Two outside replies were awaited. S. Z. Asghar, the original author, was contacted on 2 December 2026 about collaboration, dictionary terms and credit (OQ-01). F. W. Pritchett was asked on 8 December 2026 for permission to use her Ghalib metre labels and the handbook's exercise key as test truth (OQ-08). Neither has replied by 11 December 2026, and the contacts may no longer reach them. Under ADR-026, golden v0 and the labelled Ghalib corpus were to be seeded from Pritchett's labels. Three things wait on those labels: WP-DAT-05, the cost learning of WP-ENG-09, and hypothesis H1 of the evaluation protocol. The expert review that ch. 11 describes (review sheets per batch, decisions imported by script) has no work package.
+
+**Decision.** The project goes ahead without either reply.
+
+- **OQ-01:** closed. Zihaf stays an independent rebuild under ADR-025, credited as NOTICE and AUTHORS already do. A later reply reopens it.
+- **OQ-08:** closed. Pritchett's labels and exercise key are not used as data. Her handbook stays a cited reference for rules and provisional defaults, as before [@R1].
+- **OQ-13:** stays open. The withheld security details are still not published (the maintainer decides).
+- **Where labels come from:** the metre labels for golden v0 and the labelled corpora come from the expert, through a review dashboard (WP-QA-06). The dashboard explains the project, and shows each item with the engine's candidate answer. The expert confirms or corrects each item, and the decisions are imported into the data by script. A candidate is never a label until the expert confirms it (C-08).
+- **First batches:**
+  - the question sheet (`docs/evidence/expert-questions.md`);
+  - the 96 cited coverage rows (WP-DAT-07);
+  - a sample of the broken set;
+  - the metre of each Ghalib ghazal;
+  - golden candidates.
+- **MS-1:** WP-DAT-05 and WP-DAT-07 keep only what needs no expert. The review parts move to WP-QA-06, so MS-1 can close.
+
+**Consequences.** Nothing outside the project blocks it. Labels now cost expert time, which the dashboard exists to make small, one confirmation per ghazal or row. Cost learning (WP-ENG-09) and H1 wait for the labelled Ghalib batch instead of OQ-08. If the expert never labels the held-out poems, H1 is not tested, as the protocol already says.
+
+**Rejected.** Using Pritchett's labels without permission (her site refuses automated clients, and we asked first). Labelling from engine output, ours or another tool's (C-08). Leaving MS-1 open until someone replies.
+
+**Amends.** ADR-026: golden v0 and the labelled corpora are no longer seeded from Pritchett's labels.

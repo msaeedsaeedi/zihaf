@@ -38,8 +38,8 @@ Development data may be used for anything: building, debugging, cost learning, c
 | Name | Content | Truth | Built |
 |---|---|---|---|
 | T-verse | Every line of the held-out Ghalib poems. | – (acceptance only) | Exists (WP-DAT-05). |
-| T-labelled | T-verse with the poem's metre as each line's label, except lines the labels mark as irregular. | Metre per poem, from Pritchett's labels [@R2] if permitted (OQ-08). | After OQ-08. |
-| T-golden | The held-out part of the golden corpus. | Metre and per-word weights, labelled from published sources and reviewed by the expert (ADR-026). | WP-DAT-05, after OQ-08 and the expert. |
+| T-labelled | T-verse with the poem's metre as each line's label, except lines the labels mark as irregular. | Metre per poem, confirmed by the expert through the review dashboard (WP-QA-06, ADR-029). | After the expert's Ghalib batch. |
+| T-golden | The held-out part of the golden corpus. | Metre and per-word weights, labelled from published sources and reviewed by the expert (ADR-026). | WP-QA-06, after the expert's review. |
 | T-broken | One corruption of each T-verse line, made by the broken-set generator's operations (drop, add or replace one word; a replacement differs by at least two letters) with the seed string `zihaf-eval-1`. **No engine filters it.** | Broken word and poem metre known by construction. | At the evaluation run. |
 | T-prose | Prose sentences of 6–14 words from Urdu Wikipedia articles with pinned revisions, none of them among the 40 articles of the scale benchmark, split 70/30 by article with the same hash rule. | Not verse. | Before the freeze (§7). |
 
@@ -127,7 +127,7 @@ Every choice of threshold is made on development data, before the run, and recor
 6. **Run once.** WP-RES-03 runs one command that checks the held-out hash list, builds T-broken, runs every system, scores and writes the results with the freeze file's hashes. The output is committed as evidence.
 7. **Bugs after the run.** A bug in the scoring script or the harness, not in a system, is fixed and the run repeated; both runs are reported. A bug in Zihaf found after the run is fixed for the product, but the paper's numbers are those of the frozen system; a rerun with the fix may be reported as exploratory, labelled so.
 
-**Preconditions for step 6.** MS-2 reached; a learned profile frozen; T-labelled and T-golden labelled and reviewed. If OQ-08 is refused and no other source of metre labels for the held-out poems exists, H1 is not tested and the paper says so; labels are never taken from any engine's output (C-08 applies to labels in the same way).
+**Preconditions for step 6.** MS-2 reached; a learned profile frozen; T-labelled and T-golden labelled and reviewed. If the expert does not label the held-out poems, H1 is not tested and the paper says so; labels are never taken from any engine's output (C-08 applies to labels in the same way).
 
 ## 8. Known exposure of the held-out part
 

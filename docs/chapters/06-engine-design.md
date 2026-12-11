@@ -201,7 +201,7 @@ Improved
 : Three kinds of cost, each a negative log relative frequency learned from metre-labelled public-domain verse: **licence costs**, **reading priors** (@sec-readings) and a **metre prior** from the frequency class. Licence costs may depend on word origin, position (line end, caesura, mid-line) and function words; the conditions stay few. Origin follows the handbook: Indic verb forms shorten more readily than Persian or Arabic words [@R1].
 
 ::: {.steps title="Learning ranking costs (expectation–maximisation)"}
-1. Start from lines with a known metre (Ghalib, labelled from Pritchett [@R2]; later the golden corpus) and equal costs.
+1. Start from lines with a known metre (Ghalib, with each ghazal's metre confirmed by the expert, WP-QA-06; later the golden corpus) and equal costs.
 2. For each line, keep only paths matching the known metre and weight them by current costs; count how often each licence and each reading is used, and how often each metre occurs.
 3. Set each cost from its smoothed relative frequency, rounded to an integer.
 4. Repeat until costs stop changing; the result is a reviewed data file, like any other data change.
