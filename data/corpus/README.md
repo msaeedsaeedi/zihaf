@@ -13,7 +13,7 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
 | `review/` | Sheets for a person to fill in; read by no code | |
 
-**Metre labels are not here yet.** The labelled Ghalib corpus and golden v0 take their metres from the prosody expert, through the review dashboard (WP-QA-06, ADR-029); Pritchett's metre for each ghazal (*A Desertful of Roses*) will be copied by the maintainer (never fetched by script) into `pritchett-ghalib.tsv`, with its page, as a cross-check (ADR-029). Until then the Ghalib text carries no labels.
+**Metre labels are not here yet.** The labelled Ghalib corpus and golden v0 take their metres from the prosody expert, through the review dashboard (WP-QA-06, ADR-029); Pritchett's metre for each ghazal (*A Desertful of Roses*) is in `pritchett-ghalib.tsv` as a cross-check, not as labels (ADR-029): her code, the catalogue metre with the same pattern as her chart (empty when none has), Arshi's number, her first line, the development poem whose first verse matches (empty when none matches clearly, or the poem is held out or not in Wikisource's text), the match score and her page. `bun packages/data/scripts/fetch-pritchett.ts` rebuilds it; her pages are cached outside the repository and not committed. The Ghalib text itself carries no labels.
 
 ## Sources and licence
 
@@ -35,7 +35,7 @@ The poems are in the public domain: every poet died before 1915 (C-05). The text
 
 ## How the files are made
 
-`bun packages/data/scripts/fetch-corpus.ts` refetches the pinned revisions and rewrites every file except `broken.tsv`; the output is the same on every run. `--update` fetches the current revisions instead and pins them. Poem IDs are `ghalib:<page id>:<section>` for the diwan and `<poet>:<page id>` for single-poem pages.
+`bun packages/data/scripts/fetch-corpus.ts` refetches the pinned revisions and rewrites every file except `broken.tsv` and `pritchett-ghalib.tsv`; the output is the same on every run. `--update` fetches the current revisions instead and pins them. Poem IDs are `ghalib:<page id>:<section>` for the diwan and `<poet>:<page id>` for single-poem pages.
 
 - **Lines.** A section's or `<poem>` block's lines, with markup removed and spaces collapsed. Dropped: lines with fewer than three Urdu words (headings such as غزل or ق, separators, dates), editorial notes (starting with `*` or `نوٹ:`, or naming a manuscript, نسخہ), lines made only of heading words (غزل (مطلع ثانی)), and lines wholly in quotes (editors' markers). A footnote mark `*` inside a line becomes a space. A few ghazals keep an odd number of lines because the page lacks a line.
 - **Damaged sections.** A heading glued to the end of a verse is a paste into the middle of a poem: the poem it cuts is dropped, and so is any section whose number already appeared on the page. At the pinned revision this drops one ghazal (ردیف ے, 167), into whose last couplet a second copy of 163 was pasted.

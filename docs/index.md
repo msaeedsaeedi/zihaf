@@ -48,6 +48,7 @@
 | 1.0.32 | 11 Dec 2026 | Deferred work has an owner (CONTRIBUTING.md, "Deferred work"): the improved profile's lookup sources and reading rules become WP-ENG-15 (#109) and WP-ENG-16 (#110); rule entries name the issue for each part not built; a test checks that every deferral in the docs names its owner and that every cost and test a rule names exists. R-WGT-030 corrected: legacy has no general final-cluster rule (oracle). |
 | 1.0.33 | 11 Dec 2026 | Second-look audit (`docs/evidence/second-look-audit.md`): rule examples rerun on the oracle, three corrected (R-LEX-060, R-WGT-060, R-WGT-080) and five cross-word examples now give the code and the metrical reading apart; closed issues checked against their criteria; owners filed for the gaps (#112, #113, #114, R-LEX-040 in #110). |
 | 1.0.34 | 11 Dec 2026 | No replies from the original author or Pritchett (ADR-029): OQ-01 and OQ-08 closed. Metre labels, golden v0, the broken-set check and the coverage-row review come from the expert through a new review dashboard (WP-QA-06); Pritchett's metre per Ghalib ghazal is cited as a cross-check that the expert does not see while labelling. WP-DAT-05 and WP-DAT-07 keep the parts that need no expert. |
+| 1.0.35 | 11 Dec 2026 | Pritchett's metre per Ghalib ghazal fetched politely from her new address (franpritchett.com) and matched to the development poems by first verse (`data/corpus/pritchett-ghalib.tsv`, ADR-029 revised); R2's address updated. |
 
 ## Status {.unnumbered}
 
