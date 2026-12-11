@@ -1,0 +1,143 @@
+name: behaviour
+
+# The behaviour diff (WP-QA-01, §11 "Strategy"): every development corpus
+# result at the pull request's base against its head, in both profiles
+# (packages/data/scripts/behaviour-diff.ts). The held-out part is never read.
+#
+# Two jobs, so write access never meets the pull request's code: "diff" runs
+# that code with a read-only token and uploads the report; "comment" runs no
+# checked-out code and only posts the report, updating its earlier comment.
+# A pull request from a fork gets no comment (its token cannot write); the
+# report is in the job summary and the artifact.
+#
+# Changed results must be acknowledged (§11): the check fails until a
+# reviewer adds the behaviour-change label, and the label event reruns it.
+# A push that changes results removes the label, so each new set of changes
+# is acknowledged again. If the diff fails, the comment says so. It is not a
+# required check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - "packages/**"
+      - "data/**"
+      - "apps/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/behaviour.yml"
+
+permissions: {}
+
+concurrency:
+  group: behaviour-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  diff:
+    name: diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      # Full history, so the base commit can be checked out as a worktree.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Behaviour diff
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bun install --frozen-lockfile
+          mkdir -p "$RUNNER_TEMP/behaviour"
+          bun packages/data/scripts/behaviour-diff.ts --base "$BASE" \
+            --out "$RUNNER_TEMP/behaviour/report.md" --json "$RUNNER_TEMP/behaviour/changes.json" \
+            --head-name "$(printf '%.7s' "$HEAD_SHA")"
+          cat "$RUNNER_TEMP/behaviour/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "changed=$(jq '.changes | length' "$RUNNER_TEMP/behaviour/changes.json")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: behaviour
+          path: ${{ runner.temp }}/behaviour/
+          retention-days: 14
+          if-no-files-found: error
+
+  comment:
+    name: behaviour
+    needs: diff
+    # Also after a failed diff, to replace a stale report.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.diff.result == 'success'
+        with:
+          name: behaviour
+
+      - name: Report a failed diff
+        if: needs.diff.result != 'success'
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '<!-- zihaf-behaviour-diff -->\n## Behaviour diff\n\nThe diff failed on this push; see %s.\n' "$RUN" > report.md
+
+      - name: Post the report
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- zihaf-behaviour-diff -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@report.md > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@report.md > /dev/null
+          fi
+
+      # A new push with changed results needs a new acknowledgement.
+      - name: Withdraw an earlier acknowledgement
+        if: >-
+          needs.diff.result == 'success' && needs.diff.outputs.changed != '0' &&
+          github.event.action == 'synchronize' &&
+          contains(github.event.pull_request.labels.*.name, 'behaviour-change') &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/behaviour-change" > /dev/null
+
+      - name: Require acknowledgement
+        env:
+          RESULT: ${{ needs.diff.result }}
+          ACTION: ${{ github.event.action }}
+          CHANGED: ${{ needs.diff.outputs.changed }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::The behaviour diff failed."
+            exit 1
+          fi
+          # On a push the label was just withdrawn if it was there.
+          if [ "$ACTION" = synchronize ]; then LABELS='[]'; fi
+          if [ "$CHANGED" -gt 0 ] && ! printf '%s' "$LABELS" | grep -q '"behaviour-change"'; then
+            echo "::error::$CHANGED results changed. Review the behaviour diff comment; a reviewer acknowledges it with the behaviour-change label."
+            exit 1
+          fi
+          echo "$CHANGED changed results."

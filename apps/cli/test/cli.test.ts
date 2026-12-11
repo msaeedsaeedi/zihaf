@@ -325,7 +325,6 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
   test("commands of INT-08 not built yet fail and name their work package", async () => {
     for (const [c, wp] of [
       ["bench", "WP-QA-02"],
-      ["diff", "WP-QA-01"],
       ["mcp", "WP-API-01"],
     ] as const) {
       const r = await zihaf([c]);
@@ -333,11 +332,15 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
     }
   });
 
-  test("lint and build-data run the data scripts and return their exit code", async () => {
+  test("lint, diff and build-data run the data scripts and return their exit code", async () => {
     const lint = await zihaf(["lint", "--warnings"], "", {}, 3);
     expect(lint.code).toBe(3);
     expect(lint.scripts).toEqual([
       [join(ROOT, "packages/data/scripts/lint-data.ts"), ["--warnings"]],
+    ]);
+    const diff = await zihaf(["diff", "--base", "v1"], "", {}, 0);
+    expect(diff.scripts).toEqual([
+      [join(ROOT, "packages/data/scripts/behaviour-diff.ts"), ["--base", "v1"]],
     ]);
     const build = await zihaf(["build-data"]);
     expect(build.scripts.map(([s]) => s)).toEqual([
