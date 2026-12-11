@@ -66,7 +66,7 @@ export function parseMetreChart(html: string): Map<string, string> {
 
 /**
  * The consonants of a romanized line in her scheme (`;x` خ, `;G` غ, `;N`
- * ں, `.s` ص, `((` ع, `))` ء; `ch` چ, `sh` ش; aspiration written `h`).
+ * ں, `.s` ص, `((` ع, `))` ء; `ch` چ, `sh` ش, `zh` ژ; aspiration written `h`).
  * Letters that Urdu script writes alike after the merge below share one
  * symbol; vowels, و and ی are dropped, since both scripts write them
  * unevenly.
@@ -78,6 +78,7 @@ export function romanSkeleton(s: string): string {
     .replace(/[.;]/gu, "")
     .toLowerCase()
     .replace(/x/gu, "X")
+    .replace(/zh/gu, "z")
     .replace(/sh/gu, "S")
     .replace(/ch/gu, "C");
   return single(t.replace(/[^bptdrszhnmlkqgfjcSCX]/gu, ""));
@@ -120,6 +121,9 @@ const URDU: Readonly<Record<string, string>> = {
   ھ: "h",
   ه: "h",
   ۂ: "h",
+  // Tā marbūṭa is read t (rahmat).
+  ۃ: "t",
+  ة: "t",
 };
 
 /**

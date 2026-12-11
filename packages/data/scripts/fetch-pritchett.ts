@@ -10,7 +10,8 @@
 // DIR (default ~/.cache/zihaf/pritchett) so a rerun fetches nothing. Her
 // pages are not committed. Only development poems are matched: the
 // held-out part is joined at evaluation time (WP-RES-03), so no one reads it now.
-// --compare checks a hand-made table (ghazal, metre, url) against the pages.
+// --compare checks a hand-made table (ghazal, code, …: her G code in the
+// second column) against the pages, and reports ghazals it lacks.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -128,10 +129,18 @@ console.log(
 
 const compare = opt("--compare");
 if (compare !== undefined) {
-  const theirs = readFileSync(compare, "utf8").trim().split("\n").slice(1);
-  const ours = new Map(rows.map((r) => [r[0], r[1]]));
-  const diff = theirs.map((l) => l.split("\t")).filter(([g, c]) => ours.get(g ?? "") !== c);
+  const theirs = new Map(
+    readFileSync(compare, "utf8")
+      .trim()
+      .split("\n")
+      .slice(1)
+      .map((l) => l.split("\t"))
+      .map(([g = "", c = ""]) => [g, c]),
+  );
+  const diff = rows.filter((r) => theirs.has(r[0] ?? "") && theirs.get(r[0] ?? "") !== r[1]);
+  const missing = rows.filter((r) => !theirs.has(r[0] ?? "")).map((r) => r[0]);
+  const extra = [...theirs.keys()].filter((g) => !rows.some((r) => r[0] === g));
   console.log(
-    `compare: ${theirs.length} rows, ${diff.length} differ${diff.length ? `: ${diff.map((d) => d.join(" ")).join("; ")}` : ""}`,
+    `compare: ${theirs.size} rows; ${diff.length} differ${diff.length ? ` (${diff.map((d) => `${d[0]} ${d[1]}≠${theirs.get(d[0] ?? "")}`).join(", ")})` : ""}; ${missing.length} missing${missing.length ? ` (${missing.join(", ")})` : ""}; ${extra.length} not hers${extra.length ? ` (${extra.join(", ")})` : ""}`,
   );
 }

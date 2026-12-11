@@ -37,6 +37,10 @@ describe("skeletons", () => {
     expect(romanSkeleton("khaa ;xaak")).toBe("khXk");
     expect(urduSkeleton("کھا خاک")).toBe("khXk");
   });
+  test("zh is ژ, and tā marbūṭa reads t", () => {
+    expect(romanSkeleton("mizhgaa;N")).toBe(urduSkeleton("مژگاں"));
+    expect(romanSkeleton("ra;hmat")).toBe(urduSkeleton("رحمة"));
+  });
   test("ch and sh are single letters; ain and hamza vanish; a geminate is one letter", () => {
     expect(romanSkeleton("chashm-e mudda((aa ko))ii")).toBe("CSmdk");
     expect(urduSkeleton("چشم مدعا کوئی")).toBe("CSmdk");
@@ -176,6 +180,12 @@ describe("committed pritchett-ghalib.tsv", () => {
       expect(r[1]).toMatch(/^G([1-9]|1\d|2[0-3])$/u);
       if (r[2] !== "") expect(ids.has(r[2] ?? "")).toBe(true);
     }
+  });
+  test("one catalogue metre per code: no code maps to two metres", () => {
+    const byCode = new Map<string, Set<string>>();
+    for (const r of rows)
+      byCode.set(r[1] ?? "", (byCode.get(r[1] ?? "") ?? new Set()).add(r[2] ?? ""));
+    for (const [code, set] of byCode) expect([code, set.size]).toEqual([code, 1]);
   });
   test("matched poems are development poems, each matched once, with a score", () => {
     const matched = rows.filter((r) => r[5] !== "");
