@@ -13,9 +13,15 @@ import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { createEngine, type EngineConfig } from "@zihaf/engine";
+import { createEngine, DEFAULT_CONFIG, type EngineConfig } from "@zihaf/engine";
 import { developmentLines } from "../src/behaviour.ts";
-import { benchmark, benchReport, readOracleLines, type Variant } from "../src/bench.ts";
+import {
+  benchmark,
+  benchReport,
+  parseVariants,
+  readOracleLines,
+  type Variant,
+} from "../src/bench.ts";
 import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
 import { brotliSize, encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 
@@ -30,20 +36,10 @@ const { values: v } = parseArgs({
   strict: true,
 });
 
-const variants: Variant<Partial<EngineConfig>>[] =
-  v.variant === undefined || v.variant.length === 0
-    ? [
-        { name: "parity", overrides: { profile: "parity" } },
-        { name: "improved", overrides: { profile: "improved" } },
-      ]
-    : v.variant.map((s) => {
-        const at = s.indexOf("=");
-        if (at < 1) throw new Error(`--variant ${s}: expected name={json}`);
-        const overrides: unknown = JSON.parse(s.slice(at + 1));
-        if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides))
-          throw new Error(`--variant ${s}: overrides must be a JSON object`);
-        return { name: s.slice(0, at), overrides: overrides as Partial<EngineConfig> };
-      });
+// Keys are checked here, values by the engine (resolveConfig) just below.
+const variants = parseVariants(v.variant, Object.keys(DEFAULT_CONFIG)) as Variant<
+  Partial<EngineConfig>
+>[];
 
 const lexicon = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "lexicon")))).bytes;
 const artefact = catalogueArtefact(

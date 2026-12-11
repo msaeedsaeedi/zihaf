@@ -19,6 +19,7 @@ import {
 import {
   type BenchEngine,
   benchmark,
+  parseVariants,
   benchReport,
   readOracleLines,
   SIZE_BUDGET,
@@ -101,6 +102,31 @@ describe("BM-WRK-01: work counters, base against head", () => {
       ),
     });
     expect(calm).not.toContain("Work grew");
+  });
+});
+
+describe("WP-QA-02: variants", () => {
+  const known = ["profile", "maxReadingsPerWord", "metreGroups"];
+  test("name={json} with known keys; none given means the two profiles", () => {
+    expect(parseVariants(undefined, known)).toEqual([
+      { name: "parity", overrides: { profile: "parity" } },
+      { name: "improved", overrides: { profile: "improved" } },
+    ]);
+    expect(parseVariants(['cap1={"profile":"improved","maxReadingsPerWord":1}'], known)).toEqual([
+      { name: "cap1", overrides: { profile: "improved", maxReadingsPerWord: 1 } },
+    ]);
+  });
+  test("a misspelt key, bad JSON, a non-object, a missing name or a repeated name is refused", () => {
+    const bad: [string[], string][] = [
+      [['typo={"maxReadingsPerWrod":1}'], 'variant "typo": unknown setting "maxReadingsPerWrod"'],
+      [["j={profile:1}"], 'variant "j": overrides are not JSON'],
+      [["a=[1]"], 'variant "a": overrides must be a JSON object'],
+      [["a=null"], 'variant "a": overrides must be a JSON object'],
+      [['={"profile":"parity"}'], "expected name={json}"],
+      [["noequals"], "expected name={json}"],
+      [["x={}", 'x={"profile":"parity"}'], 'variant "x" is given twice'],
+    ];
+    for (const [args, msg] of bad) expect(() => parseVariants(args, known)).toThrow(msg);
   });
 });
 
@@ -249,7 +275,12 @@ describe("WP-QA-02: the suite", () => {
     });
     expect(text).toContain("| | parity | improved |");
     expect(text).toContain("| ghalib | 75.0% (150 of 200) | 49.5% (99 of 200) |");
-    expect(text).toContain("| broken | 0.0% (0 of 10) | 0.0% (0 of 10) |");
+    expect(text).toContain(
+      "| broken (BM-ACC-07, lower is better) | 0.0% (0 of 10) | 0.0% (0 of 10) |",
+    );
+    expect(text).toContain("| ghalib | 75.0% (150 of 200) | 49.5% (99 of 200) |");
+    expect(text).not.toContain("trusted");
+    expect(text).toContain("brotli quality 11, window 2^24");
     expect(text).toContain(
       "| metres equal legacy's (BM-ACC-06) | 75.0% (3 of 4) | 75.0% (3 of 4) |",
     );

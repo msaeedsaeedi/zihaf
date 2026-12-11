@@ -25,6 +25,42 @@ export interface Variant<C> {
   readonly overrides: C;
 }
 
+/**
+ * Variants from `name={json}` arguments; none means the two profiles, the
+ * baseline (ADR-028). A key that is not a setting is refused: the engine
+ * ignores unknown keys, so a misspelt switch would silently measure the
+ * baseline. A name cannot contain "=" (the first one ends it).
+ */
+export function parseVariants(
+  args: readonly string[] | undefined,
+  settings: readonly string[],
+): Variant<Record<string, unknown>>[] {
+  if (args === undefined || args.length === 0)
+    return [
+      { name: "parity", overrides: { profile: "parity" } },
+      { name: "improved", overrides: { profile: "improved" } },
+    ];
+  const seen = new Set<string>();
+  return args.map((s) => {
+    const at = s.indexOf("=");
+    if (at < 1) throw new Error(`--variant ${s}: expected name={json}`);
+    const name = s.slice(0, at);
+    if (seen.has(name)) throw new Error(`variant "${name}" is given twice`);
+    seen.add(name);
+    let overrides: unknown;
+    try {
+      overrides = JSON.parse(s.slice(at + 1));
+    } catch {
+      throw new Error(`variant "${name}": overrides are not JSON`);
+    }
+    if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides))
+      throw new Error(`variant "${name}": overrides must be a JSON object`);
+    for (const k of Object.keys(overrides))
+      if (!settings.includes(k)) throw new Error(`variant "${name}": unknown setting "${k}"`);
+    return { name, overrides: overrides as Record<string, unknown> };
+  });
+}
+
 /** A line the legacy oracle scanned, with the metres it found (scan fixture). */
 export interface OracleLine {
   readonly id: string;
@@ -186,12 +222,12 @@ export function benchReport(
     "",
     "## Accuracy",
     "",
-    "Lines given *fits* (BM-ACC-07). Ghalib's development part and the differential set are verse, where *fits* is wanted; the broken set is corrupted verse the oracle rejects, where it is not. The held-out part is not scanned (ADR-027).",
+    "Lines given *fits*. Spot-check, Ghalib's development part and the differential set are verse, where *fits* is wanted. The broken set is corrupted verse the oracle rejects (`data/corpus/broken.tsv`; a person's check of a sample is pending), where *fits* is over-acceptance (BM-ACC-07). The held-out part is not scanned (ADR-027).",
     "",
     ...header,
     ...corpora.map((c) =>
       row(
-        c,
+        c === "broken" ? "broken (BM-ACC-07, lower is better)" : c,
         results.map((r) => {
           const a = r.acceptance.find((x) => x.corpus === c);
           return a ? `${share(a.fits, a.lines)} (${num(a.fits)} of ${num(a.lines)})` : "–";
@@ -231,6 +267,8 @@ export function benchReport(
     "Work counters here are summed over every corpus and oracle line scanned. CI sums the same counters over the development corpus lines at a pull request's base and head and fails above +10% unless acknowledged (`behaviour` workflow, ADR-015).",
     "",
     "## Size",
+    "",
+    "Engine: `packages/engine/src/index.ts` bundled by Bun for the browser, minified. Lexicon: the artefact as built. Both at brotli quality 11, window 2^24, the settings the site serves with.",
     "",
     "| | Bytes (brotli) | Budget (QR-06) |",
     "|---|--:|--:|",

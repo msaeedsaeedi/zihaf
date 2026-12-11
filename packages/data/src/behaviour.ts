@@ -260,7 +260,7 @@ function timeSection(t: {
     "|---|--:|--:|--:|",
     ...PROFILES.map(
       (p) =>
-        `| ${p} | ${s(t.base[p])} | ${s(t.head[p])} | ${pct(t.base[p] === 0 ? 0 : t.head[p] / t.base[p] - 1)} |`,
+        `| ${p} | ${s(t.base[p])} | ${s(t.head[p])} | ${t.base[p] === 0 ? "–" : pct(t.head[p] / t.base[p] - 1)} |`,
     ),
     "",
   ];
