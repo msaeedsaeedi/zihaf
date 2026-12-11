@@ -2,7 +2,7 @@
 // The built-site check (WP-WEB-01, FR-UI-01, QR-06): a good site passes and
 // each kind of fault is reported.
 import { describe, expect, test } from "bun:test";
-import { checkSite, FONT_BUDGET, type SiteFile } from "../scripts/check-site.ts";
+import { checkSite, externalLoads, FONT_BUDGET, type SiteFile } from "../scripts/check-site.ts";
 
 const pair = (ur: string, en: string) =>
   `<span class="t" lang="ur" dir="rtl">${ur}</span><span class="t" lang="en" dir="ltr">${en}</span>`;
@@ -27,6 +27,11 @@ function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteF
 describe("WP-WEB-01 site check", () => {
   test("a good site passes", () => {
     expect(checkSite(site())).toEqual([]);
+  });
+
+  test("FR-UI-01: other attributes on <html> do not matter", () => {
+    const text = page(pair("a", "b"), '<html class="x" dir="rtl" lang="ur" data-theme="y">');
+    expect(checkSite(site({ "index.html": { text } }))).toEqual([]);
   });
 
   test("a missing required page is reported", () => {
@@ -72,18 +77,41 @@ describe("WP-WEB-01 site check", () => {
     ]);
   });
 
-  test("§10: fonts, styles or scripts from another origin are reported", () => {
+  test("§10: anything loaded from another origin is reported", () => {
     const cases: [string, string][] = [
       ["_astro/a.css", 'src: url("https://fonts.gstatic.com/x.woff2")'],
+      ["_astro/a.css", "src: url(//fonts.example/x.woff2)"],
       ["_astro/a.css", "@import 'https://example.org/a.css';"],
+      ["_astro/a.css", '@import url("https://example.org/a.css");'],
+      ["_astro/c.js", 'const m = await import("https://cdn.example/x.js");'],
+      ["_astro/c.js", 'import { x } from "https://cdn.example/x.js";'],
+      ["_astro/c.js", "fetch(`https://api.example/x`)"],
       ["index.html", page(pair("a", "b") + '<script src="https://cdn.example/x.js"></script>')],
+      ["index.html", page(pair("a", "b") + "<script src='https://cdn.example/x.js'></script>")],
+      ["index.html", page(pair("a", "b") + "<script src=https://cdn.example/x.js></script>")],
       ["index.html", page(pair("a", "b") + '<link rel="stylesheet" href="//cdn.example/x.css">')],
+      ["index.html", page(pair("a", "b") + '<iframe src="https://example.org/"></iframe>')],
+      ["index.html", page(pair("a", "b") + '<img srcset="https://example.org/a.png 2x">')],
+      ["index.html", page(pair("a", "b") + '<object data="https://example.org/a.swf"></object>')],
+      ["index.html", page(pair("a", "b") + '<video poster="https://example.org/a.png"></video>')],
     ];
     for (const [path, text] of cases) {
       const p = checkSite(site({ [path]: { text } }));
-      expect(p).toHaveLength(1);
-      expect(p[0]).toStartWith(`${path}: loads from another origin`);
+      // `@import url(…)` is both an import and a url(), so it may be reported twice.
+      expect({ text, found: p.length > 0 }).toEqual({ text, found: true });
+      for (const line of p) expect(line).toStartWith(`${path}: loads from another origin`);
     }
+  });
+
+  test("same-origin loads and XML namespaces are not other-origin loads", () => {
+    const text = page(
+      pair("a", "b") +
+        '<script type="module" src="/_astro/c.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    );
+    expect(checkSite(site({ "index.html": { text } }))).toEqual([]);
+    expect(
+      externalLoads('import("/_astro/x.js"); url(./f.woff2) "https://example.org" in a string'),
+    ).toEqual([]);
   });
 
   test("a link to another site is not a load", () => {

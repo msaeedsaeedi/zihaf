@@ -128,11 +128,16 @@ header.site .name {
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
 }
-.lang-switch[lang="ur"] {
+.lang-switch [lang="ur"] {
   font-family: var(--font-urdu);
 }
-.lang-switch[lang="en"] {
+.lang-switch [lang="en"] {
   font-family: var(--font-latin);
+}
+/* The switch names the other language: show its label for this page's. */
+html[lang="ur"] .lang-switch .on-en,
+html[lang="en"] .lang-switch .on-ur {
+  display: none;
 }
 
 main {

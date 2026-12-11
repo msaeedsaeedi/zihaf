@@ -10,6 +10,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 export const FONT_BUDGET = 350 * 1024;
+const FONT = /\.(woff2?|ttf|otf)$/i;
 const REQUIRED_PAGES = ["index.html", "404.html"];
 
 export interface SiteFile {
@@ -20,13 +21,36 @@ export interface SiteFile {
 }
 
 const STRING = /<span class="t" lang="([a-z]+)" dir="([a-z]+)">([^<]*)<\/span>/g;
-const EXTERNAL = [
-  /<script[^>]*\ssrc="(?:https?:)?\/\//,
-  /<link[^>]*\shref="(?:https?:)?\/\//,
-  /<img[^>]*\ssrc="(?:https?:)?\/\//,
-  /url\(\s*["']?(?:https?:)?\/\//,
-  /@import\s+["'](?:https?:)?\/\//,
+// A URL with a scheme or a protocol-relative one: another origin.
+const OTHER = String.raw`(?:[a-z][a-z0-9+.-]*:)?//`;
+/** Attributes that make the browser fetch something (links to follow are not loads). */
+const LOAD_ATTR = new RegExp(
+  String.raw`\s(?:src|srcset|href|data|poster|action|formaction|background)\s*=\s*["']?\s*${OTHER}`,
+  "i",
+);
+const TAG = /<([a-z][a-z0-9-]*)\b[^>]*>/gi;
+const CODE_LOADS = [
+  new RegExp(String.raw`url\(\s*["']?\s*${OTHER}`, "i"),
+  new RegExp(String.raw`@import\s+(?:url\(\s*)?["']?\s*${OTHER}`, "i"),
+  new RegExp(String.raw`\bimport\s*\(\s*["'\x60]\s*${OTHER}`),
+  new RegExp(String.raw`\bfrom\s*["']\s*${OTHER}`),
+  new RegExp(String.raw`\b(?:fetch|importScripts)\s*\(\s*["'\x60]\s*${OTHER}`),
 ];
+
+/** What in a file loads from another origin, if anything. */
+export function externalLoads(text: string): string[] {
+  const found: string[] = [];
+  for (const m of text.matchAll(TAG)) {
+    const name = (m[1] ?? "").toLowerCase();
+    if (name === "a" || name === "area") continue;
+    if (LOAD_ATTR.test(m[0])) found.push(m[0].slice(0, 80));
+  }
+  for (const re of CODE_LOADS) {
+    const m = re.exec(text);
+    if (m) found.push(m[0]);
+  }
+  return found;
+}
 
 export function checkSite(files: readonly SiteFile[]): string[] {
   const problems: string[] = [];
@@ -35,12 +59,13 @@ export function checkSite(files: readonly SiteFile[]): string[] {
 
   let fontBytes = 0;
   for (const f of files) {
-    if (f.path.endsWith(".woff2")) fontBytes += f.bytes;
-    for (const re of EXTERNAL)
-      if (re.test(f.text)) problems.push(`${f.path}: loads from another origin (${re.source})`);
+    if (FONT.test(f.path)) fontBytes += f.bytes;
+    for (const load of externalLoads(f.text))
+      problems.push(`${f.path}: loads from another origin: ${load}`);
     if (!f.path.endsWith(".html")) continue;
 
-    if (!/<html lang="ur" dir="rtl">/.test(f.text))
+    const html = /<html\b([^>]*)>/i.exec(f.text)?.[1] ?? "";
+    if (!/\slang="ur"/.test(html) || !/\sdir="rtl"/.test(html))
       problems.push(`${f.path}: <html> is not lang="ur" dir="rtl"`);
     const strings = [...f.text.matchAll(STRING)];
     if (strings.length === 0) problems.push(`${f.path}: no UI strings`);

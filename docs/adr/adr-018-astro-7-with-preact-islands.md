@@ -13,3 +13,5 @@ status: accepted
 **Rejected.** React islands (size); SolidJS (smaller contributor pool); a hand-built Vite site (loses content collections and image handling).
 
 **Amended 6 December 2026.** The toolchain spike (`docs/evidence/toolchain-spike/`) confirmed Astro 7.4, Preact 11 and signals with a static build. `apps/web` pins TypeScript 6 as a dev dependency for `astro check` only; the rest of the workspace uses TypeScript 7. Revisit when TypeScript 7.1 and `@astrojs/ts-content-mapper` are stable.
+
+**Amended 11 December 2026.** The site (WP-WEB-01) pins Astro 7.5.0, `@astrojs/preact` 6.1.7, Preact 11.3.0 and `@preact/signals` 2.12.0, the current releases; `astro check` still runs on TypeScript 6.0.3.

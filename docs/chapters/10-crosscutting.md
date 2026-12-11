@@ -29,7 +29,7 @@ The published privacy policy states exactly this table; any new data flow change
 
 ## Typography, direction and accessibility
 
-- Noto Nastaliq Urdu for verse; Noto Naskh Arabic for Urdu UI text, syllable splits and dense tables, where Nastaliq's stacking hurts legibility; the system sans-serif for English. Both Urdu fonts are self-hosted and subset to the Urdu letters, punctuation and ASCII with every layout feature kept (`tools/fonts/subset.sh`, from one pinned commit of Google Fonts): Nastaliq at weight 400, Naskh at 400 and 700, 210 KB together against QR-06's 350 KB. The build check (`apps/web/scripts/check-site.ts`) fails if they grow past it or if anything loads from another origin.
+- Noto Nastaliq Urdu for verse; Noto Naskh Arabic for Urdu UI text, syllable splits and dense tables, where Nastaliq's stacking hurts legibility; the system sans-serif for English. Both Urdu fonts are self-hosted and subset to the Urdu letters, punctuation and ASCII with every layout feature kept (`tools/fonts/subset.sh`, from one pinned commit of Google Fonts): Nastaliq at weight 400, Naskh at 400 and 700, 210 KB together against QR-06's 350 KB. The build check (`apps/web/scripts/check-site.ts`) fails if they grow past it or if a page, style or script loads anything from another origin; a test reads each font's character map and fails if an Urdu letter, mark, digit or punctuation mark is lost.
 - Design tokens (colours with a dark scheme, type, spacing) are CSS custom properties in `apps/web/src/styles/tokens.css`; layout uses logical properties, so one stylesheet serves both directions.
 - Pages set direction per language; weights and IDs inside Urdu text are isolated so they are not reordered.
 - Weights are never shown by colour alone: `=`{.wt} and `-`{.wt} are always visible.
@@ -39,7 +39,7 @@ The published privacy policy states exactly this table; any new data flow change
 
 The UI ships in Urdu and English; engine explanations come from the message files in both languages. Numbers appear in the UI language's digits; weights and IDs always in ASCII.
 
-The switch works in place (FR-UI-01). Every page carries each UI string in both languages, each in a span with its own `lang` and `dir`, and CSS shows the one matching `<html lang>`; so static text switches without a reload and without script. Pages open in Urdu, right to left. The switch sets `lang` and `dir` on the page, remembers the choice in local storage, and updates a Preact signal that islands read. A short inline script applies a stored choice before the first paint. The strings are in `apps/web/src/i18n/messages.ts`, typed so that a key missing in either language fails the type check.
+The switch works in place (FR-UI-01). Every page carries each UI string in both languages, each in a span with its own `lang` and `dir`, and CSS shows the one matching `<html lang>`; so static text switches without a reload and without script. Pages open in Urdu, right to left. The switch sets `lang` and `dir` on the page, remembers the choice in local storage, and updates a Preact signal that islands read. A short inline script applies a stored choice before the first paint. Without JavaScript the page stays in Urdu. The strings are in `apps/web/src/i18n/messages.ts`, typed so that a key missing in either language fails the type check.
 
 ## Offline and caching
 
