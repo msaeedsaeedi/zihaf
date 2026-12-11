@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /* Base styles (WP-WEB-01). Fonts are self-hosted and subset
-   (tools/fonts/subset.sh, QR-06); Vite gives them content-hashed names. */
+   (apps/web/scripts/fonts.ts, QR-06); Vite gives them content-hashed names. */
 @import "./tokens.css";
 
 @font-face {

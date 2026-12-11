@@ -65,7 +65,7 @@ Static sites grow by multiplication: pages × languages × formats. One page per
 | Agent and API files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest | 5 |
 | Artefacts | Lexicon, vowelled forms, catalogue, model, costs, messages; content-hashed | ≈6 |
 | Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
-| Total | CI fails above 400 (QR-15; `tools/ci/file-budget.sh`) | ≈210 |
+| Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈210 |
 
 Not generated: pages per word, example, poet, rule or language, and Markdown copies of pages. Anything that needs a view per word or per line is computed in the browser by the engine, which already has the data.
 

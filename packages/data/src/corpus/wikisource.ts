@@ -42,7 +42,7 @@ function verseLines(block: string): string[] {
       .filter((l) => l.split(" ").filter((w) => URDU_LETTER.test(w)).length >= 3)
       // Editorial notes (variant readings) start with * or name a manuscript
       // (نسخہ, نسخۂ, or نسخوں in the plural: ghalib:40:235, #119); the
-      // research run (fetch_ghalib.py) had the first two. نسخے alone is not
+      // research run (fetch_ghalib.py, in git at 7f0c65a) had the first two. نسخے alone is not
       // matched: verse uses it (nazir:7400).
       .filter((l) => !l.startsWith("*") && !/نسخ[ہۂ]|نسخوں/u.test(l))
       // A line wholly in quotes is an editor's marker ("اختتامِ حصہِ غزلیات").

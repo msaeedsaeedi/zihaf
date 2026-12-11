@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // WP-ENG-04: the legacy cross-word rules and the parity lattice. Test names
 // carry the rule ID. The oracle fixture (tools/oracle, mode `crossword`,
-// written by packages/data/scripts/crossword-parity.ts) pins every branch the
+// written by tools/oracle/scripts/crossword-parity.ts) pins every branch the
 // seeded random lines reach, including lines where the legacy code throws.
 // Every expected value in the examples below was produced by the oracle in
 // the same mode; none is derived from the port.

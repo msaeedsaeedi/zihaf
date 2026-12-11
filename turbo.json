@@ -29,16 +29,17 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
-    "budget": {
-      "dependsOn": ["build"],
-      "outputs": []
-    },
     "//#format:root": {
       "cache": false
     },
     "//#format:root:check": {
       "inputs": ["$TURBO_ROOT$/*.json", ".oxlintrc.json", ".oxfmtrc.json"],
       "outputs": []
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
     }
   }
 }

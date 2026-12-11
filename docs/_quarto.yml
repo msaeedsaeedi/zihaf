@@ -1,5 +1,5 @@
 # Quarto book for the architecture document (ZHF-SAD-001).
-# Build: ./build.sh  (Docker; output build/main.pdf)
+# Build: bun run --cwd docs pdf  (Docker; output build/main.pdf)
 #
 # Output is Typst: the theme is theme/zihaf.typ (title page, contents, page
 # style), hooked in by the partials in theme/typst/; theme/zihaf.lua maps the

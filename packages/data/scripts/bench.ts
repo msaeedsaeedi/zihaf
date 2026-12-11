@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The benchmark suite (WP-QA-02, src/bench.ts) on this working tree.
 //
-//   bun packages/data/scripts/bench.ts [--variant name=<json overrides>]... [--json out.json] [--report]
+//   bun run zihaf bench [--variant name=<json overrides>]... [--json out.json] [--report]
 //
 // Without --variant the variants are the two profiles, the baseline of
 // ADR-028. A variant's overrides are engine configuration, e.g.

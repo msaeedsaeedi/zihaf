@@ -14,13 +14,13 @@ Draft of the first research paper from Zihaf ([Ch. 17](../docs/chapters/17-resea
 | `zihaf-paper.sty` | Layout and typography: page, fonts, Urdu, headings, tables, citations, title block, gap macros | |
 | `zihaf-figures.sty` | Figures, charts and algorithms in the same visual language (TikZ, pgfplots, algpseudocodex) | No figures yet |
 | `fonts/` | Libertinus 7.051, Noto Nastaliq Urdu, Noto Naskh Arabic (OFL; see `fonts/FONTS.md`) | |
-| `build.sh`, `Dockerfile` | Build in Docker | |
+| `scripts/pdf.ts`, `Dockerfile` | Build in Docker (`bun run --cwd paper pdf`) | |
 
 ## Building
 
 ```sh
-paper/build.sh          # draft: paper/build/main.pdf, gaps shown in colour
-paper/build.sh final    # fails while any gap is left
+bun run --cwd paper pdf          # draft: paper/build/main.pdf, gaps shown in colour
+bun run --cwd paper pdf final    # fails while any gap is left
 ```
 
 LuaLaTeX (LuaHBTeX) from Debian's TeX Live, with Debian's biber and latexmk packages, in Docker; nothing to install locally. The build fails on a LaTeX error, an undefined reference or an undefined citation. A draft numbers its lines for reviewers and marks open gaps; a final build has neither.

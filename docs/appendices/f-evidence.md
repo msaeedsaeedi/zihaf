@@ -44,7 +44,7 @@ What the checks suggest, with the sample sizes in mind:
 
 ## Real text: Ghalib's diwan {#sec-ev-ghalib}
 
-**Run.** Aruuz-Nigar over Ghalib's Urdu ghazals from Urdu Wikisource [@R44] (public domain; typing errors kept as realistic input): 3,261 lines in 273 ghazals, 4 December 2026. Scripts: `fetch_ghalib.py`, `r5_analyse.py`, `lexicon_stats.py` in `docs/evidence/tools/`. The engine's raw output is not committed (it embeds lexicon data).
+**Run.** Aruuz-Nigar over Ghalib's Urdu ghazals from Urdu Wikisource [@R44] (public domain; typing errors kept as realistic input): 3,261 lines in 273 ghazals, 4 December 2026. Scripts: `fetch_ghalib.py`, `r5_analyse.py`, `lexicon_stats.py`, removed from the tree on 11 December 2026 and kept in git at commit `7f0c65a` (`docs/evidence/tools/`). The engine's raw output is not committed (it embeds lexicon data).
 
 | Measure | Result |
 |------------|---:|
@@ -70,8 +70,8 @@ What it shows:
 **Inputs** (5 December 2026):
 
 - **Verse:** Ghalib's diwan from Wikisource, 3,260 lines.
-- **Broken lines:** 1,000 Ghalib lines with one word dropped, added or replaced (`make_broken.py`, fixed seed).
-- **Prose:** 1,000 sentences of 6–14 words from 40 large Urdu Wikipedia articles (`fetch_prose.py`).
+- **Broken lines:** 1,000 Ghalib lines with one word dropped, added or replaced (`make_broken.py`, fixed seed; in git at `7f0c65a`).
+- **Prose:** 1,000 sentences of 6–14 words from 40 large Urdu Wikipedia articles (`fetch_prose.py`, in git at `7f0c65a`).
 
 **Engines:**
 

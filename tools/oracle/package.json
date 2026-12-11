@@ -1,0 +1,31 @@
+{
+  "name": "@zihaf/oracle",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The 2015 engine run unchanged for parity (Docker), the legacy migration and the oracle parity generators (not published).",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test",
+    "run": "bun scripts/run.ts",
+    "down": "bun scripts/run.ts down",
+    "validate": "bun scripts/validate.ts",
+    "migrate:lexicon": "bun scripts/migrate-legacy.ts",
+    "migrate:catalogue": "bun scripts/export-catalogue.ts",
+    "parity:weights": "bun scripts/weights-parity.ts",
+    "parity:lexicon": "bun scripts/lexicon-parity.ts",
+    "parity:crossword": "bun scripts/crossword-parity.ts",
+    "parity:metre": "bun scripts/metre-parity.ts",
+    "parity:scan": "bun scripts/scan-parity.ts",
+    "parity:lookup-time": "bun scripts/lookup-time-parity.ts",
+    "broken-corpus": "bun scripts/broken-corpus.ts"
+  },
+  "dependencies": {
+    "@zihaf/data": "workspace:*",
+    "@zihaf/engine": "workspace:*"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@zihaf/paper",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "pdf": "bun scripts/pdf.ts",
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings scripts",
+    "format": "oxfmt scripts package.json tsconfig.json",
+    "format:check": "oxfmt --check scripts package.json tsconfig.json"
+  },
+  "dependencies": {
+    "@zihaf/docs": "workspace:*"
+  }
+}

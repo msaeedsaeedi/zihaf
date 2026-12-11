@@ -8,9 +8,7 @@ Thanks for helping. The architecture document in [`docs/`](docs/) is the source 
 git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
 ```
 
-```bash
-git config core.hooksPath .githooks    # checks commit messages locally
-```
+`bun install` installs the commit-message hook (Lefthook runs commitlint on every commit).
 
 Then branch, commit, push and open a pull request:
 
@@ -61,7 +59,7 @@ Commit messages and PR titles follow [Conventional Commits 1.0](https://www.conv
 | `chore` | Anything else (repo hygiene, tooling) |
 | `revert` | Reverting an earlier commit |
 
-Rules (checked by [`.githooks/commit-msg`](.githooks/commit-msg) locally and by the `pr-title` check on every PR):
+Rules (checked by commitlint, configured in [`commitlint.config.ts`](commitlint.config.ts), locally on every commit and by the `ci` and `pr-title` checks on the PR title):
 
 - Write the description in the imperative and lower case, with no trailing full stop: `fix(engine): ignore zero-width non-joiner in tokens`.
 - The scope is optional and lower case. Use the area you touched: `engine`, `data`, `web`, `cli`, `api`, `mcp`, `docs`, `ci`, `deps`.
@@ -100,7 +98,7 @@ Use the issue forms: **Bug or wrong scansion** or **Feature or design proposal**
 ## Documentation
 
 ```bash
-cd docs && ./build.sh    # needs Docker; output: docs/build/main.pdf
+bun run --cwd docs pdf    # needs Docker; output: docs/build/main.pdf
 ```
 
 The document is Markdown, rendered to PDF by Quarto and Typst with the theme in `docs/theme/`. Architecture decisions are one file each in [`docs/adr/`](docs/adr/). See [docs/README.md](docs/README.md) for the layout, writing rules and Markdown conventions.

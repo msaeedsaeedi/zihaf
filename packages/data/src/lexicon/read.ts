@@ -5,7 +5,7 @@
 
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { COLUMNS, type Kind, type LexRow } from "../legacy/migrate.ts";
+import { COLUMNS, type Kind, type LexRow } from "./model.ts";
 
 const KINDS: ReadonlySet<string> = new Set<Kind>(["base", "plural", "variation", "exception"]);
 

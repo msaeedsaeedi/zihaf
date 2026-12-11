@@ -4,8 +4,8 @@
 // (WP-ENG-03) and only warns.
 
 import { lexiconKey } from "@zihaf/engine";
-import { LANGUAGES } from "../legacy/language.ts";
-import { COLUMNS, compareRows, fileFor, type Kind, type LexRow } from "../legacy/migrate.ts";
+import { LANGUAGES } from "./languages.ts";
+import { COLUMNS, compareRows, fileFor, type Kind, type LexRow } from "./model.ts";
 import { spells } from "./pronunciation.ts";
 import { type LegacyWeight, lintWeights } from "./weights.ts";
 

@@ -9,7 +9,7 @@ status: accepted
 - **The general rule.** Only three things are fixed: the line ends in a long, shorts come in pairs, and the two shorts of a pair have at most one long between them (syncopation, `- = -`). Two shorts count as one long. The usual line has fifteen longs, with variants of fourteen, sixteen and fewer, and it may end in an extra short.
 - **Russell's model**, which the handbook recommends as the best way to think of the metre: `= (=) / = (=) / = (=) / = = // = (=) / = (=) / = (=) / =`, where each long in parentheses may be replaced by two shorts. The catalogue writes legacy's Hindi metres the same way: `=(=)/…/=`.
 
-Before building, both were measured on the improved profile's own lattices. A one-off script ran each rule over the lines the improved profile can check (every word in the lexicon), with zamzama read by its catalogue pattern throughout. The lines were Mir's 3,561 lines from the oracle fixture, Ghalib's development lines, the broken set, and 1,000 Urdu Wikipedia sentences fetched with `docs/evidence/tools/fetch_prose.py` (private, not committed).
+Before building, both were measured on the improved profile's own lattices. A one-off script ran each rule over the lines the improved profile can check (every word in the lexicon), with zamzama read by its catalogue pattern throughout. The lines were Mir's 3,561 lines from the oracle fixture, Ghalib's development lines, the broken set, and 1,000 Urdu Wikipedia sentences fetched with `docs/evidence/tools/fetch_prose.py` (in git at commit `7f0c65a`; the sentences are private, not committed).
 
 | Rule for Hindi metres | Mir (1,826) | Ghalib (1,276) | broken (302) | prose (342) |
 |---|--:|--:|--:|--:|

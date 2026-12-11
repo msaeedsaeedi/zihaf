@@ -3,9 +3,8 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**", "$TURBO_ROOT$/tools/ci/**"],
-      "outputs": ["dist/**"],
-      "env": ["ASTRO_TELEMETRY_DISABLED"]
+      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**"],
+      "outputs": ["dist/**"]
     },
     "typecheck": {
       "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**"]

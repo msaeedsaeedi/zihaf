@@ -1,0 +1,20 @@
+{
+  "name": "@zihaf/corpus",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fetches the corpora into data/corpus from their pinned sources, and checks the text against Pritchett's (not published).",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "fetch": "bun scripts/fetch-corpus.ts",
+    "fetch:pritchett": "bun scripts/fetch-pritchett.ts",
+    "check:pritchett": "bun scripts/check-pritchett-text.ts"
+  },
+  "dependencies": {
+    "@zihaf/data": "workspace:*"
+  }
+}

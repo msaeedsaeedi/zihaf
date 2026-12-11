@@ -2,7 +2,7 @@
 
 Why: the benchmark (#108) showed the improved profile's lookup sources were never built. They had been put off four times with no owner (#109). This audit checks whether other things were missed the same way. It covers four parts: rule examples against the oracle, closed issues against their acceptance criteria, rule status against code and tests, and requirements against work packages. Done on `main` at c5c9a3e, with PR #111 (the deferral checks) open.
 
-The oracle runs used `tools/oracle/run.sh` in modes `words`, `guess`, `assign` and `crossword`. Every input is a word or phrase from `docs/prosody/rules.md`, none from the private `inputdata` lines (C-05).
+The oracle runs used `tools/oracle/src/oracle.ts` in modes `words`, `guess`, `assign` and `crossword`. Every input is a word or phrase from `docs/prosody/rules.md`, none from the private `inputdata` lines (C-05).
 
 ## Summary
 
@@ -46,7 +46,7 @@ The two criteria every issue carries (docs updated, IDs in commits) are not list
 | Issue | Criteria | Verdict | Evidence or gap |
 |---|---|---|---|
 | #10 Licence | NOTICE, AUTHORS; ADR-014 | met | `NOTICE`, `AUTHORS` credit the origin; ADR-014 accepted |
-| #11 Repository and CI | workspace; lint, format, types, tests, build, file budget, secret scan; previews | met | `ci.yml` (incl. secret scan), `tools/ci/file-budget.sh`, `preview.yml` |
+| #11 Repository and CI | workspace; lint, format, types, tests, build, file budget, secret scan; previews | met | `ci.yml` (incl. secret scan), `tools/ci/file-budget.sh` (since 11 Dec 2026, the site check in `apps/web/integrations/check-site.ts`), `preview.yml` |
 | #12 Contributor docs | CONTRIBUTING, AGENTS.md, templates | met | files present |
 | #13 Toolchain spike | stack in one workspace; checks pass; versions recorded; OQ-11 closed | met | OQ-11 closed 6 Dec 2026 (ch. 16) |
 | #14 Issue backlog | every work package has an issue | met | every WP in ch. 15 has an issue, including WP-ENG-15/16 (#109, #110) |

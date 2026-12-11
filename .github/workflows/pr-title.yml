@@ -3,7 +3,7 @@ name: pr-title
 # PRs are squash-merged, so the PR title becomes the commit on main. The ci
 # job checks the title on every push; this workflow re-checks it only when the
 # title is edited, which would otherwise not run any check. It uses the same
-# script as the local commit-msg hook.
+# commitlint configuration as the local commit-msg hook.
 on:
   pull_request:
     types: [edited]
@@ -20,17 +20,20 @@ jobs:
     name: pr-title
     if: github.event.changes.title
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .githooks
-          sparse-checkout-cone-mode: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
 
       - name: Check title
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          LEFTHOOK: "0"
         run: |
-          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
-          sh .githooks/commit-msg "$RUNNER_TEMP/title"
+          bun install --frozen-lockfile
+          printf '%s\n' "$TITLE" | bun run commitlint

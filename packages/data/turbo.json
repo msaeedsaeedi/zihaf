@@ -3,7 +3,13 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/**"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/packages/**/*.ts",
+        "$TURBO_ROOT$/apps/**/*.ts",
+        "$TURBO_ROOT$/tools/**/*.ts"
+      ]
     },
     "lint:data": {
       "inputs": ["scripts/lint-data.ts", "src/**", "$TURBO_ROOT$/data/**"],

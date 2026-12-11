@@ -75,7 +75,6 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run build
-          bun run budget
 
       - name: Upload preview
         id: upload

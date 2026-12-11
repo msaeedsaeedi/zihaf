@@ -19,14 +19,15 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 | Path | What |
 |---|---|
 | `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
-| `packages/data` | Data tools: legacy migration, catalogue export, lint. |
+| `packages/data` | Data models (lexicon, catalogue, corpus), the artefact build, the data lint and evaluation (bench, diff, cost learning). |
 | `apps/web`, `apps/worker` | The Astro site (Preact islands, ADR-018; its `typecheck` runs `astro check` with the package's own TypeScript 6) and the Worker: its configuration, the operation registry's Zod schemas (ADR-021) and the JSON Schema generator (`schema`); `bun run build`. |
 | `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf build-data` writes. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
-| `paper/` | Research paper draft (LaTeX → PDF, `paper/build.sh`, WP-RES-04); results only from `docs/evidence/`. |
-| `tools/oracle` | The 2015 engine run unchanged, for parity. |
-| `tools/ci`, `tools/review` | CI helpers (file budget) and the opencode review gate. |
+| `paper/` | Research paper draft (LaTeX → PDF, `bun run --cwd paper pdf`, WP-RES-04); results only from `docs/evidence/`. |
+| `tools/oracle` | The 2015 engine run unchanged in Docker (`bun run --cwd tools/oracle run <mode>`), the legacy migration and the oracle parity generators. |
+| `tools/corpus` | Fetches the corpora from their pinned sources and checks the text against Pritchett's. |
+| `docs/`, `paper/` | Also workspaces: `bun run --cwd docs pdf`, `bun run --cwd paper pdf`. |
 
 ## Non-negotiables
 
@@ -36,28 +37,28 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 
    | Files | Written by |
    |---|---|
-   | `data/lexicon/migration/` (except `legacy-weights.tsv` and `legacy-readings.tsv`) | `packages/data/scripts/migrate-legacy.ts` |
-   | `data/lexicon/migration/legacy-weights.tsv`, `packages/engine/test/fixtures/weights-*.tsv`, `docs/evidence/weights-parity.md` | `packages/data/scripts/weights-parity.ts` (oracle) |
-   | `packages/engine/test/fixtures/crossword.jsonl` | `packages/data/scripts/crossword-parity.ts` (oracle) |
-   | `packages/engine/test/fixtures/metre.jsonl` | `packages/data/scripts/metre-parity.ts` (oracle) |
-   | `packages/data/test/fixtures/scan.jsonl` | `packages/data/scripts/scan-parity.ts` (oracle) |
-   | `packages/engine/schema/zihaf.schema.json` | `apps/worker/scripts/build-schema.ts` (`bun run --cwd apps/worker schema`) |
-   | `packages/data/test/fixtures/lookup-time.jsonl` | `packages/data/scripts/lookup-time-parity.ts` (oracle) |
-   | `data/lexicon/migration/legacy-readings.tsv` | `packages/data/scripts/lexicon-parity.ts` (oracle) |
-   | `docs/evidence/generated-corpora.md` | `packages/data/scripts/generated-corpora.ts --report` |
-   | `packages/engine/src/api/learned-costs.ts`, `docs/evidence/cost-learning.md` | `packages/data/scripts/learn-costs.ts` (`--report` for the evidence file) |
-   | `docs/evidence/benchmark.md` | `packages/data/scripts/bench.ts --report` (`bun run zihaf bench --report`) |
-   | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `packages/data/scripts/build-lexicon.ts` (`--report` for the evidence file) and `build-catalogue.ts` |
-   | `data/lexicon/lint-baseline.tsv` | `bun packages/data/scripts/lint-data.ts --write-baseline`, only with a reviewer's agreement |
-   | `docs/evidence/oracle-validation.md` | `tools/oracle/validate.py`, which prints only the generated part: copy the committed hand-written section back in by hand |
-   | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, mode `fuzzy 99` (see the test that reads it) |
-   | `docs/build/` | `docs/build.sh` |
-   | `paper/build/` | `paper/build.sh` |
-   | `apps/web/dist/` | `apps/web/build.sh` (`bun run build`) |
-   | `apps/web/src/fonts/` | `tools/fonts/subset.sh` (needs fonttools; not run in CI) |
-   | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `packages/data/scripts/fetch-corpus.ts`, which applies `corrections.tsv` |
-   | `data/corpus/pritchett-ghalib.tsv` | `packages/data/scripts/fetch-pritchett.ts` |
-   | `data/corpus/broken.tsv` (except its `checked` column) | `packages/data/scripts/broken-corpus.ts` (oracle) |
+   | `data/lexicon/migration/` (except `legacy-weights.tsv` and `legacy-readings.tsv`) | `bun run --cwd tools/oracle migrate:lexicon` (do not rerun: the lexicon is the source now) |
+   | `data/lexicon/migration/legacy-weights.tsv`, `packages/engine/test/fixtures/weights-*.tsv`, `docs/evidence/weights-parity.md` | `bun run --cwd tools/oracle parity:weights` (oracle) |
+   | `packages/engine/test/fixtures/crossword.jsonl` | `bun run --cwd tools/oracle parity:crossword` (oracle) |
+   | `packages/engine/test/fixtures/metre.jsonl` | `bun run --cwd tools/oracle parity:metre` (oracle) |
+   | `packages/data/test/fixtures/scan.jsonl` | `bun run --cwd tools/oracle parity:scan` (oracle) |
+   | `packages/engine/schema/zihaf.schema.json` | `bun run --cwd apps/worker schema` |
+   | `packages/data/test/fixtures/lookup-time.jsonl` | `bun run --cwd tools/oracle parity:lookup-time` (oracle) |
+   | `data/lexicon/migration/legacy-readings.tsv` | `bun run --cwd tools/oracle parity:lexicon` (oracle) |
+   | `docs/evidence/generated-corpora.md` | `bun run --cwd packages/data report:generated` |
+   | `packages/engine/src/api/learned-costs.ts`, `docs/evidence/cost-learning.md` | `bun run --cwd packages/data learn:costs` (`--report` for the evidence file) |
+   | `docs/evidence/benchmark.md` | `bun run zihaf bench --report` |
+   | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `bun run build` (`bun run --cwd packages/data report:lexicon` for the evidence file) |
+   | `data/lexicon/lint-baseline.tsv` | `bun run --cwd packages/data lint:data --write-baseline`, only with a reviewer's agreement |
+   | `docs/evidence/oracle-validation.md` | `bun run --cwd tools/oracle validate`, which prints only the generated part: copy the committed hand-written section back in by hand |
+   | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, `bun run --cwd tools/oracle run fuzzy 99` (see the test that reads it) |
+   | `docs/build/` | `bun run --cwd docs pdf` |
+   | `paper/build/` | `bun run --cwd paper pdf` |
+   | `apps/web/dist/` | `bun run build` (Astro, with the data-artefacts integration) |
+   | `apps/web/src/fonts/` | `bun run --cwd apps/web fonts` (not run in CI) |
+   | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |
+   | `data/corpus/pritchett-ghalib.tsv` | `bun run --cwd tools/corpus fetch:pritchett` |
+   | `data/corpus/broken.tsv` (except its `checked` column) | `bun run --cwd tools/oracle broken-corpus` (oracle) |
 
    The lexicon (`data/lexicon/u*.tsv`) and the catalogue (`data/catalogue/`) are the source now: change them by reviewed pull request, not by rerunning the legacy migration or export.
 4. **Run the checks before opening a pull request:** `bun run check`; for a change to the engine or data, the behaviour diff (`bun run zihaf diff`, WP-QA-01), whose changed results a reviewer acknowledges. Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.

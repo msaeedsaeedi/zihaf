@@ -9,10 +9,10 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "bun test",
-    "build": "sh build.sh",
-    "budget": "sh ../../tools/ci/file-budget.sh dist 400",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
-    "fonts": "sh ../../tools/fonts/subset.sh"
+    "fonts": "bun scripts/fonts.ts",
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.7",
@@ -23,6 +23,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@zihaf/data": "workspace:*",
+    "subset-font": "2.10.0",
     "typescript": "6.0.3"
   }
 }

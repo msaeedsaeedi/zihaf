@@ -3,7 +3,10 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "tools/*",
+    "docs",
+    "paper"
   ],
   "type": "module",
   "scripts": {
@@ -14,15 +17,21 @@
     "lint": "turbo run lint",
     "format": "turbo run format format:root",
     "format:check": "turbo run format:check format:root:check",
-    "format:root": "oxfmt package.json tsconfig.json tsconfig.base.json turbo.json .oxlintrc.json .oxfmtrc.json",
-    "format:root:check": "oxfmt --check package.json tsconfig.json tsconfig.base.json turbo.json .oxlintrc.json .oxfmtrc.json",
-    "budget": "turbo run budget",
+    "format:root": "oxfmt package.json tsconfig.json tsconfig.base.json turbo.json .oxlintrc.json .oxfmtrc.json commitlint.config.ts",
+    "format:root:check": "oxfmt --check package.json tsconfig.json tsconfig.base.json turbo.json .oxlintrc.json .oxfmtrc.json commitlint.config.ts",
     "zihaf": "bun apps/cli/src/main.ts",
-    "lint:data": "turbo run lint:data"
+    "lint:data": "turbo run lint:data",
+    "dev": "turbo run dev --filter=@zihaf/web",
+    "prepare": "lefthook install",
+    "commitlint": "commitlint"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@commitlint/types": "21.3.0",
     "@types/bun": "1.4.5",
     "fast-check": "4.11.0",
+    "lefthook": "2.3.2",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",

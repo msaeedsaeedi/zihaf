@@ -8,4 +8,4 @@ Zihaf's metres and feet: `metres.tsv` (152 metres) and `feet.tsv` (37 feet). The
 
 **Anomalies.** `anomalies.md` lists what is odd in the legacy arrays instead of fixing it (L-26). The eight entries that break a catalogue check carry a `waive` list and a `note`; the lint fails on any other finding and on a waiver that is no longer needed.
 
-**Regenerating.** `bun packages/data/scripts/export-catalogue.ts [Meters.cs]` rewrites the three files. It is deterministic, and it stops unless the round trip holds and the lint finds no error. After the first reviewed edit the files are the source and the tool is kept only for reproducibility (§7).
+**Regenerating.** `bun run --cwd tools/oracle migrate:catalogue [Meters.cs]` rewrites the three files. It is deterministic, and it stops unless the round trip holds and the lint finds no error. After the first reviewed edit the files are the source and the tool is kept only for reproducibility (§7).

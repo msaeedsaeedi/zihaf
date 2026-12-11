@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Whole lines against the legacy oracle (WP-ENG-06, MS-2): Mir Taqi Mir's
 // lines from data/corpus/differential.tsv and the spot-check set, in
-// packages/data/test/fixtures/scan.jsonl (written by scripts/scan-parity.ts,
+// packages/data/test/fixtures/scan.jsonl (written by tools/oracle/scripts/scan-parity.ts,
 // mode `scan`). The engine runs the parity profile end to end: line
 // cleaning (R-NRM-900), lookup (R-LEX-001, lookupParity), the cross-word
 // rules, the lattice, the fixed metres and the Hindi and zamzama machines

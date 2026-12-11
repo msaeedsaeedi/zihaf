@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { FONT_BUDGET } from "../scripts/check-site.ts";
+import { FONT_BUDGET } from "../integrations/check-site.ts";
 import { codepoints } from "./woff2.ts";
 
 const dir = join(import.meta.dir, "../src/fonts");

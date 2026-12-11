@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Builds the catalogue artefact (WP-ENG-05; §7 "Artefacts", "Versioning").
 //
-//   bun packages/data/scripts/build-catalogue.ts    build into packages/data/dist/
+//   bun run --cwd packages/data build    build into packages/data/dist/
 //
 // The artefact has a content-hashed name; packages/data/dist/version.json
 // names it beside the lexicon.

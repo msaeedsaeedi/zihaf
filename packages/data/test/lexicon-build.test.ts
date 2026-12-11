@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { HEADER_WORDS, layout, openLexicon, type Section } from "@zihaf/engine";
-import type { LexRow } from "../src/legacy/migrate.ts";
+import type { LexRow } from "../src/lexicon/model.ts";
 import {
   alifFinal,
   automaton,

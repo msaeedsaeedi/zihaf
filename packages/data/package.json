@@ -2,7 +2,7 @@
   "name": "@zihaf/data",
   "version": "0.0.0",
   "private": true,
-  "description": "Zihaf data tools: the artefact build, data lint, legacy migration, oracle parity, corpora and evaluation (not published).",
+  "description": "Zihaf data: the lexicon, catalogue and corpus models, the artefact build, the data lint and evaluation (not published).",
   "license": "GPL-2.0-only",
   "type": "module",
   "exports": {
@@ -14,7 +14,8 @@
     "./eval": "./src/eval/index.ts",
     "./lexicon": "./src/lexicon/index.ts",
     "./version": "./src/version.ts",
-    "./write": "./src/write.ts"
+    "./write": "./src/write.ts",
+    "./generated": "./src/generated/run.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",
@@ -30,19 +31,9 @@
     "score": "bun scripts/score.ts",
     "learn:costs": "bun scripts/learn-costs.ts",
     "report:generated": "bun scripts/generated-corpora.ts --report",
-    "export:catalogue": "bun scripts/export-catalogue.ts",
-    "migrate:legacy": "bun scripts/migrate-legacy.ts",
-    "parity:weights": "bun scripts/weights-parity.ts",
-    "parity:lexicon": "bun scripts/lexicon-parity.ts",
-    "parity:crossword": "bun scripts/crossword-parity.ts",
-    "parity:metre": "bun scripts/metre-parity.ts",
-    "parity:scan": "bun scripts/scan-parity.ts",
-    "parity:lookup-time": "bun scripts/lookup-time-parity.ts",
-    "corpus:fetch": "bun scripts/fetch-corpus.ts",
-    "corpus:broken": "bun scripts/broken-corpus.ts",
-    "corpus:fetch-pritchett": "bun scripts/fetch-pritchett.ts",
-    "corpus:check-pritchett": "bun scripts/check-pritchett-text.ts",
-    "build": "bun scripts/build-lexicon.ts && bun scripts/build-catalogue.ts"
+    "build": "bun scripts/build-lexicon.ts && bun scripts/build-catalogue.ts",
+    "report:lexicon": "bun scripts/build-lexicon.ts --report",
+    "generated": "bun scripts/generated-corpora.ts"
   },
   "dependencies": {
     "@zihaf/engine": "workspace:*"

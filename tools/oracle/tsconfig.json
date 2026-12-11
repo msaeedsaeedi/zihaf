@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../.tsbuild/oracle",
+    "tsBuildInfoFile": "../../.tsbuild/oracle.tsbuildinfo",
+    "types": ["bun"],
+    "rewriteRelativeImportExtensions": false
+  },
+  "include": ["src", "scripts", "test"],
+  "references": [{ "path": "../../packages/engine" }, { "path": "../../packages/data" }]
+}
