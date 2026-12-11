@@ -29,6 +29,13 @@ describe("Wikisource text", () => {
     expect(cleanLine("  نقش  فریادی <br/> ہے‏ [[a|کس]] '''کی'''&nbsp;")).toBe("نقش فریادی ہے کس کی");
   });
 
+  test("cleanLine removes tatweel, and a mark after it joins the letter (#119)", () => {
+    // ghalib:34:80:2 and ghalib:36:100:1 as typed on Wikisource.
+    expect(cleanLine("تکلـّف بـر طـرف")).toBe("تکلّف بر طرف");
+    expect(cleanLine("بـہ نالہ فراہــم کـر")).toBe("بہ نالہ فراہم کر");
+    expect(cleanLine("ـ")).toBe("");
+  });
+
   const diwan = [
     "{{Header",
     "|title=[[دیوان غالب]]",
@@ -39,6 +46,8 @@ describe("Wikisource text", () => {
     "ق",
     "۔۔۔۔۔۔۔۔۔",
     "* نسخۂ حمیدیہ میں یوں ہے",
+    // An editor's note naming the manuscripts in the plural (ghalib:40:235, #119).
+    "اصل نسخوں میں آزمایش ہے لیکن ہم نے موجودہ املا کو ترجیح دے کر آزمائش لکھا ہے۔",
     "آشفتگی نے نقشِ سویدا کیا درست <br",
     "ظاہر ہوا کہ داغ کا سرمایہ دود تھا<ref>ایک حاشیہ کی بات</ref>",
     "“ اختتامِ حصہِ غزلیات “",
@@ -281,6 +290,7 @@ describe("corpus lint", () => {
     broken: `id\ttext\tfrom\top\tchecked\nbroken:1\tدل ہی تو ہے نہ سنگ و خشت درد سے بھر نہ آئے\t${dp}:1\tdrop\t\n`,
     testGhalib: `poem\tn\ttext\tsource\n${tp}\t1\t${t1}\tws:1\n`,
     testHashes: `${lineHash(t1)}\n`,
+    corrections: `line\tkind\twikisource\tcorrected\tsource\tchecked\n${dp}:2\tword\tروئیں گے ہم ہزار بار ہمیں ستائے کیوں\t${v2}\thttps://franpritchett.com/00ghalib/x.html\t\n`,
   };
   const rules = (f: Partial<CorpusFiles>): string[] =>
     lintCorpus({ ...good, ...f }).map((i) => i.rule);
@@ -296,7 +306,11 @@ describe("corpus lint", () => {
   });
 
   test("L-31: lines out of order and duplicate IDs", () => {
-    expect(rules({ ghalib: good.ghalib.replace(`${dp}\t2`, `${dp}\t3`) })).toEqual(["L-31"]);
+    // The renumbered line also loses its correction.
+    expect(rules({ ghalib: good.ghalib.replace(`${dp}\t2`, `${dp}\t3`) })).toEqual([
+      "L-31",
+      "L-36",
+    ]);
     expect(rules({ spotCheck: `${good.spotCheck}C01\tclean\tایک دو تین چار\t\t\n` })).toEqual([
       "L-31",
     ]);
@@ -345,6 +359,24 @@ describe("corpus lint", () => {
     });
     expect(leak).toEqual(["L-34"]);
     expect(rules({ broken: good.broken.replace(/\tدل[^\t]*\t/u, `\t${t1}\t`) })).toEqual(["L-34"]);
+  });
+
+  test("L-36: a correction not applied, for no development line, or for a held-out line (#119)", () => {
+    // The corpus not rebuilt after the table changed.
+    expect(rules({ corrections: good.corrections.replace(`\t${v2}\t`, "\tاور کچھ\t") })).toEqual([
+      "L-36",
+    ]);
+    expect(rules({ corrections: good.corrections.replace(`${dp}:2`, `${dp}:7`) })).toEqual([
+      "L-36",
+    ]);
+    // Held-out lines stay as typed (eval protocol §2.2).
+    expect(
+      rules({ corrections: good.corrections.replace(`${dp}:2`, `${tp}:1`).replace(v2, t1) }),
+    ).toContain("L-36");
+    expect(rules({ corrections: good.corrections.replace("\tword\t", "\tvariant\t") })).toEqual([
+      "L-36",
+    ]);
+    expect(rules({ corrections: good.corrections.replace("\tword\t", "\t\t") })).toEqual(["L-30"]);
   });
 
   test("L-35: a broken line from nowhere, unchanged, or with an unknown op", () => {

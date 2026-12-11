@@ -50,6 +50,7 @@
 | 1.0.34 | 11 Dec 2026 | No replies from the original author or Pritchett (ADR-029): OQ-01 and OQ-08 closed. Metre labels, golden v0, the broken-set check and the coverage-row review come from the expert through a new review dashboard (WP-QA-06); Pritchett's metre per Ghalib ghazal is cited as a cross-check that the expert does not see while labelling. WP-DAT-05 and WP-DAT-07 keep the parts that need no expert. |
 | 1.0.35 | 11 Dec 2026 | Pritchett's metre per Ghalib ghazal fetched politely from her new address (franpritchett.com) and matched to the development poems by first verse (`data/corpus/pritchett-ghalib.tsv`, ADR-029 revised); R2's address updated. |
 | 1.0.36 | 11 Dec 2026 | Scoring script of the evaluation protocol (WP-RES-01, §10): metrics BM-ACC-01, -05, -07, -09 and -10, paired bootstrap over poems, Holm, McNemar and κ; the choices §4 and §6 left open are written into the protocol before the tag. |
+| 1.0.37 | 11 Dec 2026 | Corpus text checked against Pritchett's (WP-DAT-05, #119, ADR-030): 19 typing errors in development lines corrected through a reviewed table that cites her page (`data/corpus/corrections.tsv`, lint L-36); variants that scan kept; held-out lines checked by counts only and kept as typed (eval protocol §8); tatweel and a plural editor's note removed in cleaning. Ghalib now 3,157 lines. |
 
 ## Status {.unnumbered}
 

@@ -52,6 +52,46 @@ export function parseGhazalPage(html: string): { readonly code: string; readonly
   return { code, arshi: /Arshi #\s*(\d+)/u.exec(html)?.[1] ?? "" };
 }
 
+/** One verse of a ghazal page: its number, whether she marks it unpublished (`x`), and its two lines, romanized. */
+export interface PritchettVerse {
+  readonly verse: number;
+  readonly unpublished: boolean;
+  readonly lines: readonly [string, string];
+}
+
+/**
+ * The verses of a ghazal page (`NNN/index_NNN.html`): each `{G,V}` heading
+ * and the text up to the next heading, its two lines split by `<br>`. A
+ * verse page named `G_VVx.html` is one she marks as left out of the divan.
+ */
+export function parseVerses(html: string): PritchettVerse[] {
+  const out: PritchettVerse[] = [];
+  // Only `{G,V}` headings: a bracketed `[G,V]` heading quotes a verse of
+  // another ghazal (008 quotes 2,1). A verse runs to the next heading of
+  // either kind, so a quotation's text never becomes the verse before it.
+  const re =
+    /class="verse-number">\s*\{\s*<a\s+href="?(?:\.\.\/\d{3}\/)?\d+_(\d+)(x?)\.html"?>[^<]*<\/a>\s*\}([\s\S]*?)(?=class="verse-number"|$)/gu;
+  for (const m of html.matchAll(re)) {
+    // The text ends at `</p>`, or at `</div>` where she left it unclosed (093).
+    const body = /class="verse-text"[^>]*>([\s\S]*?)(?:<\/p>|<\/div>)/u.exec(m[3] ?? "")?.[1];
+    const parts = (body ?? "")
+      .split(/<br\s*\/?>/u)
+      .map(text)
+      .filter((l) => l !== "");
+    const [a, b] = parts;
+    if (a === undefined || b === undefined || parts.length > 2)
+      throw new Error(`ghazal page: verse ${m[1]} has not two lines`);
+    out.push({ verse: Number(m[1]), unpublished: m[2] === "x", lines: [a, b] });
+  }
+  if (out.length === 0) throw new Error("ghazal page: no verses");
+  // Her HTML is hand-written (004 and 006 leave an href unquoted): every
+  // `{…}` heading must have given a verse, or one was lost silently.
+  const headings = html.match(/class="verse-number">\s*\{/gu)?.length ?? 0;
+  if (headings !== out.length)
+    throw new Error(`ghazal page: ${headings} {G,V} headings, ${out.length} verses parsed`);
+  return out;
+}
+
 /** Her metre chart (`about/txt_meters.html`): code → pattern in catalogue notation, `+` at a quasi-caesura. */
 export function parseMetreChart(html: string): Map<string, string> {
   const out = new Map<string, string>();
@@ -211,3 +251,53 @@ const sortedWords = (words: readonly string[]): string =>
     .filter((w) => w !== "")
     .toSorted()
     .join(" ");
+
+/**
+ * A line's consonants for comparing its text (not just finding the poem):
+ * as {@link romanSkeleton} and {@link urduSkeleton}, with each word's final
+ * h dropped, since the two scripts write a final vowel unevenly (تماشہ and
+ * tamaashaa, گلہ and gilaa, بہ joined in بروئے and written apart as bah ruu-e).
+ */
+export function textSkeleton(line: string, script: "roman" | "urdu"): string {
+  const skel = script === "roman" ? romanSkeleton : urduSkeleton;
+  const words = line.split(script === "roman" ? /[\s-]+/u : /[\s،,؛!?؟۔'"‘’“”]+/u);
+  return single(words.map((w) => skel(w).replace(/h$/u, "")).join(""));
+}
+
+/** One of our lines beside the line of hers it is closest to. */
+export interface TextMatch {
+  /** Our line's text. */
+  readonly ours: string;
+  /** Her closest line, romanized, and where it is (`5.1`: verse 5, first line; `3x.2` for an unpublished verse). */
+  readonly hers: string;
+  readonly at: string;
+  /** {@link similarity} of the two by {@link textSkeleton}; 1 when they agree. */
+  readonly score: number;
+}
+
+/**
+ * Each of our lines beside her closest line in the same ghazal. Lines are
+ * compared one by one, not verse by verse, since the two editions order and
+ * select verses differently; an earlier line wins a tie.
+ */
+export function compareText(
+  ours: readonly string[],
+  verses: readonly PritchettVerse[],
+): TextMatch[] {
+  const hers = verses.flatMap((v) =>
+    v.lines.map((l, i) => ({
+      at: `${v.verse}${v.unpublished ? "x" : ""}.${i + 1}`,
+      l,
+      skel: textSkeleton(l, "roman"),
+    })),
+  );
+  return ours.map((line) => {
+    const skel = textSkeleton(line, "urdu");
+    let best: TextMatch = { ours: line, hers: "", at: "", score: 0 };
+    for (const h of hers) {
+      const score = similarity(skel, h.skel);
+      if (score > best.score) best = { ours: line, hers: h.l, at: h.at, score };
+    }
+    return best;
+  });
+}

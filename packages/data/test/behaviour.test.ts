@@ -168,9 +168,9 @@ describe("WP-QA-01: the lines scanned", () => {
   test("every development corpus line, as data/corpus/README.md counts them", () => {
     const n = (c: string): number => lines.filter((l) => l.corpus === c).length;
     expect([n("spot-check"), n("ghalib"), n("differential"), n("broken")]).toEqual([
-      50, 2372, 19264, 622,
+      50, 2371, 19264, 622,
     ]);
-    expect(lines.length).toBe(50 + 2372 + 19264 + 622);
+    expect(lines.length).toBe(50 + 2371 + 19264 + 622);
     expect(new Set(lines.map((l) => `${l.corpus} ${l.id}`)).size).toBe(lines.length);
     expect(lines.every((l) => l.text.trim() !== "")).toBe(true);
   });
@@ -333,7 +333,7 @@ describe("WP-QA-01: the script", () => {
           lines: number;
           changes: Change[];
         };
-        expect([json.base, json.head, json.lines]).toEqual([head, head, 22308]);
+        expect([json.base, json.head, json.lines]).toEqual([head, head, 22307]);
         const md = await readFile(join(dir, "r.md"), "utf8");
         expect(md.startsWith(REPORT_MARK)).toBe(true);
         // Only uncommitted engine or data edits can change results against HEAD.
