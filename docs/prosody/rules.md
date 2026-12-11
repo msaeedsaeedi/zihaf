@@ -583,7 +583,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Applies | Words found in the lexicon, three letters after removing marks, ھ and ں. |
 | Effect | One extra reading. |
 | Cost | Parity: 0. Improved: `lex.alif_final` (A9). |
-| Examples | دوا, ہوا: `-=` *(oracle)*. |
+| Examples | دوا: `-=` *(oracle)*. Negative: ہوا keeps `-x` and gets no extra reading, because its first reading ends in `x` *(oracle)*. |
 | Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-060`. The extra reading is stored in the lexicon artefact. Improved: its cost `lex.alif_final` is not built (#110). |
 
 ### Weights
@@ -669,7 +669,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Applies | Everywhere. |
 | Effect | بھائی weighs as بائی. |
 | Cost | None. |
-| Examples | بھائی `=-` *(oracle)*, باندھ `=-` *(oracle)*. |
+| Examples | بھائی `=x` *(oracle)*, باندھ `=-` *(oracle)*. |
 | Tests | WP-ENG-03; names contain `R-WGT-060`. |
 
 #### R-WGT-070 Tashdid
@@ -697,7 +697,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Applies | Unknown words and derived forms. |
 | Effect | Weights as stated. |
 | Cost | `wgt.glide`, `wgt.silent_waw`. |
-| Examples | ہوئی `-x`; legacy gives `==` *(oracle)*. |
+| Examples | ہوئی `-x` (the proposed rule, for an unknown or derived word). Legacy differs: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
 | Tests | The rule, `wgt.glide` and `wgt.silent_waw` are not built (#110); names will contain `R-WGT-080`. |
 
 ### Unknown words
@@ -745,7 +745,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Applies | The mark must be typed (implied izafat is R-CRW-012). Legacy applies it to the last word of a line too *(oracle)*; the improved profile does not. |
 | Effect | Known two-letter word: `xx` (`:3834–3837`); "two-letter" is legacy `Words.length`, which derivation can set to another value (R-LEX-020). Otherwise a final `-` becomes `x`; a final `=` or `x` becomes `-x` (`:3857–3866`). A word without lexicon IDs (only readings given from outside; guesswork adds ID −1) takes the same changes without the two-letter case (`:3870–3886`). Legacy replaces the plain code. Improved: the same weights, from the letter count; the plain reading is replaced too, because a typed mark only removes readings (R-LEX-010); the boundary after the word is *vowel carried* (R-MTR-010), and the final `x` becomes two edges, short and long. |
 | Cost | Parity: 0. Improved: `licence.izafat_long` when the `x` is read long. |
-| Examples | غمِ دل: غمِ `xx`, read `-=` *(oracle)*; شبِ وصل: شبِ `-=` *(oracle)*. |
+| Examples | غمِ دل: غمِ `xx` *(oracle)*, read `-=` in a metre; شبِ وصل: شبِ `xx` *(oracle)*, read `-=`. |
 | Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-010`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-011 Izafat after a vowel-final word
@@ -759,7 +759,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Applies | Known words ending in ا or و with final `=`/`x`: the last weight becomes `=x`. Ending in ی: the last weight becomes `-x`, and the old code with `x` appended is added after the word's other readings. Ending in ے, ہ or ۂ: `-x`. |
 | Effect | As stated. Improved: as R-CRW-010. |
 | Cost | Parity: 0. Improved: as R-CRW-010. |
-| Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): looked up as `=x`, شوخیٔ gets `=-x` and `=xx` *(oracle, `words`)*. زندگیِ دل: زندگیِ `=-=-` *(oracle)*. |
+| Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): looked up as `=x`, شوخیٔ gets `=-x` and `=xx` *(oracle, `words`)*. زندگیِ دل: زندگیِ `=--x` and `=-xx` *(oracle, `words`)*, read `=-=-` in a metre. |
 | Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-011`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-012 Implied izafat
@@ -787,7 +787,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Applies | The token is exactly و and is not the first word. Improved: not after a word in izafat (R-CRW-010/011), which already gives that boundary its vowel. |
 | Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. Improved: the same weights as an extra reading, the plain one stays; the boundary after the word is *vowel carried* (R-MTR-010), و then has an empty edge, and the final `x` becomes two edges, short and long. |
 | Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long. |
-| Examples | دوست و دشمن: دوست `==`, و empty *(oracle)*; مے و مینا: مے `-=` *(oracle)*. |
+| Examples | دوست و دشمن: دوست `=x`, و empty *(oracle, `words`)*, read `==`; مے و مینا: مے `-x` *(oracle)*, read `-=`. |
 | Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-020`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-030 Alif-wasl

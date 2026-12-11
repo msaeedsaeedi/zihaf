@@ -46,6 +46,7 @@
 | 1.0.30 | 11 Dec 2026 | Previews (§12): each pull request gets a Worker Preview, deleted with its GitHub deployments marked inactive when the pull request is merged or closed. §9 records that the deployment from `main` is not built yet. |
 | 1.0.31 | 11 Dec 2026 | Benchmark harness (WP-QA-02, ADR-028): `zihaf bench` runs engine configurations as variants and reports acceptance, legacy agreement, work counters, time and sizes in `docs/evidence/benchmark.md`; the `behaviour` workflow compares work counters between base and head, fails above +10% until the `work-increase` label acknowledges it, and publishes interleaved wall times. |
 | 1.0.32 | 11 Dec 2026 | Deferred work has an owner (CONTRIBUTING.md, "Deferred work"): the improved profile's lookup sources and reading rules become WP-ENG-15 (#109) and WP-ENG-16 (#110); rule entries name the issue for each part not built; a test checks that every deferral in the docs names its owner and that every cost and test a rule names exists. R-WGT-030 corrected: legacy has no general final-cluster rule (oracle). |
+| 1.0.33 | 11 Dec 2026 | Second-look audit (`docs/evidence/second-look-audit.md`): rule examples rerun on the oracle, three corrected (R-LEX-060, R-WGT-060, R-WGT-080) and five cross-word examples now give the code and the metrical reading apart; closed issues checked against their criteria; owners filed for the gaps (#112, #113, #114, R-LEX-040 in #110). |
 
 ## Status {.unnumbered}
 
