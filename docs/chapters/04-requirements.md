@@ -27,7 +27,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-ISL-06 | Check qafiya and radif across a ghazal. | [Later]{.badge} | Rule specification signed off; golden ghazals pass. |
 | FR-ISL-07 | Tell a probable typo from a metre error: an unknown word whose close spelling scans is reported as "probably a typo of X"; never auto-corrected. | [Should]{.badge} | Typo benchmark from the noise and corruption sets; no automatic replacement. |
 | **Data and curation** |  |  |  |
-| FR-LEX-01 | *Withdrawn in 0.2.0*: word lookup as a user-facing feature (deferred, [§@sec-intro]). | [Superseded]{.badge} | – |
+| FR-LEX-01 | *Withdrawn in 0.2.0*: word lookup as a user-facing feature (not planned for v1, [§@sec-intro]). | [Superseded]{.badge} | – |
 | FR-LEX-02 | Keep all prosody data as reviewed text files in git; every change goes through a pull request with lint and behaviour diff. | [Must]{.badge} | CI blocks merges with lint errors or unacknowledged behaviour changes. |
 | FR-LEX-03 | With user opt-in, collect unknown words and open a weekly pull request of candidate entries. Deferred after v1 (ADR-023). | [Later]{.badge} | Job opens a PR; nothing auto-merged; no line context stored. |
 | **Metre reference** |  |  |  |
