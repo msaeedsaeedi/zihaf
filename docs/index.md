@@ -45,6 +45,7 @@
 | 1.0.29 | 11 Dec 2026 | Behaviour diff (WP-QA-01): `zihaf diff` compares every development corpus result between a git ref and the working tree in both profiles; the `behaviour` workflow posts it on each pull request and asks for the `behaviour-change` label when results change (§11). The held-out part is never scanned. |
 | 1.0.30 | 11 Dec 2026 | Previews (§12): each pull request gets a Worker Preview, deleted with its GitHub deployments marked inactive when the pull request is merged or closed. §9 records that the deployment from `main` is not built yet. |
 | 1.0.31 | 11 Dec 2026 | Benchmark harness (WP-QA-02, ADR-028): `zihaf bench` runs engine configurations as variants and reports acceptance, legacy agreement, work counters, time and sizes in `docs/evidence/benchmark.md`; the `behaviour` workflow compares work counters between base and head, fails above +10% until the `work-increase` label acknowledges it, and publishes interleaved wall times. |
+| 1.0.33 | 11 Dec 2026 | Second-look audit (`docs/evidence/second-look-audit.md`): rule examples rerun on the oracle, three corrected (R-LEX-060, R-WGT-060, R-WGT-080) and five cross-word examples now give the code and the metrical reading apart; closed issues checked against their criteria; owners filed for the gaps (#112, #113, #114, R-LEX-040 in #110). |
 
 ## Status {.unnumbered}
 
