@@ -17,6 +17,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `eval-protocol.md` | The pre-registered evaluation protocol (WP-RES-01, ADR-027): hypotheses, test sets, systems, metrics, cutoffs, statistics, procedure and what is reported if a claim fails. Frozen by the tag `eval-protocol-v1`; later changes go in its change log. |
 | `oracle-validation.md` | Oracle validation report (WP-ORC-02): the stored Ghalib ghazals and the spot-check set, with each difference explained. Regenerate with `python3 -I tools/oracle/validate.py`. |
 | `weights-parity.md` | Weight parity report (WP-ENG-03): the port of legacy `assignCode` and the unknown-word guesswork against the oracle, and L-12 on the lexicon. Regenerate with `bun packages/data/scripts/weights-parity.ts`. |
+| `benchmark.md` | Benchmark suite (WP-QA-02, ADR-028): acceptance on development verse and the broken set, agreement with legacy, work counters, time per line and artefact sizes, per variant, with the commit. Regenerate with `bun run zihaf bench --report`. |
 | `lexicon-artefact.md` | Lexicon artefact (WP-ENG-02): its size (the minimal automaton against a plain trie, raw, gzip and brotli, against QR-06) and its lookups against the oracle, each difference with its cause. Regenerate with `bun packages/data/scripts/build-lexicon.ts --report`. |
 | `toolchain-spike/` | Throwaway workspace from the toolchain spike (WP-OPS-04): TypeScript 7, Bun, Oxlint, Oxfmt, Astro 7, Preact and Zod together; findings in its README. |
 

@@ -323,16 +323,13 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
   });
 
   test("commands of INT-08 not built yet fail and name their work package", async () => {
-    for (const [c, wp] of [
-      ["bench", "WP-QA-02"],
-      ["mcp", "WP-API-01"],
-    ] as const) {
+    for (const [c, wp] of [["mcp", "WP-API-01"]] as const) {
       const r = await zihaf([c]);
       expect([r.code, r.err]).toEqual([EXIT.failed, `zihaf: ${c} is not built yet (${wp})\n`]);
     }
   });
 
-  test("lint, diff and build-data run the data scripts and return their exit code", async () => {
+  test("lint, diff, bench and build-data run the data scripts and return their exit code", async () => {
     const lint = await zihaf(["lint", "--warnings"], "", {}, 3);
     expect(lint.code).toBe(3);
     expect(lint.scripts).toEqual([
@@ -342,6 +339,8 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
     expect(diff.scripts).toEqual([
       [join(ROOT, "packages/data/scripts/behaviour-diff.ts"), ["--base", "v1"]],
     ]);
+    const bench = await zihaf(["bench", "--report"]);
+    expect(bench.scripts).toEqual([[join(ROOT, "packages/data/scripts/bench.ts"), ["--report"]]]);
     const build = await zihaf(["build-data"]);
     expect(build.scripts.map(([s]) => s)).toEqual([
       join(ROOT, "packages/data/scripts/build-lexicon.ts"),

@@ -81,9 +81,11 @@ Generators use fixed seeds; every CI run rebuilds the same sets.
 
 The evaluation harness is built with the first, simplest engine, before the improvements. Each improvement (reading priors, metre prior, poem context, learned costs, implied izafat) is then added as a switch and measured on and off, so its effect is a number, not an assumption. Learned costs are tested on held-out poems, and also learned without the test poet to show how far they carry (ADR-027). Every benchmark result is stored with the commit that produced it.
 
+**As built (WP-QA-02, ADR-028).** `bun run zihaf bench` (`packages/data/scripts/bench.ts`) runs named variants, each an engine configuration; the default variants are the two profiles, the baseline. An improvement becomes a switch and is measured as two variants in one run. The suite reports BM-ACC-06 (on the oracle's scan fixture), *fits* on development verse and, as BM-ACC-07, on the broken set, BM-WRK-01, BM-SPD-02 and BM-SIZ-01/02, and lists the benchmarks that need labels as not measured. `--report` writes `docs/evidence/benchmark.md`.
+
 ## Work counters instead of time {#sec-work-counters}
 
-Shared CI runners vary in speed by tens of percent between runs, so time-based gates either flap or are too loose. CI therefore gates on deterministic counts from the kernel (states visited, edges relaxed, bitset operations, trie steps) summed over the corpora. An increase above 10% fails unless the PR acknowledges it. Wall-clock times are still measured, base and head interleaved in the same job, and published (ADR-015).
+Shared CI runners vary in speed by tens of percent between runs, so time-based gates either flap or are too loose. CI therefore gates on deterministic counts from the kernel (states visited, edges relaxed, bitset operations) summed over the development corpus lines. An increase above 10% fails unless the PR acknowledges it with the `work-increase` label. Wall-clock times are still measured, base and head interleaved in the same job, and published (ADR-015). Both run in the behaviour diff's job, which already scans every line with both engines. Trie steps are not counted yet: lookup does not report its work.
 
 ## Public benchmark {#sec-public-benchmark}
 
