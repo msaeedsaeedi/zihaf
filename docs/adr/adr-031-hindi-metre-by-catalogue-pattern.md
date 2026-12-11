@@ -23,7 +23,7 @@ Read literally, the general rule fits almost anything of the right length: more 
 
 **Decision.** The improved profile matches Hindi and zamzama metres by their catalogue patterns (R-MTR-020):
 
-- each `(=)` is a long that may be read as two shorts in its place, and every other syllable is as written, so shorts come in pairs and the last long of a Hindi metre never splits;
+- each `(=)` is a long that may be read as two shorts in its place, and every other syllable is as written, so shorts come in pairs and a long splits only where the catalogue marks it. Two entries end in `(=)` (Hindi 148 and zamzama 151), so their last long may split, though the handbook says a Hindi line ends in a long; the expert has the mismatch;
 - the extra final short is allowed where the entry lists `final_short`, at `licence.final_short` (R-MTR-002);
 - each long read as two shorts costs `licence.hindi_split`, a provisional 1 until WP-ENG-09, so a line that fits a regular metre as written ranks it first;
 - there is no caesura check, as the catalogue gives these metres none.

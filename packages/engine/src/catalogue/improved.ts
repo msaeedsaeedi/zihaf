@@ -66,6 +66,10 @@ export interface MetreMatch {
  * two shorts (`L`, R-MTR-020); `/` between feet, `+` at the caesura.
  */
 export function patternTokens(pattern: string): { tokens: Token[]; caesura: number | undefined } {
+  // `L` is only ever written `(=)`, and these metres have no caesura.
+  if (pattern.includes("L")) throw new Error(`catalogue: pattern ${pattern}: L`);
+  if (pattern.includes("(=)") && pattern.includes("+"))
+    throw new Error(`catalogue: pattern ${pattern}: a caesura with substitutable longs`);
   const plain = pattern.replaceAll("/", "").replaceAll("(=)", "L");
   const at = plain.indexOf("+");
   const ts = Array.from(plain.replace("+", ""), (c) => {

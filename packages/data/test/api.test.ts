@@ -305,6 +305,17 @@ describe("WP-ENG-12: the improved profile through the API", () => {
       const r = engine.scanLine("دل ہے", { metreGroups: [g] });
       expect([r.level, r.matches, r.diagnostics]).toEqual(["noFit", [], []]);
     }
+    // An artefact with no metre in the groups asked for checks nothing (R-RNK-040).
+    const regularOnly = createEngine({
+      lexicon,
+      catalogue: {
+        ...(catalogue as { metres: { group: string }[] }),
+        metres: (catalogue as { metres: { group: string }[] }).metres.filter(
+          (m) => m.group === "regular",
+        ),
+      },
+    });
+    expect(regularOnly.scanLine("دل ہے", { metreGroups: ["hindi"] }).level).toBe("notChecked");
     // Mir's line (r4 T04) fits Hindi metre with one long read as two shorts.
     const mir = engine.scanLine("پتا پتا بوٹا بوٹا حال ہمارا جانے ہے", { metreGroups: ["hindi"] });
     expect(mir.matches.map((m) => [m.metreId, m.variant, m.cost, m.weights])).toEqual([

@@ -278,9 +278,10 @@ export function createEngine(
       if (line.scan) diagnostics.push(diagnostic("tok.nothing_to_scan", null));
       return { level: "notChecked", words, matches: [], diagnostics };
     }
-    // An unknown word: nothing was checked (R-RNK-040).
+    // An unknown word, or no metre in the groups asked for (an artefact
+    // without them): nothing was checked (R-RNK-040).
     const cat = improvedCat(c);
-    if (priced.some((p) => p.length === 0))
+    if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
     const lattice = improvedLattice(
       scanned.map((w, i) => ({ word: line.tokens[w]?.text ?? "", readings: priced[i] ?? [] })),

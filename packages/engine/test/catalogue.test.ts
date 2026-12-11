@@ -11,6 +11,7 @@ import {
   comparePaths,
   decodeCatalogue,
   improvedCatalogue,
+  patternTokens,
   matchImproved,
   PROVISIONAL_METRE_COSTS,
   parityCatalogue,
@@ -275,6 +276,11 @@ describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's v
     expect(
       forms(metre({ group: "zamzama", usage: null, pattern: "(=)=/(=)", variants: [] })),
     ).toEqual([{ form: "as-written", tokens: "L=L", caesuras: [], cost: 0, splitCost: 4 }]);
+    // L is written only as (=), and never with a caesura. The artefact decoder
+    // refuses both too; patternTokens does not rely on it.
+    expect(() => patternTokens("=L/=")).toThrow("pattern =L/=: L");
+    expect(() => patternTokens("=(=)+=(=)")).toThrow("a caesura with substitutable longs");
+    expect(patternTokens("=(=)/=").tokens).toEqual(["=", "L", "="]);
     // A regular metre has no substitutable long, so no split cost.
     expect(forms(metre({ pattern: "==", variants: [] }))[0]).not.toHaveProperty("splitCost");
   });
