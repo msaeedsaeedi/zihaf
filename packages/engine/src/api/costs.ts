@@ -69,3 +69,9 @@ export function checkCosts(c: unknown): asserts c is Costs {
 
 /** The costs the engine ranks with unless a caller sets others. */
 export const DEFAULT_COSTS: Costs = CROSS_POET_COSTS;
+
+/** The costs with their fields in a fixed order, for the configuration hash. */
+export const canonicalCosts = (c: Costs): number[][] =>
+  (Object.keys(SHAPE) as (keyof Costs)[]).map((kind) =>
+    SHAPE[kind].map((n) => (c[kind] as Readonly<Record<string, number>>)[n] ?? -1),
+  );

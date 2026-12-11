@@ -972,7 +972,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | ADR-008; §6 "Stage 6". |
 | Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
-| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`) stay at the floor: a word's derived, split or ں reading is its only reading, so the cost is the same on every path of the line. |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. |
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |
@@ -1003,7 +1003,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Applies | Every improved match. |
 | Effect | Added to the match's cost; matches are reordered by cost, ties keeping search order (R-RNK-050). |
 | Cost | `metre.prior`: learned, in `packages/engine/src/api/learned-costs.ts`. |
-| Examples | Common metres 0; rare metres 8 (1 training line in 13 rare metres against 6,269 in 139 common ones). |
+| Examples | Common metres 0; rare metres 8 (1 training line in 13 rare metres against 6,269 in 139 common ones). The selection undercounts rare metres, since ties between metres go to search order, so 8 is an upper estimate; rare priors of 0 to 8 move the development check by 3 lines (`docs/evidence/cost-learning.md`). |
 | Tests | `packages/data/test/cost-learning.test.ts`; names contain `R-RNK-030`. |
 
 #### R-RNK-040 Result levels

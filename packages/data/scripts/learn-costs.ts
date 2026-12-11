@@ -121,12 +121,32 @@ const check = (costs: Costs): { among: number; first: number; tied: number; miss
   }
   return { among, first, tied, missTied };
 };
+const rarePrior = (rare: number): Costs => ({ ...c, metrePrior: { ...c.metrePrior, rare } });
 const checks: [string, Costs][] = [
   ["floor", FLOOR_COSTS],
   ["learned", c],
   ["learned, no metre prior", { ...c, metrePrior: FLOOR_COSTS.metrePrior }],
+  ["learned, rare prior 2", rarePrior(2)],
+  ["learned, rare prior 4", rarePrior(4)],
   ["floor, learned metre prior", { ...FLOOR_COSTS, metrePrior: c.metrePrior }],
 ];
+
+// How often a rare metre could have been a training line's metre: checked
+// lines (lexicon only, floor costs) that fit a rare metre, and of those,
+// lines that also fit a common one.
+let fitRare = 0;
+let alsoCommon = 0;
+for (const p of poems)
+  for (const text of p.lines) {
+    const t = engine.traceImproved(text, {
+      lookupDerived: false,
+      lookupCompound: false,
+      costs: FLOOR_COSTS,
+    });
+    if (!t?.matches.some((m) => m.metre.frequency === "rare")) continue;
+    fitRare++;
+    if (t.matches.some((m) => m.metre.frequency === "common")) alsoCommon++;
+  }
 const checked = checks.map(([name, costs]) => ({ name, ...check(costs) }));
 const missed = checked[1] ?? { among: 0, first: 0, missTied: 0 };
 const checkRows = checked.map((x) => {
@@ -163,7 +183,7 @@ ${CHOICES.map((k) => {
   return `| ${FIELD[k]} | ${n(x.uses)} | ${n(x.chances)} | ${pct(x.uses, x.chances)} | ${floor(k)} | **${value(k)}** |`;
 }).join("\n")}
 
-The lookup costs (\`lex.derived\`, \`lex.compound\`, \`lex.noon_variant\`) stay at the floor: a word's derived, split or ں reading is its only reading, so the cost is the same on every path of a line and cannot be learned from which path wins.
+The lookup costs (\`lex.derived\`, \`lex.compound\`, \`lex.noon_variant\`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot be learned from which path wins.
 
 ## Metre prior (R-RNK-030)
 
@@ -172,6 +192,8 @@ Per metre, the class's training lines over its metres, add-one smoothed, in bits
 | Class | Metres | Training lines | Prior |
 |---|--:|--:|--:|
 ${METRE_FREQUENCIES.map((f) => `| ${f} | ${metresIn(f)} | ${n(selection.byClass[f])} | **${c.metrePrior[f]}** |`).join("\n")}
+
+The rare class's prior rests on very few lines, and the selection works against it. ${n(fitRare)} checked lines fit a rare metre, but ${n(alsoCommon)} of them also fit a common one. A poem's metre is the one most of its lines fit, with ties going to search order, which puts common metres first. So a rare metre seldom becomes a poem's metre, and 8 is an upper estimate held at the ceiling, not a measured rate. The development check below shows how little the value matters for ranking: rare priors of 0, 2, 4 and 8 change the share by a few lines. Expert question B4 (OQ-14) is about the classes themselves.
 
 ## Development check
 

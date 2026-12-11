@@ -313,14 +313,14 @@ export function createEngine(
       });
       return out;
     };
-    // The metre prior (R-RNK-030) is added per match; the sort is stable, so
-    // equal costs keep matchImproved's order (R-RNK-050).
+    // The metre prior (R-RNK-030) is added per match; equal totals go in
+    // search order, as matchImproved orders equal costs (R-RNK-050).
     const ranked = matchImproved(cat, lattice, counters)
       .map((m) => {
         const prior = c.costs.metrePrior[m.metre.frequency];
-        return { ...m, cost: m.cost + prior, prior };
+        return { ...m, cost: m.cost + prior, prior, order: cat.metres.indexOf(m.metre) };
       })
-      .sort((a, b) => a.cost - b.cost);
+      .sort((a, b) => a.cost - b.cost || a.order - b.order);
     trace?.({ lattice, catalogue: cat, matches: ranked });
     const matches = ranked.map((m): MetreMatchResult => ({
       metreId: m.metre.id,

@@ -5,7 +5,7 @@
 // and throws.
 
 import { METRE_GROUPS, type MetreGroup } from "../catalogue/artefact.ts";
-import { checkCosts, type Costs, DEFAULT_COSTS } from "./costs.ts";
+import { canonicalCosts, checkCosts, type Costs, DEFAULT_COSTS } from "./costs.ts";
 
 export const PROFILES = ["parity", "improved"] as const;
 export type Profile = (typeof PROFILES)[number];
@@ -110,7 +110,7 @@ export function configHash(c: EngineConfig): string {
       c.lookupDerived,
       c.lookupCompound,
       c.lookupNoonVariant,
-      c.costs,
+      canonicalCosts(c.costs),
     ]),
   );
 }

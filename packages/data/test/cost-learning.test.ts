@@ -6,13 +6,17 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type CatalogueMetre,
   checkCosts,
   configHash,
+  type ImprovedTrace,
+  improvedLattice,
   createEngine,
   CROSS_POET_COSTS,
   DEFAULT_CONFIG,
   FLOOR_COSTS,
   resolveConfig,
+  searchRank,
 } from "@zihaf/engine";
 import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
@@ -58,6 +62,18 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
         costs: { ...FLOOR_COSTS, metrePrior: { common: 0 } },
       } as never),
     ).toThrow("costs.metrePrior");
+  });
+
+  test("the configuration hash does not depend on the order of the cost fields", () => {
+    const shuffled = {
+      metrePrior: { rare: 0, occasional: 0, common: 0 },
+      lookup: { noonVariant: 1, compound: 1, derived: 1 },
+      metre: { hindiSplit: 1, caesuraShort: 1, finalShort: 1 },
+      licence: { alifWasl: 1, atafLong: 1, izafatLong: 1 },
+    };
+    expect(configHash(resolveConfig(DEFAULT_CONFIG, { costs: shuffled }))).toBe(
+      configHash(resolveConfig(DEFAULT_CONFIG, { costs: FLOOR_COSTS })),
+    );
   });
 
   test("the configuration hash names the costs", () => {
@@ -127,6 +143,74 @@ describe("R-RNK-030: the metre prior per frequency class", () => {
   });
 });
 
+describe("R-RNK-050: equal totals keep search order after the metre prior", () => {
+  test("a rare metre tied with a common one at the same total goes in search order", () => {
+    const searchIndex = (id: string): number => {
+      const m = artefact.metres.find((x) => x.id === id);
+      if (!m) throw new Error(id);
+      return searchRank(m);
+    };
+    const costs = { ...FLOOR_COSTS, metrePrior: { ...FLOOR_COSTS.metrePrior, rare: 1 } };
+    // The reviewer's line: a rare metre at matcher cost 0 + prior 1 ties a
+    // common one at matcher cost 1.
+    const r = engine.scanLine("میں تھا سو مجھ میں بھی کچھ تھا نہ ستم کے مارے", { costs });
+    const pairs = r.matches.slice(1).map((m, i) => [r.matches[i], m] as const);
+    const tied = pairs.filter(([a, b]) => a?.cost === b.cost);
+    expect(tied.some(([a, b]) => a?.frequency !== b.frequency)).toBe(true);
+    for (const [a, b] of tied)
+      expect(searchIndex(a?.metreId ?? "")).toBeLessThan(searchIndex(b.metreId));
+  });
+});
+
+describe("R-RNK-010: licence chances and uses", () => {
+  // A metre with no form choices, so only the lattice's licences count.
+  const plain = {
+    id: "x",
+    variants: [],
+    pattern: "==",
+    frequency: "common",
+  } as unknown as CatalogueMetre;
+  const traceOf = (lattice: ImprovedTrace["lattice"], path: number[]): ImprovedTrace =>
+    ({
+      lattice,
+      catalogue: undefined as never,
+      matches: [{ metre: plain, form: "as-written", cost: 0, path, prior: 0 }],
+    }) as ImprovedTrace;
+  const reading = (code: string) => ({ code, rules: [], cost: 0 });
+
+  test("izafat: one chance; the long edge is a use, the short one is not (R-CRW-010)", () => {
+    // A typed zer on the first word: its flexible vowel is short free, long at a cost.
+    const lattice = improvedLattice([
+      { word: "دلِ", readings: [reading("=")] },
+      { word: "من", readings: [reading("=")] },
+    ]);
+    const first = lattice[0] ?? [];
+    const labelled = first.filter((e) => e.licence?.kind === "izafatLong");
+    expect(labelled.map((e) => [e.licence?.used, e.weights.at(-1)])).toEqual([
+      [false, "-"],
+      [true, "="],
+    ]);
+    for (const used of [false, true]) {
+      const at = first.findIndex(
+        (e) => e.licence?.kind === "izafatLong" && e.licence.used === used,
+      );
+      const second = (lattice[1] ?? []).findIndex((e) => e.from === first[at]?.to);
+      const c = countLine(traceOf(lattice, [at, second]), "x", FLOOR_COSTS);
+      expect(c?.get("izafatLong")).toEqual({ uses: used ? 1 : 0, chances: 1 });
+      expect(c?.has("alifWasl")).toBe(false);
+    }
+  });
+
+  test("no licence offered, no chance counted", () => {
+    const lattice = improvedLattice([
+      { word: "دل", readings: [reading("=")] },
+      { word: "من", readings: [reading("=")] },
+    ]);
+    expect(lattice.flat().some((e) => e.licence)).toBe(false);
+    expect(countLine(traceOf(lattice, [0, 0]), "x", FLOOR_COSTS)?.size).toBe(0);
+  });
+});
+
 describe("WP-ENG-09: self-training counts", () => {
   const poems: Poem[] = [];
   const byPoem = new Map<string, string[]>();
@@ -173,6 +257,32 @@ describe("WP-ENG-09: self-training counts", () => {
     expect(checked).toBe(2000);
     expect(final).toBeGreaterThan(0);
     expect(finalChances).toBeGreaterThan(final);
+  });
+
+  test("R-RNK-010: alif-wasl and ataf uses agree with the rules on the chosen edges", () => {
+    // Recounted from each chosen edge's rule IDs and weights, which the
+    // lattice sets apart from the licence label.
+    let wasl = 0;
+    let ataf = 0;
+    let counted = { wasl: 0, ataf: 0 };
+    for (const l of selection.training.slice(0, 3000)) {
+      const t = engine.traceImproved(l.text, { ...lexiconOnly, costs: CROSS_POET_COSTS });
+      const m = t?.matches.find((x) => x.metre.id === l.metre);
+      const c = t && countLine(t, l.metre, CROSS_POET_COSTS);
+      if (!t || !m || !c) throw new Error(l.text);
+      m.path.forEach((ei, i) => {
+        const e = t.lattice[i]?.[ei];
+        if (e?.rules.includes("R-CRW-030")) wasl++;
+        if (e?.rules.includes("R-CRW-020") && e.weights.at(-1) === "=") ataf++;
+      });
+      counted = {
+        wasl: counted.wasl + (c.get("alifWasl")?.uses ?? 0),
+        ataf: counted.ataf + (c.get("atafLong")?.uses ?? 0),
+      };
+    }
+    expect(wasl).toBeGreaterThan(50);
+    expect(ataf).toBeGreaterThan(10);
+    expect(counted).toEqual({ wasl, ataf });
   });
 
   test("R-MTR-020: Hindi splits are the syllables the line has beyond the pattern's tokens", () => {
