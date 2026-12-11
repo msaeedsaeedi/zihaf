@@ -11,7 +11,14 @@ import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
 import { mulberry32, readTable } from "../src/corpus/index.ts";
 import { generate, vocabulary } from "../src/generated/run.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
-import { corruptLine, fitsForm, formsOf, tile, type Word } from "../src/generated/index.ts";
+import {
+  acceptedForms,
+  corruptLine,
+  fitsForm,
+  formsOf,
+  tile,
+  type Word,
+} from "../src/generated/index.ts";
 
 const metre = (pattern: string, variants: string[] = []) => ({
   id: "m",
@@ -39,6 +46,23 @@ describe("forms of a metre (R-MTR-002..004)", () => {
   });
   test("a pattern with optional or other tokens is refused (Hindi and zamzama, #30)", () => {
     expect(() => formsOf(metre("=(=)/=(=)/="))).toThrow("pattern");
+  });
+});
+
+describe("forms a profile accepts (R-MTR-002, R-MTR-003)", () => {
+  test("parity accepts both extra shorts in every metre; improved only those listed", () => {
+    const m = metre("=-=/-===+=-=/-===");
+    expect(acceptedForms(m, "parity").map((f) => f.form)).toEqual([
+      "base",
+      "final_short",
+      "caesura_short",
+      "both",
+    ]);
+    expect(acceptedForms(m, "improved").map((f) => f.form)).toEqual(["base"]);
+    expect(acceptedForms(metre("-===", ["final_short"]), "improved").map((f) => f.form)).toEqual([
+      "base",
+      "final_short",
+    ]);
   });
 });
 
@@ -123,20 +147,26 @@ describe("corruption", () => {
     }
     expect([...seen].sort()).toEqual(["add", "drop", "replace"]);
   });
-  test("no corruption possible: null", () => {
+  test("a corruption parity still accepts is not kept: a short added at the end (R-MTR-002)", () => {
+    // hazaj-musamman-salim lists no variant, but parity accepts an extra
+    // final short in every metre: ab fg e (-===-) is not broken there.
+    const m = metre("-===");
+    const short: Word[] = [{ text: "e", weights: "-" }];
+    for (let s = 0; s < 200; s++) {
+      const c = corruptLine(line, acceptedForms(m, "parity"), short, mulberry32(s));
+      expect(c?.words.map((w) => w.text)).not.toEqual(["ab", "fg", "e"]);
+    }
+    const seen = new Set<string>();
+    for (let s = 0; s < 200; s++) {
+      const c = corruptLine(line, acceptedForms(m, "improved"), short, mulberry32(s));
+      seen.add(c?.words.map((w) => w.text).join(" ") ?? "");
+    }
+    expect(seen.has("ab fg e")).toBe(true);
+  });
+  test("one word and no vocabulary: no corruption, null", () => {
     // One word, so nothing to drop; no vocabulary to add or replace with.
     const one: Word[] = [{ text: "e", weights: "-" }];
     expect(corruptLine(one, [{ form: "base", segments: ["-"] }], [], mulberry32(1))).toBeNull();
-    // Every replacement keeps the weights, and adding x... is still out: only
-    // a word of the same weight is offered, and replace needs a different one.
-    expect(
-      corruptLine(
-        one,
-        [{ form: "base", segments: ["-"] }],
-        [{ text: "e2", weights: "-" }],
-        mulberry32(1),
-      ),
-    ).not.toBeNull(); // adding e2 gives -- , which is broken
   });
 });
 

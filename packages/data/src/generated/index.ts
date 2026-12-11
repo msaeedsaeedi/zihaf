@@ -8,7 +8,7 @@
 // word is known (islah, FR-ISL-01/04; over-acceptance, BM-ACC-07).
 // Generators take a seeded random source, so every run builds the same sets.
 
-import type { Variant } from "../catalogue/model.ts";
+import { VARIANTS, type Variant } from "../catalogue/model.ts";
 
 /** A word and its one reading's weights (`=` long, `-` short, `x` either). */
 export interface Word {
@@ -49,6 +49,19 @@ export function formsOf(m: {
   if (cae) out.push({ form: "caesura_short", segments: withCaesura(base) });
   if (fin && cae) out.push({ form: "both", segments: withCaesura(withFinal) });
   return out;
+}
+
+/**
+ * The forms a profile accepts, for deciding that a corruption is broken:
+ * parity allows the extra final short in every metre (R-MTR-002) and the
+ * caesura short in every metre with a caesura (R-MTR-003), whatever the
+ * catalogue lists; improved allows only the listed variants.
+ */
+export function acceptedForms(
+  m: { readonly pattern: string; readonly variants: readonly Variant[] },
+  profile: "parity" | "improved",
+): Form[] {
+  return formsOf(profile === "parity" ? { ...m, variants: VARIANTS } : m);
 }
 
 /**

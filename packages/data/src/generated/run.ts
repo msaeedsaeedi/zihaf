@@ -7,19 +7,19 @@ import type { Engine, Profile } from "@zihaf/engine";
 import type { Metre } from "../catalogue/model.ts";
 import { mulberry32 } from "../corpus/broken.ts";
 import { seedOf } from "../eval/stats.ts";
-import { corruptLine, formsOf, type Op, tile, type Word } from "./index.ts";
+import { acceptedForms, corruptLine, formsOf, type Op, tile, type Word } from "./index.ts";
 
 /**
  * Words the generators may use, in one profile: those the engine reads alone
  * with exactly one reading from the lexicon. Words that start with ا or آ
  * (alif-wasl, R-CRW), the word و (ataf), and words ending in an izafat mark
- * (ِ ۂ ئ ۓ) are left out, since a neighbour could change their weights.
+ * (ِ ۂ ئ ۓ, or hamza U+0654: R-CRW-010) are left out, since a neighbour could change their weights.
  */
 export function vocabulary(engine: Engine, words: Iterable<string>, profile: Profile): Word[] {
   const out: Word[] = [];
   for (const w of [...new Set(words)].sort()) {
     if (!/^\p{L}[\p{L}\p{M}]*$/u.test(w) || /^[اآ]/u.test(w) || w === "و") continue;
-    if (/[ِۂئۓ]$/u.test(w)) continue;
+    if (/(?:\u0650|\u0654|[\u06c2\u0626\u06d3])$/u.test(w)) continue;
     const r = engine.scanLine(w, { profile });
     const [word] = r.words;
     if (r.words.length !== 1 || word === undefined || word.readings.length !== 1) continue;
@@ -88,6 +88,8 @@ export function generate(
   const corrupted: CorruptedLine[] = [];
   for (const m of tiledMetres(metres)) {
     const forms = formsOf(m);
+    // A corruption must fit none of the forms this profile accepts.
+    const accepted = acceptedForms(m, profile);
     for (const f of forms)
       for (let k = 1; k <= perForm; k++) {
         const segs = tile(f.segments, vocab, tileRng);
@@ -109,7 +111,7 @@ export function generate(
           ok: matched.includes(m.id),
         });
         if (f.form !== "base") continue;
-        const c = corruptLine(words, forms, vocab, corruptRng);
+        const c = corruptLine(words, accepted, vocab, corruptRng);
         if (c === null) continue;
         const ctext = c.words.map((w) => w.text).join(" ");
         const r = engine.scanLine(ctext, { profile });
@@ -156,7 +158,7 @@ export function generatedReport(
     `Written by \`packages/data/scripts/generated-corpora.ts --report\` (WP-QA-03, architecture document §11 "Generated corpora") at ${o.commit}; do not edit by hand. Seed \`${o.seed}\`, ${o.perForm} tiled lines per form of each regular and rubai metre (the Hindi and zamzama metres wait for #30), one corruption of each base-form line.`,
     "",
     "- **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.",
-    "- **Corruption:** one word of a tiled line dropped, added or replaced by a word of other weights, so that the line fits no form of its metre by construction. The truth (metre, operation, word) is known without labels. Over-acceptance is the share for which the engine still lists the true metre (BM-ACC-07). Islah accuracy on this set (BM-ACC-05) waits for islah (WP-ENG-08, #32).",
+    "- **Corruption:** one word of a tiled line dropped, added or replaced by a word of other weights, so that the line fits no form of its metre that the profile accepts (parity: both extra shorts in every metre, R-MTR-002, R-MTR-003), by construction. The truth (metre, operation, word) is known without labels. Over-acceptance is the share for which the engine still lists the true metre (BM-ACC-07). Islah accuracy on this set (BM-ACC-05) waits for islah (WP-ENG-08, #32).",
     "",
     "| Profile | Vocabulary | Tiled lines with their metre | Forms not tiled | Corruptions still in their metre | Corruptions given *fits* (any metre) |",
     "|---|--:|--:|--:|--:|--:|",
