@@ -4,8 +4,9 @@
 // the family decides which are supported, and H3 also needs its verse
 // condition (§1, §6). The plan names the files; WP-RES-03 writes it.
 
-import { compare, type Comparison, nonInferior } from "./compare.ts";
+import { compare, type Comparison, nonInferior, rateCI } from "./compare.ts";
 import {
+  checkMetres,
   acc01,
   acc05top3,
   acc05word,
@@ -66,6 +67,8 @@ export interface Plan {
 /** Outputs from a file in one of the formats; Zihaf's are JSON lines `{"id", "result"}`. */
 export function outputsOf(text: string, format: Format = "score"): Output[] {
   if (format === "score") return readOutputs(text);
+  if (format !== "zihaf-scan" && format !== "zihaf-islah")
+    throw new Error(`unknown format ${String(format)}; one of score, zihaf-scan, zihaf-islah`);
   const conv = format === "zihaf-scan" ? fromLineResult : fromIslahResult;
   return text
     .split("\n")
@@ -86,6 +89,7 @@ export function scoreMetric(
   families: ReadonlyMap<string, string>,
 ): LineScore[] {
   const t = readTruth(truthText);
+  checkMetres(t, outputs, families);
   switch (metric) {
     case "acc01":
       return acc01(t, outputs, families);
@@ -110,11 +114,17 @@ export interface HypothesisResult {
   readonly id: string;
   readonly metric: Metric;
   readonly system: ReturnType<typeof summary>;
+  readonly systemCI: [number, number];
   readonly baseline: ReturnType<typeof summary>;
+  readonly baselineCI: [number, number];
   readonly comparison: Comparison;
   readonly adjustedP: number;
   readonly holmRejects: boolean;
-  readonly verse: { readonly upper: number; readonly holds: boolean } | null;
+  readonly verse: {
+    readonly upper: number;
+    readonly holds: boolean;
+    readonly margin: number;
+  } | null;
   readonly supported: boolean;
 }
 
@@ -157,7 +167,9 @@ export function runPlan(
       id: p.h.id,
       metric: p.h.metric,
       system: summary(p.s),
+      systemCI: rateCI(p.s, { resamples: plan.resamples, seed: plan.seed }),
       baseline: summary(p.b),
+      baselineCI: rateCI(p.b, { resamples: plan.resamples, seed: plan.seed }),
       comparison: p.comparison,
       adjustedP: decided.adjusted[i] ?? 1,
       holmRejects: rejects,
@@ -167,13 +179,27 @@ export function runPlan(
   });
 }
 
-/** A rate to one decimal place with the counts behind it (§6, "Precision"). */
-export function formatRate(s: ReturnType<typeof summary>): string {
+/** A rate to one decimal place with the counts behind it and, if given, its interval (§6, "Precision"). */
+export function formatRate(s: ReturnType<typeof summary>, ci?: readonly [number, number]): string {
   const c = Number.isInteger(s.correct) ? String(s.correct) : s.correct.toFixed(1);
-  return `${(100 * s.rate).toFixed(1)}% (${c} of ${s.n})`;
+  const iv = ci === undefined ? "" : ` [${pts(ci[0])}, ${pts(ci[1])}]`;
+  return `${(100 * s.rate).toFixed(1)}% (${c} of ${s.n})${iv}`;
 }
 
 const pts = (x: number): string => `${(100 * x).toFixed(1)}`;
+
+/**
+ * A value in points, with as many decimals as it takes not to print the
+ * margin itself for a value on either side of it, so the verdict and the
+ * number never seem to disagree (§6: nothing is rounded across a threshold).
+ */
+export function ptsAgainst(x: number, margin: number): string {
+  for (let d = 1; d < 8; d++) {
+    const s = (100 * x).toFixed(d);
+    if (x === margin || Number(s) !== 100 * margin) return s;
+  }
+  return String(100 * x);
+}
 
 /** The results as a Markdown table. */
 export function reportMarkdown(results: readonly HypothesisResult[]): string {
@@ -181,7 +207,7 @@ export function reportMarkdown(results: readonly HypothesisResult[]): string {
     "| Hypothesis | Metric | System | Baseline | Difference (points, 95% CI) | p | Holm p | Verse condition | Supported |\n|---|---|---|---|---|---|---|---|---|";
   const rows = results.map(
     (r) =>
-      `| ${r.id} | ${r.metric} | ${formatRate(r.system)} | ${formatRate(r.baseline)} | ${pts(r.comparison.delta)} [${pts(r.comparison.ci[0])}, ${pts(r.comparison.ci[1])}] | ${r.comparison.p.toFixed(4)} | ${r.adjustedP.toFixed(4)} | ${r.verse === null ? "–" : `${r.verse.holds ? "holds" : "fails"} (upper ${pts(r.verse.upper)})`} | ${r.supported ? "yes" : "no"} |`,
+      `| ${r.id} | ${r.metric} | ${formatRate(r.system, r.systemCI)} | ${formatRate(r.baseline, r.baselineCI)} | ${pts(r.comparison.delta)} [${pts(r.comparison.ci[0])}, ${pts(r.comparison.ci[1])}] | ${r.comparison.p.toFixed(4)} | ${r.adjustedP.toFixed(4)} | ${r.verse === null ? "–" : `${r.verse.holds ? "holds" : "fails"} (upper ${ptsAgainst(r.verse.upper, r.verse.margin)})`} | ${r.supported ? "yes" : "no"} |`,
   );
   return `${[head, ...rows].join("\n")}\n`;
 }

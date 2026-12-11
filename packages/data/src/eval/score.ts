@@ -60,11 +60,15 @@ function acceptance(v: unknown, where: string): Acceptance | null {
   return v as Acceptance;
 }
 
+/** Text without a byte-order mark and with LF line ends. */
+const clean = (text: string): string => text.replace(/^\uFEFF/u, "").replace(/\r\n?/gu, "\n");
+
 const jsonLines = (text: string): unknown[] =>
-  text
+  clean(text)
     .split("\n")
-    .filter((l) => l.trim() !== "")
-    .map((l, i) => {
+    .map((l, i) => ({ l, i }))
+    .filter(({ l }) => l.trim() !== "")
+    .map(({ l, i }) => {
       try {
         return JSON.parse(l) as unknown;
       } catch {
@@ -74,63 +78,149 @@ const jsonLines = (text: string): unknown[] =>
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+const isStrings = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+const isIndex = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const OPS = new Set<string>(["drop", "add", "replace"]);
 
-/** A truth file: JSON lines with `id`, `unit` and, as the test set needs, `metre`, `weights`, `broken`. */
+/**
+ * A truth file: JSON lines with `id`, `unit` and, as the test set needs,
+ * `metre` (a catalogue ID, or null for an irregular line), `weights` (one
+ * string per word) and `broken` (`op`, `word`). A field of the wrong shape
+ * is an error; a missing one is an error only for a metric that needs it.
+ */
 export function readTruth(text: string): Truth[] {
   const seen = new Set<string>();
   return jsonLines(text).map((v, i) => {
-    if (!isObj(v) || typeof v["id"] !== "string" || typeof v["unit"] !== "string")
-      throw new Error(`truth line ${i + 1}: needs string id and unit`);
-    if (seen.has(v["id"])) throw new Error(`truth: line ${v["id"]} repeated`);
-    seen.add(v["id"]);
-    return v as unknown as Truth;
+    const at = `truth line ${i + 1}`;
+    if (
+      !isObj(v) ||
+      typeof v["id"] !== "string" ||
+      v["id"] === "" ||
+      typeof v["unit"] !== "string" ||
+      v["unit"] === ""
+    )
+      throw new Error(`${at}: needs string id and unit`);
+    const id = v["id"];
+    if (seen.has(id)) throw new Error(`truth: line ${id} repeated`);
+    seen.add(id);
+    const t: { -readonly [K in keyof Truth]: Truth[K] } = { id, unit: v["unit"] };
+    if ("metre" in v) {
+      const m = v["metre"];
+      if (m !== null && (typeof m !== "string" || m === ""))
+        throw new Error(`${at}: metre must be a catalogue ID or null`);
+      t.metre = m;
+    }
+    if ("weights" in v) {
+      if (!isStrings(v["weights"]) || v["weights"].some((w) => !/^[-=]+$/u.test(w)))
+        throw new Error(`${at}: weights must be one string of - and = per word`);
+      t.weights = v["weights"];
+    }
+    if ("broken" in v) {
+      const b = v["broken"];
+      if (!isObj(b) || typeof b["op"] !== "string" || !OPS.has(b["op"]) || !isIndex(b["word"]))
+        throw new Error(`${at}: broken must be {op: drop|add|replace, word: index}`);
+      t.broken = { op: b["op"] as "drop" | "add" | "replace", word: b["word"] };
+    }
+    return t;
   });
+}
+
+function readingOf(v: unknown, at: string): ReadingOut {
+  if (!isObj(v) || typeof v["metre"] !== "string" || !isStrings(v["weights"]))
+    throw new Error(`${at}: a reading needs metre and weights (strings)`);
+  return { metre: v["metre"], weights: v["weights"] };
 }
 
 /**
  * System outputs: JSON lines in the scoring format, or the simple TSV
  * `id, metres[, accepted]` where metres are ranks split by `;` and ties
- * within a rank by `,`. Missing fields mean no answer.
+ * within a rank by `,`. Missing fields mean no answer; a field of the wrong
+ * shape is an error.
  */
 export function readOutputs(text: string): Output[] {
-  const first = text.trimStart()[0];
-  if (first === "{")
-    return jsonLines(text).map((v, i) => {
-      if (!isObj(v) || typeof v["id"] !== "string")
-        throw new Error(`output line ${i + 1}: needs a string id`);
+  const body = clean(text);
+  if (body.trimStart().startsWith("{"))
+    return jsonLines(body).map((v, i) => {
+      const at = `output line ${i + 1}`;
+      if (!isObj(v) || typeof v["id"] !== "string" || v["id"] === "")
+        throw new Error(`${at}: needs a string id`);
+      const metres = v["metres"] ?? [];
+      if (!Array.isArray(metres) || !metres.every(isStrings))
+        throw new Error(`${at}: metres must be a list of ranks, each a list of metre IDs`);
+      const near = v["near"] ?? [];
+      if (!isStrings(near)) throw new Error(`${at}: near must be a list of metre IDs`);
+      const readings = v["readings"] ?? [];
+      if (!Array.isArray(readings)) throw new Error(`${at}: readings must be a list`);
+      const word = v["word"] ?? null;
+      if (word !== null && !isIndex(word)) throw new Error(`${at}: word must be an index`);
       return {
         id: v["id"],
-        metres: (v["metres"] as string[][] | undefined) ?? [],
+        metres: metres.filter((g) => g.length > 0),
         accepted: acceptance(v["accepted"], v["id"]),
-        reading: (v["reading"] as ReadingOut | undefined) ?? null,
-        readings: (v["readings"] as ReadingOut[] | undefined) ?? [],
-        word: typeof v["word"] === "number" ? v["word"] : null,
-        near: (v["near"] as string[] | undefined) ?? [],
+        reading:
+          v["reading"] === undefined || v["reading"] === null ? null : readingOf(v["reading"], at),
+        readings: readings.map((r) => readingOf(r, at)),
+        word,
+        near,
       };
     });
-  const [head, ...rows] = text.replace(/\n$/u, "").split("\n");
+  const [head, ...rows] = body.split("\n").filter((l) => l.trim() !== "");
   if (!head?.startsWith("id\tmetres"))
     throw new Error("outputs: TSV header must start with id, metres");
-  return rows.map((r) => {
+  return rows.map((r, i) => {
     const [id = "", metres = "", acc = ""] = r.split("\t");
+    if (id === "") throw new Error(`outputs: row ${i + 2} has no id`);
     return {
       id,
       metres:
         metres === ""
           ? []
-          : metres.split(";").map((g) =>
-              g
-                .split(",")
-                .map((m) => m.trim())
-                .filter((m) => m !== ""),
-            ),
-      accepted: acceptance(acc, id),
+          : metres
+              .split(";")
+              .map((g) =>
+                g
+                  .split(",")
+                  .map((m) => m.trim())
+                  .filter((m) => m !== ""),
+              )
+              .filter((g) => g.length > 0),
+      accepted: acceptance(acc.trim(), id),
       reading: null,
       readings: [],
       word: null,
       near: [],
     };
   });
+}
+
+/** Every metre named by the truth or an output is a catalogue ID (§10: never guessed by the scorer). */
+export function checkMetres(
+  truth: readonly Truth[],
+  outputs: readonly Output[],
+  families: ReadonlyMap<string, string>,
+): void {
+  for (const t of truth)
+    if (typeof t.metre === "string" && !families.has(t.metre))
+      throw new Error(`truth line ${t.id}: metre ${t.metre} is not in the catalogue`);
+  for (const o of outputs)
+    for (const m of [
+      ...o.metres.flat(),
+      ...o.near,
+      ...(o.reading ? [o.reading.metre] : []),
+      ...o.readings.map((r) => r.metre),
+    ])
+      if (!families.has(m)) throw new Error(`line ${o.id}: metre ${m} is not in the catalogue`);
+}
+
+/** The field a metric needs, on every truth line: missing it is an error, never a silently smaller test set. */
+function need(
+  truth: readonly Truth[],
+  field: "metre" | "weights" | "broken",
+  metric: string,
+): void {
+  for (const t of truth)
+    if (t[field] === undefined) throw new Error(`${metric}: truth line ${t.id} has no ${field}`);
 }
 
 type Metres = ReadonlyMap<string, string>;
@@ -142,13 +232,11 @@ function join(
   families?: Metres,
 ): Map<string, Output> {
   const ids = new Set(truth.map((t) => t.id));
+  if (families !== undefined) checkMetres(truth, outputs, families);
   const byId = new Map<string, Output>();
   for (const o of outputs) {
     if (!ids.has(o.id)) throw new Error(`output for line ${o.id}, which is not in the truth file`);
     if (byId.has(o.id)) throw new Error(`two outputs for line ${o.id}`);
-    if (families !== undefined)
-      for (const m of [...o.metres.flat(), ...o.near, ...(o.reading ? [o.reading.metre] : [])])
-        if (!families.has(m)) throw new Error(`line ${o.id}: metre ${m} is not in the catalogue`);
     byId.set(o.id, o);
   }
   return byId;
@@ -180,6 +268,7 @@ export function acc01(
   families: Metres,
   opts: { readonly exact?: boolean } = {},
 ): LineScore[] {
+  need(truth, "metre", "acc01");
   const fam = (m: string): string => families.get(m) ?? `?${m}`;
   return scoreLines(
     truth,
@@ -201,10 +290,12 @@ const sameWeights = (a: readonly string[], b: readonly string[]): boolean =>
 
 /** BM-ACC-09: the first-ranked reading has every word's golden weights, in the golden metre. */
 export function acc09(truth: readonly Truth[], outputs: readonly Output[]): LineScore[] {
+  need(truth, "metre", "acc09");
+  need(truth, "weights", "acc09");
   return scoreLines(
     truth,
     outputs,
-    (t) => t.weights !== undefined && typeof t.metre === "string",
+    (t) => typeof t.metre === "string",
     (t, o) =>
       o.reading === null
         ? { score: 0, answered: false }
@@ -220,10 +311,12 @@ export function acc09(truth: readonly Truth[], outputs: readonly Output[]): Line
 
 /** BM-ACC-10: the golden reading is among the readings shown (the first included). */
 export function acc10(truth: readonly Truth[], outputs: readonly Output[]): LineScore[] {
+  need(truth, "metre", "acc10");
+  need(truth, "weights", "acc10");
   return scoreLines(
     truth,
     outputs,
-    (t) => t.weights !== undefined && typeof t.metre === "string",
+    (t) => typeof t.metre === "string",
     (t, o) => {
       const all = [...(o.reading ? [o.reading] : []), ...o.readings];
       if (all.length === 0) return { score: 0, answered: false };
@@ -260,10 +353,11 @@ export function acc07(
 
 /** BM-ACC-05 word rank 1: the word named first is the corrupted one; for a drop, either neighbour of the gap. */
 export function acc05word(truth: readonly Truth[], outputs: readonly Output[]): LineScore[] {
+  need(truth, "broken", "acc05word");
   return scoreLines(
     truth,
     outputs,
-    (t) => t.broken !== undefined,
+    () => true,
     (t, o) => {
       if (o.word === null) return { score: 0, answered: false };
       const b = t.broken ?? { op: "replace", word: -1 };
@@ -279,10 +373,12 @@ export function acc05top3(
   outputs: readonly Output[],
   families: Metres,
 ): LineScore[] {
+  need(truth, "broken", "acc05top3");
+  need(truth, "metre", "acc05top3");
   return scoreLines(
     truth,
     outputs,
-    (t) => t.broken !== undefined && typeof t.metre === "string",
+    (t) => typeof t.metre === "string",
     (t, o) => {
       if (o.near.length === 0) return { score: 0, answered: false };
       const want = families.get(t.metre ?? "");
@@ -341,29 +437,38 @@ function wordWeights(line: ZLine, m: ZMatch): string[] | null {
 
 /**
  * A LineResult as an output: metres grouped by cost, the matches of least
- * cost forming the top group (a tie); the first match's reading is the
- * first-ranked one. Accepted: `fits` → fits, `notSure` → notSure, else no.
+ * cost forming the top group (a tie); the reading of the first match of
+ * least cost is the first-ranked one. Accepted: `fits` → fits, `notSure` →
+ * notSure, `notChecked` → no answer, `noFit` → no.
  */
 export function fromLineResult(id: string, value: unknown): Output {
   const line = value as ZLine;
+  // Grouped by cost, cheapest first, whatever order the matches come in;
+  // the parity profile gives every match cost 0, so its list is one tie.
   const metres: string[][] = [];
-  let last: number | undefined;
-  for (const m of line.matches) {
-    if (last !== undefined && m.cost === last) metres.at(-1)?.push(m.metreId);
-    else metres.push([m.metreId]);
-    last = m.cost;
-  }
+  const costs = [...new Set(line.matches.map((m) => m.cost))].toSorted((x, y) => x - y);
+  for (const c of costs)
+    metres.push(line.matches.filter((m) => m.cost === c).map((m) => m.metreId));
   const readings: ReadingOut[] = [];
   for (const m of line.matches) {
     const w = wordWeights(line, m);
     if (w !== null) readings.push({ metre: m.metreId, weights: w });
   }
-  const firstMatch = line.matches[0];
+  const least = costs[0];
+  const firstMatch = line.matches.find((m) => m.cost === least);
   const firstW = firstMatch === undefined ? null : wordWeights(line, firstMatch);
   return {
     id,
     metres,
-    accepted: line.level === "fits" ? "fits" : line.level === "notSure" ? "notSure" : "no",
+    // notChecked: the engine declined (an unknown word, nothing to scan), so no answer (§4).
+    accepted:
+      line.level === "fits"
+        ? "fits"
+        : line.level === "notSure"
+          ? "notSure"
+          : line.level === "notChecked"
+            ? null
+            : "no",
     reading:
       firstMatch !== undefined && firstW !== null
         ? { metre: firstMatch.metreId, weights: firstW }

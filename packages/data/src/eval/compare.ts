@@ -93,7 +93,7 @@ export function nonInferior(
   system: readonly LineScore[],
   baseline: readonly LineScore[],
   o: { readonly margin: number; readonly resamples: number; readonly seed: string },
-): { readonly upper: number; readonly holds: boolean } {
+): { readonly upper: number; readonly holds: boolean; readonly margin: number } {
   paired(system, baseline);
   const us = unitsOf(system);
   const ub = unitsOf(baseline);
@@ -104,5 +104,17 @@ export function nonInferior(
     o.seed,
   );
   const upper = oneSidedUpper(stats, 0.95);
-  return { upper, holds: upper < o.margin };
+  return { upper, holds: upper < o.margin, margin: o.margin };
+}
+
+/** A rate's 95% percentile interval, resampling units (§6: every rate gets one). */
+export function rateCI(
+  scores: readonly LineScore[],
+  o: { readonly resamples: number; readonly seed: string; readonly level?: number },
+): [number, number] {
+  const us = unitsOf(scores);
+  return percentileCI(
+    bootstrap([us], ([u = []]) => rateOf(u), o.resamples, o.seed),
+    o.level ?? 0.95,
+  );
 }

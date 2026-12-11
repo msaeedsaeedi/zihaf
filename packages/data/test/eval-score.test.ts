@@ -11,6 +11,7 @@ import {
   acc07,
   acc09,
   acc10,
+  checkMetres,
   fromIslahResult,
   fromLineResult,
   type Output,
@@ -156,7 +157,51 @@ describe("BM-ACC-05, islah", () => {
   });
 });
 
+describe("missing and malformed fields are errors, never a smaller test set", () => {
+  test("a line without the field the metric needs", () => {
+    const t = readTruth('{"id":"a","unit":"p","metre":"r1"}\n{"id":"b","unit":"p"}\n');
+    expect(() => acc01(t, [], families)).toThrow("truth line b has no metre");
+    expect(() => acc09(t.slice(0, 1), [])).toThrow("truth line a has no weights");
+    expect(() => acc05word(t, [])).toThrow("broken");
+  });
+  test("fields of the wrong shape", () => {
+    expect(() => readTruth('{"id":"a","unit":"p","metre":5}\n')).toThrow("metre");
+    expect(() => readTruth('{"id":"a","unit":"p","weights":"=-"}\n')).toThrow("weights");
+    expect(() => readTruth('{"id":"a","unit":"p","weights":["=x"]}\n')).toThrow("weights");
+    expect(() => readTruth('{"id":"a","unit":"p","broken":{"op":"swap","word":1}}\n')).toThrow(
+      "broken",
+    );
+    expect(() => readTruth('{"id":"a","unit":"p","broken":{"op":"drop","word":-1}}\n')).toThrow(
+      "broken",
+    );
+    expect(() => readOutputs('{"id":"a","metres":["r1"]}\n')).toThrow("metres");
+    expect(() => readOutputs('{"id":"a","metres":"r1"}\n')).toThrow("metres");
+    expect(() => readOutputs('{"id":"a","reading":{"metre":"r1"}}\n')).toThrow("reading");
+    expect(() => readOutputs('{"id":"a","word":1.5}\n')).toThrow("word");
+  });
+  test("a metre outside the catalogue, in the truth or in any output field, for every metric", () => {
+    const t = readTruth('{"id":"a","unit":"p","metre":"r1","weights":["="]}\n');
+    const bad = [out({ id: "a", reading: { metre: "ZZZ", weights: ["="] } })];
+    expect(() => checkMetres(t, bad, families)).toThrow("ZZZ");
+    expect(() =>
+      checkMetres(readTruth('{"id":"a","unit":"p","metre":"r1x"}\n'), [], families),
+    ).toThrow("r1x");
+    expect(() =>
+      checkMetres(t, [out({ id: "a", readings: [{ metre: "Q", weights: [] }] })], families),
+    ).toThrow("Q");
+  });
+});
+
 describe("input formats", () => {
+  test("a byte-order mark, CRLF line ends and a trailing blank line are accepted", () => {
+    expect(readOutputs('\uFEFF{"id":"a","accepted":"fits"}\r\n')).toEqual([
+      out({ id: "a", accepted: "fits" }),
+    ]);
+    expect(readOutputs("id\tmetres\taccepted\r\na\tr1\tfits\r\n\r\n")).toEqual([
+      out({ id: "a", metres: [["r1"]], accepted: "fits" }),
+    ]);
+    expect(readTruth('\uFEFF{"id":"a","unit":"p"}\r\n\r\n')).toEqual([{ id: "a", unit: "p" }]);
+  });
   test("truth JSONL; a line without a unit is an error", () => {
     expect(readTruth('{"id":"a","unit":"p","metre":"r1"}\n')).toEqual([
       { id: "a", unit: "p", metre: "r1" },
@@ -216,11 +261,28 @@ describe("Zihaf's result schema", () => {
       { metre: "h1", weights: ["==", "="] },
     ]);
   });
-  test("noFit and notChecked are not accepted", () => {
+  test("unsorted matches are grouped by cost; parity's all-zero costs make one tie", () => {
+    const words = [word(["=-"]), word(["="])];
+    const unsorted = {
+      level: "fits",
+      words,
+      matches: [match("r2", 2, [0, 0], "=-="), match("h1", 1, [0, 0], "=-=")],
+    };
+    const o = fromLineResult("a", unsorted);
+    expect(o.metres).toEqual([["h1"], ["r2"]]);
+    expect(o.reading?.metre).toBe("h1");
+    const parity = {
+      level: "fits",
+      words,
+      matches: [match("r1", 0, [0, 0], "=-="), match("h1", 0, [0, 0], "=-=")],
+    };
+    expect(fromLineResult("a", parity).metres).toEqual([["r1", "h1"]]);
+  });
+  test("noFit is not accepted; notChecked (the engine declined) is no answer", () => {
     expect(fromLineResult("a", { level: "noFit", words: [], matches: [] }).accepted).toBe("no");
-    expect(fromLineResult("a", { level: "notChecked", words: [], matches: [] }).accepted).toBe(
-      "no",
-    );
+    expect(
+      fromLineResult("a", { level: "notChecked", words: [], matches: [] }).accepted,
+    ).toBeNull();
   });
   test("islah: the first candidate's typo word, else its first deviation; near metres in order", () => {
     const islah = (c: object[]): object => ({

@@ -133,6 +133,22 @@ describe("bootstrap over poems", () => {
     const stats = bootstrap([units], (u) => rateOf(u[0] ?? []), 10_000, "zihaf-eval-1-boot");
     expect(Math.abs(stats.reduce((a, b) => a + b, 0) / stats.length - exact)).toBeLessThan(0.005);
   });
+  test("its interval matches the exhaustive bootstrap's quantiles", () => {
+    // All 27 resamples, equally likely, sorted.
+    const all: number[] = [];
+    for (const i of [0, 1, 2])
+      for (const j of [0, 1, 2])
+        for (const k of [0, 1, 2])
+          all.push(rateOf([units[i], units[j], units[k]].filter((u) => u !== undefined)));
+    all.sort((a, b) => a - b);
+    const stats = bootstrap([units], (u) => rateOf(u[0] ?? []), 10_000, "zihaf-eval-1-boot");
+    // The extremes 0 (BBB) and 1 (AAA) each have probability 1/27 ≈ 3.7%, above
+    // 2.5%, so the 95% interval is the exhaustive minimum and maximum.
+    expect([all[0], all[26]]).toEqual([0, 1]);
+    expect(percentileCI(stats, 0.95)).toEqual([0, 1]);
+    // At 80% the lower tail is 10%: past the 1/27 at 0, so the next value up.
+    expect(percentileCI(stats, 0.8)[0]).toBe(all.find((x) => x > 0) ?? Number.NaN);
+  });
   test("paired: both systems are resampled on the same poems", () => {
     // System 2 equals system 1 on every poem, so every paired difference is 0.
     const diffs = bootstrap(

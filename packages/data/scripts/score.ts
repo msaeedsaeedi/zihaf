@@ -6,7 +6,9 @@
 //       score every hypothesis of the plan, apply Holm, print a Markdown table
 //       (or JSON); file paths in the plan are relative to the plan's folder
 //   bun packages/data/scripts/score.ts metric METRIC TRUTH OUTPUT [--format score|zihaf-scan|zihaf-islah]
-//       one metric for one output file: rate, counts and lines without an answer
+//       [--resamples N] [--seed S]
+//       one metric for one output file: rate, counts, 95% interval over units
+//       (10,000 resamples, seed zihaf-eval-1-boot) and lines without an answer
 //
 // Metrics: acc01, acc01exact, acc09, acc10, acc07, acc07notSure, acc05word,
 // acc05top3 (§4; BM-ACC-02 is acc01 on poem-level files).
@@ -17,6 +19,7 @@ import { readMetres } from "../src/catalogue/index.ts";
 import {
   type Format,
   formatRate,
+  rateCI,
   METRICS,
   type Metric,
   outputsOf,
@@ -64,8 +67,16 @@ if (cmd === "plan") {
     readFileSync(output ?? "", "utf8"),
     (flag("--format") ?? "score") as Format,
   );
-  const s = summary(
-    scoreMetric(metric as Metric, readFileSync(truth ?? "", "utf8"), outputs, families),
+  const scores = scoreMetric(
+    metric as Metric,
+    readFileSync(truth ?? "", "utf8"),
+    outputs,
+    families,
   );
-  console.log(`${metric}: ${formatRate(s)}; no answer on ${s.noAnswer}`);
+  const ci = rateCI(scores, {
+    resamples: Number(flag("--resamples") ?? 10_000),
+    seed: flag("--seed") ?? "zihaf-eval-1-boot",
+  });
+  const s = summary(scores);
+  console.log(`${metric}: ${formatRate(s, ci)}; no answer on ${s.noAnswer}`);
 } else usage();
