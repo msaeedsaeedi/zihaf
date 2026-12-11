@@ -13,7 +13,7 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
 | `review/` | Sheets for a person to fill in; read by no code | |
 
-**Metre labels are not here yet.** The labelled Ghalib corpus and golden v0 take their metres from F. W. Pritchett's *A Desertful of Roses*, which is used as test truth only with her permission (OQ-08). Until then the Ghalib text carries no labels.
+**Metre labels are not here yet.** The labelled Ghalib corpus and golden v0 take their metres from the prosody expert, through the review dashboard (WP-QA-06, ADR-029); Pritchett's metre for each ghazal (*A Desertful of Roses*) will be copied by the maintainer (never fetched by script) into `pritchett-ghalib.tsv`, with its page, as a cross-check (ADR-029). Until then the Ghalib text carries no labels.
 
 ## Sources and licence
 

@@ -10,4 +10,6 @@ status: accepted
 
 **Consequences.** Engine work is not blocked. More rework is possible when the expert disagrees, which the rule lifecycle and the behaviour diff are built to absorb. MS-1 no longer requires the first batch to be sent; MS-4 (launch) and the paper's agreement study (WP-RES-02) still require the expert. The held-out test part is only scored after expert review.
 
+**Amended.** By ADR-029: golden v0 and the labelled corpora are not seeded from Pritchett's labels; their labels come from the expert through the review dashboard.
+
 **Rejected.** Waiting for the expert before building (no tool to show, so no expert); launching without an expert (violates QR-12 and the launch gate).
