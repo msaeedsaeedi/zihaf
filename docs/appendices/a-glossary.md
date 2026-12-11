@@ -48,7 +48,7 @@
 | Graphone | Joint unit of letters and weights used by the G2P model. |
 | EM | Expectation–maximisation: iterative estimation with hidden variables (which reading the poet used). |
 | Oracle | The 2015 engine run unchanged to produce expected outputs. |
-| Behaviour diff | List of corpus lines whose result changes between two builds. |
+| Behaviour diff | List of corpus lines whose result changes between two builds: the level, the metre ranked first, the metres matched, a metre's variant or its weights. Costs and diagnostics alone do not count. |
 | Work counters | Deterministic counts of kernel work, used for CI performance gates. |
 | Artefact | Binary or JSON file built from `data/` by CI. |
 | D1 | Cloudflare's SQLite-based database. |
