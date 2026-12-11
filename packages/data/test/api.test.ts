@@ -391,6 +391,9 @@ describe("WP-ENG-12: configuration", () => {
       maxReadingsPerWord: 8,
       metreGroups: ["regular", "rubai", "hindi", "zamzama"],
       language: "ur",
+      lookupDerived: true,
+      lookupCompound: true,
+      lookupNoonVariant: true,
     });
   });
 

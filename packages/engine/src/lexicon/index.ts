@@ -2,3 +2,4 @@
 export * from "./format.ts";
 export * from "./read.ts";
 export * from "./legacy-lookup.ts";
+export * from "./improved-lookup.ts";
