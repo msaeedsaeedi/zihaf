@@ -44,6 +44,7 @@ bun install && bun run check
    | `packages/data/test/fixtures/lookup-time.jsonl` | `packages/data/scripts/lookup-time-parity.ts` (oracle) |
    | `data/lexicon/migration/legacy-readings.tsv` | `packages/data/scripts/lexicon-parity.ts` (oracle) |
    | `docs/evidence/generated-corpora.md` | `packages/data/scripts/generated-corpora.ts --report` |
+   | `packages/engine/src/api/learned-costs.ts`, `docs/evidence/cost-learning.md` | `packages/data/scripts/learn-costs.ts` (`--report` for the evidence file) |
    | `docs/evidence/benchmark.md` | `packages/data/scripts/bench.ts --report` (`bun run zihaf bench --report`) |
    | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `packages/data/scripts/build-lexicon.ts` (`--report` for the evidence file) and `build-catalogue.ts` |
    | `data/lexicon/lint-baseline.tsv` | `bun packages/data/scripts/lint-data.ts --write-baseline`, only with a reviewer's agreement |

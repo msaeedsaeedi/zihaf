@@ -16,6 +16,7 @@ import {
   parityCatalogue,
   DEFAULT_CONFIG,
   DIAGNOSTICS,
+  CROSS_POET_COSTS,
   ENGINE_VERSION,
   type Engine,
   hash53,
@@ -394,6 +395,7 @@ describe("WP-ENG-12: configuration", () => {
       lookupDerived: true,
       lookupCompound: true,
       lookupNoonVariant: true,
+      costs: CROSS_POET_COSTS,
     });
   });
 

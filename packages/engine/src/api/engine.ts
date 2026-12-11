@@ -10,11 +10,16 @@ import {
   decodeCatalogue,
 } from "../catalogue/artefact.ts";
 import type { MetreGroup } from "../catalogue/artefact.ts";
-import { type ImprovedCatalogue, improvedCatalogue, matchImproved } from "../catalogue/improved.ts";
+import {
+  type ImprovedCatalogue,
+  improvedCatalogue,
+  type MetreMatch,
+  matchImproved,
+} from "../catalogue/improved.ts";
 import { matchParityPaths, type ParityCatalogue, parityCatalogue } from "../catalogue/parity.ts";
 import type { Counters } from "../kernel/match.ts";
 import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
-import { improvedLattice, type PricedCode } from "../lattice/improved.ts";
+import { type ImprovedEdge, improvedLattice, type PricedCode } from "../lattice/improved.ts";
 import { crossWordParity } from "../lattice/legacy.ts";
 import { lookupImproved } from "../lexicon/improved-lookup.ts";
 import { type Entry, lookupParity } from "../lexicon/legacy-lookup.ts";
@@ -64,6 +69,19 @@ export interface Engine {
   metres(group?: MetreGroup, query?: string): MetreEntry[];
   /** One entry by its stable ID, or null. */
   metre(id: string): MetreEntry | null;
+  /**
+   * The improved scan's lattice and metre matches, for cost learning
+   * (WP-ENG-09); undefined when the line is not checked. Not an operation.
+   */
+  traceImproved(text: string, overrides?: Partial<EngineConfig>): ImprovedTrace | undefined;
+}
+
+/** What the improved scan chose from, and what it chose (WP-ENG-09). */
+export interface ImprovedTrace {
+  readonly lattice: readonly (readonly ImprovedEdge[])[];
+  readonly catalogue: ImprovedCatalogue;
+  /** By cost, the metre prior included; `cost` minus `prior` is the matcher's. */
+  readonly matches: readonly (MetreMatch & { readonly prior: number })[];
 }
 
 /** Lexicon sources (R-LEX-001) as the result schema names them. */
@@ -156,8 +174,8 @@ export function createEngine(
     return cat;
   };
   const improvedCat = (c: EngineConfig): ImprovedCatalogue => {
-    const k = c.metreGroups.join();
-    const cat = improvedCats.get(k) ?? improvedCatalogue(only(c.metreGroups));
+    const k = `${c.metreGroups.join()} ${JSON.stringify(c.costs.metre)}`;
+    const cat = improvedCats.get(k) ?? improvedCatalogue(only(c.metreGroups), c.costs.metre);
     improvedCats.set(k, cat);
     return cat;
   };
@@ -225,7 +243,12 @@ export function createEngine(
     }
   }
 
-  function scanImproved(text: string, c: EngineConfig, counters: Counters): Partial<LineResult> {
+  function scanImproved(
+    text: string,
+    c: EngineConfig,
+    counters: Counters,
+    trace?: (t: ImprovedTrace) => void,
+  ): Partial<LineResult> {
     const line = tokenise(text);
     const diagnostics: DiagnosticResult[] = line.diagnostics.map((d: Diagnostic) =>
       diagnostic(d.code, { start: d.from, end: d.to }),
@@ -243,7 +266,7 @@ export function createEngine(
       const codes: PricedCode[] = [];
       if (t.scan) {
         // The first source with readings (R-LEX-001); one per weight.
-        for (const r of lookupImproved(lex, t, switches)) {
+        for (const r of lookupImproved(lex, t, switches, c.costs.lookup)) {
           if (readings.length >= c.maxReadingsPerWord) break;
           if (readings.some((x) => x.weights === r.weight)) continue;
           readings.push({
@@ -280,6 +303,7 @@ export function createEngine(
       return { level: "notChecked", words, matches: [], diagnostics };
     const lattice = improvedLattice(
       scanned.map((w, i) => ({ word: line.tokens[w]?.text ?? "", readings: priced[i] ?? [] })),
+      c.costs.licence,
     );
     // The lattice has a column per scanned word; results have one per word.
     const widen = (p: number[]): number[] => {
@@ -289,7 +313,16 @@ export function createEngine(
       });
       return out;
     };
-    const matches = matchImproved(cat, lattice, counters).map((m): MetreMatchResult => ({
+    // The metre prior (R-RNK-030) is added per match; equal totals go in
+    // search order, as matchImproved orders equal costs (R-RNK-050).
+    const ranked = matchImproved(cat, lattice, counters)
+      .map((m) => {
+        const prior = c.costs.metrePrior[m.metre.frequency];
+        return { ...m, cost: m.cost + prior, prior, order: cat.metres.indexOf(m.metre) };
+      })
+      .sort((a, b) => a.cost - b.cost || a.order - b.order);
+    trace?.({ lattice, catalogue: cat, matches: ranked });
+    const matches = ranked.map((m): MetreMatchResult => ({
       metreId: m.metre.id,
       family: null,
       frequency: m.metre.frequency,
@@ -353,6 +386,14 @@ export function createEngine(
     scanLine,
     scanPoem,
     islah,
+    traceImproved: (text, overrides) => {
+      let t: ImprovedTrace | undefined;
+      const c = resolveConfig(base, { ...overrides, profile: "improved" });
+      scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, (x) => {
+        t = x;
+      });
+      return t;
+    },
     metres: (group, query) => {
       const q = query?.trim().toLowerCase() ?? "";
       return all

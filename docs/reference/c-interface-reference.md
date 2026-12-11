@@ -23,6 +23,9 @@
 | `lookupDerived` | improved profile: suffix derivation for a word not in the lexicon (R-LEX-020, `lex.derived`) | true |
 | `lookupCompound` | improved profile: split a word not in the lexicon into two known words (R-LEX-030, `lex.compound`) | true |
 | `lookupNoonVariant` | improved profile: read the ں variant of a ن entry (R-WGT-050, `lex.noon_variant`) | true |
+| `costs` | improved profile: ranking costs, `{licence, metre, lookup, metrePrior}` (R-RNK-010, R-RNK-030); licences 1–8, metre prior 0–8; `FLOOR_COSTS` for the ablation with every cost flat | `CROSS_POET_COSTS` (learned, WP-ENG-09) |
+
+`traceImproved(text, overrides)` returns the improved scan's lattice and metre matches for cost learning (WP-ENG-09). It is not an operation and no channel exposes it.
 
 **Operation table.** `OPERATIONS` in `packages/engine/src/api/operations.ts` lists `scanPoem`, `islah`, `listMetres`, `getMetre` and `version`, each with its handler, result type and ceilings per channel (`worker`, `cli`, `http`, `mcp`); `checkLimits` reports a request over a ceiling; the channels call it before they run an operation, and the operations themselves enforce nothing (the HTTP API and MCP come with WP-API-01). `OPERATION_SCHEMAS` in `apps/worker/src/schemas.ts` gives each operation's input and result as Zod schemas.
 
