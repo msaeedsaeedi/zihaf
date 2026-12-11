@@ -119,6 +119,8 @@ Our idea is three verdicts per line: *fits*, *fits, but uses a disliked licence*
 Please scan both. Is Pritchett's model a fair spec? It has eight feet, each long optionally replaced by two shorts (not the eighth), an optional caesura, and syncopation allowed. And the reverse: what must a line have **not** to count as Hindi metre? Rekhta accepts plain prose as بحرِ ہندی.
 
 > **Provisional (Pritchett & Khaliq §6.2):** the model above is the handbook's, with the filter that shorts come in pairs, with at most one long between the two shorts of a pair. urdubahr, which implements it, scans both T04 and T05 (Evidence appendix). The boundary with prose is not given. **The scansion of T04/T05 and the boundary need an expert.**
+>
+> **Built meanwhile (ADR-031):** the engine uses the catalogue's patterns, Russell's model in the handbook: each long in parentheses may be two shorts in its place, and no syncopation. On the lines the engine can check, the handbook's general rule fits 72% of Mir's lines, but also 69% of broken lines and 40% of prose. The catalogue patterns fit 13%, 4% and 4%, and adding syncopation gives 30%, 26% and 12%. T04 fits; T05 needs syncopation. Should syncopation, or the general rule, be allowed, and with what cost?
 
 **B2. One pattern, two names.** `21212222121222` is called ہزج مثمن اشتر by one tool and مقتضب مثمن مطوی مقطوع by another (T02 سادگی و پرکاری، بے خودی و ہشیاری; T07). Which name should we show first? Should we show both?
 

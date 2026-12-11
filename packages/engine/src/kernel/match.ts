@@ -3,11 +3,11 @@
 //
 // A state is (word boundary, syllable offset, carry state). It holds the
 // patterns still consistent with some path that reaches it: a bitset for the
-// fixed track and one automaton word per Hindi/zamzama pattern. Paths merge
+// fixed track and the state words of each Hindi/zamzama pattern. Paths merge
 // (bitwise OR) only when all three coordinates agree, so the merge is exact.
 
 import { andInPlace, andNotInPlace, type Bitset, has, isEmpty, orInPlace } from "./bitset.ts";
-import { type Catalogue, step } from "./compile.ts";
+import { type Catalogue, isFinal, step } from "./compile.ts";
 import { type Lattice, PLAIN } from "./model.ts";
 
 interface Live {
@@ -23,7 +23,8 @@ export interface Counters {
   edges: number;
   /**
    * Machine-word operations: one per 32-bit word of each bitset AND, AND NOT
-   * or OR on the fixed track, one per automaton per syllable step.
+   * or OR on the fixed track, one per state word of each automaton still
+   * alive per syllable step.
    */
   ops: number;
 }
@@ -34,7 +35,16 @@ const key = (offset: number, carry: number): number => offset * 3 + carry;
 export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters): number[] {
   const { fixed, automata } = cat;
   let states = new Map<number, Live>();
-  const start: Live = { fixed: fixed.all.slice(), auto: Uint32Array.from(automata, () => 1) };
+  // Each automaton's state words, one after another; each starts in state 0.
+  const at: number[] = [];
+  let autoWords = 0;
+  for (const au of automata) {
+    at.push(autoWords);
+    autoWords += au.width;
+  }
+  const startAuto = new Uint32Array(autoWords);
+  for (const o of at) startAuto[o] = 1;
+  const start: Live = { fixed: fixed.all.slice(), auto: startAuto };
   states.set(key(0, PLAIN), start);
 
   // Machine words per fixed-track bitset: the cost of one operation on it.
@@ -85,13 +95,15 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
           }
           if (autoAlive) {
             autoAlive = false;
-            ops += a.length;
-            for (let i = 0; i < a.length; i++) {
-              const au = automata[i];
-              const s = au ? step(au, a[i] ?? 0, w) : 0;
-              a[i] = s;
-              if (s !== 0) autoAlive = true;
-            }
+            // A pattern with no state left stays dead: it is not stepped.
+            automata.forEach((au, i) => {
+              const o = at[i] ?? 0;
+              let live = false;
+              for (let j = 0; j < au.width; j++) if ((a[o + j] ?? 0) !== 0) live = true;
+              if (!live) return;
+              ops += au.width;
+              if (step(au, a, o, a, o, w)) autoAlive = true;
+            });
           }
         }
         const end = offset + len;
@@ -129,7 +141,7 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
       });
     }
     automata.forEach((au, i) => {
-      if (((live.auto[i] ?? 0) & au.final) !== 0) out.push(au.index);
+      if (isFinal(au, live.auto, at[i] ?? 0)) out.push(au.index);
     });
   }
   return [...new Set(out)].sort((x, y) => x - y);

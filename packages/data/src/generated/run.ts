@@ -30,9 +30,14 @@ export function vocabulary(engine: Engine, words: Iterable<string>, profile: Pro
   return out;
 }
 
-/** The metres tiled: every one but the Hindi and zamzama groups (#30). */
-export const tiledMetres = (metres: readonly Metre[]): Metre[] =>
-  metres.filter((m) => m.group === "regular" || m.group === "rubai");
+/**
+ * The metres tiled. The improved profile matches every metre by its pattern;
+ * the parity profile matches Hindi and zamzama metres with legacy's machines
+ * and lengths, not the catalogue patterns (R-MTR-020), and those are checked
+ * against the oracle instead (hindi-parity.test.ts).
+ */
+export const tiledMetres = (metres: readonly Metre[], profile: Profile): Metre[] =>
+  metres.filter((m) => profile === "improved" || m.group === "regular" || m.group === "rubai");
 
 export interface TiledLine {
   readonly id: string;
@@ -86,7 +91,7 @@ export function generate(
   const tiled: TiledLine[] = [];
   const untiled: string[] = [];
   const corrupted: CorruptedLine[] = [];
-  for (const m of tiledMetres(metres)) {
+  for (const m of tiledMetres(metres, profile)) {
     const forms = formsOf(m);
     // A corruption must fit none of the forms this profile accepts.
     const accepted = acceptedForms(m, profile);
@@ -155,7 +160,7 @@ export function generatedReport(
   return [
     "# Generated corpora",
     "",
-    `Written by \`packages/data/scripts/generated-corpora.ts --report\` (WP-QA-03, architecture document §11 "Generated corpora") at ${o.commit}; do not edit by hand. Seed \`${o.seed}\`, ${o.perForm} tiled lines per form of each regular and rubai metre (the Hindi and zamzama metres wait for #30), one corruption of each base-form line.`,
+    `Written by \`packages/data/scripts/generated-corpora.ts --report\` (WP-QA-03, architecture document §11 "Generated corpora") at ${o.commit}; do not edit by hand. Seed \`${o.seed}\`, ${o.perForm} tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).`,
     "",
     "- **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.",
     "- **Corruption:** one word of a tiled line dropped, added or replaced by a word of other weights, so that the line fits no form of its metre that the profile accepts (parity: both extra shorts in every metre, R-MTR-002, R-MTR-003), by construction. The truth (metre, operation, word) is known without labels. Over-acceptance is the share for which the engine still lists the true metre (BM-ACC-07). Islah accuracy on this set (BM-ACC-05) waits for islah (WP-ENG-08, #32).",

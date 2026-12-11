@@ -52,6 +52,7 @@
 | 1.0.36 | 11 Dec 2026 | Scoring script of the evaluation protocol (WP-RES-01, §10): metrics BM-ACC-01, -05, -07, -09 and -10, paired bootstrap over poems, Holm, McNemar and κ; the choices §4 and §6 left open are written into the protocol before the tag. |
 | 1.0.37 | 11 Dec 2026 | Corpus text checked against Pritchett's (WP-DAT-05, #119, ADR-030): 19 typing errors in development lines corrected through a reviewed table that cites her page (`data/corpus/corrections.tsv`, lint L-36); variants that scan kept; held-out lines checked by counts only and kept as typed (eval protocol §8); tatweel and a plural editor's note removed in cleaning. Ghalib now 3,157 lines. |
 | 1.0.38 | 11 Dec 2026 | Generated corpora (WP-QA-03): tiling and corruption generators, run in both profiles; every tiled line of every regular and rubai metre and variant form gets its metre, and no corruption keeps it (`docs/evidence/generated-corpora.md`); a test gates on it. Islah accuracy on the corruption set waits for WP-ENG-08. |
+| 1.0.39 | 11 Dec 2026 | Hindi and zamzama metres in the improved profile (WP-ENG-06, #30, ADR-031): the catalogue patterns, each `(=)` a long or two shorts in its place, at `licence.hindi_split` per split; the handbook's general rule and syncopation, measured and left to the expert (B1). Automaton state sets span several machine words. The generated corpora tile these metres in the improved profile. |
 
 ## Status {.unnumbered}
 

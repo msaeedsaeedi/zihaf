@@ -26,7 +26,8 @@ interface Best {
 /**
  * Pattern positions: 2t is the start of token t, 2t + 1 is halfway through
  * an `L` at token t, 2n is the end. Returns the positions reachable from
- * `pos` on weight `w`.
+ * `pos` on weight `w`. Going halfway into an `L` is where it splits, so that
+ * step carries the pattern's split cost (R-MTR-020).
  */
 function advance(p: Pattern, pos: number, w: Weight): number[] {
   const t = pos >> 1;
@@ -81,17 +82,23 @@ export function cheapestPath(
         // R-MTR-010: leaving a carried state with a syllable to read crosses
         // a carried boundary, where no caesura may fall.
         if (carry !== PLAIN && e.weights.length > 0 && isCaesura(p, pos0)) return;
-        let positions = [pos0];
+        // Reachable positions, each with the fewest splits on the way.
+        let positions = new Map<number, number>([[pos0, 0]]);
         e.weights.forEach((w, j) => {
           const last = j === e.weights.length - 1;
-          positions = positions
-            .flatMap((pos) => advance(p, pos, w))
-            .filter((pos) => last || !isCaesura(p, pos));
+          const next = new Map<number, number>();
+          for (const [pos, splits] of positions)
+            for (const to of advance(p, pos, w)) {
+              if (!last && isCaesura(p, to)) continue;
+              const s = splits + (to % 2 === 1 ? 1 : 0);
+              if (s < (next.get(to) ?? Number.POSITIVE_INFINITY)) next.set(to, s);
+            }
+          positions = next;
         });
-        const cost = best.cost + e.cost;
         const path = [...best.path, ei];
-        for (const pos of new Set(positions)) {
+        for (const [pos, splits] of positions) {
           if (failsLegacyCaesura(p, pos, e.weights)) continue;
+          const cost = best.cost + e.cost + splits * (p.splitCost ?? 0);
           const nk = k(e.to, pos);
           const prev = next.get(nk);
           if (!prev || comparePaths(cost, path, prev.cost, prev.path) < 0)

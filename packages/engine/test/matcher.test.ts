@@ -18,7 +18,7 @@ import {
   scanExact,
   VOWEL_CARRIED,
 } from "../src/index.ts";
-import { scanCase } from "./arbitraries.ts";
+import { longHindiCase, scanCase } from "./arbitraries.ts";
 import { allPaths, referenceScan } from "./reference.ts";
 
 const RUNS = 10_000;
@@ -53,11 +53,30 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
     );
   });
 
+  test("R-MTR-020: long Hindi patterns, automata over more than one machine word", () => {
+    fc.assert(
+      fc.property(longHindiCase, ({ lattice, patterns }) => {
+        const expected = referenceScan(lattice, patterns);
+        expect(matchAll(lattice, compile(patterns))).toEqual(expected.map((m) => m.pattern));
+        expect(scanExact(lattice, patterns)).toEqual(expected);
+      }),
+      { numRuns: 300 },
+    );
+    // The cases reach past one word: more than 15 tokens, and matched.
+    const sample = fc.sample(longHindiCase, { numRuns: 100, seed: 3 });
+    let wide = 0;
+    for (const { lattice, patterns } of sample)
+      for (const m of referenceScan(lattice, patterns))
+        if ((patterns[m.pattern]?.tokens.length ?? 0) > 15) wide++;
+    expect(wide).toBeGreaterThan(50);
+  }, 30_000);
+
   test("the generated cases exercise what they claim to", () => {
     const sample = fc.sample(scanCase, { numRuns: 2000, seed: 42 });
     let withMatch = 0;
     let withPath = 0;
     let hindiMatch = 0;
+    let splitCostMatch = 0;
     let caesuraMatch = 0;
     let carriedMatch = 0;
     let strictMatch = 0;
@@ -73,6 +92,7 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
       for (const m of ms) {
         const p = patterns[m.pattern];
         if (p?.tokens.includes("L")) hindiMatch++;
+        if ((p?.splitCost ?? 0) > 0) splitCostMatch++;
         if ((p?.caesuras.length ?? 0) > 0) caesuraMatch++;
         if (p?.tokens.includes("S")) strictMatch++;
         if (p?.tokens.includes("X")) onlyFlexibleMatch++;
@@ -91,6 +111,7 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
     expect(withMatch).toBeGreaterThan(withPath * 0.9);
     expect(variableLength).toBeGreaterThan(sample.length * 0.5);
     expect(hindiMatch).toBeGreaterThan(100);
+    expect(splitCostMatch).toBeGreaterThan(100);
     expect(caesuraMatch).toBeGreaterThan(100);
     expect(carriedMatch).toBeGreaterThan(100);
     expect(strictMatch).toBeGreaterThan(100);
@@ -338,7 +359,7 @@ describe("§6.9: compile and cheapestPath reject patterns they cannot match", ()
       tokens: Array.from({ length: n }, () => "L" as const),
       caesuras: [],
     });
-    expect(MAX_AUTOMATON_TOKENS).toBe(15);
+    expect(MAX_AUTOMATON_TOKENS).toBe(63);
     expect(bad(l(MAX_AUTOMATON_TOKENS))).toBe("accepted");
     expect(bad(l(MAX_AUTOMATON_TOKENS + 1))).toBe("pattern 1: too long for the automaton track");
     expect(bad({ tokens: ["L", "="], caesuras: [1] })).toBe(

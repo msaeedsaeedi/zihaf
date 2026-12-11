@@ -4,7 +4,8 @@
 //
 // 1. It agrees with a plain string implementation of the improved
 //    definition, written here from data/catalogue/metres.tsv and the rule
-//    entries, not from the engine.
+//    entries, not from the engine. Hindi and zamzama metres included: each
+//    `(=)` is `=` or `--`, at 1 per split (R-MTR-020, ADR-031).
 // 2. Where it differs from legacy (the oracle's answers), each difference
 //    is one the rule entries document for the improved profile.
 
@@ -76,33 +77,75 @@ const fits = (code: string, f: Form, ends: Set<number>, caesura = true): boolean
   Array.from(code).every((w, k) => w === "x" || w === f.weights[k]) &&
   (!caesura || f.cut === undefined || ends.has(f.cut));
 
-/** Search order (R-MTR-050): used regular, unused regular, rubai. */
+/** Search order (R-MTR-050): used regular, unused regular, rubai, Hindi and zamzama. */
 const rank = (m: Metre): number =>
-  (m.group === "rubai" ? 2 : m.usage === 1 ? 0 : 1) * 1000 + m.legacyIndex;
+  (m.group === "regular" ? (m.usage === 1 ? 0 : 1) : m.group === "rubai" ? 2 : 3) * 1000 +
+  m.legacyIndex;
+
+/**
+ * The fewest longs read as two shorts with which `code` fits a Hindi or
+ * zamzama pattern, where `(=)` is `=` or `--` (R-MTR-020); undefined if it
+ * does not fit. Tried every way, by recursion over the string.
+ */
+function splitsToFit(code: string, pattern: string): number | undefined {
+  const at = (w: string | undefined, want: "=" | "-"): boolean => w === "x" || w === want;
+  const go = (i: number, rest: string): number | undefined => {
+    if (rest === "") return i === code.length ? 0 : undefined;
+    if (rest.startsWith("(=)")) {
+      const whole = at(code[i], "=") ? go(i + 1, rest.slice(3)) : undefined;
+      const two = at(code[i], "-") && at(code[i + 1], "-") ? go(i + 2, rest.slice(3)) : undefined;
+      const split = two === undefined ? undefined : two + 1;
+      if (whole === undefined) return split;
+      return split === undefined ? whole : Math.min(whole, split);
+    }
+    const t = rest[0] as "=" | "-";
+    return at(code[i], t) ? go(i + 1, rest.slice(1)) : undefined;
+  };
+  return go(0, pattern);
+}
 
 /** The definition: each metre's cheapest form, by cost then search order. */
 function reference(codes: readonly string[]): string[] {
   const code = codes.join("");
   const ends = boundaries(codes);
-  const out: { m: Metre; f: Form }[] = [];
-  for (const m of FIXED) {
+  const out: { m: Metre; name: string; cost: number }[] = [];
+  for (const m of METRES) {
+    if (m.group === "hindi" || m.group === "zamzama") {
+      // As written, or with the extra final short where the entry allows it.
+      const plain = m.pattern.replaceAll("/", "");
+      const written = splitsToFit(code, plain);
+      const final = m.variants.includes("final_short") ? splitsToFit(code, `${plain}-`) : undefined;
+      const best =
+        written !== undefined && (final === undefined || written <= final + 1)
+          ? { name: "as-written", cost: written }
+          : final !== undefined
+            ? { name: "final-short", cost: final + 1 }
+            : undefined;
+      if (best) out.push({ m, ...best });
+      continue;
+    }
     let best: Form | undefined;
     for (const f of formsOf(m)) if (fits(code, f, ends) && (!best || f.cost < best.cost)) best = f;
-    if (best) out.push({ m, f: best });
+    if (best) out.push({ m, name: best.name, cost: best.cost });
   }
   return out
-    .sort((a, b) => a.f.cost - b.f.cost || rank(a.m) - rank(b.m))
-    .map(({ m, f }) => `${m.id} ${f.name} ${f.cost}`);
+    .sort((a, b) => a.cost - b.cost || rank(a.m) - rank(b.m))
+    .map(({ m, name, cost }) => `${m.id} ${name} ${cost}`);
 }
 
-describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-RNK-050: improved matcher", () => {
+describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-MTR-020 R-RNK-050: improved matcher", () => {
   test(`${paths.length} legacy reading paths fit the metres the definition gives, in order`, () => {
     const bad: string[] = [];
+    let hindi = 0;
+    let split = 0;
     for (const p of paths) {
       const got = matchImproved(CAT, lattice(p.codes)).map(
         (m) => `${m.metre.id} ${m.form} ${m.cost}`,
       );
       const want = reference(p.codes);
+      const h = want.filter((w) => /^(hindi|zamzama)-/.test(w));
+      if (h.length > 0) hindi++;
+      if (h.some((w) => !w.endsWith(" 0"))) split++;
       if (JSON.stringify(got) !== JSON.stringify(want))
         bad.push(
           `${JSON.stringify(p.codes)}\n  engine ${got.join("; ")}\n  definition ${want.join("; ")}`,
@@ -110,6 +153,9 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-RNK-050: improved 
     }
     expect(bad.slice(0, 5)).toEqual([]);
     expect(paths.length).toBeGreaterThan(5_000);
+    // Paths with a Hindi or zamzama metre, and with one that needs a split.
+    expect(hindi).toBeGreaterThan(700);
+    expect(split).toBeGreaterThan(500);
   });
 
   test("every difference from legacy is a documented one", () => {
