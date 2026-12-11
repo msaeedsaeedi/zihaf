@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "@zihaf/engine";
@@ -16,6 +16,7 @@ import {
   engineAt,
   outcome,
   REPORT_MARK,
+  REPORT_MAX,
   report,
   type ScanResult,
   snapshot,
@@ -44,10 +45,15 @@ describe("WP-QA-01: outcomes and the diff", () => {
           ["hindi-x", "base", null],
         ),
       ),
-    ).toBe("fits; hazaj -===; hindi-x ·; ramal[finalShort] =-==-");
+    ).toBe("fits; top ramal; hazaj -===; hindi-x ·; ramal[finalShort] =-==-");
     // Order of matches does not matter; a different weight does.
+    // The engine lists matches cheapest first: the first is the metre shown,
+    // so a change of which ranks first is a changed result.
     expect(outcome(r("fits", ["a", "base", "="], ["b", "base", "-"]))).toBe(
-      outcome(r("fits", ["b", "base", "-"], ["a", "base", "="])),
+      "fits; top a; a =; b -",
+    );
+    expect(outcome(r("fits", ["b", "base", "-"], ["a", "base", "="]))).toBe(
+      "fits; top b; a =; b -",
     );
     expect(outcome(r("fits", ["a", "base", "="]))).not.toBe(outcome(r("fits", ["a", "base", "-"])));
     expect(outcome(r("fits", ["a", "base", "="]))).not.toBe(outcome(r("fits", ["a", "both", "="])));
@@ -134,14 +140,25 @@ describe("WP-QA-01: the report", () => {
     expect([two.includes("`g:2`"), two.includes("more in the job")]).toEqual([true, false]);
   });
 
-  test("the report fits in a GitHub comment at the default limit", () => {
-    const long = "ا".repeat(120);
+  test("the report fits in a GitHub comment however long the outcomes", () => {
+    // Real outcomes reach about 1,300 characters (many metres, long lines).
+    const long = "ا".repeat(400);
+    const outcomeOf = (c: string): string =>
+      `fits; top ${c}; ${Array.from({ length: 30 }, (_, i) => `${c}-metre-${i} ${"=-".repeat(20)}`).join("; ")}`;
     const many = Array.from({ length: 5000 }, (_, i) => ({
       ...change(`differential:${i}`, long),
-      before: `fits; ${"m".repeat(40)} ${"=-".repeat(10)}`,
-      after: `fits; ${"n".repeat(40)} ${"-=".repeat(10)}`,
+      before: outcomeOf("m"),
+      after: outcomeOf("n"),
     }));
-    expect(report(many, { ...o, limit: 200 }).length).toBeLessThan(65536);
+    const text = report(many, { ...o, limit: 200 });
+    expect(text.length).toBeLessThanOrEqual(REPORT_MAX);
+    // Long cells are cut with an ellipsis; rows stop before the budget; the rest are counted.
+    expect(text).toContain("…");
+    const listed = text.split("\n").filter((l) => l.startsWith("| parity | ghalib")).length;
+    expect(listed).toBeGreaterThan(0);
+    expect(text).toContain(
+      `${(5000 - listed).toLocaleString("en")} more in the job's \`behaviour\` artifact.`,
+    );
   });
 });
 
@@ -209,6 +226,42 @@ describe("WP-QA-01: a real change, through the engine", () => {
     expect(changes.every((c) => c.before.includes(gone) && !c.after.includes(gone))).toBe(true);
   });
 
+  test("engineAt runs two checkouts' engines side by side: a metre removed in one shows", async () => {
+    // A second checkout: this one's code and lexicon, a catalogue without one metre.
+    const other = await mkdtemp(join(tmpdir(), "zihaf-tree-"));
+    try {
+      symlinkSync(join(ROOT, "packages"), join(other, "packages"));
+      symlinkSync(join(ROOT, "node_modules"), join(other, "node_modules"));
+      mkdirSync(join(other, "data", "catalogue"), { recursive: true });
+      symlinkSync(join(ROOT, "data", "lexicon"), join(other, "data", "lexicon"));
+      const tsv = readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8").split("\n");
+      const some = lines.slice(0, 200);
+      const gone =
+        before.scanLine(
+          some.find((l) => before.scanLine(l.text, { profile: "parity" }).level === "fits")?.text ??
+            "",
+          { profile: "parity" },
+        ).matches[0]?.metreId ?? "?";
+      const kept = tsv.filter((l) => l.split("\t")[0] !== gone);
+      expect(kept.length).toBe(tsv.length - 1);
+      await writeFile(join(other, "data", "catalogue", "metres.tsv"), kept.join("\n"));
+      const changes = diffSnapshots(
+        some,
+        snapshot(await engineAt(ROOT), some),
+        snapshot(await engineAt(other), some),
+      );
+      const expected = some
+        .filter((l) =>
+          before.scanLine(l.text, { profile: "parity" }).matches.some((m) => m.metreId === gone),
+        )
+        .map((l) => l.id);
+      expect(expected.length).toBeGreaterThan(0);
+      expect(changes.filter((c) => c.profile === "parity").map((c) => c.id)).toEqual(expected);
+    } finally {
+      await rm(other, { recursive: true, force: true });
+    }
+  });
+
   test("engineAt builds this checkout's engine; its outcomes equal the engine's own", async () => {
     const here = await engineAt(ROOT);
     const some = lines.slice(0, 80);
@@ -222,7 +275,7 @@ describe("WP-QA-01: a real change, through the engine", () => {
       const index = join(dir, "packages", "engine", "src", "index.ts");
       const message = `packages/engine/src/index.ts at ${dir} has no createEngine (older than WP-ENG-12?)`;
       await writeFile(index, "export const x = 1;\n");
-      expect(engineAt(dir)).rejects.toThrow(message);
+      await expect(engineAt(dir)).rejects.toThrow(message);
       // An export of that name that is not a function is no engine API either.
       const other = await mkdtemp(join(tmpdir(), "zihaf-old-"));
       try {
@@ -231,7 +284,7 @@ describe("WP-QA-01: a real change, through the engine", () => {
           join(other, "packages", "engine", "src", "index.ts"),
           "export const createEngine = 1;\n",
         );
-        expect(engineAt(other)).rejects.toThrow(
+        await expect(engineAt(other)).rejects.toThrow(
           `packages/engine/src/index.ts at ${other} has no createEngine`,
         );
       } finally {

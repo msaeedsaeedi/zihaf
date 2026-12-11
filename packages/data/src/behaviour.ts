@@ -66,16 +66,18 @@ export interface Scanner {
 }
 
 /**
- * A result as one comparable string: the level, then the matches sorted, as
- * `metre[variant] weights`. Costs, words and diagnostics are left out: a
- * change there that leaves verdict, metres and weights alone is not a
- * changed result (glossary, "Behaviour diff").
+ * A result as one comparable string: the level, the metre ranked first (the
+ * engine lists matches cheapest first, and the first is the one shown), then
+ * every match sorted, as `metre[variant] weights`. Costs, words and
+ * diagnostics are left out: a change there that leaves verdict, ranking,
+ * metres and weights alone is not a changed result (glossary).
  */
 export function outcome(r: ScanResult): string {
   const ms = r.matches
     .map((m) => `${m.metreId}${m.variant === "base" ? "" : `[${m.variant}]`} ${m.weights ?? "·"}`)
     .sort();
-  return [r.level, ...ms].join("; ");
+  const top = r.matches[0];
+  return [r.level, ...(top ? [`top ${top.metreId}`] : []), ...ms].join("; ");
 }
 
 /** Outcomes per profile, aligned with `lines`. */
@@ -129,11 +131,21 @@ export function tally(changes: readonly Change[]): [string, number][] {
 /** Marks the comment so CI updates it instead of adding another. */
 export const REPORT_MARK = "<!-- zihaf-behaviour-diff -->";
 
-const cell = (s: string): string => s.replace(/\|/g, "\\|").replace(/\s+/g, " ");
+/** A GitHub comment holds at most 65,536 characters; the report keeps a margin. */
+export const REPORT_MAX = 60_000;
+
+/** Longest table cell; longer ones are cut (the artifact has them whole). */
+const CELL_MAX = 300;
+
+const cell = (s: string): string => {
+  const t = s.replace(/\|/g, "\\|").replace(/\s+/g, " ");
+  return t.length > CELL_MAX ? `${t.slice(0, CELL_MAX - 1)}…` : t;
+};
 
 /**
- * The report CI posts: counts, then up to `limit` changed lines. A comment
- * holds at most 65,536 characters, so the table is cut and says so.
+ * The report CI posts: counts, then changed lines, at most `limit` of them
+ * and only while the report stays within REPORT_MAX characters; the rest are
+ * counted.
  */
 export function report(
   changes: readonly Change[],
@@ -152,13 +164,7 @@ export function report(
     "",
   ];
   if (changes.length === 0) return [...head, "No result changed.", ""].join("\n");
-  const rows = changes
-    .slice(0, o.limit)
-    .map(
-      (c) =>
-        `| ${c.profile} | ${c.corpus} \`${c.id}\` | ${cell(c.text)} | ${cell(c.before)} | ${cell(c.after)} |`,
-    );
-  return [
+  const top = [
     ...head,
     `**${changes.length.toLocaleString("en")} results changed.** A reviewer acknowledges them with the \`behaviour-change\` label (§11).`,
     "",
@@ -168,12 +174,22 @@ export function report(
     "",
     "| Profile | Line | Text | Before | After |",
     "|---|---|---|---|---|",
+  ].join("\n");
+  // Room for the closing line, whose count has at most 7 digits.
+  let size = top.length + 80;
+  const rows: string[] = [];
+  for (const c of changes.slice(0, o.limit)) {
+    const row = `| ${c.profile} | ${c.corpus} \`${c.id}\` | ${cell(c.text)} | ${cell(c.before)} | ${cell(c.after)} |`;
+    if (size + row.length + 1 > REPORT_MAX) break;
+    rows.push(row);
+    size += row.length + 1;
+  }
+  const rest = changes.length - rows.length;
+  return [
+    top,
     ...rows,
-    ...(changes.length > o.limit
-      ? [
-          "",
-          `${(changes.length - o.limit).toLocaleString("en")} more in the job's \`behaviour\` artifact.`,
-        ]
+    ...(rest > 0
+      ? ["", `${rest.toLocaleString("en")} more in the job's \`behaviour\` artifact.`]
       : []),
     "",
   ].join("\n");

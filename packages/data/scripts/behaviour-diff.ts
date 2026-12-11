@@ -3,6 +3,7 @@
 // between a git ref and this working tree (src/behaviour.ts).
 //
 //   bun packages/data/scripts/behaviour-diff.ts [--base <ref>] [--out report.md] [--json changes.json]
+//                                               [--head-name <name>]
 //
 // The base (default main) is checked out into a temporary worktree and
 // installed from its lockfile; both engines then scan the working tree's
@@ -23,6 +24,9 @@ const { values: v } = parseArgs({
     out: { type: "string" },
     json: { type: "string" },
     limit: { type: "string", default: "200" },
+    // How the report names the head; CI passes the pull request's head
+    // commit, since its checkout is GitHub's merge commit.
+    "head-name": { type: "string" },
   },
   strict: true,
 });
@@ -58,7 +62,7 @@ try {
 }
 const text = report(changes, {
   base: baseSha.slice(0, 7),
-  head: `${headSha.slice(0, 7)}${dirty ? " with uncommitted changes" : ""}`,
+  head: v["head-name"] ?? `${headSha.slice(0, 7)}${dirty ? " with uncommitted changes" : ""}`,
   lines: lines.length,
   limit,
 });
