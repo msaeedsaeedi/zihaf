@@ -74,7 +74,7 @@ The two criteria every issue carries (docs updated, IDs in commits) are not list
 
 - **Legacy-only rules:** 32 on `main`. R-WGT-030 had no test and was wrong (next item). Of the other 31, 28 have tests backed by an oracle fixture or by examples run through the oracle; the remaining three are the normaliser rules in part 1, now checked.
 - **R-WGT-030** was called legacy-only, but legacy has no general final-cluster rule. It reads دوست `=-` only from its exceptions table (#111 corrects the entry).
-- **Improved-profile costs and test names** that a rule cites but nothing builds: 17 at first, all now owned (#109, #110, #30, #34, #97). PR #111's test keeps it that way. Among them, R-LEX-010, R-NRM-041 and R-WGT-080 promise tests that do not exist; on this branch their Tests fields still say so, and #111 rewrites them as not built (#110).
+- **Improved-profile costs and test names** that a rule cites but nothing builds: 17 at first, all now owned (#109, #110, #30, #34, #97). PR #111's test keeps it that way. Among them, R-LEX-010, R-NRM-041 and R-WGT-080 promise tests that do not exist; on this branch their Tests fields still say so, and #111 rewrites them as not built (#110). (Later: R-WGT-080 moved to #34 in #126.)
 - **R-LEX-040** (spelling variants) had no owner: added to #110.
 
 ## 4. Requirements against work packages

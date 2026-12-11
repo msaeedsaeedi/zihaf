@@ -38,7 +38,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-12 | Public API and CLI | Engine API; operation registry; JSON Schema; CLI | ENG-05 | FR-DEV-01 |
 | WP-ENG-13 | Repair suggestions | Pattern index; closed-class swaps; reordering; rescans | ENG-08 | FR-ISL-05 |
 | WP-ENG-15 | Improved lookup sources | Costed suffix derivation, compound split and noon-ghunna reading in the improved profile; measured on and off | ENG-02, QA-02 | FR-TAQ-07 |
-| WP-ENG-16 | Improved reading rules | The improved profile's proposed reading rules and their costs (R-LEX-010, R-LEX-050, R-LEX-060, R-NRM-041, R-WGT-030); measured on and off. R-WGT-070 and R-WGT-080 weigh unknown words, so they come with WP-ENG-10 (#34) | ENG-03, QA-02 | FR-TAQ-07 |
+| WP-ENG-16 | Improved reading rules | The improved profile's proposed reading rules and their costs (R-LEX-010, R-LEX-050, R-LEX-060, R-NRM-041, R-WGT-030, R-WGT-070 for known words); measured on and off. R-WGT-080, and R-WGT-070 for words weighed from their letters, come with WP-ENG-10 (#34) | ENG-03, QA-02 | FR-TAQ-07 |
 | **Quality** |  |  |  |  |
 | WP-QA-01 | Behaviour diff | CI comment listing changed results | ENG-12 | QR-02 |
 | WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR; built with the first matcher so each later improvement is measured on and off | ENG-05 | QR-03..06, QR-16 |
