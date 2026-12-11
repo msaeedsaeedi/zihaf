@@ -1,9 +1,10 @@
 name: preview
 
 # A preview of each pull request on Cloudflare (WP-OPS-01, ADR-019): the site
-# build is uploaded as a new version of the zihaf Worker, not deployed, with
-# the preview alias pr-<number>, so this job leaves production as it is. The URL is
-# posted on the pull request.
+# build is deployed to a Worker Preview of the zihaf Worker named pr-<number>,
+# so production is left as it is. The URL is posted on the pull request. When
+# the pull request is merged or closed, the Preview is deleted and its GitHub
+# deployments are marked inactive.
 #
 # Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as secrets of the
 # GitHub environment "preview": only jobs that name the environment get them,
@@ -15,6 +16,7 @@ name: preview
 # secrets and are skipped. Not a required check.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     paths:
       - "apps/**"
       - "packages/**"
@@ -26,13 +28,15 @@ on:
 permissions:
   contents: read
 
+# One group for upload and cleanup, so closing a pull request cancels an upload
+# that is still running.
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   preview:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: preview
@@ -75,13 +79,12 @@ jobs:
         env:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
-        # set -o pipefail: without it, tee would hide a failed upload.
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
         run: |
-          set -o pipefail
-          bunx wrangler@4.171.1 versions upload --config apps/worker/wrangler.jsonc \
-            --preview-alias "pr-$PR" --message "PR #$PR at $SHA" | tee "$RUNNER_TEMP/wrangler.log"
-          url="$(grep -oE "https://pr-$PR-[a-z0-9.-]+\.workers\.dev" "$RUNNER_TEMP/wrangler.log" | head -n 1)"
-          [ -n "$url" ] || { echo "::error::wrangler printed no preview URL"; exit 1; }
+          bunx wrangler@4.171.1 preview --config apps/worker/wrangler.jsonc \
+            --name "pr-$PR" --message "PR #$PR at $SHA"
+          url="$(jq -r 'select(.type == "preview") | .preview_urls[0] // empty' "$WRANGLER_OUTPUT_FILE_PATH")"
+          [ -n "$url" ] || { echo "::error::wrangler reported no preview URL"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Post the URL
@@ -94,3 +97,55 @@ jobs:
         run: |
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none \
             --body "Preview: $URL (commit $SHA)"
+
+  # Runs no code from the branch: nothing is checked out or installed from it.
+  cleanup:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # deployment: false: the job needs the environment's secrets, but must not
+    # record a new deployment while it retires the old ones.
+    environment:
+      name: preview
+      deployment: false
+    permissions:
+      deployments: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Delete the preview
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        # 10025: no such Preview (the upload never ran or failed). Any other
+        # error fails the job, because the preview may still be live.
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::No preview to delete: the Cloudflare secrets are not set."
+            exit 0
+          fi
+          if out="$(bunx wrangler@4.171.1 preview delete --worker-name zihaf \
+            --name "pr-$PR" --skip-confirmation 2>&1)"; then
+            printf '%s\n' "$out"
+          else
+            printf '%s\n' "$out"
+            case "$out" in
+              *"[code: 10025]"*) echo "::notice::pr-$PR has no preview." ;;
+              *) exit 1 ;;
+            esac
+          fi
+
+      - name: Mark the deployments inactive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          ids="$(gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/deployments" \
+            -f environment=preview -f ref="$REF" --jq '.[].id')"
+          for id in $ids; do
+            gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=inactive --silent
+          done
