@@ -1,6 +1,9 @@
 # Cache rules for Workers static assets (§7 "Versioning"): the manifest is
-# never cached; content-hashed artefacts never change.
+# never cached; content-hashed artefacts, scripts, styles and fonts never
+# change.
 /version.json
   Cache-Control: no-cache
 /artefacts/*
+  Cache-Control: public, max-age=31536000, immutable
+/_astro/*
   Cache-Control: public, max-age=31536000, immutable

@@ -18,7 +18,7 @@ bun install && bun run check
 |---|---|
 | `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
 | `packages/data` | Data tools: legacy migration, catalogue export, lint. |
-| `apps/web`, `apps/worker` | Site build (a placeholder until WP-WEB-01) and the Worker: its configuration and the operation registry's Zod schemas (ADR-021); `bun run build`. |
+| `apps/web`, `apps/worker` | The Astro site (Preact islands, ADR-018; `bun run check:web` runs `astro check` with the package's own TypeScript 6) and the Worker: its configuration and the operation registry's Zod schemas (ADR-021); `bun run build`. |
 | `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf build-data` writes. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
@@ -53,6 +53,7 @@ bun install && bun run check
    | `docs/build/` | `docs/build.sh` |
    | `paper/build/` | `paper/build.sh` |
    | `apps/web/dist/` | `apps/web/build.sh` (`bun run build`) |
+   | `apps/web/src/fonts/` | `tools/fonts/subset.sh` (needs fonttools; not run in CI) |
    | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `packages/data/scripts/fetch-corpus.ts`, which applies `corrections.tsv` |
    | `data/corpus/pritchett-ghalib.tsv` | `packages/data/scripts/fetch-pritchett.ts` |
    | `data/corpus/broken.tsv` (except its `checked` column) | `packages/data/scripts/broken-corpus.ts` (oracle) |

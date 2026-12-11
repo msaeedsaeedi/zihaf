@@ -1,0 +1,11 @@
+---
+// SPDX-License-Identifier: GPL-2.0-only
+// Home. The taqti view replaces the status line (WP-WEB-03, #49).
+import Base from "../layouts/Base.astro";
+import T from "../components/T.astro";
+---
+<Base>
+  <h1><T k="site.tagline" /></h1>
+  <p><T k="home.lead" /></p>
+  <p class="muted"><T k="home.status" /></p>
+</Base>

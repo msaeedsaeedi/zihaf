@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The built-site check (WP-WEB-01, FR-UI-01, QR-06): a good site passes and
+// each kind of fault is reported.
+import { describe, expect, test } from "bun:test";
+import { checkSite, externalLoads, FONT_BUDGET, type SiteFile } from "../scripts/check-site.ts";
+
+const pair = (ur: string, en: string) =>
+  `<span class="t" lang="ur" dir="rtl">${ur}</span><span class="t" lang="en" dir="ltr">${en}</span>`;
+const page = (body: string, html = '<html lang="ur" dir="rtl">') =>
+  `<!DOCTYPE html>${html}<head><link rel="stylesheet" href="/_astro/a.css"></head><body>${body}</body></html>`;
+
+function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteFile[] {
+  const base: Record<string, SiteFile> = {
+    "index.html": { path: "index.html", text: page(pair("زحاف", "Zihaf")), bytes: 100 },
+    "404.html": { path: "404.html", text: page(pair("نہیں ملا", "Not found")), bytes: 100 },
+    "_astro/a.css": { path: "_astro/a.css", text: 'src: url("/_astro/f.woff2")', bytes: 50 },
+    "_astro/f.woff2": { path: "_astro/f.woff2", text: "", bytes: 1000 },
+  };
+  const out = { ...base };
+  for (const [p, o] of Object.entries(overrides)) {
+    if (o === undefined) delete out[p];
+    else out[p] = { path: p, text: "", bytes: 0, ...base[p], ...o };
+  }
+  return Object.values(out);
+}
+
+describe("WP-WEB-01 site check", () => {
+  test("a good site passes", () => {
+    expect(checkSite(site())).toEqual([]);
+  });
+
+  test("FR-UI-01: other attributes on <html> do not matter", () => {
+    const text = page(pair("a", "b"), '<html class="x" dir="rtl" lang="ur" data-theme="y">');
+    expect(checkSite(site({ "index.html": { text } }))).toEqual([]);
+  });
+
+  test("a missing required page is reported", () => {
+    expect(checkSite(site({ "404.html": undefined }))).toEqual(["404.html: missing"]);
+  });
+
+  test("FR-UI-01: a page not opening in Urdu, right to left, is reported", () => {
+    const p = checkSite(
+      site({ "index.html": { text: page(pair("a", "b"), '<html lang="en" dir="ltr">') } }),
+    );
+    expect(p).toEqual(['index.html: <html> is not lang="ur" dir="rtl"']);
+  });
+
+  test("FR-UI-01: a string in one language only is reported", () => {
+    const text = page(`<span class="t" lang="ur" dir="rtl">زحاف</span>`);
+    expect(checkSite(site({ "index.html": { text } }))).toEqual([
+      "index.html: UI strings are not in pairs",
+    ]);
+  });
+
+  test("FR-UI-01: a pair in the wrong order, wrong direction or empty is reported", () => {
+    const swapped = page(
+      `<span class="t" lang="en" dir="ltr">Zihaf</span><span class="t" lang="ur" dir="rtl">زحاف</span>`,
+    );
+    expect(checkSite(site({ "index.html": { text: swapped } }))).toEqual([
+      "index.html: string 0 is en, expected ur",
+      "index.html: string 1 is ur, expected en",
+    ]);
+    const badDir = page(
+      `<span class="t" lang="ur" dir="ltr">زحاف</span><span class="t" lang="en" dir="ltr">Zihaf</span>`,
+    );
+    expect(checkSite(site({ "index.html": { text: badDir } }))).toEqual([
+      'index.html: string 0 (ur) has dir="ltr"',
+    ]);
+    expect(checkSite(site({ "index.html": { text: page(pair("زحاف", " ")) } }))).toEqual([
+      "index.html: string 1 (en) is empty",
+    ]);
+  });
+
+  test("a page with no UI strings is reported", () => {
+    expect(checkSite(site({ "index.html": { text: page("<p>x</p>") } }))).toEqual([
+      "index.html: no UI strings",
+    ]);
+  });
+
+  test("§10: anything loaded from another origin is reported", () => {
+    const cases: [string, string][] = [
+      ["_astro/a.css", 'src: url("https://fonts.gstatic.com/x.woff2")'],
+      ["_astro/a.css", "src: url(//fonts.example/x.woff2)"],
+      ["_astro/a.css", "@import 'https://example.org/a.css';"],
+      ["_astro/a.css", '@import url("https://example.org/a.css");'],
+      ["_astro/c.js", 'const m = await import("https://cdn.example/x.js");'],
+      ["_astro/c.js", 'import { x } from "https://cdn.example/x.js";'],
+      ["_astro/c.js", "fetch(`https://api.example/x`)"],
+      ["index.html", page(pair("a", "b") + '<script src="https://cdn.example/x.js"></script>')],
+      ["index.html", page(pair("a", "b") + "<script src='https://cdn.example/x.js'></script>")],
+      ["index.html", page(pair("a", "b") + "<script src=https://cdn.example/x.js></script>")],
+      ["index.html", page(pair("a", "b") + '<link rel="stylesheet" href="//cdn.example/x.css">')],
+      ["index.html", page(pair("a", "b") + '<iframe src="https://example.org/"></iframe>')],
+      ["index.html", page(pair("a", "b") + '<img srcset="https://example.org/a.png 2x">')],
+      ["index.html", page(pair("a", "b") + '<object data="https://example.org/a.swf"></object>')],
+      ["index.html", page(pair("a", "b") + '<video poster="https://example.org/a.png"></video>')],
+    ];
+    for (const [path, text] of cases) {
+      const p = checkSite(site({ [path]: { text } }));
+      // `@import url(…)` is both an import and a url(), so it may be reported twice.
+      expect({ text, found: p.length > 0 }).toEqual({ text, found: true });
+      for (const line of p) expect(line).toStartWith(`${path}: loads from another origin`);
+    }
+  });
+
+  test("same-origin loads and XML namespaces are not other-origin loads", () => {
+    const text = page(
+      pair("a", "b") +
+        '<script type="module" src="/_astro/c.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    );
+    expect(checkSite(site({ "index.html": { text } }))).toEqual([]);
+    expect(
+      externalLoads('import("/_astro/x.js"); url(./f.woff2) "https://example.org" in a string'),
+    ).toEqual([]);
+  });
+
+  test("a link to another site is not a load", () => {
+    const text = page(pair("a", "b") + '<a href="https://github.com/msaeedsaeedi/zihaf">x</a>');
+    expect(checkSite(site({ "index.html": { text } }))).toEqual([]);
+  });
+
+  test("QR-06: fonts over 350 KB, or no fonts, are reported", () => {
+    expect(checkSite(site({ "_astro/f.woff2": { bytes: FONT_BUDGET } }))).toEqual([]);
+    expect(checkSite(site({ "_astro/f.woff2": { bytes: FONT_BUDGET + 1 } }))).toEqual([
+      `fonts are ${FONT_BUDGET + 1} bytes, over QR-06's ${FONT_BUDGET}`,
+    ]);
+    expect(checkSite(site({ "_astro/f.woff2": undefined }))).toEqual([
+      "no .woff2 fonts in the build",
+    ]);
+  });
+});
