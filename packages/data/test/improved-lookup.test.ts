@@ -125,6 +125,23 @@ describe("R-LEX-030: the compound split in the improved profile, at lex.compound
     expect(at([4]).length).toBeGreaterThan(0);
   });
 
+  test("one reading per joined weight, with the rows of every pair that makes it", () => {
+    // آشنا + مفرد: two pairs of part readings join to one weight.
+    const w = "آشنامفرد";
+    expect(has(w)).toBe(false);
+    const got = look(w, { ...NONE, compound: true });
+    const pairs = look("آشنا", NONE).flatMap((a) =>
+      look("مفرد", NONE).map((b) => ({ weight: a.weight + b.weight, ids: [...a.ids, ...b.ids] })),
+    );
+    const weights = [...new Set(pairs.map((p) => p.weight))];
+    expect(pairs.length).toBeGreaterThan(weights.length);
+    expect(got.map((r) => r.weight)).toEqual(weights);
+    for (const r of got)
+      expect([...r.ids].sort()).toEqual(
+        [...new Set(pairs.filter((p) => p.weight === r.weight).flatMap((p) => p.ids))].sort(),
+      );
+  });
+
   test("no part is shorter than two letters", () => {
     // و (one letter) is in the lexicon, so a cut after it would be found.
     expect(has("و")).toBe(true);

@@ -149,15 +149,29 @@ function fromSplit(
     let tail = fromLexicon(lex, rest, sw, costs);
     if (tail.length === 0 && sw.derived) tail = fromDerivation(view, rest, costs);
     if (tail.length === 0) continue;
-    return head.flatMap((a) =>
-      tail.map((b) => ({
-        weight: a.weight + b.weight,
-        source: "compound" as const,
-        ids: [...a.ids, ...b.ids],
-        rules: [...a.rules, ...b.rules, "R-LEX-030"],
-        cost: a.cost + b.cost + costs.compound,
-      })),
-    );
+    // One reading per weight, as for the other sources: two pairs of parts
+    // with one joined weight merge their rows into the cheaper pair.
+    const out: LookupReading[] = [];
+    for (const a of head)
+      for (const b of tail) {
+        const r: LookupReading = {
+          weight: a.weight + b.weight,
+          source: "compound",
+          ids: [...a.ids, ...b.ids],
+          rules: [...new Set([...a.rules, ...b.rules]), "R-LEX-030"],
+          cost: a.cost + b.cost + costs.compound,
+        };
+        const k = out.findIndex((x) => x.weight === r.weight);
+        if (k < 0) out.push(r);
+        else {
+          const [first, second] = out[k]!.cost <= r.cost ? [out[k]!, r] : [r, out[k]!];
+          out[k] = {
+            ...first,
+            ids: [...first.ids, ...second.ids.filter((i) => !first.ids.includes(i))],
+          };
+        }
+      }
+    return out;
   }
   return [];
 }

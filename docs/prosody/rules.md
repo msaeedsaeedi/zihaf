@@ -72,8 +72,8 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 |---|---|---|---|---|
 | R-LEX-001 | Source order: exception, base, derivation, compound, noon ghunna, model | legacy-only (order); new sources proposed | `Scansion.cs:1663–1837`, `:1839–3146`, `:3619–3735` | – |
 | R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | proposed | §6 "Readings"; legacy ignores diacritics in lookup, `Scansion.cs:1671` | – |
-| R-LEX-020 | Plural and variant derivation by suffix | legacy-only | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
-| R-LEX-030 | Compound split, with a penalty | legacy-only (split); penalty proposed | `Scansion.cs:3183–3260`, called `:3690–3692` | – |
+| R-LEX-020 | Plural and variant derivation by suffix | legacy-only (parity); costed in improved, cost proposed | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
+| R-LEX-030 | Compound split, with a penalty | legacy-only (split); built in improved, penalty proposed | `Scansion.cs:3183–3260`, called `:3690–3692` | – |
 | R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں) | proposed | Handbook §2; §6 "Readings" | A6 |
 | R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (flexible two-letter words); lists proposed | `Scansion.cs:682–697`; handbook §2.1 | A10 |
 | R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
@@ -534,7 +534,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | legacy-only |
+| Status | legacy-only in the parity profile; the improved profile runs it at `lex.derived`, whose cost is proposed (provisional 1, WP-ENG-15) |
 | Profiles | both |
 | Source | `Scansion.cs:1871–3146` (suffix regions), helpers `:1517–1662` and `:3165–3182`. |
 | Statement | A word not in the lexicon is tried as a known stem plus a suffix, and gets the stem's readings with the suffix's syllables. |
@@ -548,12 +548,12 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (split); the penalty is proposed |
+| Status | legacy-only (split); built in the improved profile (WP-ENG-15) with the penalty `lex.compound`, whose cost is proposed (provisional 1) |
 | Profiles | both |
 | Source | `Scansion.cs:3183–3260`, called from `:3690–3692`. |
 | Statement | A long unknown word is split into two known words and gets their joined readings. |
 | Applies | Parity: words of more than four letters that the heuristics could not weigh. Improved: any word that neither the lexicon nor derivation reads, trying ZWNJ boundaries first (R-TOK-010), then cuts from the left; each part at least two letters. |
-| Effect | Readings of the parts, concatenated. Improved: the first cut where the first part has lexicon readings and the second has lexicon readings or derives (at `lex.derived` too); no part is weighed by letter count. A one-letter part found in the lexicon split words into junk (پ + ہنے); measured, cuts with one-letter parts fitted 95.6% of Ghalib's checked lines against 96.9% without. Parity: the first split, from the left, where the first part is in the dictionary and the second is in it or derives (R-LEX-020), or where one part is in the dictionary and the other has at most two letters (weighed by R-LEX-050). The ids are the first part's. The word comes back as its two parts without marks, and with length 0. |
+| Effect | Readings of the parts, concatenated. Improved: the first cut where the first part has lexicon readings and the second has lexicon readings or derives (at `lex.derived` too); no part is weighed by letter count. A one-letter part found in the lexicon split words into junk (پ + ہنے); measured with derivation on, cuts with one-letter parts fitted 95.6% of Ghalib's checked lines, against 96.9% with parts of two letters or more. Parity: the first split, from the left, where the first part is in the dictionary and the second is in it or derives (R-LEX-020), or where one part is in the dictionary and the other has at most two letters (weighed by R-LEX-050). The ids are the first part's. The word comes back as its two parts without marks, and with length 0. |
 | Cost | Parity: 0. Improved: `lex.compound`. |
 | Examples | تلستان gets `=-=-` *(oracle)*. |
 | Tests | `packages/data/test/lookup-time.test.ts` (oracle fixture `packages/data/test/fixtures/lookup-time.jsonl`, `words` mode); names contain `R-LEX-030`. Not in the lexicon artefact (WP-ENG-02): they run at lookup time. Improved: `lookupImproved`, at `lex.compound` (provisional 1), behind the switch `lookupCompound`; `packages/data/test/improved-lookup.test.ts`. |
