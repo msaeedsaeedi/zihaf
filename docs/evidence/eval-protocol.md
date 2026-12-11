@@ -4,7 +4,7 @@ Pre-registered evaluation protocol for the research track (WP-RES-01, ADR-027). 
 
 The protocol fixes what is measured, on which data, against which systems, with which statistics, and what the paper says if a claim fails. It is fixed before cost learning (WP-ENG-09) starts, so no result can shape it.
 
-**State.** Accepted by the maintainer, 10 December 2026 (ADR-027); label source of T-labelled and T-golden changed by the maintainer, 11 December 2026 (ADR-029). Not yet tagged: the tag waits for the scoring script (§10, #45).
+**State.** Accepted by the maintainer, 10 December 2026 (ADR-027); label source of T-labelled and T-golden changed by the maintainer, 11 December 2026 (ADR-029). Scoring script built and tested, 11 December 2026 (§10); not yet tagged: the maintainer tags `eval-protocol-v1` on the commit that merges it (#45).
 
 ## 1. Claims and hypotheses
 
@@ -155,7 +155,19 @@ No new hypotheses are tested on the held-out part after the run. Patterns found 
 
 ## 10. Scoring script
 
-The scoring script is part of the tag. It reads system outputs in the result schema (App. A) or a simple metre-per-line file, and implements §4 and §6 exactly. Before the tag it is tested on hand-made outputs with known scores, including the partial-credit, no-answer and dropped-word cases, and its bootstrap and Holm results against exact values on small inputs. It does not exist yet; issue #45 stays open until it does.
+The scoring script is part of the tag: `packages/data/scripts/score.ts`, with its code in `packages/data/src/eval/`. `score.ts plan PLAN.json` scores every hypothesis a plan names (truth file, system and baseline outputs, metric, direction, and for H3 the verse condition), applies Holm and prints the table; `score.ts metric` scores one output file. WP-RES-03 writes the plan and the outputs. Its tests (`packages/data/test/eval-*.test.ts`) use hand-made outputs with scores worked by hand, including the partial-credit, no-answer and dropped-word cases, and check the statistics against exact values: textbook Holm, McNemar and κ examples, seeds from Python's `hashlib`, and an exhaustive bootstrap on three poems.
+
+**Inputs.** A truth file is JSON lines with the line ID, its unit (poem or article) and, as the test set needs, the metre (catalogue ID, or null for an irregular line), the golden weights per word, or the corruption. Outputs are JSON lines in the scoring format, a TSV of ranked metres per line (`;` between ranks, `,` within a tie, with an optional acceptance column), or Zihaf's result schema (App. A). An output for a line not in the truth file, two outputs for one line, or a metre outside the catalogue stops the run: baseline metre names are mapped to catalogue IDs by the harness, never guessed by the scorer.
+
+**What the script settles that §4 and §6 leave open.**
+
+- *Ties in Zihaf's output* are the matches of equal least cost; they share BM-ACC-01's partial credit. Zihaf's first-ranked reading is that of its first match, its words' weights cut from the match's realised weights by the length of each chosen reading.
+- *Zihaf's islah word* is the first candidate's typo word, or else the word of its first deviation. *Nearest metres* are the candidates' metres in order.
+- *A dropped word's position* in the truth file is the index of the word after the gap; the words at that index and the one before it are the gap's neighbours.
+- *Percentile interval*: with B resamples, the order statistics ⌊B·α/2⌋ + 1 and ⌈B(1 − α/2)⌉, so equally many resamples fall outside on each side (250 for B = 10,000). The one-sided upper end at 95% is the order statistic ⌈0.95·B⌉.
+- *Resampling*: the seed is the first four bytes of the seed string's SHA-256, read big-endian, driving Mulberry32. Each resample draws as many units as there are, with replacement. Rates are pooled: lines correct over lines scored in the resampled units.
+- *One-sided p* is 1 when the observed difference is zero or against the hypothesis' direction, since a resample cannot then be evidence for it.
+- *McNemar* is computed only when every line scores 0 or 1. With partial credit it is not reported.
 
 ## Change log
 
@@ -163,3 +175,4 @@ The scoring script is part of the tag. It reads system outputs in the result sch
 |---|---|---|
 | 10 Dec 2026 | First version, accepted. | WP-RES-01. |
 | 11 Dec 2026 | T-labelled and T-golden take their labels from the expert through the review dashboard (WP-QA-06), not from Pritchett; her published labels are a cross-check, and agreement with them is reported. H1 is untested if the expert does not label the held-out poems. Before the tag. | No reply to OQ-08 (ADR-029). |
+| 11 Dec 2026 | Scoring script built (§10), with the choices §4 and §6 left open written down. Before the tag. | #45. |
