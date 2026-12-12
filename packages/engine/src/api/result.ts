@@ -90,6 +90,17 @@ export interface Foot {
   readonly last: number;
 }
 
+/**
+ * The weights one word gives in a match (R-MTR-070): `weights[start, end)`,
+ * empty for a word that adds no syllable, and the rules behind them: the
+ * reading's own and the cross-word rules that changed it.
+ */
+export interface WordSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly rules: string[];
+}
+
 export interface MetreMatchResult {
   readonly metreId: string;
   /** Null until the catalogue artefact carries families. */
@@ -108,6 +119,8 @@ export interface MetreMatchResult {
    * metres (#133) and where there is no path.
    */
   readonly feet: Foot[] | null;
+  /** One span per word, in order, tiling `weights` (R-MTR-070); null with `path`. */
+  readonly spans: WordSpan[] | null;
   readonly cost: number;
 }
 

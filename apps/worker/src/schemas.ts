@@ -65,6 +65,10 @@ export const Foot = named(
   "Foot",
   z.strictObject({ id: text, nameUr: text, nameEn: text, first: count, last: count }),
 );
+export const WordSpan = named(
+  "WordSpan",
+  z.strictObject({ start: count, end: count, rules: z.array(text) }),
+);
 export const MetreMatch = named(
   "MetreMatch",
   z.strictObject({
@@ -75,6 +79,7 @@ export const MetreMatch = named(
     path: z.array(z.int().min(-1)).nullable(),
     weights: weights.nullable(),
     feet: z.array(Foot).nullable(),
+    spans: z.array(WordSpan).nullable(),
     cost: z.number().nonnegative(),
   }),
 );
