@@ -4,7 +4,7 @@
 
 ### RS-01 First visit
 
-The pre-rendered page loads and the input box is usable at once. An island starts the engine worker, which reads the manifest and fetches the catalogue, the G2P model and then the lexicon (the largest file), storing each in Cache Storage; a service worker caches the app shell. Text typed before the worker is ready is scanned as soon as it is (QR-05).
+The pre-rendered page loads and the input box is usable at once. A page script starts the engine worker, which reads the manifest and fetches the catalogue, the G2P model and then the lexicon (the largest file), checking each against the manifest's SHA-256 and storing it in Cache Storage (WP-WEB-02; the G2P model joins when WP-ENG-10, #34, builds it); a service worker caches the app shell (WP-WEB-07, #53). Text typed before the worker is ready is scanned as soon as it is (QR-05).
 
 ### RS-02 Live taqti while typing {#sec-web-runtime}
 

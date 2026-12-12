@@ -11,4 +11,7 @@ export default defineConfig({
   output: "static",
   integrations: [preact(), dataArtefacts()],
   build: { inlineStylesheets: "never" },
+  // The engine worker is a module worker (WP-WEB-02), so it is bundled as
+  // ES modules like the rest of the site.
+  vite: { worker: { format: "es" } },
 });

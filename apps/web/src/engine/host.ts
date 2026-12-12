@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The engine worker's message handling (INT-03, WP-WEB-02), apart from the
+// worker global so it can be tested in Bun. Requests that arrive before the
+// engine is ready wait, and only the latest is run (RS-01: text typed
+// during loading is scanned once the engine is ready). A poem is scanned a
+// line at a time through the line cache (FR-TAQ-04). Every `SLICE_MS` the
+// scan yields, so a newer request can supersede it (latest wins, INT-03).
+import {
+  checkLimits,
+  configHash,
+  type Engine,
+  type EngineConfig,
+  type IslahInput,
+  OPERATIONS,
+  type PoemResult,
+  resolveConfig,
+  type ScanInput,
+} from "@zihaf/engine";
+import { createLineCache, type LineCache } from "./line-cache.ts";
+import type { ErrorCode, Reply, Request } from "./protocol.ts";
+
+/** Longest stretch of work between chances to see a newer request. */
+export const SLICE_MS = 8;
+
+export interface HostDeps {
+  readonly post: (reply: Reply) => void;
+  /** Loads the artefacts and creates the engine; reports progress. */
+  readonly load: (
+    base: string,
+    progress: (loaded: number, total: number) => void,
+  ) => Promise<Engine>;
+  /** Lets queued messages in; in the worker, a macrotask. */
+  readonly pause?: () => Promise<void>;
+  readonly now?: () => number;
+  readonly sliceMs?: number;
+}
+
+type Run = Extract<Request, { type: "run" }>;
+
+export interface Host {
+  handle(message: unknown): void;
+  /** Settles when no request is waiting or running (for tests). */
+  idle(): Promise<void>;
+}
+
+const isLines = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((l) => typeof l === "string");
+
+/** The input's problem, or null if it may run. */
+function inputProblem(r: Run): string | null {
+  const input = r.input as Partial<ScanInput & IslahInput> | null;
+  if (typeof input !== "object" || input === null || !isLines(input.lines))
+    return "input.lines must be a list of strings";
+  const over = checkLimits(r.op, "worker", input);
+  return over.length > 0
+    ? over.map((v) => `${v.limit} ${v.actual} is over ${v.max}`).join("; ")
+    : null;
+}
+
+/** The overrides an operation's input sets (as OPERATIONS[op].run passes them). */
+function overridesOf(input: ScanInput): Partial<EngineConfig> {
+  return {
+    ...(input.profile && { profile: input.profile }),
+    ...(input.metreGroups && { metreGroups: input.metreGroups }),
+  };
+}
+
+export function createHost(deps: HostDeps): Host {
+  const pause = deps.pause ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
+  const now = deps.now ?? (() => performance.now());
+  const slice = deps.sliceMs ?? SLICE_MS;
+  let engine: Engine | undefined;
+  let cache: LineCache = createLineCache();
+  let failed: string | undefined;
+  let started = false;
+  /** The request waiting to run; at most one (latest wins). */
+  let waiting: Run | undefined;
+  /** The request running, and whether it has been superseded or cancelled. */
+  let running: { r: Run; stop?: ErrorCode } | undefined;
+  let pumping: Promise<void> = Promise.resolve();
+
+  const error = (id: number | null, code: ErrorCode, message: string): void =>
+    deps.post({ type: "error", id, code, message });
+
+  /** Scans a poem line by line through the cache; null if stopped. */
+  async function scanPoem(e: Engine, input: ScanInput, self: { stop?: ErrorCode }) {
+    const overrides = overridesOf(input);
+    const key = configHash(resolveConfig(e.config, overrides));
+    let computed = 0;
+    let since = now();
+    const lines = [];
+    for (const text of input.lines) {
+      let r = cache.get(key, text);
+      if (r === undefined) {
+        r = e.scanLine(text, overrides);
+        cache.set(key, text, r);
+        computed++;
+      }
+      lines.push(r);
+      if (now() - since >= slice) {
+        await pause();
+        if (self.stop) return null;
+        since = now();
+      }
+    }
+    // The poem-level choice (WP-ENG-07, #31) is not built: scanPoem is its
+    // lines. A test keeps this equal to the engine's own scanPoem.
+    const result: PoemResult = { lines, dominant: null, outliers: [] };
+    return { result, computed };
+  }
+
+  async function run(e: Engine, r: Run): Promise<void> {
+    const self: { r: Run; stop?: ErrorCode } = { r };
+    running = self;
+    try {
+      const problem = inputProblem(r);
+      if (problem !== null) return error(r.id, "input", problem);
+      try {
+        if (r.op === "scanPoem") {
+          const out = await scanPoem(e, r.input as ScanInput, self);
+          if (out === null || self.stop) return error(r.id, self.stop ?? "superseded", "replaced");
+          deps.post({ type: "result", id: r.id, op: r.op, ...out });
+        } else {
+          const input = r.input as IslahInput;
+          const result = OPERATIONS.islah.run(e, input);
+          if (self.stop) return error(r.id, self.stop, "replaced");
+          deps.post({ type: "result", id: r.id, op: r.op, result, computed: input.lines.length });
+        }
+      } catch (err) {
+        // A bad configuration value is the caller's; anything else is ours.
+        const code: ErrorCode = err instanceof RangeError ? "input" : "internal";
+        error(r.id, code, err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      running = undefined;
+    }
+  }
+
+  function pump(): void {
+    pumping = pumping.then(async () => {
+      while (engine && waiting) {
+        const r = waiting;
+        waiting = undefined;
+        await run(engine, r);
+      }
+    });
+  }
+
+  function start(base: string): void {
+    if (started) return;
+    started = true;
+    deps
+      .load(base, (loaded, total) => deps.post({ type: "update", state: "loading", loaded, total }))
+      .then(
+        (e) => {
+          engine = e;
+          cache = createLineCache();
+          deps.post({ type: "update", state: "ready", versions: e.versions });
+          pump();
+        },
+        (err: unknown) => {
+          failed = err instanceof Error ? err.message : String(err);
+          error(null, "load", failed);
+          if (waiting) error(waiting.id, "load", failed);
+          waiting = undefined;
+        },
+      );
+  }
+
+  return {
+    handle(message) {
+      const m = message as Partial<Request> | null;
+      if (typeof m !== "object" || m === null) return;
+      if (m.type === "init" && typeof m.base === "string") return start(m.base);
+      if (m.type === "cancel" && typeof m.id === "number") {
+        if (waiting?.id === m.id) {
+          waiting = undefined;
+          error(m.id, "cancelled", "cancelled");
+        } else if (running?.r.id === m.id) running.stop = "cancelled";
+        return;
+      }
+      if (
+        m.type === "run" &&
+        typeof m.id === "number" &&
+        (m.op === "scanPoem" || m.op === "islah")
+      ) {
+        const r = m as Run;
+        if (failed !== undefined) return error(r.id, "load", failed);
+        if (waiting) error(waiting.id, "superseded", "replaced by a newer request");
+        if (running && !running.stop) running.stop = "superseded";
+        waiting = r;
+        pump();
+      }
+    },
+    async idle() {
+      // A request can arrive while the queue drains; wait until it is empty.
+      for (;;) {
+        const p = pumping;
+        await p;
+        if (p === pumping && !waiting && !running) return;
+      }
+    },
+  };
+}

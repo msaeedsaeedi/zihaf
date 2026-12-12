@@ -43,7 +43,7 @@ The switch works in place (FR-UI-01). Every page carries each UI string in both 
 
 ## Offline and caching
 
-HTML is network-first with an offline copy; scripts, fonts and artefacts have content-hashed names and are cached permanently; the manifest is never cached and is checked on load and hourly.
+HTML is network-first with an offline copy; scripts, fonts and artefacts have content-hashed names and are cached permanently; the manifest is never cached and is checked on load and hourly. The engine worker checks each artefact against the manifest's SHA-256, from the network or from Cache Storage, and drops files of earlier versions (WP-WEB-02); the service worker and the hourly check come with WP-WEB-07 (#53).
 
 ## Observability
 
