@@ -29,7 +29,7 @@ export interface ScanInput {
   readonly fixed?: PoemFixedReading[];
   readonly profile?: Profile;
   readonly metreGroups?: MetreGroup[];
-  /** A pinned metre's ID (FR-ISL-04); overrides `metreGroups`. */
+  /** A pinned metre's ID (R-RNK-060, FR-ISL-04); overrides `metreGroups`. */
   readonly metre?: string;
 }
 export interface IslahInput {

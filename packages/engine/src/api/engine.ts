@@ -236,7 +236,7 @@ export function createEngine(
   // Catalogues per set of metre groups, built when first needed.
   const parityCats = new Map<string, ParityCatalogue>();
   const improvedCats = new Map<string, ImprovedCatalogue>();
-  // A pin selects its metre alone, whatever the groups (FR-ISL-04).
+  // A pin selects its metre alone, whatever the groups (R-RNK-060, FR-ISL-04).
   const only = (c: EngineConfig): CatalogueArtefact => ({
     ...artefact,
     metres: artefact.metres.filter((m) =>

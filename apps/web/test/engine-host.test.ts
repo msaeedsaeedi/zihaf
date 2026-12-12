@@ -255,7 +255,7 @@ describe("engine host: fixed readings (FR-TAQ-06)", () => {
   });
 });
 
-describe("engine host: a pinned metre (FR-ISL-04)", () => {
+describe("engine host: a pinned metre (R-RNK-060)", () => {
   test("the pin is part of the cache key, and the result equals the operation table's", async () => {
     const { host, release, results } = setup();
     host.handle({ type: "init", base: BASE });
