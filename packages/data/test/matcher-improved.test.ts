@@ -13,11 +13,16 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { improvedCatalogue, matchImproved, PLAIN } from "@zihaf/engine";
-import { catalogueArtefact, type Metre, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, type Metre, readMetres } from "../src/catalogue/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const METRES = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
-const CAT = improvedCatalogue(catalogueArtefact(METRES));
+const CAT = improvedCatalogue(
+  catalogueArtefact(
+    METRES,
+    readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
+  ),
+);
 const FIXED = METRES.filter((m) => m.group === "regular" || m.group === "rubai");
 
 interface Path {

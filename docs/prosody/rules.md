@@ -123,6 +123,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-MTR-030 | Rubai metre set | legacy-only | `Meters.cs:12`, `:419`, `:512` | A8, OQ-04 |
 | R-MTR-040 | Catalogue sanity checks (no three shorts, no final short, …) | proposed | §7 "Catalogue" | B2 |
 | R-MTR-050 | Common metres first; rare metres marked | legacy-only | `codeTree.cs:70–86`, `Meters.cs:21`, `Scansion.cs:4283–4297` | B4, OQ-14 |
+| R-MTR-060 | Feet over the syllables of a match | proposed; built (regular, rubai) | `data/catalogue/feet.tsv`, `metres.tsv`; FR-TAQ-03 | – |
 
 ### R-RNK: ranking
 
@@ -947,6 +948,20 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | Parity: none. |
 | Examples | A line that fits a common and a rare metre lists the common one first. |
 | Tests | `packages/engine/test/catalogue.test.ts`, `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`); names contain `R-MTR-050`. |
+
+#### R-MTR-060 Feet over the syllables of a match
+
+| Field | Content |
+|---|---|
+| Status | proposed; built for regular and rubai metres |
+| Profiles | both |
+| Source | The catalogue: each metre's feet (`metres.tsv`, column `feet`) and each foot's pattern (`feet.tsv`). The catalogue artefact carries both, and its decoder rejects a metre whose feet do not spell its pattern. Serves FR-TAQ-03. |
+| Statement | A match names the feet of its metre over its syllables. Each foot covers as many syllables as its pattern has weights. The extra short of R-MTR-003 ends the foot before the caesura, where the matcher places it; the extra short of R-MTR-002 ends the last foot. A foot keeps its catalogue name when it gains the extra short. |
+| Applies | Every match of a regular or rubai metre that has a reading path. |
+| Effect | `feet` on the match: each foot's ID, Urdu and English names, and first and last syllable index into `weights`. Hindi and zamzama matches keep `feet` null: a long there may be two shorts (R-MTR-020), so a foot's length over the syllables is not fixed by its pattern (#133). Weights that do not fill the pattern exactly give null rather than a wrong alignment; the tests hold that this does not happen. |
+| Cost | None. |
+| Examples | Hazaj musamman mahzuf (`-===/-===/-===/-==`) with an extra final short: the last foot, fauulun, covers syllables 12–15. |
+| Tests | `packages/engine/test/feet.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/feet.test.ts` (3,000 differential lines, both profiles); names contain `R-MTR-060`. |
 
 ### Ranking
 

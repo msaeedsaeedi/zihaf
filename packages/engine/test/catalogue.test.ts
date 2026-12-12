@@ -11,6 +11,7 @@ import {
   comparePaths,
   decodeCatalogue,
   improvedCatalogue,
+  patternFeet,
   patternTokens,
   matchImproved,
   PROVISIONAL_METRE_COSTS,
@@ -23,19 +24,37 @@ import {
 import { lattice } from "./arbitraries.ts";
 import { allPaths, referenceScan } from "./reference.ts";
 
-const metre = (over: Partial<CatalogueMetre> = {}): CatalogueMetre => ({
-  id: "m",
-  legacyIndex: 0,
-  group: "regular",
-  nameUr: "بحر",
-  nameEn: "Bahr",
-  frequency: "common",
-  usage: 1,
-  pattern: "==/-=",
-  variants: ["final_short"],
-  ...over,
+// A test metre's feet are named by their patterns, so any pattern has them.
+const metre = (over: Partial<CatalogueMetre> = {}): CatalogueMetre => {
+  const pattern = over.pattern ?? "==/-=";
+  return {
+    id: "m",
+    legacyIndex: 0,
+    group: "regular",
+    nameUr: "بحر",
+    nameEn: "Bahr",
+    frequency: "common",
+    usage: 1,
+    pattern,
+    variants: ["final_short"],
+    feet: patternFeet(pattern),
+    ...over,
+  };
+};
+const feetOf = (metres: unknown[]) =>
+  [
+    ...new Set(
+      metres
+        .flatMap((m) => (m as Partial<CatalogueMetre>).feet ?? [])
+        // Only real feet, so a bad metre pattern is reported as the metre's.
+        .filter((f) => typeof f === "string" && /^(?:\(=\)|[=-])+$/.test(f)),
+    ),
+  ].map((p) => ({ id: p, nameUr: `ر${p.length}`, nameEn: `foot ${p}`, pattern: p }));
+const artefact = (...metres: unknown[]): unknown => ({
+  format: CATALOGUE_FORMAT,
+  feet: feetOf(metres),
+  metres,
 });
-const artefact = (...metres: unknown[]): unknown => ({ format: CATALOGUE_FORMAT, metres });
 
 describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
   const err = (json: unknown): string => {
@@ -49,7 +68,7 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
 
   test("a valid artefact is accepted unchanged", () => {
     const m = metre();
-    expect(decodeCatalogue(artefact(m))).toEqual({ format: 1, metres: [m] });
+    expect(decodeCatalogue(artefact(m))).toEqual({ format: 2, feet: feetOf([m]), metres: [m] });
     expect(err(artefact(metre({ group: "hindi", pattern: "=(=)/=(=)/=", usage: null })))).toBe(
       "accepted",
     );
@@ -61,9 +80,16 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
   test("the artefact itself", () => {
     expect(err(null)).toBe("catalogue: artefact: expected an object");
     expect(err([])).toBe("catalogue: artefact: expected an object");
-    expect(err({ format: 2, metres: [metre()] })).toBe("catalogue: artefact: format 2, expected 1");
-    expect(err({ format: 1, metres: [] })).toBe("catalogue: artefact: expected a list of metres");
-    expect(err({ format: 1 })).toBe("catalogue: artefact: expected a list of metres");
+    expect(err({ format: 1, feet: [], metres: [metre()] })).toBe(
+      "catalogue: artefact: format 1, expected 2",
+    );
+    expect(err({ format: 2, feet: [], metres: [] })).toBe(
+      "catalogue: artefact: expected a list of metres",
+    );
+    expect(err({ format: 2 })).toBe("catalogue: artefact: expected a list of metres");
+    expect(err({ format: 2, metres: [metre()] })).toBe(
+      "catalogue: artefact: expected a list of feet",
+    );
   });
 
   test("fields of a metre", () => {
@@ -452,5 +478,61 @@ describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference m
     );
     expect(matched).toBeGreaterThan(2_000);
     expect(hindi).toBeGreaterThan(500);
+  });
+});
+
+describe("R-MTR-060: the catalogue's feet", () => {
+  const err = (json: unknown): string => {
+    try {
+      decodeCatalogue(json);
+      return "accepted";
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  const foot = (id: string, pattern: string) => ({ id, nameUr: "رکن", nameEn: id, pattern });
+
+  test("a metre's feet must exist and spell its pattern", () => {
+    const m = metre({ pattern: "==/-=", feet: ["a", "b"] });
+    const feet = [foot("a", "=="), foot("b", "-=")];
+    expect(err({ format: CATALOGUE_FORMAT, feet, metres: [m] })).toBe("accepted");
+    expect(err({ format: CATALOGUE_FORMAT, feet: [feet[0]], metres: [m] })).toBe(
+      "catalogue: metre 0 feet: no foot b",
+    );
+    expect(
+      err({ format: CATALOGUE_FORMAT, feet: [foot("a", "=="), foot("b", "=-")], metres: [m] }),
+    ).toBe("catalogue: metre 0 feet: a|b do not spell ==/-=");
+    expect(
+      err({ format: CATALOGUE_FORMAT, feet, metres: [metre({ pattern: "==/-=", feet: ["a"] })] }),
+    ).toBe("catalogue: metre 0 feet: a do not spell ==/-=");
+    // The caesura splits feet like `/`.
+    expect(
+      err({
+        format: CATALOGUE_FORMAT,
+        feet,
+        metres: [metre({ pattern: "==+-=", feet: ["a", "b"] })],
+      }),
+    ).toBe("accepted");
+  });
+
+  test("feet are checked: unique IDs, foot patterns, a list", () => {
+    const m = metre({ pattern: "==", feet: ["a"] });
+    expect(
+      err({ format: CATALOGUE_FORMAT, feet: [foot("a", "=="), foot("a", "==")], metres: [m] }),
+    ).toBe("catalogue: foot 1: id a repeats");
+    expect(err({ format: CATALOGUE_FORMAT, feet: [foot("a", "=/=")], metres: [m] })).toBe(
+      'catalogue: foot 0 pattern: "=/=" is not a foot',
+    );
+    expect(err({ format: CATALOGUE_FORMAT, feet: [7], metres: [m] })).toBe(
+      "catalogue: foot 0: expected an object",
+    );
+    expect(
+      err({ format: CATALOGUE_FORMAT, feet: [foot("a", "==")], metres: [{ ...m, feet: "a" }] }),
+    ).toBe("catalogue: metre 0 feet: expected a list");
+  });
+
+  test("patternFeet splits at / and +", () => {
+    expect(patternFeet("==/-=+=-/=")).toEqual(["==", "-=", "=-", "="]);
+    expect(patternFeet("=(=)/=")).toEqual(["=(=)", "="]);
   });
 });

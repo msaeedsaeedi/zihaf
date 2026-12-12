@@ -339,7 +339,9 @@ interface LexiconModule {
 }
 interface CatalogueModule {
   readMetres(text: string): unknown;
-  catalogueArtefact(metres: unknown): unknown;
+  /** Absent before R-MTR-060; such a checkout's artefact takes metres only. */
+  readFeet?(text: string): unknown;
+  catalogueArtefact(metres: unknown, feet?: unknown): unknown;
 }
 
 /**
@@ -368,6 +370,7 @@ export async function engineAt(root: string): Promise<Scanner> {
     readFileSync(join(root, "data", "catalogue", "metres.tsv"), "utf8"),
   );
   // Through JSON, as the artefact file is read.
-  const catalogue: unknown = JSON.parse(JSON.stringify(cat.catalogueArtefact(metres)));
+  const feet = cat.readFeet?.(readFileSync(join(root, "data", "catalogue", "feet.tsv"), "utf8"));
+  const catalogue: unknown = JSON.parse(JSON.stringify(cat.catalogueArtefact(metres, feet)));
   return engine.createEngine({ lexicon, catalogue });
 }
