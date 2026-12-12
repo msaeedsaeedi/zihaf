@@ -31,6 +31,7 @@ import { tokenise } from "../text/tokenise.ts";
 import { LegacyFault } from "../weights/legacy.ts";
 import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } from "./config.ts";
 import { diagnostic, notBuilt } from "./diagnostics.ts";
+import { alignFeet } from "./feet.ts";
 import type {
   Confidence,
   DiagnosticResult,
@@ -149,6 +150,7 @@ export function createEngine(
 ): Engine {
   const lex: Lexicon = openLexicon(artefacts.lexicon);
   const artefact: CatalogueArtefact = decodeCatalogue(artefacts.catalogue);
+  const feetById = new Map(artefact.feet.map((f) => [f.id, f]));
   const base = resolveConfig(DEFAULT_CONFIG, config);
   const lexiconVersion = hash53(artefacts.lexicon);
   const catalogueVersion = hash53(JSON.stringify(artefact));
@@ -229,7 +231,9 @@ export function createEngine(
           variant: VARIANT[m.form] ?? "base",
           path: m.path ? readingPath(lattice, m.path) : null,
           weights: m.path ? pathWeights(lattice, m.path) : null,
-          feet: null,
+          feet: m.path
+            ? alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path))
+            : null,
           cost: 0,
         }),
       );
@@ -329,7 +333,7 @@ export function createEngine(
       variant: VARIANT[m.form] ?? "base",
       path: widen(readingPath(lattice, m.path)),
       weights: pathWeights(lattice, m.path),
-      feet: null,
+      feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),
       cost: m.cost,
     }));
     return { level: matches.length > 0 ? "fits" : "noFit", words, matches, diagnostics };

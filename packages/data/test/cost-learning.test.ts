@@ -18,7 +18,7 @@ import {
   resolveConfig,
   searchRank,
 } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import {
   costOf,
@@ -33,6 +33,7 @@ import { ROOT, rows } from "./dictionaries.ts";
 
 const artefact = catalogueArtefact(
   readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+  readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
 );
 const engine = createEngine({
   lexicon: encodeLexicon(keyReadings(rows)).bytes,

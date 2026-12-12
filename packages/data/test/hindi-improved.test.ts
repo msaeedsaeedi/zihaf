@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createEngine, type Engine, type LineResult } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { ROOT, rows } from "./dictionaries.ts";
 
@@ -16,6 +16,7 @@ const catalogue: unknown = JSON.parse(
   JSON.stringify(
     catalogueArtefact(
       readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+      readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
     ),
   ),
 );

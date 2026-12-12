@@ -20,7 +20,7 @@ import {
   type PoemResult,
   type Versions,
 } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "@zihaf/data/catalogue";
+import { catalogueArtefact, readFeet, readMetres } from "@zihaf/data/catalogue";
 import { encodeLexicon, keyReadings, readLexicon } from "@zihaf/data/lexicon";
 import { loadArtefacts } from "../src/artefacts.ts";
 import { EXIT, type Io, run, USAGE } from "../src/cli.ts";
@@ -43,6 +43,7 @@ beforeAll(async () => {
   const catalogue = `${JSON.stringify(
     catalogueArtefact(
       readMetres(await readFile(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+      readFeet(await readFile(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
     ),
   )}\n`;
   lexiconFile = `lexicon.${sha(lexicon).slice(0, 16)}.bin`;

@@ -25,7 +25,7 @@ import {
   SIZE_BUDGET,
   type VariantResult,
 } from "../src/bench.ts";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { ROOT, rows } from "./dictionaries.ts";
 
@@ -134,6 +134,7 @@ describe("WP-QA-02: the suite", () => {
   const lexicon = encodeLexicon(keyReadings(rows)).bytes;
   const artefact = catalogueArtefact(
     readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+    readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
   );
   const engine = createEngine({
     lexicon,

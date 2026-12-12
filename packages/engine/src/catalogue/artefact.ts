@@ -4,7 +4,8 @@
 // packages/data/scripts/build-catalogue.ts. The engine trusts nothing in it:
 // decodeCatalogue checks every field and throws on the first fault.
 
-export const CATALOGUE_FORMAT = 1;
+// Format 2 adds the feet (R-MTR-060).
+export const CATALOGUE_FORMAT = 2;
 
 export const METRE_GROUPS = ["regular", "rubai", "hindi", "zamzama"] as const;
 export type MetreGroup = (typeof METRE_GROUPS)[number];
@@ -13,6 +14,15 @@ export type MetreFrequency = (typeof METRE_FREQUENCIES)[number];
 export const METRE_VARIANTS = ["final_short", "caesura_short"] as const;
 /** Extra shorts the catalogue allows a metre (R-MTR-002, R-MTR-003; improved profile). */
 export type MetreVariant = (typeof METRE_VARIANTS)[number];
+
+/** A foot as data/catalogue/feet.tsv defines it. */
+export interface CatalogueFoot {
+  readonly id: string;
+  readonly nameUr: string;
+  readonly nameEn: string;
+  /** Weights; `(=)` marks an optional long in Hindi and zamzama feet. */
+  readonly pattern: string;
+}
 
 export interface CatalogueMetre {
   readonly id: string;
@@ -32,12 +42,20 @@ export interface CatalogueMetre {
    */
   readonly pattern: string;
   readonly variants: readonly MetreVariant[];
+  /** Foot IDs in order; their patterns joined are the pattern's feet. */
+  readonly feet: readonly string[];
 }
 
 export interface CatalogueArtefact {
   readonly format: typeof CATALOGUE_FORMAT;
+  readonly feet: readonly CatalogueFoot[];
   readonly metres: readonly CatalogueMetre[];
 }
+
+/** The pattern's feet, split at `/` and `+`. */
+export const patternFeet = (pattern: string): string[] => pattern.split(/[/+]/);
+
+const FOOT_PATTERN = /^(?:\(=\)|[=-])+$/;
 
 const FIXED_PATTERN = /^[=-]+(?:[/+][=-]+)*$/;
 const SUBSTITUTABLE_PATTERN = /^(?:\(=\)|[=-])+(?:\/(?:\(=\)|[=-])+)*$/;
@@ -81,6 +99,8 @@ function metre(v: unknown, i: number): CatalogueMetre {
   });
   if (variants.includes("caesura_short") && !pattern.includes("+"))
     fail(`${at} variants`, "caesura_short without a caesura");
+  const feet = o["feet"];
+  if (!Array.isArray(feet)) fail(`${at} feet`, "expected a list");
   return {
     id: text(o["id"], `${at} id`),
     legacyIndex: legacyIndex as number,
@@ -91,6 +111,22 @@ function metre(v: unknown, i: number): CatalogueMetre {
     usage: usage as number | null,
     pattern,
     variants,
+    feet: feet.map((f, k) => text(f, `${at} feet[${k}]`)),
+  };
+}
+
+function foot(v: unknown, i: number): CatalogueFoot {
+  const at = `foot ${i}`;
+  if (typeof v !== "object" || v === null || Array.isArray(v)) fail(at, "expected an object");
+  const o = v as Record<string, unknown>;
+  const pattern = text(o["pattern"], `${at} pattern`);
+  if (!FOOT_PATTERN.test(pattern))
+    fail(`${at} pattern`, `${JSON.stringify(pattern)} is not a foot`);
+  return {
+    id: text(o["id"], `${at} id`),
+    nameUr: text(o["nameUr"], `${at} nameUr`),
+    nameEn: text(o["nameEn"], `${at} nameEn`),
+    pattern,
   };
 }
 
@@ -103,6 +139,14 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     fail("artefact", `format ${JSON.stringify(o["format"])}, expected ${CATALOGUE_FORMAT}`);
   const list = o["metres"];
   if (!Array.isArray(list) || list.length === 0) fail("artefact", "expected a list of metres");
+  const feetList = o["feet"];
+  if (!Array.isArray(feetList)) fail("artefact", "expected a list of feet");
+  const feet = feetList.map(foot);
+  const byId = new Map<string, CatalogueFoot>();
+  feet.forEach((f, i) => {
+    if (byId.has(f.id)) fail(`foot ${i}`, `id ${f.id} repeats`);
+    byId.set(f.id, f);
+  });
   const metres = list.map(metre);
   const seen = new Map<string, number>();
   const indices = new Set<number>();
@@ -112,6 +156,13 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     seen.set(m.id, i);
     if (indices.has(m.legacyIndex)) fail(`metre ${i}`, `legacyIndex ${m.legacyIndex} repeats`);
     indices.add(m.legacyIndex);
+    // R-MTR-060: the feet must spell the pattern, or they cannot be aligned.
+    const parts = patternFeet(m.pattern);
+    const named = m.feet.map(
+      (id) => byId.get(id)?.pattern ?? fail(`metre ${i} feet`, `no foot ${id}`),
+    );
+    if (named.length !== parts.length || named.some((p, k) => p !== parts[k]))
+      fail(`metre ${i} feet`, `${m.feet.join("|")} do not spell ${m.pattern}`);
   });
-  return { format: CATALOGUE_FORMAT, metres };
+  return { format: CATALOGUE_FORMAT, feet, metres };
 }

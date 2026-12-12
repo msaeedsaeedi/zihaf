@@ -24,7 +24,7 @@ import {
   resolveConfig,
   tokenise,
 } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { built, legacyDict, ROOT, rows, view } from "./dictionaries.ts";
 
@@ -32,6 +32,7 @@ const catalogue: unknown = JSON.parse(
   JSON.stringify(
     catalogueArtefact(
       readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+      readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
     ),
   ),
 );

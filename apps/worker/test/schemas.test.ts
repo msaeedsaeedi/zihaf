@@ -21,7 +21,7 @@ import {
   type Versions as VersionsT,
 } from "@zihaf/engine";
 import type * as z from "zod";
-import { catalogueArtefact, readMetres } from "@zihaf/data/catalogue";
+import { catalogueArtefact, readFeet, readMetres } from "@zihaf/data/catalogue";
 import { encodeLexicon, keyReadings, readLexicon } from "@zihaf/data/lexicon";
 import { jsonSchema, jsonSchemaText } from "../src/json-schema.ts";
 import {
@@ -60,6 +60,7 @@ const engine = createEngine({
     JSON.stringify(
       catalogueArtefact(
         readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+        readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
       ),
     ),
   ),

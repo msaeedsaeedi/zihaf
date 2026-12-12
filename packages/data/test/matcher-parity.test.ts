@@ -26,12 +26,13 @@ import {
   parityLattice,
   scanParity,
 } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const CAT: ParityCatalogue = parityCatalogue(
   catalogueArtefact(
     readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+    readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
   ),
 );
 

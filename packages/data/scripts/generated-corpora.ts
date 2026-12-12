@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { createEngine, PROFILES } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
@@ -37,7 +37,14 @@ if (!Number.isInteger(perForm) || perForm < 1) throw new Error(`--per-form ${v["
 
 const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
 const lexicon = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "lexicon")))).bytes;
-const catalogue: unknown = JSON.parse(JSON.stringify(catalogueArtefact(metres)));
+const catalogue: unknown = JSON.parse(
+  JSON.stringify(
+    catalogueArtefact(
+      metres,
+      readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
+    ),
+  ),
+);
 const engine = createEngine({ lexicon, catalogue });
 
 // Words from the development Ghalib text only: the held-out part is not read (§7).

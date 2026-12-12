@@ -22,7 +22,7 @@ import {
   snapshot,
   tally,
 } from "../src/behaviour.ts";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { lineKey, splitOf } from "../src/corpus/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { ROOT, rows } from "./dictionaries.ts";
@@ -198,6 +198,7 @@ describe("WP-QA-01: a real change, through the engine", () => {
   const lexicon = encodeLexicon(keyReadings(rows)).bytes;
   const full = catalogueArtefact(
     readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+    readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
   );
   const lines = developmentLines(ROOT).slice(0, 600);
   const before = createEngine({ lexicon, catalogue: JSON.parse(JSON.stringify(full)) as unknown });
@@ -234,6 +235,10 @@ describe("WP-QA-01: a real change, through the engine", () => {
       symlinkSync(join(ROOT, "node_modules"), join(other, "node_modules"));
       mkdirSync(join(other, "data", "catalogue"), { recursive: true });
       symlinkSync(join(ROOT, "data", "lexicon"), join(other, "data", "lexicon"));
+      symlinkSync(
+        join(ROOT, "data", "catalogue", "feet.tsv"),
+        join(other, "data", "catalogue", "feet.tsv"),
+      );
       const tsv = readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8").split("\n");
       const some = lines.slice(0, 200);
       const gone =

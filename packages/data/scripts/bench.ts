@@ -22,7 +22,7 @@ import {
   readOracleLines,
   type Variant,
 } from "../src/bench.ts";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { brotliSize, encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
@@ -44,6 +44,7 @@ const variants = parseVariants(v.variant, Object.keys(DEFAULT_CONFIG)) as Varian
 const lexicon = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "lexicon")))).bytes;
 const artefact = catalogueArtefact(
   readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+  readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
 );
 const catalogue: unknown = JSON.parse(JSON.stringify(artefact));
 const engine = createEngine({ lexicon, catalogue });

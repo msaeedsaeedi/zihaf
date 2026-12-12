@@ -6,8 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, PROFILES } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { createEngine, PROFILES, patternFeet } from "@zihaf/engine";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { mulberry32, readTable } from "../src/corpus/index.ts";
 import { generate, vocabulary } from "../src/generated/run.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
@@ -195,10 +195,29 @@ const LEXICON = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "
 describe("through the engine (both profiles)", () => {
   const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
   const engineWith = (edit?: (a: { metres: { id: string; pattern: string }[] }) => void) => {
-    const a = JSON.parse(JSON.stringify(catalogueArtefact(metres))) as {
-      metres: { id: string; pattern: string }[];
+    const a = JSON.parse(
+      JSON.stringify(
+        catalogueArtefact(
+          metres,
+          readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
+        ),
+      ),
+    ) as {
+      feet: { id: string; nameUr: string; nameEn: string; pattern: string }[];
+      metres: { id: string; pattern: string; feet: string[] }[];
     };
     edit?.(a);
+    // An edited pattern gets feet that spell it, so the decoder's feet check
+    // (R-MTR-060) passes and the edit reaches the matcher.
+    for (const m of a.metres) {
+      const parts = patternFeet(m.pattern);
+      const spelt = m.feet.map((id) => a.feet.find((f) => f.id === id)?.pattern);
+      if (spelt.join("/") === parts.join("/")) continue;
+      m.feet = parts.map((p) => `edited:${p}`);
+      for (const p of parts)
+        if (!a.feet.some((f) => f.id === `edited:${p}`))
+          a.feet.push({ id: `edited:${p}`, nameUr: "رکن", nameEn: "edited", pattern: p });
+    }
     return createEngine({ lexicon: LEXICON, catalogue: a });
   };
   const words = readTable(

@@ -4,11 +4,19 @@
 // before it is written, so a build cannot ship one the engine rejects.
 
 import { type CatalogueArtefact, CATALOGUE_FORMAT, decodeCatalogue } from "@zihaf/engine";
-import type { Metre } from "./model.ts";
+import type { Foot, Metre } from "./model.ts";
 
-export function catalogueArtefact(metres: readonly Metre[]): CatalogueArtefact {
+/** Only the feet some metre uses are kept (R-MTR-060). */
+export function catalogueArtefact(
+  metres: readonly Metre[],
+  feet: readonly Foot[],
+): CatalogueArtefact {
+  const used = new Set(metres.flatMap((m) => m.feet));
   return decodeCatalogue({
     format: CATALOGUE_FORMAT,
+    feet: feet
+      .filter((f) => used.has(f.id))
+      .map((f) => ({ id: f.id, nameUr: f.nameUr, nameEn: f.nameEn, pattern: f.pattern })),
     metres: metres.map((m) => ({
       id: m.id,
       legacyIndex: m.legacyIndex,
@@ -19,6 +27,7 @@ export function catalogueArtefact(metres: readonly Metre[]): CatalogueArtefact {
       usage: m.usage,
       pattern: m.pattern,
       variants: m.variants,
+      feet: m.feet,
     })),
   });
 }

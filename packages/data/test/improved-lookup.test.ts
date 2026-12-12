@@ -16,7 +16,7 @@ import {
   PROVISIONAL_LOOKUP_COSTS,
   resolveConfig,
 } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { built, ROOT, rows } from "./dictionaries.ts";
 
@@ -184,6 +184,7 @@ describe("WP-ENG-15: the switches are engine configuration", () => {
     JSON.stringify(
       catalogueArtefact(
         readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+        readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
       ),
     ),
   );

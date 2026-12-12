@@ -15,7 +15,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { type Costs, createEngine, FLOOR_COSTS, METRE_FREQUENCIES } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../src/catalogue/index.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import { CHOICES, type Choice, learnCosts, type Poem, selectTraining } from "../src/costs/index.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
@@ -35,6 +35,7 @@ const { values: v } = parseArgs({
 const lexicon = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "lexicon")))).bytes;
 const artefact = catalogueArtefact(
   readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+  readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
 );
 const catalogue: unknown = JSON.parse(JSON.stringify(artefact));
 const engine = createEngine({ lexicon, catalogue });
