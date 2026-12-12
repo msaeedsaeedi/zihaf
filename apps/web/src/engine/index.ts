@@ -8,5 +8,7 @@ export { EngineError, type EngineClient, type Ran, type Status } from "./client.
 export const engine = createEngineClient(
   () =>
     new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "zihaf-engine" }),
-  new URL("/", location.href).href,
+  // The page is rendered on the server too, where there is no location; the
+  // worker starts only in the browser (start()).
+  typeof location === "undefined" ? "/" : new URL("/", location.href).href,
 );

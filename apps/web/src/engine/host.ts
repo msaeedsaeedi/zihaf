@@ -184,7 +184,7 @@ export function createHost(deps: HostDeps): Host {
         (e) => {
           engine = e;
           cache = createLineCache();
-          deps.post({ type: "update", state: "ready", versions: e.versions });
+          deps.post({ type: "update", state: "ready", versions: e.versions, metres: e.metres() });
           pump();
         },
         (err: unknown) => {

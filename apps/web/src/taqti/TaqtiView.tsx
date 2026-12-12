@@ -1,0 +1,563 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The taqti view (WP-WEB-03, §8 "Web app views"): one calm column. The
+// metre pin and the diacritics bar sit above the verse; each line is its
+// own field, and its result sits under it: the level, the metre, and the
+// grid on demand. Scans run in the engine worker (WP-WEB-02) as the user
+// types; the latest request wins, so a result never belongs to old text.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { LineResult, MetreEntry, MetreGroup, MetreMatchResult } from "@zihaf/engine";
+import "../styles/taqti.css";
+import { engine, EngineError } from "../engine/index.ts";
+import { formatNumber, type MessageKey } from "../i18n/messages.ts";
+import { lang, t } from "../i18n/store.ts";
+import {
+  DIACRITICS,
+  distinctMatches,
+  type Fixes,
+  firstBreak,
+  fixedFor,
+  type Grid,
+  grid,
+  insertMark,
+  keepFixes,
+  type Notation,
+  poemLines,
+  setFix,
+  showWeight,
+  showWeights,
+} from "./model.ts";
+
+const STORE = { draft: "zihaf.draft", pin: "zihaf.pin", notation: "zihaf.notation" } as const;
+/** Typing pauses this long before a scan is sent; the worker is fast, the eye is not. */
+const SETTLE_MS = 120;
+const GROUPS: readonly MetreGroup[] = ["regular", "rubai", "hindi", "zamzama"];
+
+function load(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function save(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Storage can be blocked; the view still works for this visit.
+  }
+}
+function loadDraft(): string[] {
+  try {
+    const v: unknown = JSON.parse(load(STORE.draft) ?? "null");
+    if (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string")) return v;
+  } catch {
+    // A damaged draft is dropped.
+  }
+  return [""];
+}
+
+const metreName = (m: MetreEntry | undefined, id: string): string =>
+  m === undefined ? id : lang.value === "ur" ? m.nameUr : m.nameEn;
+
+export function TaqtiView() {
+  // The server renders an empty view; what was stored comes in after
+  // hydration, so the first render matches the server's HTML.
+  const [lines, setLines] = useState<string[]>([""]);
+  const [pin, setPin] = useState<string | null>(null);
+  const [notation, setNotation] = useState<Notation>("marks");
+  const [restored, setRestored] = useState(false);
+  const [fixes, setFixes] = useState<Fixes>(new Map());
+  /** Results by line text, from the latest scan. */
+  const [results, setResults] = useState<ReadonlyMap<string, LineResult>>(new Map());
+  const [problem, setProblem] = useState<string | null>(null);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const focusNext = useRef<{ line: number; caret: number } | null>(null);
+  const lastFocus = useRef(0);
+  const status = engine.status.value;
+  const metres = useMemo(
+    () => new Map((status.state === "ready" ? status.metres : []).map((m) => [m.id, m])),
+    [status],
+  );
+
+  useEffect(() => {
+    engine.start();
+    setLines(loadDraft());
+    setPin(load(STORE.pin));
+    setNotation(load(STORE.notation) === "digits" ? "digits" : "marks");
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (restored) save(STORE.draft, JSON.stringify(lines));
+  }, [lines, restored]);
+  useEffect(() => {
+    if (restored) save(STORE.pin, pin);
+  }, [pin, restored]);
+  useEffect(() => {
+    if (restored) save(STORE.notation, notation);
+  }, [notation, restored]);
+  // A stored pin the catalogue no longer has is dropped, not sent.
+  useEffect(() => {
+    if (pin !== null && status.state === "ready" && !metres.has(pin)) setPin(null);
+  }, [pin, status, metres]);
+
+  const scanned = useMemo(() => poemLines(lines), [lines]);
+  useEffect(() => setFixes((f) => keepFixes(f, scanned)), [scanned]);
+
+  useEffect(() => {
+    if (scanned.length === 0) {
+      setResults(new Map());
+      return;
+    }
+    const timer = setTimeout(() => {
+      const fixed = fixedFor(scanned, fixes);
+      engine
+        .run("scanPoem", {
+          lines: scanned.map((l) => l.text),
+          ...(pin !== null && { metre: pin }),
+          ...(fixed.length > 0 && { fixed }),
+        })
+        .then(({ result }) => {
+          setResults(new Map(scanned.map((l, i) => [l.text, result.lines[i] as LineResult])));
+          setProblem(null);
+        })
+        .catch((e: unknown) => {
+          if (e instanceof EngineError && (e.code === "superseded" || e.code === "cancelled"))
+            return;
+          setProblem(e instanceof Error ? e.message : String(e));
+        });
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [scanned, pin, fixes]);
+
+  useLayoutEffect(() => {
+    const f = focusNext.current;
+    if (!f) return;
+    focusNext.current = null;
+    const el = inputs.current[f.line];
+    el?.focus();
+    el?.setSelectionRange(f.caret, f.caret);
+  });
+
+  function edit(next: string[], focus?: { line: number; caret: number }): void {
+    if (focus) focusNext.current = focus;
+    setLines(next.length === 0 ? [""] : next);
+  }
+
+  function onKeyDown(i: number, e: KeyboardEvent): void {
+    const el = e.currentTarget as HTMLInputElement;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? start;
+    const text = lines[i] ?? "";
+    if (e.key === "Enter") {
+      e.preventDefault();
+      edit([...lines.slice(0, i), text.slice(0, start), text.slice(end), ...lines.slice(i + 1)], {
+        line: i + 1,
+        caret: 0,
+      });
+    } else if (e.key === "Backspace" && start === 0 && end === 0 && i > 0) {
+      e.preventDefault();
+      const prev = lines[i - 1] ?? "";
+      edit([...lines.slice(0, i - 1), prev + text, ...lines.slice(i + 1)], {
+        line: i - 1,
+        caret: prev.length,
+      });
+    } else if (
+      e.key === "Delete" &&
+      start === text.length &&
+      end === start &&
+      i < lines.length - 1
+    ) {
+      e.preventDefault();
+      edit([...lines.slice(0, i), text + (lines[i + 1] ?? ""), ...lines.slice(i + 2)], {
+        line: i,
+        caret: text.length,
+      });
+    } else if ((e.key === "ArrowUp" && i > 0) || (e.key === "ArrowDown" && i < lines.length - 1)) {
+      e.preventDefault();
+      const to = e.key === "ArrowUp" ? i - 1 : i + 1;
+      focusNext.current = { line: to, caret: Math.min(start, (lines[to] ?? "").length) };
+      setLines([...lines]);
+    }
+  }
+
+  function onPaste(i: number, e: ClipboardEvent): void {
+    const pasted = e.clipboardData?.getData("text/plain") ?? "";
+    if (!/[\r\n]/.test(pasted)) return;
+    e.preventDefault();
+    const el = e.currentTarget as HTMLInputElement;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? start;
+    const text = lines[i] ?? "";
+    const parts = pasted.split(/\r\n|\r|\n/);
+    parts[0] = text.slice(0, start) + (parts[0] ?? "");
+    const last = parts.length - 1;
+    const caret = (parts[last] ?? "").length;
+    parts[last] = (parts[last] ?? "") + text.slice(end);
+    edit([...lines.slice(0, i), ...parts, ...lines.slice(i + 1)], { line: i + last, caret });
+  }
+
+  function mark(m: string): void {
+    const i = lastFocus.current;
+    const el = inputs.current[i];
+    const text = lines[i] ?? "";
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? start;
+    const r = insertMark(text, start, end, m);
+    edit(
+      lines.map((l, j) => (j === i ? r.text : l)),
+      { line: i, caret: r.caret },
+    );
+  }
+
+  const ordered = scanned.map((l) => results.get(l.text));
+  const breakAt = firstBreak(ordered.filter((r): r is LineResult => r !== undefined));
+  const breakLine = breakAt < 0 ? undefined : scanned.filter((l) => results.has(l.text))[breakAt];
+  const allChecked = scanned.length > 0 && ordered.every((r) => r !== undefined);
+
+  return (
+    <div class="taqti">
+      <div class="taqti-tools">
+        <label class="pin">
+          <span>{t("pin.label")}</span>
+          <select
+            value={pin ?? ""}
+            disabled={status.state !== "ready"}
+            onChange={(e) => setPin((e.currentTarget as HTMLSelectElement).value || null)}
+          >
+            <option value="">{t("pin.auto")}</option>
+            {GROUPS.map((g) => (
+              <optgroup key={g} label={t(`pin.${g}` as MessageKey)}>
+                {[...metres.values()]
+                  .filter((m) => m.group === g)
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {metreName(m, m.id)}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+          {pin !== null && (
+            <button type="button" class="quiet" onClick={() => setPin(null)}>
+              {t("pin.clear")}
+            </button>
+          )}
+        </label>
+        <div class="marks" role="toolbar" aria-label={t("marks.label")}>
+          {DIACRITICS.map((d) => (
+            <button
+              key={d.key}
+              type="button"
+              title={t(`marks.${d.key}` as MessageKey)}
+              aria-label={t(`marks.${d.key}` as MessageKey)}
+              // Keep the caret in the line being written.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => mark(d.mark)}
+            >
+              <span lang="ur">{`◌${d.mark}`}</span>
+            </button>
+          ))}
+        </div>
+        <div class="notation" role="group" aria-label={t("notation.label")}>
+          {(["marks", "digits"] as const).map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={notation === n}
+              onClick={() => setNotation(n)}
+              dir="ltr"
+            >
+              {n === "marks" ? "= -" : "2 1"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {status.state === "loading" && <p class="muted">{t("taqti.loading")}</p>}
+      {status.state === "failed" && <p class="problem">{t("taqti.failed")}</p>}
+      {problem !== null && <p class="problem">{problem}</p>}
+
+      {allChecked && scanned.length > 1 && (
+        <p class="summary">
+          {breakLine === undefined ? (
+            t("summary.allFit")
+          ) : (
+            <>
+              {t("summary.break")}{" "}
+              <a
+                href={`#line-${breakLine.at}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  inputs.current[breakLine.at]?.focus();
+                }}
+              >
+                {t("taqti.line")} {formatNumber(breakLine.at + 1, lang.value)}
+              </a>
+            </>
+          )}
+        </p>
+      )}
+
+      <ol class="lines" aria-label={t("taqti.editor")}>
+        {lines.map((text, i) => {
+          const r = text.trim() === "" ? undefined : results.get(text);
+          return (
+            <li key={i} id={`line-${i}`}>
+              <input
+                ref={(el) => {
+                  inputs.current[i] = el;
+                }}
+                class="line"
+                dir="rtl"
+                lang="ur"
+                value={text}
+                placeholder={i === 0 ? t("taqti.placeholder") : undefined}
+                aria-label={`${t("taqti.line")} ${formatNumber(i + 1, lang.value)}`}
+                onInput={(e) =>
+                  setLines(
+                    lines.map((l, j) =>
+                      j === i ? (e.currentTarget as HTMLInputElement).value : l,
+                    ),
+                  )
+                }
+                onFocus={() => {
+                  lastFocus.current = i;
+                }}
+                onKeyDown={(e) => onKeyDown(i, e)}
+                onPaste={(e) => onPaste(i, e)}
+              />
+              {text.trim() !== "" &&
+                (r === undefined ? (
+                  <p class="result pending" aria-hidden="true">
+                    …
+                  </p>
+                ) : (
+                  <LineView
+                    text={text}
+                    result={r}
+                    metres={metres}
+                    notation={notation}
+                    open={open.has(text)}
+                    onToggle={() => {
+                      const next = new Set(open);
+                      if (!next.delete(text)) next.add(text);
+                      setOpen(next);
+                    }}
+                    onFix={(word, reading) => setFixes((f) => setFix(f, text, word, reading))}
+                    fixed={fixes.get(text)}
+                  />
+                ))}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+interface LineProps {
+  readonly text: string;
+  readonly result: LineResult;
+  readonly metres: ReadonlyMap<string, MetreEntry>;
+  readonly notation: Notation;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+  readonly onFix: (word: number, reading: number | null) => void;
+  readonly fixed: ReadonlyMap<number, number> | undefined;
+}
+
+/** One line's result: one plain message, details on demand (calm, §8). */
+function LineView(p: LineProps) {
+  const [shown, setShown] = useState(0);
+  const matches = distinctMatches(p.result.matches, (id) => metreName(p.metres.get(id), id));
+  const match: MetreMatchResult | undefined = matches[shown] ?? matches[0];
+  useEffect(() => setShown(0), [p.result]);
+  const level = p.result.level;
+  const reason =
+    p.result.diagnostics.find((d) => d.severity === "error") ?? p.result.diagnostics[0];
+  const g = match ? grid(p.result, match, p.metres.get(match.metreId)) : null;
+  return (
+    <div class={`result ${level}`}>
+      <p class="level">
+        <span class="badge" aria-hidden="true">
+          {level === "fits" ? "✓" : level === "noFit" ? "✗" : "–"}
+        </span>
+        <span>{t(`level.${level}` as MessageKey)}</span>
+        {match && (
+          <span class="metre">{metreName(p.metres.get(match.metreId), match.metreId)}</span>
+        )}
+        {level === "notChecked" && reason && (
+          <span class="reason" lang="en" dir="ltr">
+            {reason.message.en}
+            {reason.span && ` (${p.text.slice(reason.span.start, reason.span.end)})`}
+          </span>
+        )}
+        {g && (
+          <button type="button" class="quiet" aria-expanded={p.open} onClick={p.onToggle}>
+            {p.open ? t("result.hide") : t("result.show")}
+          </button>
+        )}
+      </p>
+      {p.open && matches.length > 1 && (
+        <p class="also">
+          {t("result.also")}{" "}
+          {matches.map((m, i) => (
+            <button
+              key={m.metreId}
+              type="button"
+              class="quiet"
+              aria-pressed={i === shown}
+              onClick={() => setShown(i)}
+            >
+              {metreName(p.metres.get(m.metreId), m.metreId)}
+            </button>
+          ))}
+        </p>
+      )}
+      {p.open && g && match && (
+        <GridView
+          grid={g}
+          result={p.result}
+          notation={p.notation}
+          onFix={p.onFix}
+          fixed={p.fixed}
+          example={p.metres.get(match.metreId)?.examples[0]}
+        />
+      )}
+    </div>
+  );
+}
+
+interface GridProps {
+  readonly grid: Grid;
+  readonly result: LineResult;
+  readonly notation: Notation;
+  readonly onFix: (word: number, reading: number | null) => void;
+  readonly fixed: ReadonlyMap<number, number> | undefined;
+  readonly example: string | undefined;
+}
+
+/** Words over syllable cells, feet as bands; a tap opens the word (FR-TAQ-02, -03, -06). */
+function GridView(p: GridProps) {
+  const [word, setWord] = useState<number | null>(null);
+  // A word that adds no syllable (a joined و) is shown with the word before it.
+  const shown = p.grid.words.filter((w) => w.cells.length > 0);
+  const label = (w: (typeof shown)[number]): string => {
+    const joined = p.grid.words.filter(
+      (x) =>
+        x.word > w.word &&
+        x.cells.length === 0 &&
+        !shown.some((s) => s.word > w.word && s.word < x.word),
+    );
+    return [w.surface, ...joined.map((x) => x.surface)].join(" ");
+  };
+  const explain = (weight: "=" | "-" | null, flexible: boolean): string =>
+    [
+      weight === "=" ? t("cell.long") : weight === "-" ? t("cell.short") : t("cell.open"),
+      ...(flexible && weight !== null ? [t("cell.flexible")] : []),
+    ].join(" · ");
+  const open = word === null ? undefined : p.grid.words[word];
+  const analysis = word === null ? undefined : p.result.words[word];
+  return (
+    <div class="grid-wrap">
+      <div class="grid" dir="rtl">
+        {shown.map((w) => {
+          const from = (w.cells[0]?.at ?? 0) + 1;
+          const to = (w.cells[w.cells.length - 1]?.at ?? 0) + 2;
+          return (
+            <button
+              key={`w${w.word}`}
+              type="button"
+              class={`word${w.readings > 1 ? " ambiguous" : ""}${word === w.word ? " active" : ""}`}
+              style={{ gridColumn: `${from} / ${to}`, gridRow: 1 }}
+              aria-expanded={word === w.word}
+              onClick={() => setWord(word === w.word ? null : w.word)}
+              lang="ur"
+            >
+              {label(w)}
+            </button>
+          );
+        })}
+        {shown.flatMap((w) =>
+          w.cells.map((c) => (
+            <button
+              key={`c${c.at}`}
+              type="button"
+              class={`cell ${c.weight === "=" ? "long" : c.weight === "-" ? "short" : "open"}${c.flexible ? " flexible" : ""}`}
+              style={{ gridColumn: c.at + 1, gridRow: 2 }}
+              title={explain(c.weight, c.flexible)}
+              aria-label={explain(c.weight, c.flexible)}
+              onClick={() => setWord(w.word)}
+              dir="ltr"
+            >
+              {showWeight(c.weight, p.notation)}
+            </button>
+          )),
+        )}
+        {p.grid.feet.map((f, i) => (
+          <span
+            key={`f${i}`}
+            class="foot"
+            style={{ gridColumn: `${f.first + 1} / ${f.last + 2}`, gridRow: 3 }}
+            lang={lang.value}
+          >
+            {lang.value === "ur" ? f.nameUr : f.nameEn}
+          </span>
+        ))}
+      </div>
+      {open && analysis && (
+        <div class="word-panel">
+          <p class="word-title" lang="ur">
+            {analysis.surface}
+          </p>
+          {open.readings > 1 && <p class="muted">{t("word.ambiguous")}</p>}
+          {open.readings > 1 && (
+            <fieldset>
+              <legend>{t("word.readings")}</legend>
+              <label>
+                <input
+                  type="radio"
+                  name={`reading-${open.word}`}
+                  checked={p.fixed?.get(open.word) === undefined}
+                  onChange={() => p.onFix(open.word, null)}
+                />
+                {t("word.auto")}
+              </label>
+              {analysis.readings.map((r, k) => (
+                <label key={k}>
+                  <input
+                    type="radio"
+                    name={`reading-${open.word}`}
+                    checked={p.fixed?.get(open.word) === k}
+                    onChange={() => p.onFix(open.word, k)}
+                  />
+                  <span dir="ltr" class={k === open.reading ? "used" : undefined}>
+                    {showWeights(r.weights, p.notation)}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {open.rules.length > 0 && (
+            <p class="rules">
+              {t("word.rules")}:{" "}
+              <span dir="ltr" lang="en">
+                {open.rules.join(", ")}
+              </span>
+            </p>
+          )}
+          <button type="button" class="quiet" onClick={() => setWord(null)}>
+            {t("word.close")}
+          </button>
+        </div>
+      )}
+      {p.example !== undefined && (
+        <p class="example">
+          {t("metre.example")}: <span lang="ur">{p.example}</span>
+        </p>
+      )}
+    </div>
+  );
+}

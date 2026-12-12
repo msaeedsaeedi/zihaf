@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The taqti view's logic, apart from rendering (WP-WEB-03, §8 "Web app
+// views"): which lines are scanned, which readings the user fixed, and the
+// grid of words over syllable cells with their feet. Pure, so the tests
+// check it against engine results without a browser.
+import type {
+  LineResult,
+  MetreEntry,
+  MetreMatchResult,
+  PoemFixedReading,
+  WordAnalysis,
+} from "@zihaf/engine";
+
+/** A line of the editor that is scanned: its place in the editor and its text. */
+export interface PoemLine {
+  readonly at: number;
+  readonly text: string;
+}
+
+/** The editor's lines that hold text; blank lines separate stanzas and are not scanned. */
+export function poemLines(lines: readonly string[]): PoemLine[] {
+  return lines.flatMap((text, at) => (text.trim() === "" ? [] : [{ at, text }]));
+}
+
+/**
+ * Readings the user chose (FR-TAQ-06), kept by the line's text: an edit to a
+ * line drops its choices, because word indices may no longer mean the same
+ * words; other lines keep theirs, wherever they move.
+ */
+export type Fixes = ReadonlyMap<string, ReadonlyMap<number, number>>;
+
+export function setFix(fixes: Fixes, text: string, word: number, reading: number | null): Fixes {
+  const next = new Map(fixes);
+  const line = new Map(fixes.get(text));
+  if (reading === null) line.delete(word);
+  else line.set(word, reading);
+  if (line.size === 0) next.delete(text);
+  else next.set(text, line);
+  return next;
+}
+
+/** The scan input's fixed readings for these lines (`line` indexes `lines`). */
+export function fixedFor(lines: readonly PoemLine[], fixes: Fixes): PoemFixedReading[] {
+  return lines.flatMap((l, line) =>
+    [...(fixes.get(l.text) ?? [])].map(([word, reading]) => ({ line, word, reading })),
+  );
+}
+
+/** Choices whose line is still in the poem; the rest are dropped. */
+export function keepFixes(fixes: Fixes, lines: readonly PoemLine[]): Fixes {
+  const texts = new Set(lines.map((l) => l.text));
+  return new Map([...fixes].filter(([text]) => texts.has(text)));
+}
+
+export type Weight = "=" | "-";
+
+/** One syllable cell: its weight in the metre and whether the word left it open. */
+export interface Cell {
+  /** Index into the match's weights. */
+  readonly at: number;
+  /** As the metre reads it; null where nothing says (Hindi and zamzama, #133). */
+  readonly weight: Weight | null;
+  /** The word's weight here was flexible (`x`): the metre decided it. */
+  readonly flexible: boolean;
+  /** Index into the grid's feet, or -1. */
+  readonly foot: number;
+}
+
+export interface GridWord {
+  readonly word: number;
+  readonly surface: string;
+  readonly cells: readonly Cell[];
+  /** Rules behind this word's weights in the match, cross-word rules included (R-MTR-070). */
+  readonly rules: readonly string[];
+  /** The reading the match used, and how many the word has. */
+  readonly reading: number;
+  readonly readings: number;
+}
+
+export interface GridFoot {
+  readonly nameUr: string;
+  readonly nameEn: string;
+  readonly first: number;
+  readonly last: number;
+}
+
+export interface Grid {
+  readonly words: readonly GridWord[];
+  readonly feet: readonly GridFoot[];
+}
+
+/**
+ * How the metre reads each of the match's weights. A flexible `x` takes the
+ * weight of its place in the foot over it; an extra short past the foot's
+ * pattern (R-MTR-002, R-MTR-003) is short. Without feet (Hindi, zamzama:
+ * #133) only fixed weights are known.
+ */
+export function metreWeights(
+  match: MetreMatchResult,
+  metre: MetreEntry | undefined,
+): (Weight | null)[] {
+  const ws = Array.from(match.weights ?? "");
+  const out: (Weight | null)[] = ws.map((w) => (w === "=" || w === "-" ? w : null));
+  if (!match.feet || !metre) return out;
+  const patterns = metre.pattern.split(/[/+]/);
+  match.feet.forEach((f, i) => {
+    const marks = patterns[i]?.match(/\(=\)|[=-]/g) ?? [];
+    for (let at = f.first; at <= f.last; at++) {
+      const mark = marks[at - f.first];
+      if (out[at] === null) out[at] = mark === undefined ? "-" : mark === "-" ? "-" : "=";
+    }
+  });
+  return out;
+}
+
+/** Words over syllable cells, with feet as bands (§8 "Taqti grid"). */
+export function grid(
+  line: LineResult,
+  match: MetreMatchResult,
+  metre: MetreEntry | undefined,
+): Grid | null {
+  if (!match.spans || !match.weights || !match.path) return null;
+  const read = metreWeights(match, metre);
+  const footOf = (at: number): number =>
+    match.feet?.findIndex((f) => at >= f.first && at <= f.last) ?? -1;
+  const words = line.words.map((w: WordAnalysis, word): GridWord => {
+    const span = match.spans?.[word] ?? { start: 0, end: 0, rules: [] };
+    const cells: Cell[] = [];
+    for (let at = span.start; at < span.end; at++)
+      cells.push({
+        at,
+        weight: read[at] ?? null,
+        flexible: match.weights?.[at] === "x",
+        foot: footOf(at),
+      });
+    return {
+      word,
+      surface: w.surface,
+      cells,
+      rules: span.rules,
+      reading: match.path?.[word] ?? -1,
+      readings: w.readings.length,
+    };
+  });
+  const feet = (match.feet ?? []).map((f) => ({
+    nameUr: f.nameUr,
+    nameEn: f.nameEn,
+    first: f.first,
+    last: f.last,
+  }));
+  return { words, feet };
+}
+
+export type Notation = "marks" | "digits";
+
+/** A weight as the notation switch shows it (§8): `=`/`-` or 2/1. */
+export function showWeight(w: Weight | null, notation: Notation): string {
+  if (w === null) return notation === "marks" ? "x" : "·";
+  if (notation === "digits") return w === "=" ? "2" : "1";
+  return w;
+}
+
+/** A reading's weights in the notation; `x` (flexible) stays as it is in marks. */
+export function showWeights(weights: string, notation: Notation): string {
+  if (notation === "marks") return weights;
+  return Array.from(weights, (c) => (c === "=" ? "2" : c === "-" ? "1" : "x")).join(" ");
+}
+
+/**
+ * One match per metre name, the best first. The catalogue keeps some
+ * metres as two entries under one name (a first foot of either shape, as
+ * khafif's `=-==` and `--==`); the view names each once and shows the
+ * entry that matched best.
+ */
+export function distinctMatches(
+  matches: readonly MetreMatchResult[],
+  nameOf: (id: string) => string,
+): MetreMatchResult[] {
+  const seen = new Set<string>();
+  return matches.filter((m) => {
+    const name = nameOf(m.metreId);
+    return !seen.has(name) && seen.add(name);
+  });
+}
+
+/** The first scanned line that does not fit, for "where it breaks" (§8). */
+export function firstBreak(results: readonly LineResult[]): number {
+  return results.findIndex((r) => r.level === "noFit");
+}
+
+/**
+ * Diacritics the bar offers (§8): marks that choose a reading. Izafat is
+ * typed as a zer on the word's last letter, or a hamza above on ہ and ی.
+ */
+export const DIACRITICS = [
+  { mark: "ِ", key: "zer" },
+  { mark: "َ", key: "zabar" },
+  { mark: "ُ", key: "pesh" },
+  { mark: "ْ", key: "jazm" },
+  { mark: "ّ", key: "tashdid" },
+  { mark: "ٰ", key: "khariZabar" },
+  { mark: "ٔ", key: "hamza" },
+] as const;
+
+/** Text with `mark` put at the caret (replacing a selection), and the caret after it. */
+export function insertMark(
+  text: string,
+  start: number,
+  end: number,
+  mark: string,
+): { text: string; caret: number } {
+  return { text: text.slice(0, start) + mark + text.slice(end), caret: start + mark.length };
+}

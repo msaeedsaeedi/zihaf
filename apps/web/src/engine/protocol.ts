@@ -3,7 +3,14 @@
 // worker is one more channel over the operation table (ADR-021): a request
 // names an operation and carries its input, and the worker checks the
 // table's ceilings for the `worker` channel before it runs it.
-import type { IslahInput, IslahResult, PoemResult, ScanInput, Versions } from "@zihaf/engine";
+import type {
+  IslahInput,
+  IslahResult,
+  MetreEntry,
+  PoemResult,
+  ScanInput,
+  Versions,
+} from "@zihaf/engine";
 
 /** The operations the page runs in the worker. */
 export interface Operations {
@@ -47,7 +54,16 @@ export type Reply =
       readonly loaded: number;
       readonly total: number;
     }
-  | { readonly type: "update"; readonly state: "ready"; readonly versions: Versions }
+  /**
+   * Ready, with the catalogue's metres for the metre pin: sent once here, so
+   * listing them never takes the place of a scan (latest request wins).
+   */
+  | {
+      readonly type: "update";
+      readonly state: "ready";
+      readonly versions: Versions;
+      readonly metres: readonly MetreEntry[];
+    }
   | {
       readonly type: "result";
       readonly id: number;
