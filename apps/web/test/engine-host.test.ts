@@ -219,3 +219,38 @@ describe("engine host", () => {
     expect(loads).toBe(1);
   });
 });
+
+describe("engine host: fixed readings (FR-TAQ-06)", () => {
+  test("a fix is part of a line's cache key, and the result equals the operation table's", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    const word = engine.scanLine(LINES[1] ?? "").words.findIndex((w) => w.readings.length >= 2);
+    expect(word).toBeGreaterThanOrEqual(0);
+    host.handle(scan(1, LINES));
+    await host.idle();
+    const fixed = [{ line: 1, word, reading: 1 }];
+    host.handle(scan(2, LINES, { fixed }));
+    await host.idle();
+    const r = results()[1];
+    expect(r?.type === "result" && r.computed).toBe(1);
+    expect(r?.type === "result" && r.result).toEqual(
+      OPERATIONS.scanPoem.run(engine, { lines: LINES, fixed }),
+    );
+  });
+
+  test.each([
+    ["not a list", { fixed: 3 }],
+    ["a negative index", { fixed: [{ line: 0, word: -1, reading: 0 }] }],
+    ["a missing field", { fixed: [{ line: 0, word: 0 }] }],
+    ["for a line not sent", { fixed: [{ line: 99, word: 0, reading: 0 }] }],
+  ])("rejects fixed readings that are %s", async (_name, extra) => {
+    const { host, release, errors } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(9, LINES, extra));
+    await host.idle();
+    const e = errors()[0];
+    expect(e?.type === "error" && [e.id, e.code]).toEqual([9, "input"]);
+  });
+});

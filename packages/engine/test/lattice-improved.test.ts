@@ -319,3 +319,29 @@ describe("improvedLattice", () => {
     expect(() => improvedLattice(line("دل:=?"))).toThrow("is not =, - or x");
   });
 });
+
+describe("R-CRW-010: an edge names the word's own reading it came from", () => {
+  test("izafat on a ی-final word with two readings keeps each edge's reading index", () => {
+    // ی-final izafat gives two codes per reading (`-x` and `x` appended),
+    // so indices into the expanded list would run past the word's readings.
+    const lat = improvedLattice([
+      {
+        word: "میریِ",
+        readings: [
+          { code: "=x", rules: [], cost: 0 },
+          { code: "==", rules: [], cost: 0 },
+        ],
+      },
+      { word: "دل", readings: [{ code: "=", rules: [], cost: 0 }] },
+    ]);
+    const first = lat[0] ?? [];
+    expect(first.length).toBeGreaterThan(2);
+    expect(new Set(first.map((e) => e.reading))).toEqual(new Set([0, 1]));
+    expect(
+      first
+        .filter((e) => e.reading === 1)
+        .every((e) => e.code.startsWith("=-") || e.code.startsWith("==")),
+    ).toBe(true);
+    expect(first.filter((e) => e.reading === 0).every((e) => !e.code.startsWith("=="))).toBe(true);
+  });
+});

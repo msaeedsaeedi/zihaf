@@ -9,7 +9,7 @@
 
 import type { MetreGroup } from "../catalogue/artefact.ts";
 import type { Profile } from "./config.ts";
-import type { Engine } from "./engine.ts";
+import type { Engine, PoemFixedReading } from "./engine.ts";
 import type { IslahResult, MetreEntry, PoemResult, Versions } from "./result.ts";
 
 export const CHANNELS = ["worker", "cli", "http", "mcp"] as const;
@@ -25,6 +25,8 @@ export interface Limits {
 
 export interface ScanInput {
   readonly lines: string[];
+  /** Readings the user chose (FR-TAQ-06). */
+  readonly fixed?: PoemFixedReading[];
   readonly profile?: Profile;
   readonly metreGroups?: MetreGroup[];
 }
@@ -68,10 +70,14 @@ export const OPERATIONS = {
     result: "PoemResult",
     limits: POEM_LIMITS,
     run: (engine, input) =>
-      engine.scanPoem(input.lines, {
-        ...(input.profile && { profile: input.profile }),
-        ...(input.metreGroups && { metreGroups: input.metreGroups }),
-      }),
+      engine.scanPoem(
+        input.lines,
+        {
+          ...(input.profile && { profile: input.profile }),
+          ...(input.metreGroups && { metreGroups: input.metreGroups }),
+        },
+        input.fixed,
+      ),
   } satisfies Operation<ScanInput, PoemResult>,
   islah: {
     name: "islah",

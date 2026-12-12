@@ -164,12 +164,20 @@ export const MetreEntryOrNull = named("MetreEntryOrNull", MetreEntry.nullable())
 // ceilings per channel (checkLimits), not part of the shape.
 const lines = z.array(text).min(1);
 const profile = z.enum(PROFILES).exactOptional();
+// A reading the user chose (FR-TAQ-06). Indices only: whether the word and
+// reading exist is known after the scan, whose line result reports a fix
+// that names none; a channel rejects a line index past the lines sent.
+export const FixedReading = named(
+  "FixedReading",
+  z.strictObject({ line: count, word: count, reading: count }),
+);
 export const ScanInput = named(
   "ScanInput",
   z.strictObject({
     lines,
     profile,
     metreGroups: z.array(z.enum(METRE_GROUPS)).min(1).exactOptional(),
+    fixed: z.array(FixedReading).exactOptional(),
   }),
 );
 export const IslahInput = named(
