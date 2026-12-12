@@ -214,7 +214,15 @@ export function createEngine(
   const lex: Lexicon = openLexicon(artefacts.lexicon);
   const artefact: CatalogueArtefact = decodeCatalogue(artefacts.catalogue);
   const feetById = new Map(artefact.feet.map((f) => [f.id, f]));
-  const base = resolveConfig(DEFAULT_CONFIG, config);
+  const ids = new Set(artefact.metres.map((m) => m.id));
+  // A pin is checked here: resolveConfig does not know the catalogue.
+  const resolve = (b: EngineConfig, o?: Partial<EngineConfig>): EngineConfig => {
+    const c = resolveConfig(b, o);
+    if (c.metre !== null && !ids.has(c.metre))
+      throw new RangeError(`config: no metre ${JSON.stringify(c.metre)}`);
+    return c;
+  };
+  const base = resolve(DEFAULT_CONFIG, config);
   const lexiconVersion = hash53(artefacts.lexicon);
   const catalogueVersion = hash53(JSON.stringify(artefact));
   const versionsFor = (c: EngineConfig): Versions => ({
@@ -228,19 +236,23 @@ export function createEngine(
   // Catalogues per set of metre groups, built when first needed.
   const parityCats = new Map<string, ParityCatalogue>();
   const improvedCats = new Map<string, ImprovedCatalogue>();
-  const only = (groups: readonly MetreGroup[]): CatalogueArtefact => ({
+  // A pin selects its metre alone, whatever the groups (R-RNK-060, FR-ISL-04).
+  const only = (c: EngineConfig): CatalogueArtefact => ({
     ...artefact,
-    metres: artefact.metres.filter((m) => groups.includes(m.group)),
+    metres: artefact.metres.filter((m) =>
+      c.metre === null ? c.metreGroups.includes(m.group) : m.id === c.metre,
+    ),
   });
+  const selection = (c: EngineConfig): string => c.metre ?? c.metreGroups.join();
   const parityCat = (c: EngineConfig): ParityCatalogue => {
-    const k = c.metreGroups.join();
-    const cat = parityCats.get(k) ?? parityCatalogue(only(c.metreGroups));
+    const k = selection(c);
+    const cat = parityCats.get(k) ?? parityCatalogue(only(c));
     parityCats.set(k, cat);
     return cat;
   };
   const improvedCat = (c: EngineConfig): ImprovedCatalogue => {
-    const k = `${c.metreGroups.join()} ${JSON.stringify(c.costs.metre)}`;
-    const cat = improvedCats.get(k) ?? improvedCatalogue(only(c.metreGroups), c.costs.metre);
+    const k = `${selection(c)} ${JSON.stringify(c.costs.metre)}`;
+    const cat = improvedCats.get(k) ?? improvedCatalogue(only(c), c.costs.metre);
     improvedCats.set(k, cat);
     return cat;
   };
@@ -436,7 +448,7 @@ export function createEngine(
     overrides?: Partial<EngineConfig>,
     fixed: readonly FixedReading[] = [],
   ): LineResult {
-    const c = resolveConfig(base, overrides);
+    const c = resolve(base, overrides);
     const counters: Counters = { states: 0, edges: 0, ops: 0 };
     const r =
       c.profile === "parity"
@@ -504,7 +516,7 @@ export function createEngine(
     islah,
     traceImproved: (text, overrides) => {
       let t: ImprovedTrace | undefined;
-      const c = resolveConfig(base, { ...overrides, profile: "improved" });
+      const c = resolve(base, { ...overrides, profile: "improved" });
       scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, [], (x) => {
         t = x;
       });

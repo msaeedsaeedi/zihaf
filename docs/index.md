@@ -61,6 +61,7 @@
 | 1.0.45 | 12 Dec 2026 | Engine worker (WP-WEB-02, #42): the worker protocol (INT-03) as built, with `run` over the operation table, latest-wins superseding and error codes; the line cache (FR-TAQ-04); artefact loading with SHA-256 checks and Cache Storage. App. C, §8, §9 RS-01, §10. |
 | 1.0.46 | 12 Dec 2026 | Feet (R-MTR-060, #132): the catalogue artefact (format 2) carries the feet, and matches of regular and rubai metres name their feet over the syllables; Hindi and zamzama stay null (#133). §6, App. A, rules. |
 | 1.0.47 | 12 Dec 2026 | Fixed readings (FR-TAQ-06, #134): scan input `fixed` keeps a chosen reading per word, in both profiles and through the web worker's line cache; an `inp.no_such_reading` error for a fix that names none, `inp.fixed_twice` for a word fixed twice. Improved-profile `path` now indexes the word's own readings after izafat (R-CRW-010). App. A, App. C. |
+| 1.0.48 | 12 Dec 2026 | A pinned metre (R-RNK-060, FR-ISL-04, #135): configuration and scan input `metre` checks each line against one metre and lists no other match; an unknown ID is an input error. Islah against the pin waits for WP-ENG-08. Rules, App. C. |
 
 ## Status {.unnumbered}
 

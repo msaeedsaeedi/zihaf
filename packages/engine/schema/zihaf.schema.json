@@ -614,6 +614,9 @@
             "enum": ["regular", "rubai", "hindi", "zamzama"]
           }
         },
+        "metre": {
+          "type": "string"
+        },
         "fixed": {
           "type": "array",
           "items": {

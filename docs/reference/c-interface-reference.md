@@ -15,12 +15,15 @@
 
 **Fixed readings (FR-TAQ-06).** A scan can fix a word's reading: `fixed` lists `{line, word, reading}`, indices into the poem's lines, the line result's `words` and the word's `readings` (`scanLine` takes them without `line`). The scan keeps only that reading's lattice edges for the word, in both profiles; the result still lists every reading, so a view can offer the others. A fix that names no reading is an input error: the line result carries an `inp.no_such_reading` error, also on a line that is not checked, and the fix is ignored. A second fix for the same word gives `inp.fixed_twice`; the first stands. A parity reading with the same code as the word's first has no edge of its own (legacy builds one per distinct code), so the first's edges stand for it, and `path` still names the reading chosen. The web worker rejects a fix for a line it was not sent (code `input`) and keys its line cache on a line's fixes.
 
+**A pinned metre (R-RNK-060, FR-ISL-04).** Scan input `metre` pins one metre by its ID (configuration `metre`). The line result is `fits` with that metre's match alone, the same match the unpinned scan gives for it, or `noFit`. The pin is part of the configuration hash, so the web worker's line cache keeps pinned and unpinned results apart. The engine checks the ID against its catalogue and throws a `RangeError` for one it does not have; the web worker answers that with code `input`. Islah takes the pin too, but only for its line result: diagnosing a line against the pinned metre is WP-ENG-08 (R-ISL-020).
+
 | Configuration | Meaning | Default |
 |------------------------------|----------------------------------------------------------------------------------------------------|--------------------------|
 | `profile` | parity or improved | improved |
 | `islahBudget` | maximum edits considered; a channel may set a lower ceiling (below) | 3 |
 | `maxReadingsPerWord` | cap on readings kept per word, improved profile (the parity profile keeps legacy's readings) | 8 |
 | `metreGroups` | regular, rubai, hindi, zamzama | all |
+| `metre` | a pinned metre's ID: each line is checked against it alone, and no other match is listed (R-RNK-060, FR-ISL-04); overrides `metreGroups`, which may then be empty; an ID not in the catalogue is an input error | none |
 | `language` | language of messages in text output (results carry both) | ur |
 | `lookupDerived` | improved profile: suffix derivation for a word not in the lexicon (R-LEX-020, `lex.derived`) | true |
 | `lookupCompound` | improved profile: split a word not in the lexicon into two known words (R-LEX-030, `lex.compound`) | true |

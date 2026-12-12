@@ -19,6 +19,12 @@ export interface EngineConfig {
   /** Cap on readings kept per word (improved profile; parity keeps legacy's all). */
   readonly maxReadingsPerWord: number;
   readonly metreGroups: readonly MetreGroup[];
+  /**
+   * A pinned metre's ID (R-RNK-060, FR-ISL-04): the scan checks each line against it
+   * alone and lists no other match. It overrides `metreGroups`. The engine
+   * checks the ID against its catalogue.
+   */
+  readonly metre: string | null;
   /** Language of messages in text output. */
   readonly language: Language;
   /**
@@ -40,6 +46,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
   islahBudget: 3,
   maxReadingsPerWord: 8,
   metreGroups: METRE_GROUPS,
+  metre: null,
   language: "ur",
   lookupDerived: true,
   lookupCompound: true,
@@ -72,7 +79,11 @@ export function resolveConfig(
   for (const g of c.metreGroups)
     if (!(METRE_GROUPS as readonly string[]).includes(g))
       throw new RangeError(`config: metre group ${JSON.stringify(g)}`);
-  if (c.metreGroups.length === 0) throw new RangeError("config: no metre groups");
+  if (c.metre !== null && typeof c.metre !== "string")
+    throw new RangeError("config: metre must be a metre ID or null");
+  // With a pin the groups are not used (R-RNK-060), so they may be empty.
+  if (c.metreGroups.length === 0 && c.metre === null)
+    throw new RangeError("config: no metre groups");
   return { ...c, metreGroups: METRE_GROUPS.filter((g) => c.metreGroups.includes(g)) };
 }
 
@@ -106,6 +117,7 @@ export function configHash(c: EngineConfig): string {
       c.islahBudget,
       c.maxReadingsPerWord,
       c.metreGroups,
+      c.metre,
       c.language,
       c.lookupDerived,
       c.lookupCompound,

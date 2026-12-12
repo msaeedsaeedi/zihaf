@@ -135,6 +135,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-RNK-030 | Metre prior from frequency class | proposed; built | §6 "Ranking" | B4, OQ-14 |
 | R-RNK-040 | Result levels: fits, not sure, does not fit, not checked | proposed | §6 "Ranking"; App. A | E1 |
 | R-RNK-050 | Final tie-break: cost, lexicon order, rule order | proposed | §6 "Model"; `packages/engine/src/kernel/model.ts` | – |
+| R-RNK-060 | A pinned metre: each line checked against it alone | proposed; built (scan) | FR-ISL-04; App. C | – |
 
 ### R-ISL: islah
 
@@ -1030,7 +1031,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | §6 "Ranking"; App. A (result schema); `packages/engine/src/api/engine.ts`. |
 | Statement | Each line result has one level: *fits*, *not sure*, *does not fit* or *not checked*, and a margin between the best match and the next. |
 | Applies | Every line result. |
-| Effect | Built: *not checked* when there is nothing to scan; in the improved profile also when the line is over the word budget (R-TOK-040), a scanned word has no reading (`lex.unknown_word`), or the metre groups asked for hold no metre in the catalogue artefact; in the parity profile also when legacy throws (`eng.legacy_fault`). Otherwise *fits* when at least one metre matches and *does not fit* when none does. Proposed: *not sure* and the margin (*clear*, *close*) from learned costs (WP-ENG-09, E1); until then `margin` is null. |
+| Effect | Built: *not checked* when there is nothing to scan; in the improved profile also when the line is over the word budget (R-TOK-040), a scanned word has no reading (`lex.unknown_word`), or the metre groups asked for hold no metre in the catalogue artefact (with a pin, R-RNK-060, only that metre is checked); in the parity profile also when legacy throws (`eng.legacy_fault`). Otherwise *fits* when at least one metre matches and *does not fit* when none does. Proposed: *not sure* and the margin (*clear*, *close*) from learned costs (WP-ENG-09, E1); until then `margin` is null. |
 | Cost | – |
 | Examples | Spot-check P01 (prose): *does not fit*; a line with an unknown word in the improved profile: *not checked*. |
 | Tests | `packages/data/test/api.test.ts`; names contain `WP-ENG-12`. |
@@ -1048,3 +1049,17 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | None. |
 | Examples | Two zero-cost paths for the same metre: the one using the first lexicon reading of the first differing word comes first. |
 | Tests | `packages/engine/test/matcher.test.ts` (tie-break); names contain `R-RNK-050`. |
+
+#### R-RNK-060 A pinned metre
+
+| Field | Content |
+|---|---|
+| Status | proposed; built for scan (#135). Islah against a pinned metre waits for WP-ENG-08 (R-ISL-020). |
+| Profiles | both |
+| Source | FR-ISL-04 ("a metre the user pinned"); App. C (configuration `metre`); `only` in `packages/engine/src/api/engine.ts`. |
+| Statement | When the user pins a metre, the scan checks each line against that metre alone. |
+| Applies | Every scan with configuration `metre` set; the pin replaces `metreGroups`, which may then be empty. |
+| Effect | The line result lists that metre's match alone, the same match the unpinned scan gives for it, and its level is *fits*, or *does not fit* when it has none (R-RNK-040). A line that is *not checked* stays so. An ID not in the catalogue is an input error. |
+| Cost | None: the match keeps the cost it has unpinned. |
+| Examples | A line the unpinned scan matches to several metres, pinned to one of them: *fits*, with that match only; pinned to a metre it does not match: *does not fit*. |
+| Tests | `packages/data/test/metre-pin.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-RNK-060`. |
