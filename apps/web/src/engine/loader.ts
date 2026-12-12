@@ -106,8 +106,14 @@ export async function loadArtefacts(
   for (const key of NEEDED) {
     const entry = manifest[key];
     const at = url(entry.file);
+    // An entry that cannot be read counts as damaged: fetch it again.
     const hit = await cache?.match(at).catch(() => undefined);
-    let b: Uint8Array | undefined = hit ? new Uint8Array(await hit.arrayBuffer()) : undefined;
+    let b: Uint8Array | undefined = hit
+      ? await hit.arrayBuffer().then(
+          (a) => new Uint8Array(a),
+          () => undefined,
+        )
+      : undefined;
     if (b && (await sha256(b)) === entry.sha256) {
       fromCache++;
       loaded += entry.bytes;

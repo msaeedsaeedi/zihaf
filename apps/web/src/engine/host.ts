@@ -51,6 +51,9 @@ function inputProblem(r: Run): string | null {
   const input = r.input as Partial<ScanInput & IslahInput> | null;
   if (typeof input !== "object" || input === null || !isLines(input.lines))
     return "input.lines must be a list of strings";
+  // resolveConfig checks each group's name; it needs a list to look at.
+  if (input.metreGroups !== undefined && !isLines(input.metreGroups))
+    return "input.metreGroups must be a list of metre group names";
   const over = checkLimits(r.op, "worker", input);
   return over.length > 0
     ? over.map((v) => `${v.limit} ${v.actual} is over ${v.max}`).join("; ")
@@ -197,7 +200,9 @@ export function createHost(deps: HostDeps): Host {
       for (;;) {
         const p = pumping;
         await p;
-        if (p === pumping && !waiting && !running) return;
+        // A request waiting for a load that has not finished is not work
+        // to wait for here.
+        if (p === pumping && !running && (!waiting || !engine)) return;
       }
     },
   };

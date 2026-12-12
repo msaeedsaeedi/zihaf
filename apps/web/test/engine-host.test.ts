@@ -147,6 +147,8 @@ describe("engine host", () => {
     ["lines that are not strings", { lines: [1, 2] }, /list of strings/],
     ["no lines", {}, /list of strings/],
     ["an unknown profile", { lines: ["ا"], profile: "loose" }, /profile/],
+    ["metre groups that are not a list", { lines: ["ا"], metreGroups: 5 }, /metreGroups/],
+    ["an unknown metre group", { lines: ["ا"], metreGroups: ["nope"] }, /metre group/],
   ])("rejects input with %s", async (_name, input, message) => {
     const { host, release, errors, results } = setup();
     host.handle({ type: "init", base: BASE });
@@ -187,6 +189,17 @@ describe("engine host", () => {
       [1, "load", "version.json: HTTP 503"],
       [2, "load", "version.json: HTTP 503"],
     ]);
+  });
+
+  test("idle settles while the engine is still loading", async () => {
+    const host = createHost({ post: () => {}, load: () => new Promise<Engine>(() => {}) });
+    host.handle({ type: "init", base: BASE });
+    host.handle(scan(1, LINES));
+    const settled = await Promise.race([
+      host.idle().then(() => true),
+      Bun.sleep(200).then(() => false),
+    ]);
+    expect(settled).toBe(true);
   });
 
   test("init starts loading once; malformed messages are ignored", async () => {

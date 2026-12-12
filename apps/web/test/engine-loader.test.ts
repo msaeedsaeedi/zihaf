@@ -48,6 +48,26 @@ describe("loadArtefacts", () => {
     expect(store.get(lexicon)).toEqual(good);
   });
 
+  test("a cache entry that cannot be read is fetched again, not a failed load", async () => {
+    const site = await fakeSite();
+    const { caches, store } = fakeCaches();
+    await loadArtefacts(BASE, { fetch: site.fetch, caches });
+    const cache = await caches.open("x");
+    const broken = {
+      match: async () =>
+        new Response(new ReadableStream({ pull: (c) => c.error(new Error("disk")) })),
+      put: cache.put.bind(cache),
+      keys: cache.keys.bind(cache),
+      delete: cache.delete.bind(cache),
+    } as unknown as Cache;
+    const r = await loadArtefacts(BASE, {
+      fetch: site.fetch,
+      caches: { open: async () => broken },
+    });
+    expect(r.fromCache).toBe(0);
+    expect(store.size).toBe(2);
+  });
+
   test("a download that does not match its SHA-256 fails and is not cached", async () => {
     const site = await fakeSite();
     const manifest = JSON.parse(await (await site.fetch(`${BASE}version.json`)).text()) as Record<

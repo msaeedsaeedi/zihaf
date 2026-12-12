@@ -50,7 +50,7 @@ The engine worker is one more channel over the operation table (ADR-021). The ty
 | `result` | worker to UI | Request ID, operation, result, and how many lines were computed; the rest came from the line cache. |
 | `error` | worker to UI | Request ID (none for a load failure) and a code: `superseded`, `cancelled`, `input` (over a ceiling or malformed), `load` (artefacts could not be loaded; every later request gets it too), `internal`. |
 
-`scanPoem` goes through the line cache: a line's result is kept by its text and the hash of the resolved configuration (2,000 lines, least recently used first), so an edit rescans only the edited lines (FR-TAQ-04). A long scan pauses every 8 ms to let a newer request in. On the page side, a newer `run` rejects the older promise at once with code `superseded`, so a view never shows a stale answer.
+`scanPoem` goes through the line cache: a line's result is kept by its text and the hash of the resolved configuration (2,000 lines, least recently used first), so an edit rescans only the edited lines (FR-TAQ-04). A long scan pauses every 8 ms to let a newer request in; islah runs to the end (about 50 ms for 200 lines) and its result is then dropped if it was superseded. On the page side, a newer `run` rejects the older promise at once with code `superseded`, so a view never shows a stale answer.
 
 ## HTTP API (INT-04)
 
