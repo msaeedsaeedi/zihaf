@@ -1,17 +1,14 @@
 ---
 // SPDX-License-Identifier: GPL-2.0-only
-// Home. The taqti view replaces the status line (WP-WEB-03, #49).
+// Home: the taqti view (WP-WEB-03, #49). The view starts the engine worker
+// as soon as it hydrates (RS-01), so it is ready by the time a line is typed.
 import Base from "../layouts/Base.astro";
 import T from "../components/T.astro";
+import { TaqtiView } from "../taqti/TaqtiView.tsx";
 ---
 <Base>
-  <h1><T k="site.tagline" /></h1>
-  <p><T k="home.lead" /></p>
-  <p class="muted"><T k="home.status" /></p>
+  <h1 class="visually-hidden"><T k="site.tagline" /></h1>
+  <p class="lead"><T k="home.lead" /></p>
+  <TaqtiView client:load />
+  <noscript><p class="muted"><T k="taqti.noscript" /></p></noscript>
 </Base>
-<script>
-  // RS-01: start loading the engine as soon as the page is up, so it is
-  // ready by the time the user has typed a line.
-  import { engine } from "../engine/index.ts";
-  engine.start();
-</script>
