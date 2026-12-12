@@ -42,7 +42,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `metreId` | text | Stable catalogue ID |
 | `family`, `frequency` | text \| null, common \| occasional \| rare | Metre family (null until the catalogue artefact carries it) and frequency class |
 | `variant` | base \| finalShort \| caesuraShort \| both | Which expanded pattern matched |
-| `path` | list of integers \| null | Chosen reading index per word, into its `readings`; -1 for a word not scanned or a joined و (R-CRW-020). Null for Hindi and zamzama, whose machines keep no path (R-MTR-020) |
+| `path` | list of integers \| null | Chosen reading index per word, into its `readings` (an izafat code names the reading it came from, R-CRW-010); -1 for a word not scanned or a joined و (R-CRW-020). Null for Hindi and zamzama, whose machines keep no path (R-MTR-020) |
 | `weights` | Weights \| null | Weights along the chosen path, after the cross-word rules; null with `path` |
 | `feet` | list \| null | Foot ID, names, first and last syllable index into `weights` (R-MTR-060); null for Hindi and zamzama metres (#133) and where there is no path |
 | `cost` | integer | Total path cost |

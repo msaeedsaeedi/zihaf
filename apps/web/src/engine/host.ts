@@ -51,6 +51,23 @@ function inputProblem(r: Run): string | null {
   const input = r.input as Partial<ScanInput & IslahInput> | null;
   if (typeof input !== "object" || input === null || !isLines(input.lines))
     return "input.lines must be a list of strings";
+  // The engine reports a fix that names no reading; the shape is ours.
+  if (
+    input.fixed !== undefined &&
+    !(
+      Array.isArray(input.fixed) &&
+      input.fixed.every(
+        (f: unknown) =>
+          typeof f === "object" &&
+          f !== null &&
+          ["line", "word", "reading"].every((k) => {
+            const v = (f as Record<string, unknown>)[k];
+            return Number.isSafeInteger(v) && (v as number) >= 0;
+          }),
+      )
+    )
+  )
+    return "input.fixed must be a list of {line, word, reading} whole numbers";
   // resolveConfig checks each group's name; it needs a list to look at.
   if (input.metreGroups !== undefined && !isLines(input.metreGroups))
     return "input.metreGroups must be a list of metre group names";
@@ -92,11 +109,16 @@ export function createHost(deps: HostDeps): Host {
     let computed = 0;
     let since = now();
     const lines = [];
-    for (const text of input.lines) {
-      let r = cache.get(key, text);
+    for (const [i, text] of input.lines.entries()) {
+      // A line's fixed readings are part of what its result depends on.
+      const fixed = (input.fixed ?? [])
+        .filter((f) => f.line === i)
+        .map(({ word, reading }) => ({ word, reading }));
+      const lineKey = fixed.length === 0 ? key : `${key} ${JSON.stringify(fixed)}`;
+      let r = cache.get(lineKey, text);
       if (r === undefined) {
-        r = e.scanLine(text, overrides);
-        cache.set(key, text, r);
+        r = e.scanLine(text, overrides, fixed);
+        cache.set(lineKey, text, r);
         computed++;
       }
       lines.push(r);

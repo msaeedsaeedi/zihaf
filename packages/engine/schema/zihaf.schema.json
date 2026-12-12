@@ -184,6 +184,28 @@
       "required": ["code", "severity", "rule", "message", "span"],
       "additionalProperties": false
     },
+    "FixedReading": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "word": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reading": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["line", "word", "reading"],
+      "additionalProperties": false
+    },
     "Foot": {
       "type": "object",
       "properties": {
@@ -590,6 +612,12 @@
           "items": {
             "type": "string",
             "enum": ["regular", "rubai", "hindi", "zamzama"]
+          }
+        },
+        "fixed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FixedReading"
           }
         }
       },

@@ -58,6 +58,11 @@ export const DIAGNOSTICS = {
     rule: null,
     en: "The legacy engine fails on this line, so the parity profile does too.",
   },
+  "inp.no_such_reading": {
+    severity: "warning",
+    rule: null,
+    en: "A fixed reading names no reading of the word, so it was ignored.",
+  },
   "api.islah_not_built": {
     severity: "info",
     rule: null,

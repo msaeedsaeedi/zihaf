@@ -58,12 +58,34 @@ export interface EngineArtefacts {
   readonly catalogue: unknown;
 }
 
+/** A word's reading the user chose (FR-TAQ-06): indices into `words` and its `readings`. */
+export interface FixedReading {
+  readonly word: number;
+  readonly reading: number;
+}
+/** A fixed reading in a poem: `line` indexes the poem's lines. */
+export interface PoemFixedReading extends FixedReading {
+  readonly line: number;
+}
+
 export interface Engine {
   readonly config: EngineConfig;
   /** Versions for the engine's own configuration. */
   readonly versions: Versions;
-  scanLine(text: string, overrides?: Partial<EngineConfig>): LineResult;
-  scanPoem(lines: readonly string[], overrides?: Partial<EngineConfig>): PoemResult;
+  /**
+   * `fixed` keeps only the chosen reading of each word it names; a fix that
+   * names no reading is reported (`inp.no_such_reading`) and ignored.
+   */
+  scanLine(
+    text: string,
+    overrides?: Partial<EngineConfig>,
+    fixed?: readonly FixedReading[],
+  ): LineResult;
+  scanPoem(
+    lines: readonly string[],
+    overrides?: Partial<EngineConfig>,
+    fixed?: readonly PoemFixedReading[],
+  ): PoemResult;
   /** `focus` is a line index; by default the first line that does not fit. */
   islah(lines: readonly string[], focus?: number, overrides?: Partial<EngineConfig>): IslahResult;
   /** Catalogue entries in catalogue order, optionally by group and a text query. */
@@ -144,6 +166,41 @@ const confidenceOf = (readings: readonly ReadingResult[]): Confidence | null =>
       ? "lexicon"
       : "derived";
 
+/** The fixes that name a reading of the scan, and a diagnostic for each that does not. */
+function checkFixes(
+  words: readonly WordAnalysis[],
+  fixed: readonly FixedReading[],
+): { keep: Map<number, number>; diagnostics: DiagnosticResult[] } {
+  const keep = new Map<number, number>();
+  const diagnostics: DiagnosticResult[] = [];
+  for (const f of fixed) {
+    const w = words[f.word];
+    if (Number.isInteger(f.reading) && f.reading >= 0 && w && f.reading < w.readings.length)
+      keep.set(f.word, f.reading);
+    else
+      diagnostics.push(
+        diagnostic("inp.no_such_reading", w?.span ?? null, `word ${f.word}, reading ${f.reading}`),
+      );
+  }
+  return { keep, diagnostics };
+}
+
+/**
+ * A lattice column with only the edges of reading `k` (FR-TAQ-06). Edges
+ * with no reading of their own (-1: a و joined to the word before it) stay.
+ * A parity reading with the same code as the word's first has no edge of
+ * its own (legacy builds one per distinct code), so its code's edges serve.
+ */
+function keepReading<E extends { readonly reading: number; readonly code: string }>(
+  column: readonly E[],
+  k: number,
+  code: string,
+): E[] {
+  if (column.some((e) => e.reading === k))
+    return column.filter((e) => e.reading === k || e.reading === -1);
+  return column.filter((e) => e.code === code || e.reading === -1);
+}
+
 export function createEngine(
   artefacts: EngineArtefacts,
   config: Partial<EngineConfig> = {},
@@ -182,7 +239,12 @@ export function createEngine(
     return cat;
   };
 
-  function scanParity(text: string, c: EngineConfig, counters: Counters): Partial<LineResult> {
+  function scanParity(
+    text: string,
+    c: EngineConfig,
+    counters: Counters,
+    fixed: readonly FixedReading[] = [],
+  ): Partial<LineResult> {
     const tokens = tokeniseParity(text);
     if (tokens.length === 0)
       return { level: "notChecked", diagnostics: [diagnostic("tok.nothing_to_scan", null)] };
@@ -196,7 +258,7 @@ export function createEngine(
           readings: l.readings,
         })),
       );
-      const lattice = parityLattice(crossed);
+      const built = parityLattice(crossed);
       const words: WordAnalysis[] = tokens.map((t, w) => {
         const l = looked[w];
         const x = crossed[w];
@@ -223,6 +285,11 @@ export function createEngine(
           confidence: confidenceOf(readings),
         };
       });
+      const fix = checkFixes(words, fixed);
+      const lattice = built.map((col, w) => {
+        const k = fix.keep.get(w);
+        return k === undefined ? col : keepReading(col, k, words[w]?.readings[k]?.weights ?? "");
+      });
       const matches = matchParityPaths(parityCat(c), lattice, counters).map(
         (m): MetreMatchResult => ({
           metreId: m.metre.id,
@@ -237,7 +304,12 @@ export function createEngine(
           cost: 0,
         }),
       );
-      return { level: matches.length > 0 ? "fits" : "noFit", words, matches, diagnostics: [] };
+      return {
+        level: matches.length > 0 ? "fits" : "noFit",
+        words,
+        matches,
+        diagnostics: fix.diagnostics,
+      };
     } catch (e) {
       if (!(e instanceof LegacyFault)) throw e;
       return {
@@ -251,6 +323,7 @@ export function createEngine(
     text: string,
     c: EngineConfig,
     counters: Counters,
+    fixed: readonly FixedReading[] = [],
     trace?: (t: ImprovedTrace) => void,
   ): Partial<LineResult> {
     const line = tokenise(text);
@@ -305,10 +378,17 @@ export function createEngine(
     const cat = improvedCat(c);
     if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
-    const lattice = improvedLattice(
+    const built = improvedLattice(
       scanned.map((w, i) => ({ word: line.tokens[w]?.text ?? "", readings: priced[i] ?? [] })),
       c.costs.licence,
     );
+    const fix = checkFixes(words, fixed);
+    diagnostics.push(...fix.diagnostics);
+    const lattice = built.map((col, i) => {
+      const w = scanned[i] ?? -1;
+      const k = fix.keep.get(w);
+      return k === undefined ? col : keepReading(col, k, words[w]?.readings[k]?.weights ?? "");
+    });
     // The lattice has a column per scanned word; results have one per word.
     const widen = (p: number[]): number[] => {
       const out = words.map(() => -1);
@@ -339,11 +419,17 @@ export function createEngine(
     return { level: matches.length > 0 ? "fits" : "noFit", words, matches, diagnostics };
   }
 
-  function scanLine(text: string, overrides?: Partial<EngineConfig>): LineResult {
+  function scanLine(
+    text: string,
+    overrides?: Partial<EngineConfig>,
+    fixed: readonly FixedReading[] = [],
+  ): LineResult {
     const c = resolveConfig(base, overrides);
     const counters: Counters = { states: 0, edges: 0, ops: 0 };
     const r =
-      c.profile === "parity" ? scanParity(text, c, counters) : scanImproved(text, c, counters);
+      c.profile === "parity"
+        ? scanParity(text, c, counters, fixed)
+        : scanImproved(text, c, counters, fixed);
     const level: Level = r.level ?? "notChecked";
     return {
       input: text,
@@ -357,8 +443,22 @@ export function createEngine(
     };
   }
 
-  function scanPoem(lines: readonly string[], overrides?: Partial<EngineConfig>): PoemResult {
-    return { lines: lines.map((l) => scanLine(l, overrides)), dominant: null, outliers: [] };
+  function scanPoem(
+    lines: readonly string[],
+    overrides?: Partial<EngineConfig>,
+    fixed: readonly PoemFixedReading[] = [],
+  ): PoemResult {
+    return {
+      lines: lines.map((l, i) =>
+        scanLine(
+          l,
+          overrides,
+          fixed.filter((f) => f.line === i),
+        ),
+      ),
+      dominant: null,
+      outliers: [],
+    };
   }
 
   function islah(
@@ -393,7 +493,7 @@ export function createEngine(
     traceImproved: (text, overrides) => {
       let t: ImprovedTrace | undefined;
       const c = resolveConfig(base, { ...overrides, profile: "improved" });
-      scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, (x) => {
+      scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, [], (x) => {
         t = x;
       });
       return t;

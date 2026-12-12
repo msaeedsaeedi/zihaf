@@ -165,13 +165,16 @@ export function improvedLattice(
 ): ImprovedEdge[][] {
   const n = words.length;
   // Readings after the rules the text asks for, word by word.
-  const base: PricedCode[][] = [];
+  // Each entry remembers its index in the word's own readings: izafat can
+  // turn one reading into two codes (R-CRW-010), and an edge must still name
+  // the reading it came from (`path` in results, fixed readings).
+  const base: (PricedCode & { readonly origin: number })[][] = [];
   const izafat: boolean[] = [];
   const articleBefore: boolean[] = [];
   for (let i = 0; i < n; i++) {
     const w = words[i] as WordReadings;
     const next = words[i + 1]?.word;
-    let rs: PricedCode[] = [...w.readings];
+    let rs = w.readings.map((r, origin) => ({ ...r, origin }));
     // The article removes this word's first syllable (R-CRW-040).
     if (i > 0 && articleBefore[i - 1])
       rs = rs.map((r) =>
@@ -202,10 +205,10 @@ export function improvedLattice(
   const ataf = words.map((w, i) => i > 0 && w.word === "و" && !izafat[i - 1]);
 
   const variants: Variant[][] = words.map((w, i) => {
-    const rs = base[i] as PricedCode[];
+    const rs = base[i] ?? [];
     const next = words[i + 1];
     const out: Variant[] = [];
-    rs.forEach((r, reading) => {
+    rs.forEach(({ origin: reading, ...r }) => {
       if (izafat[i] && r.code !== "") {
         out.push({
           ...r,
