@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The spot-check scorer (WP-ORC-02) gives the verdicts r4_score.py gave.
 import { describe, expect, test } from "bun:test";
-import { sameFamily, scoreReport, verdict, type TestLine } from "../src/score.ts";
+import { roundHalfEven, sameFamily, scoreReport, verdict, type TestLine } from "../src/score.ts";
 
 const line = (cat: string, meter = "رمل مثمن محذوف"): TestLine => ({
   id: "X1",
@@ -74,4 +74,8 @@ describe("WP-ORC-02 spot-check scorer", () => {
       ].join("\n"),
     );
   });
+});
+
+test("times round half to even, as Python's round() did", () => {
+  expect([0.5, 1.5, 2.5, 2.4, 2.6, 3.5].map(roundHalfEven)).toEqual([0, 2, 2, 2, 3, 4]);
 });

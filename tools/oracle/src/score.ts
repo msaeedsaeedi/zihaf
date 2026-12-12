@@ -26,6 +26,12 @@ export function sameFamily(expected: string, got: string): boolean {
   return g.startsWith(expected.replace(TASHDID, ""));
 }
 
+/** Python's round(): halves go to the even neighbour (r4_score.py printed times with it). */
+export function roundHalfEven(x: number): number {
+  const r = Math.round(x);
+  return Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r;
+}
+
 /** The verdict for one line, as r4_score.py wrote it. */
 export function verdict(line: TestLine, scan: Scan): string {
   const cat = line.cat.split("-")[0] ?? "";
@@ -58,7 +64,7 @@ export function scoreReport(lines: readonly TestLine[], scans: readonly Scan[]):
     const scan = scans[i];
     if (scan === undefined) throw new Error(`no scan for ${line.id}`);
     const list = byCat.get(cat) ?? [];
-    list.push({ id: line.id, v: verdict(line, scan), ms: Math.round(scan.ms ?? 0) });
+    list.push({ id: line.id, v: verdict(line, scan), ms: roundHalfEven(scan.ms ?? 0) });
     byCat.set(cat, list);
   });
   const out: string[] = [];

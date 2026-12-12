@@ -287,7 +287,7 @@ const report: string[] = [
   "",
   "## Contexts",
   "",
-  `A reading is weighed with the word the reader typed and the languages found so far, so one row can weigh differently by how it is reached (\`packages/data/src/legacy/contexts.ts\`). ${count(contexts.filter((c) => c.via === "own").length)} contexts are rows reached by their own word; ${count(contexts.filter((c) => c.via === "parent").length)} are variations reached through the first base row of their parent's word. Legacy looks a word up in exceptions, then base rows, then plurals, then variations, and stops at the first table that has it, so some own contexts are never reached in legacy: ${count(shadowed.m ?? 0)} base rows, ${count(shadowed.p ?? 0)} plurals and ${count(shadowed.v ?? 0)} variations. They are kept, because the engine reads every row by its own word.`,
+  `A reading is weighed with the word the reader typed and the languages found so far, so one row can weigh differently by how it is reached (\`tools/oracle/src/contexts.ts\`). ${count(contexts.filter((c) => c.via === "own").length)} contexts are rows reached by their own word; ${count(contexts.filter((c) => c.via === "parent").length)} are variations reached through the first base row of their parent's word. Legacy looks a word up in exceptions, then base rows, then plurals, then variations, and stops at the first table that has it, so some own contexts are never reached in legacy: ${count(shadowed.m ?? 0)} base rows, ${count(shadowed.p ?? 0)} plurals and ${count(shadowed.v ?? 0)} variations. They are kept, because the engine reads every row by its own word.`,
   "",
   "## L-12 on the lexicon",
   "",

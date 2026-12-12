@@ -53,7 +53,7 @@ jobs:
           else
             echo "docs=false" >> "$GITHUB_OUTPUT"
           fi
-          if [ "$EVENT" != pull_request ] || printf '%s\n' "$files" | grep -qE '^(packages/|data/|apps/|tools/|package\.json$|bun\.lock$|bunfig\.toml$|turbo\.json$|\.oxlintrc\.json$|\.oxfmtrc\.json$|commitlint\.config\.ts$|lefthook\.yml$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$)'; then
+          if [ "$EVENT" != pull_request ] || printf '%s\n' "$files" | grep -qE '^(packages/|data/|apps/|tools/|research/|docs/(scripts/|package\.json$|tsconfig\.json$)|package\.json$|bun\.lock$|bunfig\.toml$|turbo\.json$|\.oxlintrc\.json$|\.oxfmtrc\.json$|commitlint\.config\.ts$|lefthook\.yml$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$)'; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
