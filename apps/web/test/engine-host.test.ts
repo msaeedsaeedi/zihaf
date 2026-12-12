@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// INT-03 and FR-TAQ-04: the engine worker's message handling, with the real
+// engine and artefacts. Results equal the operation table's own; only edited
+// lines are scanned again; the latest request wins; requests sent while the
+// engine loads wait for it.
+import { beforeAll, describe, expect, test } from "bun:test";
+import { createEngine, type Engine, OPERATIONS } from "@zihaf/engine";
+import { createHost, type HostDeps } from "../src/engine/host.ts";
+import { loadArtefacts } from "../src/engine/loader.ts";
+import type { Reply } from "../src/engine/protocol.ts";
+import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
+
+let engine: Engine;
+beforeAll(async () => {
+  const site = await fakeSite();
+  engine = createEngine((await loadArtefacts(BASE, { fetch: site.fetch })).artefacts);
+});
+
+function setup(over: Partial<HostDeps> = {}) {
+  const replies: Reply[] = [];
+  let release: () => void = () => {};
+  const loaded = new Promise<void>((r) => {
+    release = r;
+  });
+  const host = createHost({
+    post: (r) => void replies.push(r),
+    load: async (_base, progress) => {
+      progress(0, 10);
+      await loaded;
+      progress(10, 10);
+      return engine;
+    },
+    ...over,
+  });
+  const results = () => replies.filter((r) => r.type === "result");
+  const errors = () => replies.filter((r) => r.type === "error");
+  return { host, replies, release, results, errors };
+}
+
+const scan = (id: number, lines: string[], extra: object = {}) =>
+  ({ type: "run", id, op: "scanPoem", input: { lines, ...extra } }) as const;
+
+describe("engine host", () => {
+  test("a scan gives what the operation table's scanPoem gives", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(1, LINES));
+    await host.idle();
+    const r = results()[0];
+    expect(r?.type === "result" && r.id).toBe(1);
+    expect(r?.type === "result" && r.result).toEqual(
+      OPERATIONS.scanPoem.run(engine, { lines: LINES }),
+    );
+    expect(r?.type === "result" && r.computed).toBe(LINES.length);
+  });
+
+  test("editing one line scans only that line again (FR-TAQ-04)", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(1, LINES));
+    await host.idle();
+    const edited = [...LINES];
+    edited[1] = "دلِ ناداں تجھے ہوا کیا ہے؟";
+    host.handle(scan(2, edited));
+    await host.idle();
+    const r = results()[1];
+    expect(r?.type === "result" && r.computed).toBe(1);
+    expect(r?.type === "result" && r.result).toEqual(
+      OPERATIONS.scanPoem.run(engine, { lines: edited }),
+    );
+  });
+
+  test("another profile is not served from the cache", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(1, LINES));
+    await host.idle();
+    host.handle(scan(2, LINES, { profile: "parity" }));
+    await host.idle();
+    const r = results()[1];
+    expect(r?.type === "result" && r.computed).toBe(LINES.length);
+    expect(r?.type === "result" && r.result).toEqual(
+      OPERATIONS.scanPoem.run(engine, { lines: LINES, profile: "parity" }),
+    );
+  });
+
+  test("requests sent while loading wait, and only the latest runs (RS-01)", async () => {
+    const { host, release, replies, results, errors } = setup();
+    host.handle({ type: "init", base: BASE });
+    host.handle(scan(1, LINES.slice(0, 1)));
+    host.handle(scan(2, LINES.slice(0, 2)));
+    expect(errors()).toEqual([
+      { type: "error", id: 1, code: "superseded", message: expect.any(String) },
+    ]);
+    expect(results()).toEqual([]);
+    release();
+    await host.idle();
+    expect(results().map((r) => r.type === "result" && r.id)).toEqual([2]);
+    const states = replies.flatMap((r) => (r.type === "update" ? [r.state] : []));
+    expect(states).toEqual(["loading", "loading", "ready"]);
+  });
+
+  test("a newer request stops a long scan at its next pause (latest wins)", async () => {
+    let host: ReturnType<typeof createHost> | undefined;
+    let pauses = 0;
+    const s = setup({
+      sliceMs: 0,
+      pause: async () => {
+        // The user types again while the first line is being scanned.
+        if (pauses++ === 0) host?.handle(scan(2, ["دلِ ناداں تجھے ہوا کیا ہے"]));
+      },
+    });
+    host = s.host;
+    s.host.handle({ type: "init", base: BASE });
+    s.release();
+    s.host.handle(scan(1, LINES));
+    await s.host.idle();
+    expect(s.errors().map((e) => e.type === "error" && [e.id, e.code])).toEqual([
+      [1, "superseded"],
+    ]);
+    expect(s.results().map((r) => r.type === "result" && r.id)).toEqual([2]);
+  });
+
+  test("cancel drops a waiting request and stops a running one", async () => {
+    let host: ReturnType<typeof createHost> | undefined;
+    const s = setup({ sliceMs: 0, pause: async () => host?.handle({ type: "cancel", id: 2 }) });
+    host = s.host;
+    s.host.handle({ type: "init", base: BASE });
+    s.host.handle(scan(1, LINES));
+    s.host.handle({ type: "cancel", id: 1 });
+    s.release();
+    await s.host.idle();
+    s.host.handle(scan(2, LINES));
+    await s.host.idle();
+    expect(s.errors().map((e) => e.type === "error" && [e.id, e.code])).toEqual([
+      [1, "cancelled"],
+      [2, "cancelled"],
+    ]);
+    expect(s.results()).toEqual([]);
+  });
+
+  test.each([
+    ["too many lines", { lines: Array(201).fill("ا") }, /lines 201 is over 200/],
+    ["lines that are not strings", { lines: [1, 2] }, /list of strings/],
+    ["no lines", {}, /list of strings/],
+    ["an unknown profile", { lines: ["ا"], profile: "loose" }, /profile/],
+    ["metre groups that are not a list", { lines: ["ا"], metreGroups: 5 }, /metreGroups/],
+    ["an unknown metre group", { lines: ["ا"], metreGroups: ["nope"] }, /metre group/],
+  ])("rejects input with %s", async (_name, input, message) => {
+    const { host, release, errors, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle({ type: "run", id: 7, op: "scanPoem", input });
+    await host.idle();
+    expect(results()).toEqual([]);
+    const e = errors()[0];
+    expect(e?.type === "error" && [e.id, e.code]).toEqual([7, "input"]);
+    expect(e?.type === "error" && e.message).toMatch(message);
+  });
+
+  test("islah gives what the operation table's islah gives", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle({ type: "run", id: 3, op: "islah", input: { lines: LINES, focus: 2 } });
+    await host.idle();
+    const r = results()[0];
+    expect(r?.type === "result" && r.result).toEqual(
+      OPERATIONS.islah.run(engine, { lines: LINES, focus: 2 }),
+    );
+  });
+
+  test("a load failure is reported once, to the waiting request and every later one", async () => {
+    const replies: Reply[] = [];
+    const host = createHost({
+      post: (r) => void replies.push(r),
+      load: () => Promise.reject(new Error("version.json: HTTP 503")),
+    });
+    host.handle({ type: "init", base: BASE });
+    host.handle(scan(1, LINES));
+    await Bun.sleep(0);
+    host.handle(scan(2, LINES));
+    await host.idle();
+    expect(replies.map((r) => r.type === "error" && [r.id, r.code, r.message])).toEqual([
+      [null, "load", "version.json: HTTP 503"],
+      [1, "load", "version.json: HTTP 503"],
+      [2, "load", "version.json: HTTP 503"],
+    ]);
+  });
+
+  test("idle settles while the engine is still loading", async () => {
+    const host = createHost({ post: () => {}, load: () => new Promise<Engine>(() => {}) });
+    host.handle({ type: "init", base: BASE });
+    host.handle(scan(1, LINES));
+    const settled = await Promise.race([
+      host.idle().then(() => true),
+      Bun.sleep(200).then(() => false),
+    ]);
+    expect(settled).toBe(true);
+  });
+
+  test("init starts loading once; malformed messages are ignored", async () => {
+    let loads = 0;
+    const host = createHost({
+      post: () => {},
+      load: async () => {
+        loads++;
+        return engine;
+      },
+    });
+    for (const m of [null, 3, "init", { type: "init" }, { type: "run", id: "x" }, { type: "nope" }])
+      host.handle(m);
+    host.handle({ type: "init", base: BASE });
+    host.handle({ type: "init", base: BASE });
+    await host.idle();
+    expect(loads).toBe(1);
+  });
+});

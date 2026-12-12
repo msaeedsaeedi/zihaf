@@ -39,14 +39,18 @@
 
 ## Worker messages (INT-03)
 
+The engine worker is one more channel over the operation table (ADR-021). The types are in `apps/web/src/engine/protocol.ts`; the page uses them through `engine` in `apps/web/src/engine/index.ts` (WP-WEB-02).
+
 | Message | Direction | Content and behaviour |
 |----------------------|--------------------|------------------------------------------------------------------------------------------------------------------|
-| `init` | UI to worker | Artefact URLs from the manifest; worker loads from cache or network and replies `ready` with versions. |
-| `scanPoem` | UI to worker | Request ID and lines; cached line results reused; reply `result`. |
-| `islah` | UI to worker | Request ID, lines, focus line. |
-| `cancel` | UI to worker | Request ID; results of older requests are dropped. |
-| `update` | worker to UI | New artefacts downloaded; UI may rescan. |
-| `error` | worker to UI | Artefact load failure; UI shows a retry notice. |
+| `init` | UI to worker | The site root. The worker fetches `version.json` fresh and each artefact it names from Cache Storage or the network, checks every file against the manifest's SHA-256, and keeps only the current files in the cache. Sent once. |
+| `run` | UI to worker | Request ID, operation (`scanPoem` or `islah`) and the operation's input. Checked against the `worker` ceilings. Latest request wins: a newer `run` supersedes the one waiting or running. Requests sent while loading wait, and only the latest runs. |
+| `cancel` | UI to worker | Request ID; the request stops at its next pause. |
+| `update` | worker to UI | `loading` with bytes loaded and total (uncompressed), then `ready` with the versions. |
+| `result` | worker to UI | Request ID, operation, result, and how many lines were computed; the rest came from the line cache. |
+| `error` | worker to UI | Request ID (none for a load failure) and a code: `superseded`, `cancelled`, `input` (over a ceiling or malformed), `load` (artefacts could not be loaded; every later request gets it too), `internal`. |
+
+`scanPoem` goes through the line cache: a line's result is kept by its text and the hash of the resolved configuration (2,000 lines, least recently used first), so an edit rescans only the edited lines (FR-TAQ-04). A long scan pauses every 8 ms to let a newer request in; islah runs to the end (about 50 ms for 200 lines) and its result is then dropped if it was superseded. On the page side, a newer `run` rejects the older promise at once with code `superseded`, so a view never shows a stale answer.
 
 ## HTTP API (INT-04)
 

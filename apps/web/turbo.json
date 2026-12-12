@@ -8,6 +8,9 @@
     },
     "typecheck": {
       "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**"]
+    },
+    "test": {
+      "dependsOn": ["transit", "@zihaf/data#build"]
     }
   }
 }

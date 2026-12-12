@@ -9,3 +9,9 @@ import T from "../components/T.astro";
   <p><T k="home.lead" /></p>
   <p class="muted"><T k="home.status" /></p>
 </Base>
+<script>
+  // RS-01: start loading the engine as soon as the page is up, so it is
+  // ready by the time the user has typed a line.
+  import { engine } from "../engine/index.ts";
+  engine.start();
+</script>
