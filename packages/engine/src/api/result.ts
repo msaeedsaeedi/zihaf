@@ -92,8 +92,8 @@ export interface Foot {
 
 /**
  * The weights one word gives in a match (R-MTR-070): `weights[start, end)`,
- * empty for a word that adds no syllable, and the rules behind them,
- * cross-word rules included.
+ * empty for a word that adds no syllable, and the rules behind them: the
+ * reading's own and the cross-word rules that changed it.
  */
 export interface WordSpan {
   readonly start: number;

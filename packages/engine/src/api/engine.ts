@@ -335,7 +335,17 @@ export function createEngine(
             ? readingPath(lattice, m.path).map((k, w) => (k < 0 ? k : (fix.keep.get(w) ?? k)))
             : null,
           weights: m.path ? pathWeights(lattice, m.path) : null,
-          spans: m.path ? pathSpans(lattice, m.path) : null,
+          // A chosen reading that took its code's edge (keepReading) keeps its
+          // own rules, as `path` names it.
+          spans: m.path
+            ? pathSpans(lattice, m.path).map((s, w) => {
+                const k = fix.keep.get(w);
+                const e = lattice[w]?.[m.path?.[w] ?? -1];
+                return k === undefined || e === undefined || e.reading === k
+                  ? s
+                  : { ...s, rules: [...(words[w]?.readings[k]?.rules ?? [])] };
+              })
+            : null,
           feet: m.path
             ? alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path))
             : null,

@@ -45,7 +45,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `path` | list of integers \| null | Chosen reading index per word, into its `readings` (an izafat code names the reading it came from, R-CRW-010); -1 for a word not scanned or a joined و (R-CRW-020). Null for Hindi and zamzama, whose machines keep no path (R-MTR-020) |
 | `weights` | Weights \| null | Weights along the chosen path, after the cross-word rules; null with `path` |
 | `feet` | list \| null | Foot ID, names, first and last syllable index into `weights` (R-MTR-060); null for Hindi and zamzama metres (#133) and where there is no path |
-| `spans` | list \| null | One per word, in order, tiling `weights`: `start` (inclusive), `end` (exclusive) and the rules of the word's edge, cross-word rules included (R-MTR-070); an empty span for a word that adds no syllable; null with `path` |
+| `spans` | list \| null | One per word, in order, tiling `weights`: `start` (inclusive), `end` (exclusive) and the rules behind them: the reading's own and the cross-word rules that changed it (R-MTR-070); an empty span for a word that adds no syllable; null with `path` |
 | `cost` | integer | Total path cost |
 | **Diagnostic** |  |  |
 | `code` | text | Stable code, e.g. `lex.unknown_word` |
