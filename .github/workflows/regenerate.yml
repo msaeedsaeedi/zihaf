@@ -35,20 +35,20 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Regenerate weight parity (oracle, Docker)
-        run: bun packages/data/scripts/weights-parity.ts
+        run: bun run --cwd tools/oracle parity:weights
 
       - name: Regenerate lookup parity (oracle, Docker)
-        run: bun packages/data/scripts/lexicon-parity.ts
+        run: bun run --cwd tools/oracle parity:lexicon
 
       - name: Rebuild the lexicon size report
-        run: bun packages/data/scripts/build-lexicon.ts --report
+        run: bun run --cwd packages/data report:lexicon
 
       # Pinned Wikisource revisions, so the text is the same on every run.
       - name: Refetch the corpora
-        run: bun packages/data/scripts/fetch-corpus.ts
+        run: bun run --cwd tools/corpus fetch
 
       - name: Rebuild the broken set (oracle, Docker)
-        run: bun packages/data/scripts/broken-corpus.ts
+        run: bun run --cwd tools/oracle broken-corpus
 
       # After every generator, so the lint sees what they wrote.
       - name: Lint the regenerated data

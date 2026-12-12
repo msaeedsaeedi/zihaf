@@ -16,19 +16,21 @@ An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagno
 | Path | Contents |
 |---|---|
 | [`packages/engine/`](packages/engine/) | The engine (`@zihaf/engine`): so far the matching kernel prototype and its reference matcher |
-| [`tools/oracle/`](tools/oracle/) | The 2015 Aruuz engine run unchanged in Docker, as the parity oracle |
+| [`apps/`](apps/) | The site (`web`), the Worker (`worker`) and the `zihaf` command (`cli`) |
+| [`packages/data/`](packages/data/) | Data models, the artefact build, the data lint and evaluation (`@zihaf/data`) |
+| [`tools/oracle/`](tools/oracle/) | The 2015 Aruuz engine run unchanged in Docker, as the parity oracle; the legacy migration and the parity generators |
+| [`tools/corpus/`](tools/corpus/) | Fetches the corpora from their pinned sources |
 | [`docs/`](docs/) | Software architecture document (Markdown → PDF with Quarto, built in Docker); see [docs/README.md](docs/README.md) |
 | [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
-| [`.githooks/`](.githooks/) | Local Git hooks (Conventional Commits check) |
 
-The code is a Bun workspace; `apps/` will join `packages/` and `tools/` as described in the architecture document (§5.5). To check it: `bun install && bun run check`.
+The code is a Bun workspace; each package has its own scripts, and Turborepo runs them (ADR-032). To check everything: `bun install && bun run check`. `bun install` also installs the commit-message hook (Lefthook and commitlint).
 
 ## Read the architecture document
 
 Every change under `docs/` is built in CI, and the PDF is attached to the workflow run as an artifact. To build it locally (needs Docker):
 
 ```bash
-cd docs && ./build.sh    # output: docs/build/main.pdf
+bun run --cwd docs pdf    # output: docs/build/main.pdf
 ```
 
 ## Credit

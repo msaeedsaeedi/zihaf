@@ -1,0 +1,255 @@
+% SPDX-License-Identifier: GPL-2.0-only
+% Layout and typography for the Zihaf paper draft (WP-RES-04). LuaLaTeX only.
+%
+% Everything venue-specific lives here and in zihaf-figures.sty, so a venue's
+% class can replace the page design later without touching the sections. The
+% sections use only natbib-style citations (\citet, \citep), \Cref, \num,
+% \qty, and the macros at the end of this file.
+%
+% Design: a two-column research paper in the manner of ACM and ACL
+% proceedings. Libertinus (Linux Libertine's successor, ACM's face) for text,
+% headings and mathematics; Nastaliq for Urdu verse and Naskh for Urdu words.
+% One muted accent colour, used for links and section numbers only.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{zihaf-paper}[2026/12/10 Zihaf paper draft]
+
+\RequirePackage{iftex}
+\RequireLuaTeX
+
+% Mode: scripts/pdf.ts sets \zihafmode (draft or final); plain lualatex gives draft.
+% A draft numbers its lines for reviewers and shows open gaps; a final build
+% has neither and stops at the first gap.
+\providecommand\zihafmode{draft}
+\newif\ifzihaffinal
+\def\zihaf@final{final}
+\ifx\zihafmode\zihaf@final \zihaffinaltrue \fi
+
+% ------------------------------------------------------------------ page
+% Two columns on A4; about 62 characters per column line at 10 pt.
+\RequirePackage[a4paper, top=20mm, bottom=24mm, inner=17mm, outer=17mm,
+  columnsep=7mm, headheight=12pt, headsep=6mm, footskip=10mm]{geometry}
+\setlength\parindent{1em}
+\setlength\parskip{0pt}
+\linespread{1.04}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+% Lets a gap marker move to the next line instead of sticking out.
+\setlength\emergencystretch{1.5em}
+
+% ------------------------------------------------------------------ colour
+\RequirePackage{xcolor}
+\definecolor{zihafink}{HTML}{1A1A1A}
+\definecolor{zihafaccent}{HTML}{1F4E79}  % deep blue: links, section numbers
+\definecolor{zihafmuted}{HTML}{6B6B6B}   % running heads, line numbers
+\definecolor{zihafrule}{HTML}{9A9A9A}
+\definecolor{zihafgap}{HTML}{A0522D}     % open gaps in a draft
+
+% ------------------------------------------------------------------ fonts
+\RequirePackage{fontspec}
+\RequirePackage[warnings-off={mathtools-colon,mathtools-overbracket}]{unicode-math}
+\defaultfontfeatures{Ligatures=TeX, Path=../../shared/fonts/, Extension=.otf}
+% Oldstyle figures in running text; tables switch to lining tabular figures.
+\setmainfont{LibertinusSerif}[
+  UprightFont=*-Regular, ItalicFont=*-Italic,
+  BoldFont=*-Semibold, BoldItalicFont=*-SemiboldItalic,
+  Numbers={Proportional,OldStyle}]
+\setsansfont{LibertinusSans}[
+  UprightFont=*-Regular, ItalicFont=*-Italic, BoldFont=*-Bold,
+  Numbers=Lining]
+% Weight strings must print = and - exactly as typed.
+\setmonofont{LibertinusMono}[UprightFont=*-Regular, Scale=0.94,
+  Ligatures=ResetAll, RawFeature={-calt;-liga}]
+\setmathfont{LibertinusMath-Regular.otf}
+\newcommand\zihaflining{\addfontfeatures{Numbers={Tabular,Lining}}}
+
+% Urdu: Naskh inside English text, Nastaliq for verse. HarfBuzz shapes both;
+% Nastaliq needs it.
+\RequirePackage[english, bidi=basic]{babel}
+\babelprovide[import]{urdu}
+\babelfont[urdu]{rm}[Renderer=HarfBuzz, Path=../../shared/fonts/, Extension=.ttf,
+  UprightFont=*-400, BoldFont=*-700]{NotoNaskhArabic}
+\newfontfamily\zihaf@nastaliq{NotoNastaliqUrdu}[Renderer=HarfBuzz,
+  Script=Arabic, Language=Urdu, Path=../../shared/fonts/, Extension=.ttf,
+  UprightFont=*-400, BoldFont=*-700]
+% For figures that set verse themselves.
+\newcommand\zihafnastaliq{\zihaf@nastaliq}
+
+\RequirePackage[protrusion=true, expansion=true, final]{microtype}
+
+% ------------------------------------------------------------------ headings
+% Section: small spaced sans capitals, number in the accent colour.
+% Subsection: sans bold. Paragraph: run-in bold serif, as in ACM and ACL
+% proceedings.
+\RequirePackage{titlesec}
+\titleformat{\section}
+  {\sffamily\bfseries\small\addfontfeatures{LetterSpace=6}}
+  {\textcolor{zihafaccent}{\thesection}}{0.8em}{\MakeUppercase}
+\titleformat{\subsection}
+  {\sffamily\bfseries\small}{\textcolor{zihafaccent}{\thesubsection}}{0.8em}{}
+% The sections end each run-in head with its own full stop.
+\titleformat{\paragraph}[runin]
+  {\normalfont\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3ex plus 1ex minus .4ex}{1.2ex plus .3ex}
+\titlespacing*{\subsection}{0pt}{2.2ex plus .6ex minus .3ex}{0.9ex plus .2ex}
+\titlespacing*{\paragraph}{\parindent}{0.4ex plus .3ex}{0.5em}
+
+% ------------------------------------------------------------------ lists, notes
+\RequirePackage{enumitem}
+\setlist{itemsep=0.25ex, topsep=0.6ex, parsep=0pt, leftmargin=1.6em}
+\RequirePackage[hang, flushmargin, bottom]{footmisc}
+\renewcommand\footnoterule{\kern-3pt\textcolor{zihafrule}{\rule{4em}{0.4pt}}\kern2.6pt}
+
+% ------------------------------------------------------------------ tables
+% booktabs rules, lining tabular figures, sans header cells (\colhead).
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{multirow}
+\setlength\heavyrulewidth{0.08em}
+\setlength\lightrulewidth{0.05em}
+\setlength\cmidrulewidth{0.04em}
+\renewcommand\arraystretch{1.12}
+\setlength\tabcolsep{5pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\NewDocumentCommand\colhead{m}{{\sffamily\footnotesize #1}}
+\AtBeginEnvironment{tabular}{\zihaflining}
+\AtBeginEnvironment{tabularx}{\zihaflining}
+
+\RequirePackage{siunitx}
+\sisetup{group-separator={,}, group-minimum-digits=4,
+  text-family-to-math=true, reset-text-family=false,
+  reset-text-series=false, reset-text-shape=false}
+
+% ------------------------------------------------------------------ captions
+\RequirePackage{caption}
+\captionsetup{font=small, labelfont={sf,bf}, labelsep=period,
+  justification=justified, singlelinecheck=true}
+\captionsetup[table]{position=top, skip=5pt}
+\captionsetup[figure]{position=bottom, skip=6pt}
+\setlength\textfloatsep{14pt plus 3pt minus 3pt}
+\setlength\floatsep{12pt plus 3pt minus 3pt}
+\setlength\dbltextfloatsep{14pt plus 3pt minus 3pt}
+
+% ------------------------------------------------------------------ citations
+% biblatex with natbib-style commands, so the sections keep working if a venue
+% requires BibTeX and natbib instead (only this block changes then).
+\RequirePackage{csquotes}
+\RequirePackage[style=authoryear-comp, natbib=true, backend=biber,
+  language=english, autolang=none, urldate=long,
+  maxcitenames=2, maxbibnames=10, uniquename=false, uniquelist=false,
+  dashed=false, sorting=nyt, url=true, doi=true, eprint=true,
+  isbn=false]{biblatex}
+\addbibresource{references.bib}
+% A web page without a date stays undated (n.d.); the visit date is not a
+% publication date.
+\DeclareLabeldate{\field{date}\field{year}\field{eventdate}\field{origdate}\literal{nodate}}
+% ACL-style entries: given names first, plain titles, no "In:" before a journal.
+\DeclareNameAlias{sortname}{given-family}
+\DeclareFieldFormat[article,inproceedings,online,software,manual]{title}{#1}
+\renewbibmacro{in:}{\ifentrytype{article}{}{\printtext{\bibstring{in}\intitlepunct}}}
+\renewcommand*{\bibfont}{\small}
+\setlength\bibitemsep{0.35ex}
+\setlength\bibhang{1em}
+
+% ------------------------------------------------------------------ links
+\RequirePackage[colorlinks=true, linkcolor=zihafaccent, citecolor=zihafaccent,
+  urlcolor=zihafaccent, bookmarksnumbered=true, pdfstartview=FitH]{hyperref}
+\RequirePackage{xurl}
+\urlstyle{same}
+\RequirePackage[capitalise, noabbrev]{cleveref}
+
+% ------------------------------------------------------------------ title block
+% \maketitle sets a full-width block (title, authors, abstract, keywords),
+% then the two columns begin. Give \zihafabstract{...}, \zihafkeywords{...}
+% and \zihafshorttitle{...} before \maketitle.
+\newcommand\zihaf@abstract{}
+\newcommand\zihaf@keywords{}
+\newcommand\zihaf@shorttitle{}
+\newcommand\zihafabstract[1]{\renewcommand\zihaf@abstract{#1}}
+\newcommand\zihafkeywords[1]{\renewcommand\zihaf@keywords{#1}}
+\newcommand\zihafshorttitle[1]{\renewcommand\zihaf@shorttitle{#1}}
+\newcommand\zihaf@label[1]{{\sffamily\bfseries\footnotesize\addfontfeatures{LetterSpace=6}#1}}
+\renewcommand\maketitle{%
+  \twocolumn[{%
+    \begin{flushleft}
+      {\fontsize{18.5}{22.5}\selectfont\bfseries\@title\par}
+      \vspace{3mm}
+      {\large\@author\par}
+      \vspace{1.2mm}
+      {\small\color{zihafmuted}\@date\par}
+    \end{flushleft}
+    \vspace{2.4mm}
+    {\color{zihafrule}\hrule height 0.4pt}
+    \vspace{2.6mm}
+    \begin{minipage}{\textwidth}
+      \small
+      \zihaf@label{ABSTRACT}\par\vspace{0.8mm}
+      \zihaf@abstract\par
+      \vspace{1.6mm}
+      \zihaf@label{KEYWORDS}\enspace\zihaf@keywords\par
+    \end{minipage}
+    \vspace{2.6mm}
+    {\color{zihafrule}\hrule height 0.4pt}
+    \vspace{5mm}
+  }]%
+  \thispagestyle{zihaffirst}}
+
+% ------------------------------------------------------------------ running heads
+\RequirePackage{fancyhdr}
+\newcommand\zihaf@draftnote{\ifzihaffinal\else
+  {\scriptsize\color{zihafmuted}Draft, not for circulation}\fi}
+\fancypagestyle{zihafmain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\footnotesize\color{zihafmuted}\zihaf@shorttitle}%
+  \fancyhead[R]{\footnotesize\color{zihafmuted}\zihaflining\thepage}%
+  \fancyfoot[C]{\zihaf@draftnote}%
+  \renewcommand\headrulewidth{0pt}}
+\fancypagestyle{zihaffirst}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\zihaf@draftnote}%
+  \fancyfoot[R]{\footnotesize\color{zihafmuted}\zihaflining\thepage}%
+  \renewcommand\headrulewidth{0pt}}
+\pagestyle{zihafmain}
+
+% ------------------------------------------------------------------ line numbers
+% Draft only: reviewers cite line numbers.
+\RequirePackage[switch]{lineno}
+\renewcommand\linenumberfont{\normalfont\tiny\sffamily\color{zihafmuted}}
+\setlength\linenumbersep{3.5mm}
+\ifzihaffinal\else\AtBeginDocument{\linenumbers}\fi
+
+% ------------------------------------------------------------------ macros
+% \wt{=-==}: a weight string (short -, long =, flexible x).
+\NewDocumentCommand\wt{m}{\mbox{\ttfamily #1}}
+% \ur{...}: Urdu inside English text (Naskh, right to left).
+\NewDocumentCommand\ur{m}{\foreignlanguage{urdu}{#1}}
+% urduverse: a centred line of Urdu verse in Nastaliq. It switches language
+% inline (\foreignlanguage): the otherlanguage environment made biblatex ask
+% for a rerun on every run.
+\NewDocumentEnvironment{urduverse}{+b}
+  {\par\smallskip\begin{center}\fontsize{12.5}{26}\selectfont
+   \foreignlanguage{urdu}{\zihaf@nastaliq #1}\end{center}\smallskip}
+  {}
+% \term{taqti'}{تقطیع}: a transliterated term with its Urdu spelling.
+\NewDocumentCommand\term{mm}{\emph{#1} (\ur{#2})}
+
+% Gaps. \result{H3} marks where a measured result goes; \pending{...} marks
+% data, text or decisions not there yet. A draft shows a small bracketed
+% marker; a final build stops at the first one, so a submission cannot carry
+% a gap.
+\newcounter{zihafgaps}
+\NewDocumentCommand\zihaf@gap{mm}{%
+  \ifzihaffinal
+    \PackageError{zihaf-paper}{Open gap left: #1 #2}{Fill it or remove it before a final build.}%
+  \else
+    \stepcounter{zihafgaps}%
+    \allowbreak
+    % The label stays whole; a long description may wrap.
+    {\sffamily\footnotesize\color{zihafgap}\mbox{[\,#1:}\enspace #2\,]}%
+  \fi}
+\NewDocumentCommand\result{m}{\zihaf@gap{RESULT}{#1}}
+\NewDocumentCommand\pending{m}{\zihaf@gap{PENDING}{#1}}
+\AtEndDocument{\ifzihaffinal\else
+  \typeout{zihaf-paper: \arabic{zihafgaps} open gaps in this draft}\fi}
+
+\endinput

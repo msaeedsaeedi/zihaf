@@ -7,8 +7,10 @@
 // report lists it for the reviewer.
 
 import { assignCode, LegacyFault } from "@zihaf/engine";
-import type { LexRow } from "../legacy/migrate.ts";
-import type { Via } from "../legacy/contexts.ts";
+import type { LexRow } from "./model.ts";
+
+/** Whether a reading weighs from its own row or its parent base row. */
+export type Via = "own" | "parent";
 
 export interface LegacyWeight {
   readonly id: string;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // WP-ENG-05: the parity matcher agrees with the legacy oracle. The fixture
 // (tools/oracle, mode `metre`, written by
-// packages/data/scripts/metre-parity.ts) lists every reading path legacy
+// tools/oracle/scripts/metre-parity.ts) lists every reading path legacy
 // returns for 4,000 seeded lines and the metres each fits. The matcher reads
 // the real catalogue artefact built from data/catalogue/metres.tsv.
 

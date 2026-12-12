@@ -22,7 +22,7 @@ The public launch (MS-4) needs no rule *disputed*. Engine code may be built agai
 
 **Sources.** Legacy citations are `file:line` in `Aruuz.Website/Models/` at upstream commit `058fcd6`, the commit the oracle runs (`tools/oracle/`). A rule that is new in Zihaf cites the section of the architecture document or the ADR that introduced it, and the handbook where it applies. Model output is never a source (C-08).
 
-**Examples.** Examples marked *(oracle)* were run through `tools/oracle/run.sh fuzzy 8` (`aruuz@058fcd6+driver@2`) on 6 December 2026. That mode prints the reading chosen for the nearest metre, so a flexible `x` shows as the `=` or `-` it was resolved to. Other examples follow from the cited code.
+**Examples.** Examples marked *(oracle)* were run through `bun run --cwd tools/oracle run fuzzy 8` (`aruuz@058fcd6+driver@2`) on 6 December 2026. That mode prints the reading chosen for the nearest metre, so a flexible `x` shows as the `=` or `-` it was resolved to. Other examples follow from the cited code.
 
 **Changing a rule.** You need a PR that changes the entry, its tests and its examples together. The behaviour diff lists every result that changes. Status changes need the expert.
 

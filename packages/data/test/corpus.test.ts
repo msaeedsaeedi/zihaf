@@ -408,7 +408,7 @@ describe("committed corpora", () => {
       "u",
     );
     const allowed = new Set([
-      "packages/data/scripts/fetch-corpus.ts",
+      "tools/corpus/scripts/fetch-corpus.ts",
       "packages/data/scripts/lint-data.ts",
       "packages/data/src/corpus/lint.ts",
     ]);

@@ -2,7 +2,7 @@
 // Zod schemas of the operation registry (ADR-021, as amended): the inputs
 // every channel validates, and the result schema (INT-02). The engine's
 // types are the source; test/schemas.test.ts holds these schemas to them.
-// tools/schema/build.ts writes the published JSON Schema from `registry`.
+// apps/worker/scripts/build-schema.ts writes the published JSON Schema from `registry`.
 
 import {
   CHANNELS,

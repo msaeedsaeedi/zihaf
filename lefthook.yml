@@ -1,0 +1,5 @@
+# Git hooks (CONTRIBUTING.md, "Commits"), installed by `bun install`.
+commit-msg:
+  commands:
+    commitlint:
+      run: bun x commitlint --edit {1}

@@ -2,7 +2,7 @@
 // Builds the generated corpora (WP-QA-03, src/generated/) in both profiles
 // and checks them: every tiled line must get its intended metre.
 //
-//   bun packages/data/scripts/generated-corpora.ts [--per-form N] [--seed S] [--out DIR] [--report]
+//   bun run --cwd packages/data generated [--per-form N] [--seed S] [--out DIR] [--report]
 //
 // --out writes, per profile, tiling-<profile>.jsonl and
 // corruption-<profile>.jsonl: one line each, with the text and its truth in

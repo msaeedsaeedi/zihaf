@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The published JSON Schema (INT-02): every registered schema under
 // `$defs`, references between them as `#/$defs/<name>`. Written to
-// packages/engine/schema/zihaf.schema.json by tools/schema/build.ts.
+// packages/engine/schema/zihaf.schema.json by apps/worker/scripts/build-schema.ts.
 
 import { ENGINE_VERSION } from "@zihaf/engine";
 import * as z from "zod";

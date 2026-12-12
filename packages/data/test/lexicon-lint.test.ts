@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { COLUMNS } from "../src/legacy/migrate.ts";
+import { COLUMNS } from "../src/lexicon/model.ts";
 import {
   baselineFile,
   type BaselineEntry,

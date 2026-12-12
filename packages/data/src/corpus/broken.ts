@@ -2,7 +2,7 @@
 // Candidate broken lines for the trusted broken set (§7 "Corpora"; BM-ACC-07,
 // QR-16): a real line with one word dropped, added or replaced by a word of a
 // different letter length. The same three operations as the research run
-// (docs/evidence/tools/make_broken.py), with a seeded generator so the
+// (make_broken.py, in git at commit 7f0c65a), with a seeded generator so the
 // candidates are the same on every machine.
 
 /** Mulberry32: a small seeded generator; returns numbers in [0, 1). */

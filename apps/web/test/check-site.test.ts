@@ -2,7 +2,14 @@
 // The built-site check (WP-WEB-01, FR-UI-01, QR-06): a good site passes and
 // each kind of fault is reported.
 import { describe, expect, test } from "bun:test";
-import { checkSite, externalLoads, FONT_BUDGET, type SiteFile } from "../scripts/check-site.ts";
+import {
+  checkSite,
+  externalLoads,
+  FILE_BUDGET,
+  FILE_LIMIT,
+  FONT_BUDGET,
+  type SiteFile,
+} from "../integrations/check-site.ts";
 
 const pair = (ur: string, en: string) =>
   `<span class="t" lang="ur" dir="rtl">${ur}</span><span class="t" lang="en" dir="ltr">${en}</span>`;
@@ -126,6 +133,21 @@ describe("WP-WEB-01 site check", () => {
     ]);
     expect(checkSite(site({ "_astro/f.woff2": undefined }))).toEqual([
       "no .woff2 fonts in the build",
+    ]);
+  });
+
+  test("QR-15: more than 400 files, or a file over 25 MiB, is reported", () => {
+    const filler = (n: number): SiteFile[] =>
+      Array.from({ length: n }, (_, i) => ({ path: `artefacts/f${i}.bin`, text: "", bytes: 1 }));
+    const base = site();
+    expect(checkSite([...base, ...filler(FILE_BUDGET - base.length)])).toEqual([]);
+    expect(checkSite([...base, ...filler(FILE_BUDGET - base.length + 1)])).toEqual([
+      `${FILE_BUDGET + 1} files, over the budget of ${FILE_BUDGET} (QR-15)`,
+    ]);
+    const big: SiteFile = { path: "artefacts/big.bin", text: "", bytes: FILE_LIMIT + 1 };
+    expect(checkSite([...base, { ...big, bytes: FILE_LIMIT }])).toEqual([]);
+    expect(checkSite([...base, big])).toEqual([
+      `artefacts/big.bin: ${FILE_LIMIT + 1} bytes, over Workers' 25 MiB limit`,
     ]);
   });
 });

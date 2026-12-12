@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Lookup-time readings (issue #86) against the legacy oracle: every word of
 // packages/data/test/fixtures/lookup-time.jsonl (written by
-// scripts/lookup-time-parity.ts) goes through lookupParity and the
+// tools/oracle/scripts/lookup-time-parity.ts) goes through lookupParity and the
 // cross-word rules of a one-word line, as legacy's Scan does, on the lexicon
 // built from data/lexicon/. The words are ones legacy's dictionary does not
 // find: inflected forms, two keys written as one, random letters.

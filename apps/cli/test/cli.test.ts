@@ -20,12 +20,8 @@ import {
   type PoemResult,
   type Versions,
 } from "@zihaf/engine";
-import { catalogueArtefact, readMetres } from "../../../packages/data/src/catalogue/index.ts";
-import {
-  encodeLexicon,
-  keyReadings,
-  readLexicon,
-} from "../../../packages/data/src/lexicon/index.ts";
+import { catalogueArtefact, readMetres } from "@zihaf/data/catalogue";
+import { encodeLexicon, keyReadings, readLexicon } from "@zihaf/data/lexicon";
 import { loadArtefacts } from "../src/artefacts.ts";
 import { EXIT, type Io, run, USAGE } from "../src/cli.ts";
 
@@ -37,6 +33,8 @@ let lexiconFile = "";
 
 const sha = (b: Uint8Array | string): string => createHash("sha256").update(b).digest("hex");
 
+// Builds the lexicon artefact from data/, which takes seconds when Turborepo
+// runs other packages' tests alongside.
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "zihaf-cli-"));
   const lexicon = encodeLexicon(
@@ -62,7 +60,7 @@ beforeAll(async () => {
   );
   artefacts = { lexicon, catalogue: JSON.parse(catalogue) as unknown };
   engine = createEngine(artefacts);
-});
+}, 60_000);
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
 interface Ran {

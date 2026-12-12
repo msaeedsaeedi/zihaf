@@ -2,9 +2,39 @@
   "name": "@zihaf/data",
   "version": "0.0.0",
   "private": true,
-  "description": "Zihaf data tools: legacy migration now, artefact build later (not published).",
+  "description": "Zihaf data: the lexicon, catalogue and corpus models, the artefact build, the data lint and evaluation (not published).",
   "license": "GPL-2.0-only",
   "type": "module",
+  "exports": {
+    "./behaviour": "./src/behaviour.ts",
+    "./bench": "./src/bench.ts",
+    "./catalogue": "./src/catalogue/index.ts",
+    "./corpus": "./src/corpus/index.ts",
+    "./costs": "./src/costs/index.ts",
+    "./eval": "./src/eval/index.ts",
+    "./lexicon": "./src/lexicon/index.ts",
+    "./version": "./src/version.ts",
+    "./write": "./src/write.ts",
+    "./generated": "./src/generated/run.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test --timeout 30000",
+    "build:lexicon": "bun scripts/build-lexicon.ts",
+    "build:catalogue": "bun scripts/build-catalogue.ts",
+    "lint:data": "bun scripts/lint-data.ts",
+    "diff": "bun scripts/behaviour-diff.ts",
+    "bench": "bun scripts/bench.ts",
+    "score": "bun scripts/score.ts",
+    "learn:costs": "bun scripts/learn-costs.ts",
+    "report:generated": "bun scripts/generated-corpora.ts --report",
+    "build": "bun scripts/build-lexicon.ts && bun scripts/build-catalogue.ts",
+    "report:lexicon": "bun scripts/build-lexicon.ts --report",
+    "generated": "bun scripts/generated-corpora.ts"
+  },
   "dependencies": {
     "@zihaf/engine": "workspace:*"
   }

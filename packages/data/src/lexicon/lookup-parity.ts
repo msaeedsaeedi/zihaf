@@ -5,7 +5,7 @@
 // output is kept in data/lexicon/migration/legacy-readings.tsv, written by
 // scripts/lexicon-parity.ts, so the check runs without Docker.
 
-import type { LexRow } from "../legacy/migrate.ts";
+import type { LexRow } from "./model.ts";
 import type { BuiltReading } from "./build.ts";
 
 export interface LegacyLookup {

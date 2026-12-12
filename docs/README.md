@@ -15,7 +15,7 @@ The source is Markdown, built into a PDF by [Quarto](https://quarto.org) and
 You need Docker and nothing else. CI builds the PDF for every pull request that
 touches `docs/` and attaches it to the workflow run.
 
-    ./build.sh            # output: build/main.pdf, log: build.log (about 15 s)
+    bun run --cwd docs pdf    # output: build/main.pdf, log: build.log (about 30 s)
 
 The image (`Dockerfile`) is Debian slim with Quarto, which bundles Pandoc and
 Typst; diagrams are Typst too, so there is no TeX. The first build creates the

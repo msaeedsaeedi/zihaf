@@ -3,9 +3,9 @@
 // the lexicon (L-01–L-12), the metre catalogue (L-20–L-27, R-MTR-040) and the
 // corpora (L-30–L-35). Exits non-zero on any error; L-12 only warns.
 //
-//   bun packages/data/scripts/lint-data.ts                    check
-//   bun packages/data/scripts/lint-data.ts --warnings         also list the L-12 warnings
-//   bun packages/data/scripts/lint-data.ts --write-baseline   rewrite data/lexicon/lint-baseline.tsv
+//   bun run --cwd packages/data lint:data                    check
+//   bun run --cwd packages/data lint:data --warnings         also list the L-12 warnings
+//   bun run --cwd packages/data lint:data --write-baseline   rewrite data/lexicon/lint-baseline.tsv
 //
 // The baseline lists legacy rows known to break L-04, L-08 or L-09 until a
 // reviewed fix. Rewriting it is for a pull request that fixes rows (entries

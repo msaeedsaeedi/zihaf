@@ -34,6 +34,10 @@ concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Turborepo runs the package tasks (ADR-032); it sends no telemetry from CI.
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
 jobs:
   preview:
     if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
@@ -71,7 +75,6 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run build
-          bun run budget
 
       - name: Upload preview
         id: upload

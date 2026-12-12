@@ -2,7 +2,7 @@
 // The behaviour diff (WP-QA-01): which development corpus results change
 // between a git ref and this working tree (src/behaviour.ts).
 //
-//   bun packages/data/scripts/behaviour-diff.ts [--base <ref>] [--out report.md] [--json changes.json]
+//   bun run zihaf diff [--base <ref>] [--out report.md] [--json changes.json]
 //                                               [--head-name <name>]
 //
 // The base (default main) is checked out into a temporary worktree and

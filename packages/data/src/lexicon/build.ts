@@ -17,7 +17,7 @@ import {
   type Source,
 } from "@zihaf/engine";
 import { brotliCompressSync, constants } from "node:zlib";
-import type { LexRow } from "../legacy/migrate.ts";
+import type { LexRow } from "./model.ts";
 import { weigh, weighInputs } from "./weights.ts";
 
 export interface BuiltReading {

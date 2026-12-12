@@ -4,8 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "astro build",
-    "check": "astro check"
+    "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check --minimumSeverity warning",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "fonts": "bun scripts/fonts.ts",
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.7",
@@ -15,6 +22,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@zihaf/data": "workspace:*",
+    "subset-font": "2.10.0",
     "typescript": "6.0.3"
   }
 }

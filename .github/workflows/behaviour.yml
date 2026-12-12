@@ -63,7 +63,7 @@ jobs:
         run: |
           bun install --frozen-lockfile
           mkdir -p "$RUNNER_TEMP/behaviour"
-          bun packages/data/scripts/behaviour-diff.ts --base "$BASE" \
+          bun run zihaf diff --base "$BASE" \
             --out "$RUNNER_TEMP/behaviour/report.md" --json "$RUNNER_TEMP/behaviour/changes.json" \
             --head-name "$(printf '%.7s' "$HEAD_SHA")"
           cat "$RUNNER_TEMP/behaviour/report.md" >> "$GITHUB_STEP_SUMMARY"

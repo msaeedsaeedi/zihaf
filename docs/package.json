@@ -1,0 +1,17 @@
+{
+  "name": "@zihaf/docs",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "exports": {
+    "./docker": "./scripts/docker.ts"
+  },
+  "scripts": {
+    "pdf": "bun scripts/pdf.ts",
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings scripts",
+    "format": "oxfmt scripts package.json tsconfig.json",
+    "format:check": "oxfmt --check scripts package.json tsconfig.json"
+  }
+}

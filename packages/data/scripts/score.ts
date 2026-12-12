@@ -2,10 +2,10 @@
 // The scoring script of the evaluation protocol (docs/evidence/eval-protocol.md
 // §10; WP-RES-01). It reads only the files it is given.
 //
-//   bun packages/data/scripts/score.ts plan PLAN.json [--json]
+//   bun run --cwd packages/data score plan PLAN.json [--json]
 //       score every hypothesis of the plan, apply Holm, print a Markdown table
 //       (or JSON); file paths in the plan are relative to the plan's folder
-//   bun packages/data/scripts/score.ts metric METRIC TRUTH OUTPUT [--format score|zihaf-scan|zihaf-islah]
+//   bun run --cwd packages/data score metric METRIC TRUTH OUTPUT [--format score|zihaf-scan|zihaf-islah]
 //       [--resamples N] [--seed S]
 //       one metric for one output file: rate, counts, 95% interval over units
 //       (10,000 resamples, seed zihaf-eval-1-boot) and lines without an answer

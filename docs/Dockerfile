@@ -1,7 +1,7 @@
 # Build image for the architecture document: Quarto, which bundles Pandoc and
 # Typst. Diagrams are Typst too (figures/*.typ), and the fonts are in fonts/,
 # so nothing else is needed. Typst downloads the diagram packages (fletcher,
-# CeTZ) on first use into XDG_CACHE_HOME (build.sh points it at docs/.cache).
+# CeTZ) on first use into XDG_CACHE_HOME (scripts/pdf.ts points it at docs/.cache).
 FROM debian:trixie-slim
 
 ARG QUARTO_VERSION=1.11.9

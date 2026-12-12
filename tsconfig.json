@@ -15,6 +15,18 @@
     },
     {
       "path": "apps/cli"
+    },
+    {
+      "path": "docs"
+    },
+    {
+      "path": "research"
+    },
+    {
+      "path": "tools/oracle"
+    },
+    {
+      "path": "tools/corpus"
     }
   ]
 }
