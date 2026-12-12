@@ -243,6 +243,7 @@ describe("engine host: fixed readings (FR-TAQ-06)", () => {
     ["not a list", { fixed: 3 }],
     ["a negative index", { fixed: [{ line: 0, word: -1, reading: 0 }] }],
     ["a missing field", { fixed: [{ line: 0, word: 0 }] }],
+    ["for a line not sent", { fixed: [{ line: 99, word: 0, reading: 0 }] }],
   ])("rejects fixed readings that are %s", async (_name, extra) => {
     const { host, release, errors } = setup();
     host.handle({ type: "init", base: BASE });

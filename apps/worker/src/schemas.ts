@@ -165,7 +165,8 @@ export const MetreEntryOrNull = named("MetreEntryOrNull", MetreEntry.nullable())
 const lines = z.array(text).min(1);
 const profile = z.enum(PROFILES).exactOptional();
 // A reading the user chose (FR-TAQ-06). Indices only: whether the word and
-// reading exist is known after the scan, which reports a fix that names none.
+// reading exist is known after the scan, whose line result reports a fix
+// that names none; a channel rejects a line index past the lines sent.
 export const FixedReading = named(
   "FixedReading",
   z.strictObject({ line: count, word: count, reading: count }),

@@ -73,8 +73,9 @@ export interface Engine {
   /** Versions for the engine's own configuration. */
   readonly versions: Versions;
   /**
-   * `fixed` keeps only the chosen reading of each word it names; a fix that
-   * names no reading is reported (`inp.no_such_reading`) and ignored.
+   * `fixed` keeps only the chosen reading of each word it names. A fix that
+   * names no reading is an input error (`inp.no_such_reading`) and is
+   * ignored; a second fix for a word is reported (`inp.fixed_twice`).
    */
   scanLine(
     text: string,
@@ -175,7 +176,12 @@ function checkFixes(
   const diagnostics: DiagnosticResult[] = [];
   for (const f of fixed) {
     const w = words[f.word];
-    if (Number.isInteger(f.reading) && f.reading >= 0 && w && f.reading < w.readings.length)
+    if (keep.has(f.word))
+      // The first fix stands; a second for the same word is a slip to show.
+      diagnostics.push(
+        diagnostic("inp.fixed_twice", w?.span ?? null, `word ${f.word}, reading ${f.reading}`),
+      );
+    else if (Number.isInteger(f.reading) && f.reading >= 0 && w && f.reading < w.readings.length)
       keep.set(f.word, f.reading);
     else
       diagnostics.push(
@@ -296,7 +302,11 @@ export function createEngine(
           family: null,
           frequency: m.metre.frequency,
           variant: VARIANT[m.form] ?? "base",
-          path: m.path ? readingPath(lattice, m.path) : null,
+          // A fixed reading that shares its code with the first has no edge
+          // of its own (keepReading): the path names the reading chosen.
+          path: m.path
+            ? readingPath(lattice, m.path).map((k, w) => (k < 0 ? k : (fix.keep.get(w) ?? k)))
+            : null,
           weights: m.path ? pathWeights(lattice, m.path) : null,
           feet: m.path
             ? alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path))
@@ -369,6 +379,10 @@ export function createEngine(
         confidence: confidenceOf(readings),
       });
     }
+    // Checked before the early returns, so a bad fix is named on a line
+    // that is not checked too.
+    const fix = checkFixes(words, fixed);
+    diagnostics.push(...fix.diagnostics);
     if (!line.scan || scanned.length === 0) {
       if (line.scan) diagnostics.push(diagnostic("tok.nothing_to_scan", null));
       return { level: "notChecked", words, matches: [], diagnostics };
@@ -382,8 +396,6 @@ export function createEngine(
       scanned.map((w, i) => ({ word: line.tokens[w]?.text ?? "", readings: priced[i] ?? [] })),
       c.costs.licence,
     );
-    const fix = checkFixes(words, fixed);
-    diagnostics.push(...fix.diagnostics);
     const lattice = built.map((col, i) => {
       const w = scanned[i] ?? -1;
       const k = fix.keep.get(w);

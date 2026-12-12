@@ -68,6 +68,9 @@ function inputProblem(r: Run): string | null {
     )
   )
     return "input.fixed must be a list of {line, word, reading} whole numbers";
+  // A fix for a line not sent has no line result to report it in.
+  if (input.fixed?.some((f) => f.line >= (input.lines?.length ?? 0)))
+    return "input.fixed names a line that was not sent";
   // resolveConfig checks each group's name; it needs a list to look at.
   if (input.metreGroups !== undefined && !isLines(input.metreGroups))
     return "input.metreGroups must be a list of metre group names";

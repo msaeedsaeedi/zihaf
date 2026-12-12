@@ -54,8 +54,8 @@ describe("FR-TAQ-06: a fixed reading", () => {
               // Parity's Hindi and zamzama matches keep no path (R-MTR-020);
               // their matcher reads the same filtered lattice.
               if (m.path === null) continue;
-              const k = m.path[word] ?? -1;
-              expect(w.readings[k]?.weights).toBe(r.weights);
+              // The chosen reading itself, not another with the same weights.
+              expect(m.path[word]).toBe(reading);
             }
             for (const m of free.matches)
               if (m.path && w.readings[m.path[word] ?? -1]?.weights === r.weights)
@@ -69,7 +69,26 @@ describe("FR-TAQ-06: a fixed reading", () => {
       expect(changed).toBeGreaterThan(0);
     });
 
-  test("a fix that names no reading is reported and ignored", () => {
+  test("a fix is reported on a line that is not checked too", () => {
+    // An unknown word leaves the line unchecked; the bad fix is still named.
+    const r = engine.scanLine("ززکیٔ دل", { profile: "improved" }, [{ word: 1, reading: 9 }]);
+    expect(r.level).toBe("notChecked");
+    expect(r.diagnostics.map((d) => d.code)).toContain("inp.no_such_reading");
+  });
+
+  test("a word fixed twice keeps the first fix and is reported", () => {
+    const line =
+      lines.find((l) => engine.scanLine(l).words.some((w) => w.readings.length >= 2)) ?? "";
+    const word = engine.scanLine(line).words.findIndex((w) => w.readings.length >= 2);
+    const r = engine.scanLine(line, {}, [
+      { word, reading: 1 },
+      { word, reading: 0 },
+    ]);
+    expect(r.diagnostics.map((d) => d.code)).toContain("inp.fixed_twice");
+    expect(r.matches).toEqual(engine.scanLine(line, {}, [{ word, reading: 1 }]).matches);
+  });
+
+  test("a fix that names no reading is an error, and is ignored", () => {
     const line = lines[0] ?? "";
     const free = engine.scanLine(line);
     for (const bad of [
@@ -79,7 +98,7 @@ describe("FR-TAQ-06: a fixed reading", () => {
       { word: 0, reading: 0.5 },
     ]) {
       const r = engine.scanLine(line, {}, [bad]);
-      expect(r.diagnostics.map((d) => d.code)).toContain("inp.no_such_reading");
+      expect(r.diagnostics.find((d) => d.code === "inp.no_such_reading")?.severity).toBe("error");
       expect(r.matches).toEqual(free.matches);
     }
   });
