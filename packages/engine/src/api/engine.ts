@@ -46,6 +46,7 @@ import type {
   Variant,
   Versions,
   WordAnalysis,
+  WordSpan,
 } from "./result.ts";
 
 /** Kept equal to packages/engine/package.json by a test. */
@@ -144,6 +145,20 @@ function readingPath(
   path: readonly number[],
 ): number[] {
   return path.map((e, w) => lattice[w]?.[e]?.reading ?? -1);
+}
+
+/** Each lattice column's span of the path's weights, with its edge's rules. */
+function pathSpans(
+  lattice: readonly (readonly LatticeEdge[])[],
+  path: readonly number[],
+): WordSpan[] {
+  let at = 0;
+  return path.map((e, w) => {
+    const edge = lattice[w]?.[e];
+    const start = at;
+    at += edge?.code.length ?? 0;
+    return { start, end: at, rules: [...(edge?.rules ?? [])] };
+  });
 }
 
 const pathWeights = (
@@ -320,6 +335,7 @@ export function createEngine(
             ? readingPath(lattice, m.path).map((k, w) => (k < 0 ? k : (fix.keep.get(w) ?? k)))
             : null,
           weights: m.path ? pathWeights(lattice, m.path) : null,
+          spans: m.path ? pathSpans(lattice, m.path) : null,
           feet: m.path
             ? alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path))
             : null,
@@ -421,6 +437,18 @@ export function createEngine(
       });
       return out;
     };
+    // A word with no column (not scanned) adds no syllable where it stands.
+    const widenSpans = (spans: WordSpan[]): WordSpan[] => {
+      const out: WordSpan[] = [];
+      let at = 0;
+      words.forEach((_, w) => {
+        const i = scanned.indexOf(w);
+        const s = i < 0 ? undefined : spans[i];
+        out.push(s ?? { start: at, end: at, rules: [] });
+        at = (s ?? { end: at }).end;
+      });
+      return out;
+    };
     // The metre prior (R-RNK-030) is added per match; equal totals go in
     // search order, as matchImproved orders equal costs (R-RNK-050).
     const ranked = matchImproved(cat, lattice, counters)
@@ -437,6 +465,7 @@ export function createEngine(
       variant: VARIANT[m.form] ?? "base",
       path: widen(readingPath(lattice, m.path)),
       weights: pathWeights(lattice, m.path),
+      spans: widenSpans(pathSpans(lattice, m.path)),
       feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),
       cost: m.cost,
     }));

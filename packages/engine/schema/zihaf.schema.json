@@ -497,12 +497,35 @@
             }
           ]
         },
+        "spans": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/WordSpan"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "cost": {
           "type": "number",
           "minimum": 0
         }
       },
-      "required": ["metreId", "family", "frequency", "variant", "path", "weights", "feet", "cost"],
+      "required": [
+        "metreId",
+        "family",
+        "frequency",
+        "variant",
+        "path",
+        "weights",
+        "feet",
+        "spans",
+        "cost"
+      ],
       "additionalProperties": false
     },
     "PoemResult": {
@@ -702,6 +725,29 @@
         }
       },
       "required": ["span", "surface", "key", "readings", "confidence"],
+      "additionalProperties": false
+    },
+    "WordSpan": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["start", "end", "rules"],
       "additionalProperties": false
     },
     "Work": {

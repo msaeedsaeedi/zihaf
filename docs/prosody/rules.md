@@ -124,6 +124,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-MTR-040 | Catalogue sanity checks (no three shorts, no final short, …) | proposed | §7 "Catalogue" | B2 |
 | R-MTR-050 | Common metres first; rare metres marked | legacy-only | `codeTree.cs:70–86`, `Meters.cs:21`, `Scansion.cs:4283–4297` | B4, OQ-14 |
 | R-MTR-060 | Feet over the syllables of a match | proposed; built (regular, rubai) | `data/catalogue/feet.tsv`, `metres.tsv`; FR-TAQ-03 | – |
+| R-MTR-070 | The weights each word gives in a match | proposed; built | FR-TAQ-02; App. A | – |
 
 ### R-RNK: ranking
 
@@ -963,6 +964,20 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | None. |
 | Examples | Hazaj musamman mahzuf (`-===/-===/-===/-==`) with an extra final short: the last foot, fauulun, covers syllables 12–15. |
 | Tests | `packages/engine/test/feet.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/feet.test.ts` (3,000 differential lines, both profiles); names contain `R-MTR-060`. |
+
+#### R-MTR-070 The weights each word gives in a match
+
+| Field | Content |
+|---|---|
+| Status | proposed; built |
+| Profiles | both |
+| Source | The lattice edge each word takes on the match's path; serves the taqti grid (FR-TAQ-02, §8 "Web app views"). |
+| Statement | A match says which of its weights each word gives, and the rules behind them, so words can stand over their own syllables. |
+| Applies | Every match that has a reading path. |
+| Effect | `spans` on the match: one span per word, in order, tiling `weights` (`start` inclusive, `end` exclusive), with the rules of the word's edge, cross-word rules included. A word that adds no syllable (not scanned, or a و joined to the word before it, R-CRW-020) has an empty span. A word no cross-word rule touched gives its chosen reading's weights; izafat, ataf, alif-wasl and the article change them (R-CRW-010..040). Null with `path`, so for Hindi and zamzama matches in the parity profile (R-MTR-020). |
+| Cost | None. |
+| Examples | A line of three words whose middle word takes izafat: the middle span is one weight longer than its reading and lists R-CRW-010. |
+| Tests | `packages/data/test/word-spans.test.ts` (2,000 differential lines, both profiles); names contain `R-MTR-070`. |
 
 ### Ranking
 
