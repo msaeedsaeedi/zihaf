@@ -103,7 +103,10 @@ export interface MetreMatchResult {
    */
   readonly path: number[] | null;
   readonly weights: Weights | null;
-  /** Null until the catalogue artefact carries feet. */
+  /**
+   * Each foot over `weights` (R-MTR-060). Null for Hindi and zamzama
+   * metres (#133) and where there is no path.
+   */
   readonly feet: Foot[] | null;
   readonly cost: number;
 }

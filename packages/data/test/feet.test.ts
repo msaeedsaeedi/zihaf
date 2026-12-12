@@ -36,12 +36,20 @@ function problem(m: MetreMatchResult): string | null {
     return m.feet === null ? null : "Hindi or zamzama with feet";
   if (m.feet === null || m.weights === null) return "no feet";
   if (m.feet.map((f) => f.id).join("|") !== metre.feet.join("|")) return "wrong foot IDs";
+  // Which feet take an extra short, from the TSV pattern and the variant:
+  // R-MTR-003's ends the foot before the caesura, R-MTR-002's the last.
+  const plus = metre.pattern.indexOf("+");
+  const caesuraFoot = plus < 0 ? -1 : metre.pattern.slice(0, plus).split("/").length - 1;
+  const extraAt = new Set<number>();
+  if (m.variant === "caesuraShort" || m.variant === "both") extraAt.add(caesuraFoot);
+  if (m.variant === "finalShort" || m.variant === "both") extraAt.add(metre.feet.length - 1);
   let at = 0;
   for (const [k, f] of m.feet.entries()) {
     if (f.first !== at) return `foot ${k} starts at ${f.first}, not ${at}`;
     const base = footPattern.get(f.id)?.length ?? 0;
     const extra = f.last - f.first + 1 - base;
-    if (extra < 0 || extra > 1) return `foot ${k} has ${f.last - f.first + 1} syllables`;
+    if (extra !== (extraAt.has(k) ? 1 : 0))
+      return `foot ${k} has ${f.last - f.first + 1} syllables`;
     // An extra short is one: the syllable it adds reads short or flexible.
     if (extra === 1 && !"-x".includes(m.weights[f.last] ?? "")) return `foot ${k} gains a long`;
     at = f.last + 1;
@@ -70,5 +78,29 @@ describe("R-MTR-060: feet over the corpus", () => {
     if (!m?.feet) throw new Error("no aligned match on the first line");
     const shifted = m.feet.map((f, k) => (k === 0 ? { ...f, last: f.last - 1 } : f));
     expect(problem({ ...m, feet: shifted })).not.toBeNull();
+  });
+
+  test("the checker rejects an extra short in the wrong foot", () => {
+    for (const line of lines)
+      for (const m of engine.scanLine(line).matches) {
+        if (m.variant !== "caesuraShort" || !m.feet || m.feet.length < 2) continue;
+        // Move the extra from the caesura foot to the last foot.
+        const k = m.feet.findIndex(
+          (f) => f.last - f.first + 1 > (footPattern.get(f.id)?.length ?? 0),
+        );
+        const moved = m.feet.map((f, i) =>
+          i < k
+            ? f
+            : i === k
+              ? { ...f, last: f.last - 1 }
+              : i === (m.feet?.length ?? 0) - 1
+                ? { ...f, first: f.first - 1 }
+                : { ...f, first: f.first - 1, last: f.last - 1 },
+        );
+        expect(problem(m)).toBeNull();
+        expect(problem({ ...m, feet: moved })).not.toBeNull();
+        return;
+      }
+    throw new Error("no caesura-short match in the sample");
   });
 });
