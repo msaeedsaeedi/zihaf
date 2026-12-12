@@ -177,6 +177,8 @@ export const ScanInput = named(
     lines,
     profile,
     metreGroups: z.array(z.enum(METRE_GROUPS)).min(1).exactOptional(),
+    // Whether the ID exists is the engine's to say (an input error).
+    metre: text.exactOptional(),
     fixed: z.array(FixedReading).exactOptional(),
   }),
 );

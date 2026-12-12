@@ -254,3 +254,31 @@ describe("engine host: fixed readings (FR-TAQ-06)", () => {
     expect(e?.type === "error" && [e.id, e.code]).toEqual([9, "input"]);
   });
 });
+
+describe("engine host: a pinned metre (FR-ISL-04)", () => {
+  test("the pin is part of the cache key, and the result equals the operation table's", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(1, LINES));
+    await host.idle();
+    const metre = engine.scanLine(LINES[0] ?? "").matches[0]?.metreId ?? "";
+    host.handle(scan(2, LINES, { metre }));
+    await host.idle();
+    const r = results()[1];
+    expect(r?.type === "result" && r.computed).toBe(LINES.length);
+    expect(r?.type === "result" && r.result).toEqual(
+      OPERATIONS.scanPoem.run(engine, { lines: LINES, metre }),
+    );
+  });
+
+  test("an unknown metre is an input error", async () => {
+    const { host, release, errors } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(9, LINES, { metre: "no-such-metre" }));
+    await host.idle();
+    const e = errors()[0];
+    expect(e?.type === "error" && [e.id, e.code]).toEqual([9, "input"]);
+  });
+});

@@ -85,6 +85,7 @@ function overridesOf(input: ScanInput): Partial<EngineConfig> {
   return {
     ...(input.profile && { profile: input.profile }),
     ...(input.metreGroups && { metreGroups: input.metreGroups }),
+    ...(input.metre !== undefined && { metre: input.metre }),
   };
 }
 

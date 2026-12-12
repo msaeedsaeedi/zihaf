@@ -29,6 +29,8 @@ export interface ScanInput {
   readonly fixed?: PoemFixedReading[];
   readonly profile?: Profile;
   readonly metreGroups?: MetreGroup[];
+  /** A pinned metre's ID (FR-ISL-04); overrides `metreGroups`. */
+  readonly metre?: string;
 }
 export interface IslahInput {
   readonly lines: string[];
@@ -75,6 +77,7 @@ export const OPERATIONS = {
         {
           ...(input.profile && { profile: input.profile }),
           ...(input.metreGroups && { metreGroups: input.metreGroups }),
+          ...(input.metre !== undefined && { metre: input.metre }),
         },
         input.fixed,
       ),

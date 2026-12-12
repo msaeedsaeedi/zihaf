@@ -392,6 +392,7 @@ describe("WP-ENG-12: configuration", () => {
       islahBudget: 3,
       maxReadingsPerWord: 8,
       metreGroups: ["regular", "rubai", "hindi", "zamzama"],
+      metre: null,
       language: "ur",
       lookupDerived: true,
       lookupCompound: true,
