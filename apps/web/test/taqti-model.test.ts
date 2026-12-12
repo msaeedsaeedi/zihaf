@@ -7,6 +7,8 @@ import { createEngine, type Engine, type MetreEntry } from "@zihaf/engine";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import {
   distinctMatches,
+  type Fixes,
+  resultKey,
   fixedFor,
   firstBreak,
   grid,
@@ -125,6 +127,25 @@ describe("WP-WEB-03 FR-TAQ-06: fixed readings in the view", () => {
     // An edit to the line drops it; clearing the choice removes the entry.
     expect(keepFixes(fixes, poemLines([`${text} اور`])).size).toBe(0);
     expect(setFix(fixes, text, word, null).size).toBe(0);
+  });
+});
+
+describe("WP-WEB-03 R-RNK-060 FR-TAQ-06: a shown result belongs to the current pin and choices", () => {
+  test("a line's key changes with the pin and its own choices, not another line's", () => {
+    const a = "دل ہے";
+    const b = "جاں ہے";
+    const none: Fixes = new Map();
+    const fixedA = setFix(none, a, 0, 1);
+    const base = resultKey(a, null, none);
+    expect(resultKey(a, "hazaj-musamman-salim", none)).not.toBe(base);
+    expect(resultKey(a, null, fixedA)).not.toBe(base);
+    expect(resultKey(a, null, setFix(fixedA, a, 0, 0))).not.toBe(resultKey(a, null, fixedA));
+    expect(resultKey(a, null, setFix(none, b, 0, 1))).toBe(base);
+    expect(resultKey(b, null, none)).not.toBe(base);
+    // The order choices were made in does not matter.
+    const ab = setFix(setFix(none, a, 0, 1), a, 2, 0);
+    const ba = setFix(setFix(none, a, 2, 0), a, 0, 1);
+    expect(resultKey(a, null, ab)).toBe(resultKey(a, null, ba));
   });
 });
 

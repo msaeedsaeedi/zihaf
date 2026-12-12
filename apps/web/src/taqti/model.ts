@@ -46,6 +46,16 @@ export function fixedFor(lines: readonly PoemLine[], fixes: Fixes): PoemFixedRea
   );
 }
 
+/**
+ * What a line's result depends on besides the engine: its text, the pin
+ * and its own fixed readings. A result is shown only under the key it was
+ * scanned with, so a pin or a choice never leaves an old result on screen.
+ */
+export function resultKey(text: string, pin: string | null, fixes: Fixes): string {
+  const own = [...(fixes.get(text) ?? [])].sort(([a], [b]) => a - b);
+  return JSON.stringify([text, pin, own]);
+}
+
 /** Choices whose line is still in the poem; the rest are dropped. */
 export function keepFixes(fixes: Fixes, lines: readonly PoemLine[]): Fixes {
   const texts = new Set(lines.map((l) => l.text));

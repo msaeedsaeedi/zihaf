@@ -248,6 +248,10 @@ input.line:focus {
 .word-panel .used {
   text-decoration: underline;
 }
+.word-panel .cells {
+  margin: var(--space-2) 0;
+  padding-inline-start: var(--space-4);
+}
 .word-panel .rules {
   margin: 0 0 var(--space-2);
 }
@@ -257,4 +261,9 @@ input.line:focus {
 }
 .example span {
   font-family: var(--font-verse);
+}
+
+/* A result for the old pin or choices, while the new one is computed. */
+.result.stale {
+  opacity: 0.45;
 }

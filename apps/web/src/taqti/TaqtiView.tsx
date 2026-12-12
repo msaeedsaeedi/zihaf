@@ -4,7 +4,7 @@
 // own field, and its result sits under it: the level, the metre, and the
 // grid on demand. Scans run in the engine worker (WP-WEB-02) as the user
 // types; the latest request wins, so a result never belongs to old text.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { LineResult, MetreEntry, MetreGroup, MetreMatchResult } from "@zihaf/engine";
 import "../styles/taqti.css";
 import { engine, EngineError } from "../engine/index.ts";
@@ -22,6 +22,7 @@ import {
   keepFixes,
   type Notation,
   poemLines,
+  resultKey,
   setFix,
   showWeight,
   showWeights,
@@ -68,13 +69,20 @@ export function TaqtiView() {
   const [notation, setNotation] = useState<Notation>("marks");
   const [restored, setRestored] = useState(false);
   const [fixes, setFixes] = useState<Fixes>(new Map());
-  /** Results by line text, from the latest scan. */
+  /** Results by `resultKey`: text, pin and the line's own choices. */
   const [results, setResults] = useState<ReadonlyMap<string, LineResult>>(new Map());
+  /**
+   * The latest result for each text, whatever it was scanned with: shown
+   * dimmed while a pin or a choice is being rescanned, so the grid and its
+   * open word stay in place instead of flickering away.
+   */
+  const [last, setLast] = useState<ReadonlyMap<string, LineResult>>(new Map());
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const focusNext = useRef<{ line: number; caret: number } | null>(null);
   const lastFocus = useRef(0);
+  const pinId = useId();
   const status = engine.status.value;
   const metres = useMemo(
     () => new Map((status.state === "ready" ? status.metres : []).map((m) => [m.id, m])),
@@ -119,7 +127,12 @@ export function TaqtiView() {
           ...(fixed.length > 0 && { fixed }),
         })
         .then(({ result }) => {
-          setResults(new Map(scanned.map((l, i) => [l.text, result.lines[i] as LineResult])));
+          setResults(
+            new Map(
+              scanned.map((l, i) => [resultKey(l.text, pin, fixes), result.lines[i] as LineResult]),
+            ),
+          );
+          setLast(new Map(scanned.map((l, i) => [l.text, result.lines[i] as LineResult])));
           setProblem(null);
         })
         .catch((e: unknown) => {
@@ -150,6 +163,8 @@ export function TaqtiView() {
     const start = el.selectionStart ?? 0;
     const end = el.selectionEnd ?? start;
     const text = lines[i] ?? "";
+    // An Enter that ends an input method's composition is not a new line.
+    if (e.isComposing) return;
     if (e.key === "Enter") {
       e.preventDefault();
       edit([...lines.slice(0, i), text.slice(0, start), text.slice(end), ...lines.slice(i + 1)], {
@@ -211,17 +226,21 @@ export function TaqtiView() {
     );
   }
 
-  const ordered = scanned.map((l) => results.get(l.text));
+  const current = (text: string): LineResult | undefined =>
+    results.get(resultKey(text, pin, fixes));
+  const ordered = scanned.map((l) => current(l.text));
   const breakAt = firstBreak(ordered.filter((r): r is LineResult => r !== undefined));
-  const breakLine = breakAt < 0 ? undefined : scanned.filter((l) => results.has(l.text))[breakAt];
+  const breakLine =
+    breakAt < 0 ? undefined : scanned.filter((l) => current(l.text) !== undefined)[breakAt];
   const allChecked = scanned.length > 0 && ordered.every((r) => r !== undefined);
 
   return (
     <div class="taqti">
       <div class="taqti-tools">
-        <label class="pin">
-          <span>{t("pin.label")}</span>
+        <div class="pin">
+          <label for={pinId}>{t("pin.label")}</label>
           <select
+            id={pinId}
             value={pin ?? ""}
             disabled={status.state !== "ready"}
             onChange={(e) => setPin((e.currentTarget as HTMLSelectElement).value || null)}
@@ -244,7 +263,7 @@ export function TaqtiView() {
               {t("pin.clear")}
             </button>
           )}
-        </label>
+        </div>
         <div class="marks" role="toolbar" aria-label={t("marks.label")}>
           {DIACRITICS.map((d) => (
             <button
@@ -302,7 +321,7 @@ export function TaqtiView() {
 
       <ol class="lines" aria-label={t("taqti.editor")}>
         {lines.map((text, i) => {
-          const r = text.trim() === "" ? undefined : results.get(text);
+          const r = text.trim() === "" ? undefined : current(text);
           return (
             <li key={i} id={`line-${i}`}>
               <input
@@ -329,21 +348,24 @@ export function TaqtiView() {
                 onPaste={(e) => onPaste(i, e)}
               />
               {text.trim() !== "" &&
-                (r === undefined ? (
+                ((r ?? last.get(text)) === undefined ? (
                   <p class="result pending" aria-hidden="true">
                     …
                   </p>
                 ) : (
                   <LineView
                     text={text}
-                    result={r}
+                    result={(r ?? last.get(text)) as LineResult}
+                    stale={r === undefined}
                     metres={metres}
                     notation={notation}
                     open={open.has(text)}
                     onToggle={() => {
-                      const next = new Set(open);
-                      if (!next.delete(text)) next.add(text);
-                      setOpen(next);
+                      setOpen((o) => {
+                        const next = new Set(o);
+                        if (!next.delete(text)) next.add(text);
+                        return next;
+                      });
                     }}
                     onFix={(word, reading) => setFixes((f) => setFix(f, text, word, reading))}
                     fixed={fixes.get(text)}
@@ -358,6 +380,8 @@ export function TaqtiView() {
 }
 
 interface LineProps {
+  /** Scanned with another pin or other choices; the new result is on its way. */
+  readonly stale: boolean;
   readonly text: string;
   readonly result: LineResult;
   readonly metres: ReadonlyMap<string, MetreEntry>;
@@ -379,7 +403,7 @@ function LineView(p: LineProps) {
     p.result.diagnostics.find((d) => d.severity === "error") ?? p.result.diagnostics[0];
   const g = match ? grid(p.result, match, p.metres.get(match.metreId)) : null;
   return (
-    <div class={`result ${level}`}>
+    <div class={`result ${level}${p.stale ? " stale" : ""}`} aria-busy={p.stale}>
       <p class="level">
         <span class="badge" aria-hidden="true">
           {level === "fits" ? "✓" : level === "noFit" ? "✗" : "–"}
@@ -442,6 +466,8 @@ interface GridProps {
 /** Words over syllable cells, feet as bands; a tap opens the word (FR-TAQ-02, -03, -06). */
 function GridView(p: GridProps) {
   const [word, setWord] = useState<number | null>(null);
+  // Radios are grouped by name across the document: one name per grid.
+  const group = useId();
   // A word that adds no syllable (a joined و) is shown with the word before it.
   const shown = p.grid.words.filter((w) => w.cells.length > 0);
   const label = (w: (typeof shown)[number]): string => {
@@ -488,7 +514,10 @@ function GridView(p: GridProps) {
               class={`cell ${c.weight === "=" ? "long" : c.weight === "-" ? "short" : "open"}${c.flexible ? " flexible" : ""}`}
               style={{ gridColumn: c.at + 1, gridRow: 2 }}
               title={explain(c.weight, c.flexible)}
-              aria-label={explain(c.weight, c.flexible)}
+              // The word's button opens the same panel, which lists each
+              // cell's explanation; cells are not tab stops of their own.
+              tabIndex={-1}
+              aria-hidden="true"
               onClick={() => setWord(w.word)}
               dir="ltr"
             >
@@ -512,6 +541,16 @@ function GridView(p: GridProps) {
           <p class="word-title" lang="ur">
             {analysis.surface}
           </p>
+          <ol class="cells" dir="ltr">
+            {open.cells.map((c) => (
+              <li key={c.at}>
+                <span class="wt">{showWeight(c.weight, p.notation)}</span>{" "}
+                <span lang={lang.value} dir="auto">
+                  {explain(c.weight, c.flexible)}
+                </span>
+              </li>
+            ))}
+          </ol>
           {open.readings > 1 && <p class="muted">{t("word.ambiguous")}</p>}
           {open.readings > 1 && (
             <fieldset>
@@ -519,7 +558,7 @@ function GridView(p: GridProps) {
               <label>
                 <input
                   type="radio"
-                  name={`reading-${open.word}`}
+                  name={`${group}-${open.word}`}
                   checked={p.fixed?.get(open.word) === undefined}
                   onChange={() => p.onFix(open.word, null)}
                 />
@@ -529,7 +568,7 @@ function GridView(p: GridProps) {
                 <label key={k}>
                   <input
                     type="radio"
-                    name={`reading-${open.word}`}
+                    name={`${group}-${open.word}`}
                     checked={p.fixed?.get(open.word) === k}
                     onChange={() => p.onFix(open.word, k)}
                   />
