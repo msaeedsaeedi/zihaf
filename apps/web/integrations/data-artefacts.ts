@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { DIST, readManifest } from "@zihaf/data/version";
 import type { AstroIntegration } from "astro";
 import { overBudget, siteSizes } from "../perf/sizes.ts";
+import { builtPageProblems, loadMetrePages } from "../src/metres/catalogue.ts";
 import { checkSite, type SiteFile } from "./check-site.ts";
 
 /** The site's manifest: the data manifest with paths under /artefacts/. */
@@ -68,6 +69,13 @@ export function dataArtefacts(): AstroIntegration {
         await writeFile(join(out, "version.json"), await siteManifest());
         const files = await siteFiles(out);
         const problems = checkSite(files);
+        // FR-MTR-01: exactly one page per catalogue entry, and the index.
+        problems.push(
+          ...builtPageProblems(
+            files.map((f) => f.path),
+            loadMetrePages().map((p) => p.id),
+          ),
+        );
         // QR-06, QR-15 on what the site ships (WP-QA-04, BM-SIZ-01..04).
         const sizes = siteSizes(
           await Promise.all(

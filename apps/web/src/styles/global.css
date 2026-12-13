@@ -193,3 +193,18 @@ footer.site .wrap {
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
 }
+
+/* The site's two places (WP-WEB-05): taqti and the metres. */
+.site-nav {
+  display: flex;
+  gap: var(--space-3);
+  margin-inline-end: auto;
+  margin-inline-start: var(--space-4);
+}
+.site-nav a {
+  color: var(--color-fg);
+  text-decoration: none;
+}
+.site-nav a:hover {
+  text-decoration: underline;
+}

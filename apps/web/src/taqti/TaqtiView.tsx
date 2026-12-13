@@ -92,7 +92,10 @@ export function TaqtiView() {
   useEffect(() => {
     engine.start();
     setLines(loadDraft());
-    setPin(load(STORE.pin));
+    // A metre page's "scan in this metre" link: /?metre=<id> (WP-WEB-05).
+    const linked = new URLSearchParams(location.search).get("metre");
+    setPin(linked ?? load(STORE.pin));
+    if (linked !== null) history.replaceState(null, "", location.pathname);
     setNotation(load(STORE.notation) === "digits" ? "digits" : "marks");
     setRestored(true);
   }, []);

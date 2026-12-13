@@ -1,0 +1,37 @@
+---
+// SPDX-License-Identifier: GPL-2.0-only
+// The metre index (WP-WEB-05, FR-MTR-01): every catalogue entry by group,
+// linking to its page.
+import Base from "../../layouts/Base.astro";
+import T from "../../components/T.astro";
+import Both from "../../components/Both.astro";
+import { loadMetrePages } from "../../metres/catalogue.ts";
+import type { MessageKey } from "../../i18n/messages.ts";
+import "../../styles/metres.css";
+
+const pages = loadMetrePages();
+const groups = ["regular", "rubai", "hindi", "zamzama"] as const;
+---
+<Base title={{ ur: "بحریں", en: "Metres" }}>
+  <h1><T k="metres.title" /></h1>
+  <p class="lead"><T k="metres.lead" /></p>
+  {
+    groups.map((g) => (
+      <section class="metre-group">
+        <h2><T k={`pin.${g}` as MessageKey} /></h2>
+        <ul class="metre-list">
+          {pages
+            .filter((p) => p.group === g)
+            .map((p) => (
+              <li>
+                <a href={`/metres/${p.id}/`}>
+                  <Both ur={p.nameUr} en={p.nameEn} />
+                </a>
+                <span class="wt">{p.pattern}</span>
+              </li>
+            ))}
+        </ul>
+      </section>
+    ))
+  }
+</Base>
