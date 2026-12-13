@@ -22,7 +22,15 @@
     { "name": "REPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
   ],
   "vars": { "TRIAGE_REPO": "msaeedsaeedi/zihaf-triage" },
-  // D1 (binding DB, migrations in ./migrations), and the secrets
-  // TURNSTILE_SECRET and TRIAGE_TOKEN, are added once they exist; until then
-  // report intake answers 503 and the triage job does nothing (#54).
+  // Reports and the audit log (§7); migrations in ./migrations, applied
+  // before deploy. The secrets TURNSTILE_SECRET and TRIAGE_TOKEN are set with
+  // `wrangler versions secret put`, never committed.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zihaf",
+      "database_id": "182be40b-33fd-41c7-9119-61969f254c36",
+      "migrations_dir": "migrations",
+    },
+  ],
 }
