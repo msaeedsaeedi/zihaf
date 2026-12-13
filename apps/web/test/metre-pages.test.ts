@@ -4,7 +4,11 @@
 // catalogue TSVs, read independently of the page model.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { siteProblems } from "../integrations/data-artefacts.ts";
+import { pinAfterLink } from "../src/taqti/model.ts";
 import { type Metre, readFeet, readMetres } from "@zihaf/data/catalogue";
 import {
   builtPageProblems,
@@ -47,6 +51,9 @@ describe("FR-MTR-01: the metre pages", () => {
     const byId = new Map(pages.map((p) => [p.id, p]));
     let linked = 0;
     for (const p of pages) {
+      // The first row of the family in the TSV, read independently.
+      const first = rows.map((r) => r.split("\t")).find((c) => c[7] === p.family.id)?.[0];
+      expect(p.family.id).toBe(first as string);
       expect(byId.get(p.family.id)?.family.id).toBe(p.family.id);
       for (const r of p.related) {
         expect(byId.get(r.id)?.related.map((x) => x.id)).toContain(p.id);
@@ -56,7 +63,7 @@ describe("FR-MTR-01: the metre pages", () => {
     expect(linked).toBeGreaterThan(0);
   });
 
-  test("only salim metres lack zihafat; no page has examples yet (#148)", () => {
+  test("data sanity: only entries named salim list no zihafat; no page has examples yet (#148)", () => {
     const pages = loadMetrePages();
     expect(pages.filter((p) => p.zihafat.length === 0).every((p) => p.id.includes("salim"))).toBe(
       true,
@@ -108,5 +115,35 @@ describe("FR-MTR-01: the metre pages", () => {
         ids,
       ),
     ).toEqual(["metres/index.html: missing"]);
+  });
+
+  test("the build's own check fails a site that is missing a metre page", async () => {
+    const out = await mkdtemp(join(tmpdir(), "zihaf-site-"));
+    try {
+      const ids = metres.map((m) => m.id);
+      await mkdir(join(out, "metres"), { recursive: true });
+      await writeFile(join(out, "metres", "index.html"), "");
+      for (const id of ids.slice(1)) {
+        await mkdir(join(out, "metres", id), { recursive: true });
+        await writeFile(join(out, "metres", id, "index.html"), "");
+      }
+      const { problems } = await siteProblems(out, ids);
+      expect(problems).toContain(`metres/${ids[0]}/: no page`);
+      expect(problems.filter((p) => p.endsWith(": no page"))).toEqual([
+        `metres/${ids[0]}/: no page`,
+      ]);
+    } finally {
+      await rm(out, { recursive: true });
+    }
+  });
+});
+
+describe("WP-WEB-05: the scan-in-this-metre link", () => {
+  test("pins a metre the catalogue has; leaves the user's pin for one it does not", () => {
+    const known = new Set(["a", "b"]);
+    expect(pinAfterLink("b", "a", known)).toBe("b");
+    expect(pinAfterLink("b", null, known)).toBe("b");
+    expect(pinAfterLink("bogus", "a", known)).toBe("a");
+    expect(pinAfterLink("bogus", null, known)).toBeNull();
   });
 });

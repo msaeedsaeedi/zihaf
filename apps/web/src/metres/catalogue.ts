@@ -52,7 +52,8 @@ export function pageProblems(metres: readonly Metre[], feet: readonly Foot[]): s
     for (const f of m.feet) if (!footIds.has(f)) problems.push(`${at}: no foot ${f}`);
     if (m.family !== "" && !metreIds.has(m.family))
       problems.push(`${at}: no family metre ${m.family}`);
-    // Only an unaltered metre has no zihaf; its name says so.
+    // A data sanity check, not a prosody rule: in the catalogue only the
+    // entries it names salim list no zihafat, so any other is a gap.
     if (m.zihafat.length === 0 && !m.id.includes("salim")) problems.push(`${at}: no zihafat`);
   }
   for (const f of feet)

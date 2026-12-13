@@ -38,6 +38,33 @@ async function siteFiles(dir: string, root: string = dir): Promise<SiteFile[]> {
   return out;
 }
 
+/**
+ * Every check on a built site, in one place so the tests run what the build
+ * runs: the site check, one page per metre (FR-MTR-01) and the size budgets
+ * (QR-06, QR-15).
+ */
+export async function siteProblems(
+  out: string,
+  metreIds: readonly string[],
+): Promise<{ files: number; problems: string[] }> {
+  const files = await siteFiles(out);
+  const problems = checkSite(files);
+  problems.push(
+    ...builtPageProblems(
+      files.map((f) => f.path),
+      metreIds,
+    ),
+  );
+  const sizes = siteSizes(
+    await Promise.all(
+      files.map(async (f) => ({ path: f.path, bytes: await readFile(join(out, f.path)) })),
+    ),
+  );
+  if (typeof sizes === "string") problems.push(`sizes: ${sizes}`);
+  else problems.push(...overBudget(sizes).map((p) => `size: ${p}`));
+  return { files: files.length, problems };
+}
+
 export function dataArtefacts(): AstroIntegration {
   return {
     name: "zihaf:data-artefacts",
@@ -67,25 +94,12 @@ export function dataArtefacts(): AstroIntegration {
         for (const { file } of Object.values(manifest))
           await copyFile(join(DIST, file), join(out, "artefacts", file));
         await writeFile(join(out, "version.json"), await siteManifest());
-        const files = await siteFiles(out);
-        const problems = checkSite(files);
-        // FR-MTR-01: exactly one page per catalogue entry, and the index.
-        problems.push(
-          ...builtPageProblems(
-            files.map((f) => f.path),
-            loadMetrePages().map((p) => p.id),
-          ),
+        const { files, problems } = await siteProblems(
+          out,
+          loadMetrePages().map((p) => p.id),
         );
-        // QR-06, QR-15 on what the site ships (WP-QA-04, BM-SIZ-01..04).
-        const sizes = siteSizes(
-          await Promise.all(
-            files.map(async (f) => ({ path: f.path, bytes: await readFile(join(out, f.path)) })),
-          ),
-        );
-        if (typeof sizes === "string") problems.push(`sizes: ${sizes}`);
-        else problems.push(...overBudget(sizes).map((p) => `size: ${p}`));
         if (problems.length > 0) throw new Error(`site check failed:\n  ${problems.join("\n  ")}`);
-        logger.info(`${files.length} files, site check passed`);
+        logger.info(`${files} files, site check passed`);
       },
     },
   };

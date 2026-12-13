@@ -19,9 +19,11 @@ interface Props {
 const { page } = Astro.props;
 const digits = (pattern: string) =>
   pattern
-    .split(/[/+]/)
-    .map((f) => f.replace(/\(=\)/g, "(2)").replace(/=/g, "2").replace(/-/g, "1"))
-    .join(" ");
+    .replace(/\(=\)/g, "(2)")
+    .replace(/=/g, "2")
+    .replace(/-/g, "1")
+    .replace(/\//g, " ")
+    .replace(/\+/g, " + ");
 ---
 <Base title={{ ur: page.nameUr, en: page.nameEn }}>
   <p class="crumb"><a href="/metres/"><T k="metre.back" /></a></p>
@@ -39,7 +41,7 @@ const digits = (pattern: string) =>
       </ol>
     </dd>
     <dt><T k="metre.zihafat" /></dt>
-    <dd>{page.zihafat.length === 0 ? <T k="metre.salim" /> : <span class="id">{page.zihafat.join(", ")}</span>}</dd>
+    <dd>{page.zihafat.length === 0 ? <T k="metre.noZihafat" /> : <span class="id">{page.zihafat.join(", ")}</span>}</dd>
     {page.variants.length > 0 && (
       <>
         <dt><T k="metre.variants" /></dt>
