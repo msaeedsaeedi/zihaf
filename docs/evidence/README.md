@@ -12,6 +12,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `oracle-validation.md` | Oracle validation report (WP-ORC-02): the stored Ghalib ghazals and the spot-check set, with each difference explained. Regenerate with `bun run --cwd tools/oracle validate`. |
 | `weights-parity.md` | Weight parity report (WP-ENG-03): the port of legacy `assignCode` and the unknown-word guesswork against the oracle, and L-12 on the lexicon. Regenerate with `bun run --cwd tools/oracle parity:weights`. |
 | `benchmark.md` | Benchmark suite (WP-QA-02, ADR-028): acceptance on development verse and the broken set, agreement with legacy, work counters, time per line and artefact sizes, per variant, with the commit. Regenerate with `bun run zihaf bench --report`. |
+| `browser-performance.md` | Browser checks (WP-QA-04): first and repeat visit to the first result and keystroke to result in headless Chrome, and the built site's sizes, against QR-03, QR-05, QR-06 and QR-15. Regenerate with `bun run --cwd apps/web perf --report` after `bun run build`. |
 | `lexicon-artefact.md` | Lexicon artefact (WP-ENG-02): its size (the minimal automaton against a plain trie, raw, gzip and brotli, against QR-06) and its lookups against the oracle, each difference with its cause. Regenerate with `bun run --cwd packages/data report:lexicon`. |
 | `toolchain-spike/` | Throwaway workspace from the toolchain spike (WP-OPS-04): TypeScript 7, Bun, Oxlint, Oxfmt, Astro 7, Preact and Zod together; findings in its README. |
 
