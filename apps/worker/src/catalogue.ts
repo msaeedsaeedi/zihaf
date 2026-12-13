@@ -3,8 +3,10 @@
 // FR-REP-02, QR-10): an expected metre must be one of them, so a report
 // sent without consent cannot carry free text dressed as a slug. The IDs
 // come from the catalogue artefact the site itself serves, named by its
-// manifest (version.json), and are read once per isolate: a deploy starts
-// new isolates, so they never outlive the catalogue they came from.
+// manifest (version.json), and are kept for as long as the same ASSETS
+// binding object is handed in. Whether the runtime reuses that object
+// across requests is not documented; if it does not, the IDs are read
+// once per report, which intake does only after the bot check.
 import { decodeCatalogue } from "@zihaf/engine";
 import type { Env } from "./env.ts";
 

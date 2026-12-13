@@ -143,6 +143,15 @@ describe("QR-10 FR-REP-02: an expected metre is one the catalogue has (#154)", (
     }
   });
 
+  test("a request that fails the bot check costs no catalogue read", async () => {
+    const assets = siteAssets();
+    const { send, sqlite } = setup({ ASSETS: assets }, false);
+    expect((await send(report({ expected: "meet-ali-at-home" }))).status).toBe(403);
+    expect((await send(report())).status).toBe(403);
+    expect(assets.asked).toEqual([]);
+    expect(stored(sqlite)).toEqual([]);
+  });
+
   test("the catalogue is read once, not for every report", async () => {
     const assets = siteAssets();
     const { send } = setup({ ASSETS: assets });

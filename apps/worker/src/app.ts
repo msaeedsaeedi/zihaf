@@ -80,8 +80,16 @@ export function createApp(deps: AppDeps = {}) {
         "Report is malformed",
         parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
       );
+    const check = {
+      token: parsed.data.turnstile,
+      secret: env.TURNSTILE_SECRET,
+      action: REPORT_ACTION,
+      hostname: new URL(req.url).hostname,
+    };
+    if (!(await verifyTurnstile(check, deps.fetch))) return problem(403, "Bot check failed");
     // A metre must be one the deployed catalogue has, so a slug cannot carry
     // free text without consent (QR-10, #154). Unreadable: closed, not open.
+    // After the bot check, so only a verified request costs a catalogue read.
     const expected = parsed.data.expected;
     if (expected !== undefined && !isWeights(expected)) {
       const ids = await metreIds(env.ASSETS, new URL(req.url).origin);
@@ -90,13 +98,6 @@ export function createApp(deps: AppDeps = {}) {
       if (!ids.has(expected))
         return problem(400, "Report is malformed", "expected: not a metre in the catalogue");
     }
-    const check = {
-      token: parsed.data.turnstile,
-      secret: env.TURNSTILE_SECRET,
-      action: REPORT_ACTION,
-      hostname: new URL(req.url).hostname,
-    };
-    if (!(await verifyTurnstile(check, deps.fetch))) return problem(403, "Bot check failed");
     const id = await storeReport(env.DB, parsed.data, (deps.now ?? (() => new Date()))());
     return c.json({ id }, 201);
   });
