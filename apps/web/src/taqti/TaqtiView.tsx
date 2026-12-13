@@ -403,7 +403,13 @@ function LineView(p: LineProps) {
     p.result.diagnostics.find((d) => d.severity === "error") ?? p.result.diagnostics[0];
   const g = match ? grid(p.result, match, p.metres.get(match.metreId)) : null;
   return (
-    <div class={`result ${level}${p.stale ? " stale" : ""}`} aria-busy={p.stale}>
+    // data-input names the text this result is for: the browser checks
+    // (WP-QA-04) time a keystroke to its own result, not an older one.
+    <div
+      class={`result ${level}${p.stale ? " stale" : ""}`}
+      aria-busy={p.stale}
+      data-input={p.result.input}
+    >
       <p class="level">
         <span class="badge" aria-hidden="true">
           {level === "fits" ? "✓" : level === "noFit" ? "✗" : "–"}
