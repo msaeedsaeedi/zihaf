@@ -1,8 +1,9 @@
-// One Worker serves the site, artefacts, API and MCP (ADR-019). Until the
-// Worker script exists (WP-API-01) it serves static assets only: the site
-// build in apps/web/dist. Previews: .github/workflows/preview.yml.
+// One Worker serves the site, artefacts, API and MCP (ADR-019). Static assets
+// (the site build in apps/web/dist) are served without running the script;
+// /api/* runs it (WP-API-01). Previews: .github/workflows/preview.yml.
 {
   "name": "zihaf",
+  "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": true,
@@ -10,6 +11,26 @@
   "previews": {},
   "assets": {
     "directory": "../web/dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"],
   },
+  // The hourly triage job (ADR-022).
+  "triggers": { "crons": ["0 * * * *"] },
+  // 5 reports a minute per client (INT-04); approximate, per location.
+  "ratelimits": [
+    { "name": "REPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+  ],
+  "vars": { "TRIAGE_REPO": "msaeedsaeedi/zihaf-triage" },
+  // Reports and the audit log (§7); migrations in ./migrations, applied
+  // before deploy. The secrets TURNSTILE_SECRET and TRIAGE_TOKEN are set with
+  // `wrangler versions secret put`, never committed.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zihaf",
+      "database_id": "182be40b-33fd-41c7-9119-61969f254c36",
+      "migrations_dir": "migrations",
+    },
+  ],
 }

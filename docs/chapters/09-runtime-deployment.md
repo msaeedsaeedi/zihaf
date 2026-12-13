@@ -24,6 +24,8 @@ The worker runs the poem-level choice ([§@sec-poem-decoding]), diagnoses each o
 ![](../figures/rs04.typ)
 
 RS-04. The Worker only stores the report. An hourly scheduled job reads new reports from D1 and opens triage issues; a failed run is simply repeated by the next one (ADR-022).
+
+**Built (WP-API-01).** The intake and the job are in `apps/worker/src/` (`app.ts`, `report.ts`, `triage.ts`). The job opens up to 20 issues an hour in the private repository `msaeedsaeedi/zihaf-triage`, records each issue number, stops at the first GitHub failure and leaves the rest to the next run; what a reporter typed goes into fenced blocks, so it cannot mention or link anyone. It also deletes resolved reports and audit entries after 24 months (App. B). The private repository keeps consented verse out of the public tracker and limits what a leaked token could do (§10). The Turnstile widget exists: its public site key is in `apps/web/src/report/turnstile.ts` for the report form (WP-WEB-08, #55, which also lets the site check allow `challenges.cloudflare.com`), and its secret is only the Worker's secret `TURNSTILE_SECRET`, set with `wrangler secret put` and never committed. The D1 database `zihaf` exists and is bound as `DB`, with the migration applied (13 December 2026, by `wrangler d1 migrations apply zihaf --remote`); the secrets `TURNSTILE_SECRET` and `TRIAGE_TOKEN` are stored on the Worker with `wrangler versions secret put`, and take effect with the next deployed version. Applying migrations in CI before each production deploy comes with #106. Previews bind the same database, so a report sent from a preview is a real report. Until all three protections are live, intake answers 503 and the job does nothing. Resolving reports and clearing their text is #151. Tested on SQLite with the committed migration, and run once in `wrangler dev` with a local D1 and Turnstile's test keys.
 :::
 
 ### RS-05 A data fix reaches users
@@ -39,7 +41,7 @@ The agent lists tools and sends a whole ghazal in one call. Any Worker instance 
 | Unit | Runs on | Deployed by |
 |------------------------------------|----------------------------------------|--------------------------------------------------------------------------------|
 | Site, artefacts, API, MCP | One Cloudflare Worker with static assets, free plan | CI on merge to `main`; one version, rolled back as a unit |
-| D1 | Cloudflare D1 | migrations applied by CI before deploy |
+| D1 | Cloudflare D1 | migrations in `apps/worker/migrations`, applied by CI before deploy |
 | npm packages | npm registry | CI publish with provenance |
 | Triage issues | private GitHub repository | hourly Worker cron job, fine-grained token |
 | Oracle | developer machine or CI runner | never deployed |
