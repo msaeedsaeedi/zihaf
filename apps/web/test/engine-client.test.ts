@@ -71,8 +71,8 @@ test("status follows loading progress, then ready", () => {
   c.start();
   p.reply({ type: "update", state: "loading", loaded: 5, total: 10 });
   expect(c.status.value).toEqual({ state: "loading", loaded: 5, total: 10 });
-  p.reply({ type: "update", state: "ready", versions });
-  expect(c.status.value).toEqual({ state: "ready", versions });
+  p.reply({ type: "update", state: "ready", versions, metres: [] });
+  expect(c.status.value).toEqual({ state: "ready", versions, metres: [] });
 });
 
 test("cancel tells the worker and rejects the request as cancelled", async () => {

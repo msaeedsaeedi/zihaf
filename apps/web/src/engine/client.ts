@@ -6,13 +6,17 @@
 // types. The status signal tells islands whether the engine is loading,
 // ready or failed.
 import { type Signal, signal } from "@preact/signals";
-import type { Versions } from "@zihaf/engine";
+import type { MetreEntry, Versions } from "@zihaf/engine";
 import type { ErrorCode, Op, Operations, Reply, Request } from "./protocol.ts";
 
 export type Status =
   | { readonly state: "idle" }
   | { readonly state: "loading"; readonly loaded: number; readonly total: number }
-  | { readonly state: "ready"; readonly versions: Versions }
+  | {
+      readonly state: "ready";
+      readonly versions: Versions;
+      readonly metres: readonly MetreEntry[];
+    }
   | { readonly state: "failed"; readonly message: string };
 
 export class EngineError extends Error {
@@ -61,7 +65,7 @@ export function createEngineClient(open: () => Port, base: string): EngineClient
     if (m.type === "update") {
       status.value =
         m.state === "ready"
-          ? { state: "ready", versions: m.versions }
+          ? { state: "ready", versions: m.versions, metres: m.metres }
           : { state: "loading", loaded: m.loaded, total: m.total };
     } else if (m.type === "result") {
       pending.get(m.id)?.resolve({ result: m.result, computed: m.computed });

@@ -101,6 +101,11 @@ describe("engine host", () => {
     expect(results().map((r) => r.type === "result" && r.id)).toEqual([2]);
     const states = replies.flatMap((r) => (r.type === "update" ? [r.state] : []));
     expect(states).toEqual(["loading", "loading", "ready"]);
+    // The metre pin's list comes with "ready", equal to the engine's own.
+    const ready = replies.find((r) => r.type === "update" && r.state === "ready");
+    expect(ready?.type === "update" && ready.state === "ready" && ready.metres).toEqual(
+      engine.metres(),
+    );
   });
 
   test("a newer request stops a long scan at its next pause (latest wins)", async () => {

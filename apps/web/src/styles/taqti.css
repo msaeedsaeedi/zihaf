@@ -1,0 +1,269 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* The taqti view (WP-WEB-03): one calm column. Weights are never shown by
+   colour alone (§10): every cell carries its mark, and colour only adds. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lead {
+  color: var(--color-muted);
+  margin: 0 0 var(--space-4);
+}
+.taqti button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+.taqti button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.taqti button.quiet {
+  border-color: transparent;
+  color: var(--color-accent);
+  font-size: var(--size-sm);
+}
+.taqti button.quiet[aria-pressed="true"] {
+  text-decoration: underline;
+}
+
+/* The tools sit above the verse and stay in view while writing. */
+.taqti-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-2);
+  background: var(--color-bg);
+  border-block-end: 1px solid var(--color-border);
+}
+.pin {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+.pin select {
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-fg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+  max-width: 18rem;
+}
+.marks,
+.notation {
+  display: flex;
+  gap: var(--space-1);
+}
+.marks button {
+  min-width: 2.25rem;
+  font-family: var(--font-urdu);
+  font-size: var(--size-lg);
+  line-height: 1.2;
+}
+.notation button {
+  font-family: var(--font-mono);
+  font-size: var(--size-sm);
+}
+
+.problem {
+  color: var(--weight-break);
+}
+.summary {
+  margin: var(--space-3) 0 0;
+}
+
+.lines {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+.lines > li {
+  margin-block-end: var(--space-2);
+}
+input.line {
+  display: block;
+  width: 100%;
+  font-family: var(--font-verse);
+  font-size: var(--size-verse);
+  line-height: var(--leading-verse);
+  color: var(--color-fg);
+  background: transparent;
+  border: 0;
+  border-block-end: 1px solid transparent;
+  padding: 0 var(--space-1);
+}
+input.line:hover {
+  border-block-end-color: var(--color-border);
+}
+input.line:focus {
+  outline: none;
+  border-block-end-color: var(--color-accent);
+}
+
+/* A line's result: one quiet line, details on demand. */
+.result {
+  font-size: var(--size-sm);
+  padding-inline: var(--space-1);
+}
+.result.pending {
+  color: var(--color-muted);
+  margin: 0;
+}
+.result .level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+.result .badge {
+  font-weight: 700;
+}
+.result.fits .badge {
+  color: var(--color-accent);
+}
+.result.noFit .badge,
+.result.noFit .level > span:nth-child(2) {
+  color: var(--weight-break);
+}
+.result.notChecked {
+  color: var(--color-muted);
+}
+.result .metre {
+  color: var(--color-muted);
+}
+.result .reason {
+  unicode-bidi: isolate;
+}
+.also {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+/* The grid: words over syllable cells, feet as bands (§8 "Taqti grid").
+   Columns run right to left with the verse. */
+.grid-wrap {
+  margin-block: var(--space-2) var(--space-3);
+  overflow-x: auto;
+}
+.grid {
+  display: grid;
+  grid-auto-columns: minmax(2.25rem, auto);
+  gap: 2px;
+  width: max-content;
+}
+.grid .word {
+  font-family: var(--font-verse);
+  font-size: var(--size-lg);
+  line-height: 2;
+  border-color: transparent;
+  padding: 0 var(--space-1);
+  text-align: center;
+}
+.grid .word.ambiguous {
+  text-decoration: underline dotted var(--color-muted);
+  text-underline-offset: 0.6em;
+}
+.grid .word.active {
+  border-color: var(--color-accent);
+}
+.grid .cell {
+  font-family: var(--font-mono);
+  text-align: center;
+  padding: var(--space-1) 0;
+  background: var(--color-surface);
+}
+.grid .cell.long {
+  color: var(--weight-long);
+  font-weight: 700;
+}
+.grid .cell.short {
+  color: var(--weight-short);
+}
+/* A syllable the word left open is dotted; the metre's reading shows in it. */
+.grid .cell.flexible,
+.grid .cell.open {
+  border-style: dotted;
+  border-color: var(--weight-flexible);
+}
+.grid .foot {
+  text-align: center;
+  font-size: var(--size-sm);
+  color: var(--color-muted);
+  border-block-start: 2px solid var(--color-border);
+  padding-block-start: var(--space-1);
+  margin-inline: 2px;
+}
+.word-panel {
+  margin-block-start: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.word-panel .word-title {
+  font-family: var(--font-verse);
+  font-size: var(--size-lg);
+  margin: 0;
+}
+.word-panel fieldset {
+  border: 0;
+  padding: 0;
+  margin: var(--space-2) 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.word-panel legend {
+  font-weight: 700;
+  padding: 0;
+  margin-block-end: var(--space-1);
+}
+.word-panel label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.word-panel label span {
+  font-family: var(--font-mono);
+}
+.word-panel .used {
+  text-decoration: underline;
+}
+.word-panel .cells {
+  margin: var(--space-2) 0;
+  padding-inline-start: var(--space-4);
+}
+.word-panel .rules {
+  margin: 0 0 var(--space-2);
+}
+.example {
+  color: var(--color-muted);
+  margin: var(--space-2) 0 0;
+}
+.example span {
+  font-family: var(--font-verse);
+}
+
+/* A result for the old pin or choices, while the new one is computed. */
+.result.stale {
+  opacity: 0.45;
+}

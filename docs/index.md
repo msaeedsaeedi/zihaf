@@ -63,6 +63,7 @@
 | 1.0.47 | 12 Dec 2026 | Fixed readings (FR-TAQ-06, #134): scan input `fixed` keeps a chosen reading per word, in both profiles and through the web worker's line cache; an `inp.no_such_reading` error for a fix that names none, `inp.fixed_twice` for a word fixed twice. Improved-profile `path` now indexes the word's own readings after izafat (R-CRW-010). App. A, App. C. |
 | 1.0.48 | 12 Dec 2026 | A pinned metre (R-RNK-060, FR-ISL-04, #135): configuration and scan input `metre` checks each line against one metre and lists no other match; an unknown ID is an input error. Islah against the pin waits for WP-ENG-08. Rules, App. C. |
 | 1.0.49 | 12 Dec 2026 | The weights each word gives (R-MTR-070): match results carry `spans`, one per word, for the taqti grid. Rules, App. A. |
+| 1.0.50 | 12 Dec 2026 | The taqti view (WP-WEB-03, #49): metre pin, diacritics bar, notation switch, per-line results, grid with feet and a reading picker; the worker sends the metre list with `ready`. §8, App. C. |
 
 ## Status {.unnumbered}
 
