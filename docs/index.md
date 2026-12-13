@@ -73,6 +73,7 @@
 | 1.0.57 | 14 Dec 2026 | Worker secrets: set on the live Worker with `wrangler secret put`; a deploy carries only the live version's secrets; replacing a lost one. §9. |
 | 1.0.58 | 14 Dec 2026 | Report form (#55): consent, bot check, payload contract test; Turnstile is the one other-origin load. §9, §10. |
 | 1.0.59 | 14 Dec 2026 | Report intake takes an expected metre only from the deployed catalogue (#154). §9. |
+| 1.0.60 | 14 Dec 2026 | Reports are resolved by closing their triage issue; text cleared in D1 and the issue unless labelled `corpus` (#151). §7, §9, §10, App. B, ADR-022. |
 
 ## Status {.unnumbered}
 
