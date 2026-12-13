@@ -26,7 +26,8 @@ export interface FakeSite {
 
 export async function fakeSite(): Promise<FakeSite> {
   const files = new Map<string, Uint8Array | string>();
-  const manifest = await siteManifest();
+  // The site as a local build makes it: no commit, whatever CI sets.
+  const manifest = await siteManifest(undefined, null);
   files.set("version.json", manifest);
   for (const { file } of Object.values(JSON.parse(manifest) as Record<string, { file: string }>))
     files.set(file, new Uint8Array(await readFile(join(DIST, file.slice("artefacts/".length)))));

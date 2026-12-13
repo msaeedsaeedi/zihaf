@@ -19,7 +19,7 @@ test("the site manifest moves each artefact under artefacts/ and keeps the rest"
       lexicon: { ...data.lexicon, file: "artefacts/lexicon.ab.bin" },
       catalogue: { ...data.catalogue, file: "artefacts/catalogue.cd.json" },
     };
-    expect(JSON.parse(await siteManifest(dir, undefined))).toEqual(moved);
+    expect(JSON.parse(await siteManifest(dir, null))).toEqual(moved);
     // #106: a CI build names its commit, so the live site can be checked against it.
     const sha = "0123456789abcdef0123456789abcdef01234567";
     expect(JSON.parse(await siteManifest(dir, sha))).toEqual({ ...moved, commit: sha });

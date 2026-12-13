@@ -21,13 +21,14 @@ import { checkSite, type SiteFile } from "./check-site.ts";
  */
 export async function siteManifest(
   dist: string = DIST,
-  commit: string | undefined = process.env.GITHUB_SHA,
+  // null for none; a default applies to an explicit undefined too.
+  commit: string | null = process.env.GITHUB_SHA ?? null,
 ): Promise<string> {
   const text = await readFile(join(dist, "version.json"), "utf8");
   const manifest = JSON.parse(text) as Record<string, { file: string }>;
   for (const entry of Object.values(manifest)) entry.file = `artefacts/${entry.file}`;
   const named =
-    commit !== undefined && /^[0-9a-f]{40}$/.test(commit) ? { ...manifest, commit } : manifest;
+    commit !== null && /^[0-9a-f]{40}$/.test(commit) ? { ...manifest, commit } : manifest;
   return `${JSON.stringify(named, null, 2)}\n`;
 }
 
