@@ -6,7 +6,8 @@
   "license": "GPL-2.0-only",
   "type": "module",
   "exports": {
-    "./schemas": "./src/schemas.ts"
+    "./schemas": "./src/schemas.ts",
+    "./report": "./src/report.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",

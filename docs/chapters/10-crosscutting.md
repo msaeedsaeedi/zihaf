@@ -23,13 +23,14 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 | Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
 | API and MCP input | sent by caller | Not logged; cached results expire with the cache. |
 | IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
+| Bot check on reports | when the report form opens | Cloudflare Turnstile checks the browser before a report is sent; its script is loaded only when the form is opened. |
 | Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. |
 
 The published privacy policy states exactly this table; any new data flow changes both in the same PR.
 
 ## Typography, direction and accessibility
 
-- Noto Nastaliq Urdu for verse; Noto Naskh Arabic for Urdu UI text, syllable splits and dense tables, where Nastaliq's stacking hurts legibility; the system sans-serif for English. Both Urdu fonts are self-hosted and subset to the Urdu letters, punctuation and ASCII by HarfBuzz (`bun run --cwd apps/web fonts`, from one pinned commit of Google Fonts, checked by SHA-256): Nastaliq at weight 400, Naskh at 400 and 700, 229 KB together against QR-06's 350 KB. The site check (`apps/web/integrations/check-site.ts`), which runs at the end of every `astro build`, fails if they grow past it or if a page, style or script loads anything from another origin; a test reads each font's character map and fails if an Urdu letter, mark, digit or punctuation mark is lost.
+- Noto Nastaliq Urdu for verse; Noto Naskh Arabic for Urdu UI text, syllable splits and dense tables, where Nastaliq's stacking hurts legibility; the system sans-serif for English. Both Urdu fonts are self-hosted and subset to the Urdu letters, punctuation and ASCII by HarfBuzz (`bun run --cwd apps/web fonts`, from one pinned commit of Google Fonts, checked by SHA-256): Nastaliq at weight 400, Naskh at 400 and 700, 229 KB together against QR-06's 350 KB. The site check (`apps/web/integrations/check-site.ts`), which runs at the end of every `astro build`, fails if they grow past it or if a page, style or script loads anything from another origin, with one exception: the report form's script may add Cloudflare Turnstile's `api.js`, that exact URL, when the form opens (FR-REP-01, WP-WEB-08); a test reads each font's character map and fails if an Urdu letter, mark, digit or punctuation mark is lost.
 - Design tokens (colours with a dark scheme, type, spacing) are CSS custom properties in `apps/web/src/styles/tokens.css`; layout uses logical properties, so one stylesheet serves both directions.
 - Pages set direction per language; weights and IDs inside Urdu text are isolated so they are not reordered.
 - Weights are never shown by colour alone: `=`{.wt} and `-`{.wt} are always visible.
