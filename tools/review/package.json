@@ -1,0 +1,23 @@
+{
+  "name": "@zihaf/review",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Review sheets for the prosody expert (WP-QA-06, ADR-029): PDFs to fill on screen, on paper or answer by message, and the import of their answers.",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test",
+    "fields": "bun scripts/fields.ts",
+    "sheets": "bun scripts/build.ts"
+  },
+  "dependencies": {
+    "@zihaf/data": "workspace:*",
+    "@zihaf/engine": "workspace:*",
+    "@zihaf/web": "workspace:*",
+    "pdf-lib": "1.17.1"
+  }
+}

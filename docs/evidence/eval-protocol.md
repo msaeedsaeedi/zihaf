@@ -38,7 +38,7 @@ Development data may be used for anything: building, debugging, cost learning, c
 | Name | Content | Truth | Built |
 |---|---|---|---|
 | T-verse | Every line of the held-out Ghalib poems. | – (acceptance only) | Exists (WP-DAT-05). |
-| T-labelled | T-verse with the poem's metre as each line's label, except lines the labels mark as irregular. | Metre per poem, confirmed by the expert through the review dashboard (WP-QA-06, ADR-029). | After the expert's Ghalib batch. |
+| T-labelled | T-verse with the poem's metre as each line's label, except lines the labels mark as irregular. | Metre per poem, confirmed by the expert through the review sheets (WP-QA-06, ADR-029). | After the expert's Ghalib batch. |
 | T-golden | The held-out part of the golden corpus. | Metre and per-word weights, labelled from published sources and reviewed by the expert (ADR-026). | WP-QA-06, after the expert's review. |
 | T-broken | One corruption of each T-verse line, made by the broken-set generator's operations (drop, add or replace one word; a replacement differs by at least two letters) with the seed string `zihaf-eval-1`. **No engine filters it.** | Broken word and poem metre known by construction. | At the evaluation run. |
 | T-prose | Prose sentences of 6–14 words from Urdu Wikipedia articles with pinned revisions, none of them among the 40 articles of the scale benchmark, split 70/30 by article with the same hash rule. | Not verse. | Before the freeze (§7). |
@@ -182,3 +182,4 @@ The scoring script is part of the tag: `packages/data/scripts/score.ts`, with it
 | 11 Dec 2026 | T-labelled and T-golden take their labels from the expert through the review dashboard (WP-QA-06), not from Pritchett; her published labels are a cross-check, and agreement with them is reported. H1 is untested if the expert does not label the held-out poems. Before the tag. | No reply to OQ-08 (ADR-029). |
 | 11 Dec 2026 | Scoring script built (§10), with the choices §4 and §6 left open written down. Before the tag. | #45. |
 | 11 Dec 2026 | §8: the held-out text checked against Pritchett's by counts only; mistyped lines stay as §2.2 says. After the tag; no procedure changed. | #119, ADR-030. |
+| 14 Dec 2026 | T-labelled: the labels come through PDF review sheets, not a web dashboard. After the tag; no procedure changed. | #116, ADR-029. |
