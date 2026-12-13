@@ -102,13 +102,53 @@ export async function ghalib(): Promise<Batch[]> {
 
 const ORIGIN: Record<string, string> = { hindi: "ہندی", persian: "فارسی", arabic: "عربی" };
 
-/** One syllable per cell with its weight under it, first syllable on the right. */
+/** Arabic diacritics (zabar … sukun, khari zabar): not letters. */
+const MARKS = /[\u064b-\u0652\u0670]/g;
+const bare = (s: string) => s.replace(MARKS, "");
+
+/** A syllable's letters, each with the diacritics that follow it. */
+const letters = (s: string) => s.match(/.[\u064b-\u0652\u0670]*/gu) ?? [];
+
+/**
+ * The written syllables matched to the weights as taqti counts them. A
+ * written syllable that is long and closed after a long vowel (موش, نام,
+ * آگ) weighs 21 in taqti, its last letter the extra short: it becomes two
+ * cells, split before that letter. Null unless exactly one matching
+ * exists, so the sheet never shows a split the data does not settle.
+ */
+export function taqtiCells(parts: readonly string[], weights: string): [string, string][] | null {
+  const fits = (part: string, w: string): boolean => {
+    const n = bare(part).length;
+    const long = n >= 2 || bare(part) === "آ";
+    if (w === "1") return n === 1 && bare(part) !== "آ";
+    if (w === "2") return long;
+    return n >= 3 || (n === 2 && bare(part).startsWith("آ"));
+  };
+  const found: [string, string][][] = [];
+  const walk = (i: number, j: number, acc: [string, string][]) => {
+    if (found.length > 1) return;
+    if (i === parts.length) {
+      if (j === weights.length) found.push(acc);
+      return;
+    }
+    const part = parts[i] ?? "";
+    const w = weights[j];
+    if (w !== undefined && fits(part, w)) walk(i + 1, j + 1, [...acc, [part, w]]);
+    if (weights.slice(j, j + 2) === "21" && fits(part, "21")) {
+      const ls = letters(part);
+      walk(i + 1, j + 2, [...acc, [ls.slice(0, -1).join(""), "2"], [ls.at(-1) ?? "", "1"]]);
+    }
+  };
+  walk(0, 0, []);
+  return found.length === 1 ? (found[0] ?? null) : null;
+}
+
+/** A word's syllables, each in a cell with its weight under it, first on the right. */
 function syllables(split: string | undefined, vazn: string): string {
-  const parts = split?.split("+") ?? [];
-  const digits = vazn.split(""); // ASCII digits 1 and 2 only
-  if (parts.length !== digits.length) return `<b>${ur(vazn)}</b>`;
-  return `<span class="syl">${parts
-    .map((p, i) => `<span><b>${esc(p)}</b><i>${ur(digits[i] ?? "")}</i></span>`)
+  const cells = split === undefined ? null : taqtiCells(split.split("+"), vazn);
+  if (!cells) return `<b>${ur(vazn)}</b>`;
+  return `<span class="syl">${cells
+    .map(([p, w]) => `<span><b>${esc(p)}</b><i>${ur(w)}</i></span>`)
     .join("")}</span>`;
 }
 
@@ -116,8 +156,8 @@ function syllables(split: string | undefined, vazn: string): string {
  * The coverage words added to the lexicon from two dictionaries, not yet
  * reviewed (n:1–n:96). One question per word: no word's senses differ in
  * weight, so the expert need not tell senses apart, and no English gloss
- * is needed. Its syllables are shown only when every sense splits the
- * same way.
+ * is needed. Its syllables are shown when every sense splits the same way,
+ * vowel marks aside.
  */
 export function coverage(): Batch {
   const rows = table("data/lexicon/review/coverage.tsv").filter((r) =>
@@ -140,6 +180,14 @@ export function coverage(): Batch {
     items: [...words.values()].map((senses, i): Item => {
       const first = senses[0] ?? {};
       const splits = new Set(senses.map((r) => r["syllables"]));
+      // Senses that differ only in a vowel mark (سَہی, سُہی) share their split, shown without marks.
+      const bareSplits = new Set(senses.map((r) => bare(r["syllables"] ?? "")));
+      const split =
+        splits.size === 1
+          ? first["syllables"]
+          : bareSplits.size === 1
+            ? [...bareSplits][0]
+            : undefined;
       const origins = [...new Set(senses.map((r) => ORIGIN[r["language"] ?? ""]).filter(Boolean))];
       const ids = senses.map((r) => /^added as (n:\d+)/.exec(r["note"] ?? "")?.[1] ?? "");
       return {
@@ -148,7 +196,7 @@ export function coverage(): Batch {
         candidate: first["vazn"] ?? "",
         body: `<div class="word"><span class="key">${esc(first["key"] ?? "")}</span>
           <span class="muted small">${origins.join("، ")}</span>
-          <span class="cand inline"><span class="label">وزن</span> ${syllables(splits.size === 1 ? first["syllables"] : undefined, first["vazn"] ?? "")}</span></div>`,
+          <span class="cand inline"><span class="label">وزن</span> ${syllables(split, first["vazn"] ?? "")}</span></div>`,
         ask: "کیا وزن یہی ہے؟",
         labels: { confirm: "ہاں", correct: "نہیں۔ درست وزن:", unsure: SAME },
       };

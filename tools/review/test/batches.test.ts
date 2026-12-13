@@ -113,6 +113,32 @@ describe("WP-QA-06: the words batch", () => {
   });
 });
 
+describe("WP-QA-06: syllables as taqti shows them", () => {
+  /** The cells of a word's item: each syllable with its weight, in order. */
+  const cells = (key: string) => {
+    const it = coverage().items.find((i) => text(i.body).startsWith(`${key} `));
+    return [...(it?.body ?? "").matchAll(/<span><b>(.*?)<\/b><i>(.*?)<\/i><\/span>/g)].map(
+      (m) => `${m[1]}:${text(m[2] ?? "")}`,
+    );
+  };
+
+  test("a syllable weighing 21 is split before its last letter", () => {
+    expect(cells("خموش")).toEqual(["خَ:۱", "مو:۲", "ش:۱"]);
+    expect(cells("نامور")).toEqual(["نا:۲", "م:۱", "وَر:۲"]);
+    expect(cells("آگیا")).toEqual(["آ:۲", "گ:۱", "یا:۲"]);
+    expect(cells("زار")).toEqual(["زا:۲", "ر:۱"]);
+  });
+
+  test("senses that differ only in a diacritic share their split, without it", () => {
+    expect(cells("سہی")).toEqual(["س:۱", "ہی:۲"]);
+    expect(cells("مردن")).toEqual(["مر:۲", "دن:۲"]);
+  });
+
+  test("every word in the batch shows its syllables", () => {
+    for (const it of coverage().items) expect(it.body, it.code).toContain('class="syl"');
+  });
+});
+
 describe("WP-QA-06: the Ghalib batches", () => {
   test("ask about every development ghazal once, in file order", () => {
     const poems = [...new Set(table("data/corpus/ghalib.tsv").map((r) => r["poem"] ?? ""))];
