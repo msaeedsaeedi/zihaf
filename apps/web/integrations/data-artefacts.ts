@@ -13,12 +13,22 @@ import { overBudget, siteSizes } from "../perf/sizes.ts";
 import { builtPageProblems, loadMetrePages } from "../src/metres/catalogue.ts";
 import { checkSite, type SiteFile } from "./check-site.ts";
 
-/** The site's manifest: the data manifest with paths under /artefacts/. */
-export async function siteManifest(dist: string = DIST): Promise<string> {
+/**
+ * The site's manifest: the data manifest with paths under /artefacts/, and
+ * the commit it was built from when CI builds it (GITHUB_SHA), so the deploy
+ * can check the live site is that commit (#106). Site and script deploy as
+ * one Worker version, so the manifest names the script too.
+ */
+export async function siteManifest(
+  dist: string = DIST,
+  commit: string | undefined = process.env.GITHUB_SHA,
+): Promise<string> {
   const text = await readFile(join(dist, "version.json"), "utf8");
   const manifest = JSON.parse(text) as Record<string, { file: string }>;
   for (const entry of Object.values(manifest)) entry.file = `artefacts/${entry.file}`;
-  return `${JSON.stringify(manifest, null, 2)}\n`;
+  const named =
+    commit !== undefined && /^[0-9a-f]{40}$/.test(commit) ? { ...manifest, commit } : manifest;
+  return `${JSON.stringify(named, null, 2)}\n`;
 }
 
 async function siteFiles(dir: string, root: string = dir): Promise<SiteFile[]> {

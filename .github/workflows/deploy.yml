@@ -26,8 +26,9 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time, in order; a newer merge waits rather than cancelling
-# a deploy halfway.
+# One deploy at a time; a running deploy is never cancelled halfway. If more
+# merges queue behind it, GitHub keeps only the newest waiting run, which
+# deploys the latest main.
 concurrency:
   group: production
   cancel-in-progress: false
@@ -44,11 +45,13 @@ jobs:
     environment:
       name: production
       url: ${{ env.SITE }}
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      # The token is given only to the steps that call Cloudflare, not to the
+      # install and build, which run package scripts.
       - name: Secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be secrets of the production environment (docs ch. 9, Deployment)."
@@ -71,20 +74,29 @@ jobs:
       # Forward only: a migration is never edited once applied (rollback: ch. 9).
       - name: Migrate D1
         working-directory: apps/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bunx "$WRANGLER" d1 migrations apply zihaf --remote
 
       - name: Deploy
         working-directory: apps/worker
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SHA: ${{ github.sha }}
         run: |
           bunx "$WRANGLER" deploy --message "main at $SHA" --tag "${SHA%"${SHA#????????????}"}"
 
-      # The live site must serve the manifest this commit built; edge caches
-      # can lag a little, so a few tries.
+      # The live site must serve the manifest this commit built, which names
+      # the commit (GITHUB_SHA at build). Site and script are one Worker
+      # version, so this checks the script too. Edge caches can lag a little.
       - name: Check the live site
+        env:
+          SHA: ${{ github.sha }}
         run: |
           want="$(cat apps/web/dist/version.json)"
+          grep -q "\"commit\": \"$SHA\"" apps/web/dist/version.json || { echo "::error::the build did not record commit $SHA"; exit 1; }
           for try in 1 2 3 4 5 6; do
             got="$(curl -fsS --max-time 10 "$SITE/version.json" || true)"
             if [ "$got" = "$want" ]; then echo "live site serves this commit's manifest"; exit 0; fi
