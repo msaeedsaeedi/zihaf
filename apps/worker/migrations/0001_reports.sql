@@ -6,7 +6,7 @@ CREATE TABLE reports (
   id TEXT PRIMARY KEY,
   time TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('word', 'line', 'metre', 'islah', 'other')),
-  -- The input text and the word: only with the reporter's consent (FR-REP-02).
+  -- The input text, the word and the note: only with consent (FR-REP-02, QR-10).
   text TEXT,
   word TEXT,
   expected TEXT,
@@ -24,7 +24,7 @@ CREATE TABLE reports (
   issue INTEGER,
   updated TEXT NOT NULL,
   consent INTEGER NOT NULL CHECK (consent IN (0, 1)),
-  CHECK ((text IS NULL AND word IS NULL) OR consent = 1)
+  CHECK ((text IS NULL AND word IS NULL AND note IS NULL) OR consent = 1)
 );
 CREATE INDEX reports_untriaged ON reports (issue, time);
 

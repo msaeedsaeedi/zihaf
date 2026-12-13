@@ -7,6 +7,7 @@ import { createApp } from "../src/app.ts";
 import type { Env } from "../src/env.ts";
 import { MAX_BODY, ulid } from "../src/report.ts";
 import { fenced, issueFor, PER_RUN, triage } from "../src/triage.ts";
+import { REPORT_ACTION, verifyTurnstile } from "../src/turnstile.ts";
 import { testDb } from "./d1.ts";
 
 const SITE = "https://zihaf.test";
@@ -28,11 +29,12 @@ function setup(env: Partial<Env> = {}, turnstileOk = true, without: (keyof Env)[
     now: () => NOW,
     fetch: async (_url, init) => {
       verified.push(typeof init.body === "string" ? init.body : "");
-      return Response.json({ success: turnstileOk });
+      return Response.json({ success: turnstileOk, action: "report", hostname: "zihaf.test" });
     },
   });
+  const allow = { limit: async () => ({ success: true }) };
   const full: Env = Object.fromEntries(
-    Object.entries({ DB: db, TURNSTILE_SECRET: "secret", ...env }).filter(
+    Object.entries({ DB: db, TURNSTILE_SECRET: "secret", REPORT_LIMIT: allow, ...env }).filter(
       ([k]) => !without.includes(k as keyof Env),
     ),
   ) as Env;
@@ -47,6 +49,51 @@ function setup(env: Partial<Env> = {}, turnstileOk = true, without: (keyof Env)[
     );
   return { send, sqlite, verified, app, env: full };
 }
+
+describe("QR-10 FR-REP-02: no verse without consent", () => {
+  test("a note needs consent; expected is a metre ID or weights, never free text", async () => {
+    expect((await setup().send(report({ note: "یہ مصرع غلط ہے" }))).status).toBe(400);
+    expect((await setup().send(report({ consent: true, note: "یہ مصرع غلط ہے" }))).status).toBe(
+      201,
+    );
+    expect((await setup().send(report({ expected: "کوئی امید بر نہیں آتی" }))).status).toBe(400);
+    expect((await setup().send(report({ expected: "=-==-" }))).status).toBe(201);
+    expect(
+      (await setup().send(report({ versions: { ...report().versions, engine: "دل ناداں" } })))
+        .status,
+    ).toBe(400);
+  });
+});
+
+describe("FR-REP-01 §10: limits that cannot be skipped", () => {
+  test("a body without a length is cut off at the limit, not read whole", async () => {
+    const { app, env } = setup();
+    let pulled = 0;
+    const chunk = new Uint8Array(1024).fill(32);
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled += chunk.length;
+        if (pulled > 1024 * 1024) c.close();
+        else c.enqueue(chunk);
+      },
+    });
+    const res = await app.fetch(
+      new Request(`${SITE}/api/v1/reports`, {
+        method: "POST",
+        headers: { origin: SITE },
+        body,
+        duplex: "half",
+      } as RequestInit),
+      env,
+    );
+    expect(res.status).toBe(413);
+    expect(pulled).toBeLessThan(64 * 1024);
+  });
+
+  test("without the rate limiter, intake is closed, not open", async () => {
+    expect((await setup({}, true, ["REPORT_LIMIT"]).send(report())).status).toBe(503);
+  });
+});
 
 describe("FR-REP-01/02: report intake", () => {
   test("a report is stored with its versions and output, and audited", async () => {
@@ -75,7 +122,10 @@ describe("FR-REP-01/02: report intake", () => {
       { action: "report.created", target: id },
     ]);
     // The bot check got the token and the secret, and no address.
-    expect(JSON.parse(verified[0] ?? "{}")).toEqual({ secret: "secret", response: "token" });
+    expect(Object.fromEntries(new URLSearchParams(verified[0] ?? ""))).toEqual({
+      secret: "secret",
+      response: "token",
+    });
   });
 
   test("the text and the word are kept only with consent", async () => {
@@ -286,6 +336,76 @@ describe("ADR-022: the hourly triage job", () => {
     expect(s.sqlite.query("SELECT updated FROM reports").all()).toEqual([
       { updated: "2025-01-01T00:00:00.000Z" },
     ]);
+    expect(s.sqlite.query("SELECT count(*) AS n FROM audit_log WHERE id = 'old'").get()).toEqual({
+      n: 0,
+    });
+  });
+});
+
+describe("FR-REP-01: the bot check, as Turnstile's integration guide asks", () => {
+  const verify = (reply: () => Promise<Response>, over: Partial<{ token: string }> = {}) =>
+    verifyTurnstile(
+      {
+        token: "XXXX.DUMMY.TOKEN.XXXX",
+        secret: "s",
+        action: REPORT_ACTION,
+        hostname: "zihaf.test",
+        ...over,
+      },
+      async () => reply(),
+    );
+  const ok = { success: true, action: "report", hostname: "zihaf.test" };
+
+  test("a good token for this action on this host passes", async () => {
+    expect(await verify(async () => Response.json(ok))).toBe(true);
+  });
+
+  test("another host, another action, a failure or no answer is refused", async () => {
+    expect(await verify(async () => Response.json({ ...ok, hostname: "evil.example" }))).toBe(
+      false,
+    );
+    expect(await verify(async () => Response.json({ ...ok, action: "signup" }))).toBe(false);
+    expect(await verify(async () => Response.json({ ...ok, success: false }))).toBe(false);
+    expect(await verify(async () => new Response("<html>", { status: 200 }))).toBe(false);
+    expect(await verify(async () => new Response("", { status: 500 }))).toBe(false);
+    expect(await verify(() => Promise.reject(new DOMException("timed out", "TimeoutError")))).toBe(
+      false,
+    );
+    expect(await verify(async () => Response.json(ok), { token: "x".repeat(2049) })).toBe(false);
+    expect(await verify(async () => Response.json(ok), { token: "" })).toBe(false);
+  });
+
+  test("intake checks the hostname the request reached", async () => {
+    const { send } = setup();
+    expect((await send(report())).status).toBe(201);
+    const { app, env } = setup();
+    const res = await app.fetch(
+      new Request("https://other.test/api/v1/reports", {
+        method: "POST",
+        headers: { origin: "https://other.test", "content-type": "application/json" },
+        body: JSON.stringify(report()),
+      }),
+      env,
+    );
+    // The stand-in vouches for zihaf.test only.
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("ADR-022: triage survives a bad answer from GitHub", () => {
+  test("a reply that is not JSON stops the run without throwing, and retention still runs", async () => {
+    const s = setup({ TRIAGE_REPO: "owner/triage", TRIAGE_TOKEN: "tok" });
+    expect((await s.send(report())).status).toBe(201);
+    s.sqlite
+      .query(
+        "INSERT INTO audit_log (id, time, actor, action) VALUES ('old', '2020-01-01T00:00:00.000Z', 'x', 'y')",
+      )
+      .run();
+    const r = await triage(s.env, {
+      fetch: async () => new Response("<html>", { status: 200 }),
+      now: () => NOW,
+    });
+    expect(r).toEqual({ opened: 0, failed: true });
     expect(s.sqlite.query("SELECT count(*) AS n FROM audit_log WHERE id = 'old'").get()).toEqual({
       n: 0,
     });

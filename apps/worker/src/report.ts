@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Report intake (FR-REP-01/02, WP-API-01): the payload, its checks and how it
 // is stored. Versions and the engine's result come with every report; the
-// input text and the word only with consent. The result is accepted only in
-// a text-free form (levels, metre IDs, variants, weights), so a report sent
-// without consent carries no verse at all.
+// input text, the word and the reporter's note only with consent (QR-10).
+// Everything else is held to IDs and weights: the result (level, metre IDs,
+// variants, weights), the versions and what was expected, so a report sent
+// without consent carries no free text at all.
 import * as z from "zod";
 import type { Db } from "./env.ts";
 
@@ -11,6 +12,8 @@ import type { Db } from "./env.ts";
 export const MAX_BODY = 4 * 1024;
 
 const short = (max: number) => z.string().min(1).max(max);
+/** A version or hash: letters, digits and `.+-_`, never free text. */
+const version = (max: number) => short(max).regex(/^[\w.+-]+$/);
 const weights = z
   .string()
   .regex(/^[-=x]*$/)
@@ -36,25 +39,31 @@ export const ReportInput = z
   .strictObject({
     kind: z.enum(["word", "line", "metre", "islah", "other"]),
     versions: z.strictObject({
-      engine: short(40),
-      lexicon: short(80),
-      catalogue: short(80),
-      g2p: short(80).nullable(),
-      config: short(40),
+      engine: version(40),
+      lexicon: version(80),
+      catalogue: version(80),
+      g2p: version(80).nullable(),
+      config: version(40),
     }),
     output: ReportOutput,
     consent: z.boolean(),
     text: short(1000).optional(),
     word: short(100).optional(),
-    expected: short(200).optional(),
+    /** What the reporter expected: a metre ID or weights. */
+    expected: short(200)
+      .regex(/^(?:[a-z0-9-]+|[-=x ]+)$/)
+      .optional(),
     note: short(1000).optional(),
     /** The Turnstile token (FR-REP-01). */
     turnstile: short(2048),
   })
-  .refine((r) => r.consent || (r.text === undefined && r.word === undefined), {
-    message: "text and word need consent",
-    path: ["consent"],
-  });
+  .refine(
+    (r) => r.consent || (r.text === undefined && r.word === undefined && r.note === undefined),
+    {
+      message: "text, word and note need consent",
+      path: ["consent"],
+    },
+  );
 export type ReportInput = z.infer<typeof ReportInput>;
 
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -94,7 +103,7 @@ export async function storeReport(db: Db, r: ReportInput, now: Date): Promise<st
         r.consent ? (r.text ?? null) : null,
         r.consent ? (r.word ?? null) : null,
         r.expected ?? null,
-        r.note ?? null,
+        r.consent ? (r.note ?? null) : null,
         r.versions.engine,
         r.versions.lexicon,
         r.versions.catalogue,

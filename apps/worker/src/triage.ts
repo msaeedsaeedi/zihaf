@@ -86,8 +86,16 @@ export async function triage(
         "content-type": "application/json",
       },
       body: JSON.stringify(issueFor(r)),
+      signal: AbortSignal.timeout(10_000),
     }).catch(() => null);
-    const issue = res?.ok ? ((await res.json()) as { number?: unknown }).number : undefined;
+    // At least once: if recording the number fails after GitHub opened the
+    // issue, the next run opens another, which triage closes as a duplicate.
+    const issue = res?.ok
+      ? await res.json().then(
+          (b: unknown) => (b as { number?: unknown }).number,
+          () => undefined,
+        )
+      : undefined;
     if (typeof issue !== "number") {
       // GitHub is down or refusing: the next run tries again.
       failed = true;
