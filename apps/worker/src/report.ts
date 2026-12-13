@@ -49,7 +49,10 @@ export const ReportInput = z
     consent: z.boolean(),
     text: short(1000).optional(),
     word: short(100).optional(),
-    /** What the reporter expected: a metre ID or weights. */
+    /**
+     * What the reporter expected: weights, or a metre ID. Intake also checks
+     * that an ID is in the deployed catalogue (catalogue.ts, #154).
+     */
     expected: short(200)
       .regex(/^(?:[a-z0-9-]+|[-=x ]+)$/)
       .optional(),
@@ -65,6 +68,9 @@ export const ReportInput = z
     },
   );
 export type ReportInput = z.infer<typeof ReportInput>;
+
+/** An expected value made only of weights; anything else names a metre. */
+export const isWeights = (expected: string): boolean => /^[-=x ]+$/.test(expected);
 
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
