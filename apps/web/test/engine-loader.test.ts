@@ -28,7 +28,8 @@ describe("loadArtefacts", () => {
     const site = await fakeSite();
     const { caches, store } = fakeCaches();
     await loadArtefacts(BASE, { fetch: site.fetch, caches });
-    expect(store.size).toBe(2);
+    // The two artefacts and the manifest they were loaded by (for offline use).
+    expect(store.size).toBe(3);
     site.fetched.length = 0;
     const again = await loadArtefacts(BASE, { fetch: site.fetch, caches });
     expect(again.fromCache).toBe(2);
@@ -65,7 +66,8 @@ describe("loadArtefacts", () => {
       caches: { open: async () => broken },
     });
     expect(r.fromCache).toBe(0);
-    expect(store.size).toBe(2);
+    // Two artefacts and the manifest copy.
+    expect(store.size).toBe(3);
   });
 
   test("a download that does not match its SHA-256 fails and is not cached", async () => {
@@ -89,7 +91,8 @@ describe("loadArtefacts", () => {
     store.set(`${BASE}artefacts/lexicon.0000000000000000.bin`, new Uint8Array([9]));
     await loadArtefacts(BASE, { fetch: site.fetch, caches });
     expect([...store.keys()].some((u) => u.includes("0000000000000000"))).toBe(false);
-    expect(store.size).toBe(2);
+    expect([...store.keys()].filter((u) => u.includes("/artefacts/")).length).toBe(2);
+    expect(store.has(`${BASE}version.json`)).toBe(true);
   });
 
   test("progress rises to the total of the uncompressed sizes", async () => {
@@ -153,5 +156,40 @@ describe("loadArtefacts", () => {
       site.override("version.json", body);
       expect(loadArtefacts(BASE, { fetch: site.fetch })).rejects.toThrow(error);
     }
+  });
+
+  test("FR-UI-03: offline, the last manifest loads the engine from the cache", async () => {
+    const site = await fakeSite();
+    const { caches } = fakeCaches();
+    const online = await loadArtefacts(BASE, { fetch: site.fetch, caches });
+    expect(online.manifestFrom).toBe("network");
+    const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
+    const r = await loadArtefacts(BASE, { fetch: offline, caches });
+    expect(r.manifestFrom).toBe("cache");
+    expect(r.fromCache).toBe(2);
+    expect(r.manifest).toEqual(online.manifest);
+    expect(createEngine(r.artefacts).scanPoem(LINES)).toEqual(
+      createEngine(online.artefacts).scanPoem(LINES),
+    );
+    // A server error on the manifest falls back the same way.
+    const broken = async (): Promise<Response> => new Response("", { status: 503 });
+    expect((await loadArtefacts(BASE, { fetch: broken, caches })).manifestFrom).toBe("cache");
+  });
+
+  test("FR-UI-03: offline with nothing stored is a failed load, not a hang", async () => {
+    const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
+    expect(loadArtefacts(BASE, { fetch: offline, caches: fakeCaches().caches })).rejects.toThrow(
+      "Failed to fetch",
+    );
+    expect(loadArtefacts(BASE, { fetch: offline })).rejects.toThrow("Failed to fetch");
+  });
+
+  test("FR-UI-03: a damaged stored manifest is not used", async () => {
+    const site = await fakeSite();
+    const { caches, store } = fakeCaches();
+    await loadArtefacts(BASE, { fetch: site.fetch, caches });
+    store.set(`${BASE}version.json`, new TextEncoder().encode('{"lexicon": 1}'));
+    const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
+    expect(loadArtefacts(BASE, { fetch: offline, caches })).rejects.toThrow("version.json");
   });
 });

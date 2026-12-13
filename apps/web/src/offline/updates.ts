@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Offline use and version checks on the page (WP-WEB-07, FR-UI-03, §10
+// "Offline and caching"). The page registers the service worker and checks
+// the manifest on load and hourly. A new version is never swapped in under
+// the user: a quiet notice offers a reload, and the reload applies it. A
+// poet's screen does not change while they write.
+import { signal } from "@preact/signals";
+import type { ArtefactHashes } from "../engine/protocol.ts";
+
+/** A new version is ready; the notice offers a reload. */
+export const updateReady = signal(false);
+
+export const CHECK_EVERY_MS = 60 * 60 * 1000;
+
+/** The SHA-256 of each artefact a manifest names, or null if it names them badly. */
+export function manifestHashes(manifest: unknown): ArtefactHashes | null {
+  if (typeof manifest !== "object" || manifest === null) return null;
+  const m = manifest as Record<string, { sha256?: unknown } | undefined>;
+  const catalogue = m.catalogue?.sha256;
+  const lexicon = m.lexicon?.sha256;
+  const sha = /^[0-9a-f]{64}$/;
+  return typeof catalogue === "string" &&
+    typeof lexicon === "string" &&
+    sha.test(catalogue) &&
+    sha.test(lexicon)
+    ? { catalogue, lexicon }
+    : null;
+}
+
+/** Whether the site now serves other artefacts than the ones in use. */
+export const newerArtefacts = (inUse: ArtefactHashes, served: ArtefactHashes): boolean =>
+  inUse.catalogue !== served.catalogue || inUse.lexicon !== served.lexicon;
+
+/** What the update check needs of a service worker registration. */
+export interface Registration {
+  readonly waiting: { postMessage(message: unknown): void } | null;
+  readonly installing: {
+    readonly state: string;
+    addEventListener(type: "statechange", fn: () => void): void;
+  } | null;
+  addEventListener(type: "updatefound", fn: () => void): void;
+  update(): Promise<unknown>;
+}
+
+export interface OfflineDeps {
+  /** Absent where service workers are (private windows, old browsers, dev). */
+  readonly register?: (() => Promise<Registration>) | undefined;
+  /** Whether a service worker already controls this page (so a new one is an update). */
+  readonly controlled: () => boolean;
+  readonly fetchManifest: () => Promise<unknown>;
+  /** The hashes the engine was loaded from, once it is ready. */
+  readonly inUse: () => ArtefactHashes | null;
+  readonly every: (fn: () => void, ms: number) => void;
+}
+
+export interface Offline {
+  /** Runs one manifest check now; the timer runs it hourly. */
+  check(): Promise<void>;
+  /** The waiting service worker, if a new one is installed. */
+  readonly registration: () => Registration | null;
+}
+
+export function startOffline(deps: OfflineDeps): Offline {
+  let reg: Registration | null = null;
+  /** The manifest first seen, for a page whose engine has not loaded. */
+  let seen: ArtefactHashes | null = null;
+
+  const watch = (r: Registration): void => {
+    // A worker installed while another controls the page is an update.
+    if (r.waiting && deps.controlled()) updateReady.value = true;
+    r.addEventListener("updatefound", () => {
+      const w = r.installing;
+      w?.addEventListener("statechange", () => {
+        if (w.state === "installed" && deps.controlled()) updateReady.value = true;
+      });
+    });
+  };
+
+  async function check(): Promise<void> {
+    await reg?.update().catch(() => undefined);
+    let served: ArtefactHashes | null;
+    try {
+      served = manifestHashes(await deps.fetchManifest());
+    } catch {
+      return; // Offline: nothing to compare with, and nothing to say.
+    }
+    if (served === null) return;
+    const base = deps.inUse() ?? seen ?? served;
+    seen ??= served;
+    if (newerArtefacts(base, served)) updateReady.value = true;
+  }
+
+  if (deps.register)
+    deps.register().then(
+      (r) => {
+        reg = r;
+        watch(r);
+      },
+      () => undefined, // Without a service worker the site still works online.
+    );
+  void check();
+  deps.every(() => void check(), CHECK_EVERY_MS);
+  return { check, registration: () => reg };
+}

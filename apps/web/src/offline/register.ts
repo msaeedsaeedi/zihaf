@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Starts offline use and the version checks on every page (WP-WEB-07). Only
+// the built site registers the service worker: in development it would
+// cache files that change on every save.
+import { engine } from "../engine/index.ts";
+import { type Registration, startOffline } from "./updates.ts";
+
+export const offline = startOffline({
+  register:
+    import.meta.env.PROD && "serviceWorker" in navigator
+      ? () => navigator.serviceWorker.register("/sw.js") as Promise<Registration>
+      : undefined,
+  controlled: () => navigator.serviceWorker?.controller != null,
+  fetchManifest: async () => {
+    const res = await fetch("/version.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(`version.json: HTTP ${res.status}`);
+    return (await res.json()) as unknown;
+  },
+  inUse: () => {
+    const s = engine.status.value;
+    return s.state === "ready" ? s.artefacts : null;
+  },
+  every: (fn, ms) => void setInterval(fn, ms),
+});
+
+/**
+ * Reloads into the new version: a waiting service worker takes over first,
+ * so the reload gets the new shell, and the engine loads the new artefacts.
+ */
+export function applyUpdate(): void {
+  const waiting = offline.registration()?.waiting;
+  if (!waiting || !navigator.serviceWorker) {
+    location.reload();
+    return;
+  }
+  navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {
+    once: true,
+  });
+  waiting.postMessage({ type: "skipWaiting" });
+}

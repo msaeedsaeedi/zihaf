@@ -30,6 +30,11 @@ export interface Loaded {
   readonly manifest: Readonly<Record<(typeof NEEDED)[number], ManifestEntry>>;
   /** Files read from Cache Storage rather than the network. */
   readonly fromCache: number;
+  /**
+   * Where the manifest came from: the network, or the copy kept from the
+   * last load when the network failed (offline, FR-UI-03).
+   */
+  readonly manifestFrom: "network" | "cache";
 }
 
 export type Progress = (loaded: number, total: number) => void;
@@ -86,9 +91,28 @@ export async function loadArtefacts(
   progress: Progress = () => {},
 ): Promise<Loaded> {
   const url = (path: string): string => new URL(path, base).href;
-  const res = await deps.fetch(url("version.json"), { cache: "no-cache" });
-  if (!res.ok) throw new Error(`version.json: HTTP ${res.status}`);
-  const raw: unknown = await res.json();
+  const cache = await deps.caches?.open(ARTEFACT_CACHE).catch(() => undefined);
+  // The manifest is never cached by HTTP (§10); the loader keeps a copy of
+  // the last one it loaded by, so the engine starts offline (FR-UI-03).
+  let text: string;
+  let manifestFrom: Loaded["manifestFrom"] = "network";
+  try {
+    const res = await deps.fetch(url("version.json"), { cache: "no-cache" });
+    if (!res.ok) throw new Error(`version.json: HTTP ${res.status}`);
+    text = await res.text();
+  } catch (e) {
+    const kept = await cache?.match(url("version.json")).catch(() => undefined);
+    const keptText = await kept?.text().catch(() => undefined);
+    if (keptText === undefined) throw e;
+    text = keptText;
+    manifestFrom = "cache";
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error("version.json is not JSON");
+  }
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
     throw new Error("version.json is not an object");
   const manifest = {
@@ -97,7 +121,6 @@ export async function loadArtefacts(
   };
 
   // A failure to open the cache only costs the download.
-  const cache = await deps.caches?.open(ARTEFACT_CACHE).catch(() => undefined);
   const total = NEEDED.reduce((n, k) => n + manifest[k].bytes, 0);
   let loaded = 0;
   let fromCache = 0;
@@ -137,7 +160,9 @@ export async function loadArtefacts(
 
   // Drop artefacts of earlier versions.
   if (cache) {
-    const keep = new Set(NEEDED.map((k) => url(manifest[k].file)));
+    if (manifestFrom === "network")
+      await cache.put(url("version.json"), new Response(text)).catch(() => undefined);
+    const keep = new Set([url("version.json"), ...NEEDED.map((k) => url(manifest[k].file))]);
     for (const req of await cache.keys().catch(() => [] as readonly Request[]))
       if (!keep.has(req.url)) await cache.delete(req).catch(() => false);
   }
@@ -149,5 +174,6 @@ export async function loadArtefacts(
     artefacts: { lexicon, catalogue: JSON.parse(new TextDecoder().decode(catalogue)) as unknown },
     manifest,
     fromCache,
+    manifestFrom,
   };
 }

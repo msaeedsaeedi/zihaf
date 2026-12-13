@@ -19,6 +19,12 @@ export interface Operations {
 }
 export type Op = keyof Operations;
 
+/** The manifest's SHA-256 of each artefact the engine was created from. */
+export interface ArtefactHashes {
+  readonly catalogue: string;
+  readonly lexicon: string;
+}
+
 export type Request =
   /** Start loading the artefacts; `base` is the site's root URL. Sent once. */
   | { readonly type: "init"; readonly base: string }
@@ -63,6 +69,8 @@ export type Reply =
       readonly state: "ready";
       readonly versions: Versions;
       readonly metres: readonly MetreEntry[];
+      /** SHA-256 of each artefact loaded, for the hourly update check (WP-WEB-07). */
+      readonly artefacts: ArtefactHashes;
     }
   | {
       readonly type: "result";

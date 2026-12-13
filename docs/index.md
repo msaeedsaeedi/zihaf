@@ -64,6 +64,7 @@
 | 1.0.48 | 12 Dec 2026 | A pinned metre (R-RNK-060, FR-ISL-04, #135): configuration and scan input `metre` checks each line against one metre and lists no other match; an unknown ID is an input error. Islah against the pin waits for WP-ENG-08. Rules, App. C. |
 | 1.0.49 | 12 Dec 2026 | The weights each word gives (R-MTR-070): match results carry `spans`, one per word, for the taqti grid. Rules, App. A. |
 | 1.0.50 | 12 Dec 2026 | The taqti view (WP-WEB-03, #49): metre pin, diacritics bar, notation switch, per-line results, grid with feet and a reading picker; the worker sends the metre list with `ready`. §8, App. C. |
+| 1.0.51 | 13 Dec 2026 | Offline (WP-WEB-07, #53): service worker with a precached shell, network-first pages, the loader's kept manifest, hourly version checks and a reload notice; QR-08 checked on the built site. §9, §10, App. C. |
 
 ## Status {.unnumbered}
 
