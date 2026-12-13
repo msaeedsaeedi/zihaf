@@ -62,6 +62,16 @@ export function keepFixes(fixes: Fixes, lines: readonly PoemLine[]): Fixes {
   return new Map([...fixes].filter(([text]) => texts.has(text)));
 }
 
+/**
+ * The pin after a metre page's link (WP-WEB-05): the linked metre when the
+ * catalogue has it; otherwise the pin the user had, untouched.
+ */
+export const pinAfterLink = (
+  linked: string,
+  current: string | null,
+  known: ReadonlySet<string> | ReadonlyMap<string, unknown>,
+): string | null => (known.has(linked) ? linked : current);
+
 export type Weight = "=" | "-";
 
 /** One syllable cell: its weight in the metre and whether the word left it open. */

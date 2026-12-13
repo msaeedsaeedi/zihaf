@@ -66,6 +66,7 @@
 | 1.0.50 | 12 Dec 2026 | The taqti view (WP-WEB-03, #49): metre pin, diacritics bar, notation switch, per-line results, grid with feet and a reading picker; the worker sends the metre list with `ready`. §8, App. C. |
 | 1.0.51 | 13 Dec 2026 | Offline (WP-WEB-07, #53): service worker with a precached shell, network-first pages, the loader's kept manifest, hourly version checks and a reload notice; QR-08 checked on the built site. §9, §10, App. C. |
 | 1.0.52 | 13 Dec 2026 | Browser checks (WP-QA-04, #43): size budgets on the built site in the build; BM-INT-01..03 in headless Chrome; first baseline misses QR-03 (#144) and QR-05 (#145, #146). §11, evidence. |
+| 1.0.53 | 13 Dec 2026 | Metre pages (WP-WEB-05, #51): an index and one page per catalogue entry, checked at build; examples from the expert (#148). §8, §15. |
 
 ## Status {.unnumbered}
 

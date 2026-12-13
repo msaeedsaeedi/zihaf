@@ -1,0 +1,82 @@
+---
+// SPDX-License-Identifier: GPL-2.0-only
+// One page per metre (WP-WEB-05, FR-MTR-01): names, group, use, family,
+// zihafat, feet and pattern, in both languages on the same page. Examples
+// come from the prosody expert (#148).
+import Base from "../../../layouts/Base.astro";
+import T from "../../../components/T.astro";
+import Both from "../../../components/Both.astro";
+import { loadMetrePages, type MetrePage } from "../../../metres/catalogue.ts";
+import type { MessageKey } from "../../../i18n/messages.ts";
+import "../../../styles/metres.css";
+
+export function getStaticPaths() {
+  return loadMetrePages().map((page) => ({ params: { id: page.id }, props: { page } }));
+}
+interface Props {
+  page: MetrePage;
+}
+const { page } = Astro.props;
+const digits = (pattern: string) =>
+  pattern
+    .replace(/\(=\)/g, "(2)")
+    .replace(/=/g, "2")
+    .replace(/-/g, "1")
+    .replace(/\//g, " ")
+    .replace(/\+/g, " + ");
+---
+<Base title={{ ur: page.nameUr, en: page.nameEn }}>
+  <p class="crumb"><a href="/metres/"><T k="metre.back" /></a></p>
+  <h1><Both ur={page.nameUr} en={page.nameEn} /></h1>
+  <p class="pin-link"><a href={`/?metre=${page.id}`}><T k="metre.pin" /></a></p>
+  <dl class="metre">
+    <dt><T k="metre.pattern" /></dt>
+    <dd><span class="wt">{page.pattern}</span> <span class="wt muted">{digits(page.pattern)}</span></dd>
+    <dt><T k="metre.feet" /></dt>
+    <dd>
+      <ol class="feet">
+        {page.feet.map((f) => (
+          <li><Both ur={f.nameUr} en={f.nameEn} /> <span class="wt">{f.pattern}</span></li>
+        ))}
+      </ol>
+    </dd>
+    <dt><T k="metre.zihafat" /></dt>
+    <dd>{page.zihafat.length === 0 ? <T k="metre.noZihafat" /> : <span class="id">{page.zihafat.join(", ")}</span>}</dd>
+    {page.variants.length > 0 && (
+      <>
+        <dt><T k="metre.variants" /></dt>
+        <dd>
+          <ul>{page.variants.map((v) => <li><T k={`variant.${v}` as MessageKey} /></li>)}</ul>
+        </dd>
+      </>
+    )}
+    <dt><T k="metre.group" /></dt>
+    <dd><T k={`pin.${page.group}` as MessageKey} /></dd>
+    <dt><T k="metre.frequency" /></dt>
+    <dd><T k={`freq.${page.frequency}` as MessageKey} /></dd>
+    <dt><T k="metre.family" /></dt>
+    <dd>
+      {page.family.id === page.id ? (
+        <Both ur={page.family.nameUr} en={page.family.nameEn} />
+      ) : (
+        <a href={`/metres/${page.family.id}/`}><Both ur={page.family.nameUr} en={page.family.nameEn} /></a>
+      )}
+    </dd>
+    {page.related.length > 0 && (
+      <>
+        <dt><T k="metre.related" /></dt>
+        <dd>
+          <ul>{page.related.map((r) => <li><a href={`/metres/${r.id}/`}><Both ur={r.nameUr} en={r.nameEn} /></a></li>)}</ul>
+        </dd>
+      </>
+    )}
+    {page.aliases.length > 0 && (
+      <>
+        <dt><T k="metre.aliases" /></dt>
+        <dd lang="ur" dir="rtl">{page.aliases.join("، ")}</dd>
+      </>
+    )}
+    <dt><T k="metre.examples" /></dt>
+    <dd>{page.examples.length === 0 ? <span class="muted"><T k="metre.noExamples" /></span> : <ul>{page.examples.map((e) => <li class="verse-line" lang="ur" dir="rtl">{e}</li>)}</ul>}</dd>
+  </dl>
+</Base>

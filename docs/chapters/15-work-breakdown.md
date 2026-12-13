@@ -56,7 +56,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
 | WP-WEB-03 | Taqti view | Result levels, syllable grid with per-cell explanations, feet, reading picker, diacritics bar ([§@sec-web-views]) | WEB-02 | FR-TAQ-01..07 |
 | WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |
-| WP-WEB-05 | Metre pages | Generated pages with examples | DAT-03, WEB-01 | FR-MTR-01 |
+| WP-WEB-05 | Metre pages | Generated pages; examples from the expert (#148) | DAT-03, WEB-01 | FR-MTR-01 |
 | WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
 | WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
 | WP-WEB-08 | Report flow | Form, consent, bot check | API-01 | FR-REP-01/02 |

@@ -20,6 +20,7 @@ import {
   grid,
   insertMark,
   keepFixes,
+  pinAfterLink,
   type Notation,
   poemLines,
   resultKey,
@@ -83,6 +84,7 @@ export function TaqtiView() {
   const focusNext = useRef<{ line: number; caret: number } | null>(null);
   const lastFocus = useRef(0);
   const pinId = useId();
+  const linked = useRef<string | null>(null);
   const status = engine.status.value;
   const metres = useMemo(
     () => new Map((status.state === "ready" ? status.metres : []).map((m) => [m.id, m])),
@@ -93,6 +95,10 @@ export function TaqtiView() {
     engine.start();
     setLines(loadDraft());
     setPin(load(STORE.pin));
+    // A metre page's "scan in this metre" link: /?metre=<id> (WP-WEB-05).
+    // Applied once the catalogue is known, so a bad link leaves the pin be.
+    linked.current = new URLSearchParams(location.search).get("metre");
+    if (linked.current !== null) history.replaceState(null, "", location.pathname);
     setNotation(load(STORE.notation) === "digits" ? "digits" : "marks");
     setRestored(true);
   }, []);
@@ -105,6 +111,12 @@ export function TaqtiView() {
   useEffect(() => {
     if (restored) save(STORE.notation, notation);
   }, [notation, restored]);
+  useEffect(() => {
+    if (linked.current === null || status.state !== "ready") return;
+    const l = linked.current;
+    linked.current = null;
+    setPin((p) => pinAfterLink(l, p, metres));
+  }, [status, metres]);
   // A stored pin the catalogue no longer has is dropped, not sent.
   useEffect(() => {
     if (pin !== null && status.state === "ready" && !metres.has(pin)) setPin(null);
