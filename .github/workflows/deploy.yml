@@ -1,0 +1,106 @@
+name: deploy
+
+# Production deploy (#106, ADR-024; docs: ch. 9, "Deployment"): every merge to
+# main that touches the site, packages or data builds the site (the build's
+# site check enforces the file and size budgets), applies the D1 migrations,
+# then deploys the Worker with the commit on the version. It then checks that
+# the live site serves the manifest this commit built. Run by hand to
+# redeploy main. A failure is a red run on main and a failed deployment of
+# the "production" environment.
+#
+# Needs CLOUDFLARE_API_TOKEN (Workers Scripts and D1, edit; one account) and
+# CLOUDFLARE_ACCOUNT_ID as secrets of the GitHub environment "production",
+# which only main may deploy from. Without them the run fails and says so.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "data/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a running deploy is never cancelled halfway. If more
+# merges queue behind it, GitHub keeps only the newest waiting run, which
+# deploys the latest main.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  WRANGLER: wrangler@4.171.1
+  SITE: https://zihaf.msaeedsaeedi.workers.dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ env.SITE }}
+    steps:
+      # The token is given only to the steps that call Cloudflare, not to the
+      # install and build, which run package scripts.
+      - name: Secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be secrets of the production environment (docs ch. 9, Deployment)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Build
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      # Forward only: a migration is never edited once applied (rollback: ch. 9).
+      - name: Migrate D1
+        working-directory: apps/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx "$WRANGLER" d1 migrations apply zihaf --remote
+
+      - name: Deploy
+        working-directory: apps/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ github.sha }}
+        run: |
+          bunx "$WRANGLER" deploy --message "main at $SHA" --tag "${SHA%"${SHA#????????????}"}"
+
+      # The live site must serve the manifest this commit built, which names
+      # the commit (GITHUB_SHA at build). Site and script are one Worker
+      # version, so this checks the script too. Edge caches can lag a little.
+      - name: Check the live site
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          want="$(cat apps/web/dist/version.json)"
+          grep -q "\"commit\": \"$SHA\"" apps/web/dist/version.json || { echo "::error::the build did not record commit $SHA"; exit 1; }
+          for try in 1 2 3 4 5 6; do
+            got="$(curl -fsS --max-time 10 "$SITE/version.json" || true)"
+            if [ "$got" = "$want" ]; then echo "live site serves this commit's manifest"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$SITE/version.json differs from this commit's build"
+          exit 1

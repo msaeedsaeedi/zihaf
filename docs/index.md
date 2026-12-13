@@ -69,6 +69,7 @@
 | 1.0.53 | 13 Dec 2026 | Metre pages (WP-WEB-05, #51): an index and one page per catalogue entry, checked at build; examples from the expert (#148). §8, §15. |
 | 1.0.54 | 13 Dec 2026 | Phonetic keyboard (WP-WEB-06, #52): legacy's key map, tested against legacy's own keyboard.js run by the oracle tool. §8. |
 | 1.0.55 | 14 Dec 2026 | Worker and reports (WP-API-01, #54): router, report intake with origin, size, rate and Turnstile checks, D1 migration, hourly triage job into a private repository; D1 and secrets still to bind. §9, §10, App. B, App. C. |
+| 1.0.56 | 14 Dec 2026 | Production deploys from `main` (#106): workflow `deploy`, environment `production`, D1 migrations before deploy, live manifest check, rollback. §9. |
 
 ## Status {.unnumbered}
 

@@ -15,10 +15,16 @@ test("the site manifest moves each artefact under artefacts/ and keeps the rest"
       catalogue: { file: "catalogue.cd.json", format: 1, sha256: "cd", bytes: 4, metres: 152 },
     };
     await writeFile(join(dir, "version.json"), JSON.stringify(data));
-    expect(JSON.parse(await siteManifest(dir))).toEqual({
+    const moved = {
       lexicon: { ...data.lexicon, file: "artefacts/lexicon.ab.bin" },
       catalogue: { ...data.catalogue, file: "artefacts/catalogue.cd.json" },
-    });
+    };
+    expect(JSON.parse(await siteManifest(dir, null))).toEqual(moved);
+    // #106: a CI build names its commit, so the live site can be checked against it.
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    expect(JSON.parse(await siteManifest(dir, sha))).toEqual({ ...moved, commit: sha });
+    // Anything that is not a commit hash is left out, not written.
+    expect(JSON.parse(await siteManifest(dir, "main; rm -rf /"))).toEqual(moved);
   } finally {
     await rm(dir, { recursive: true });
   }
