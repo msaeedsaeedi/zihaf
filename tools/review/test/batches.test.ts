@@ -75,6 +75,11 @@ describe("WP-QA-06: the broken-line batch", () => {
     expect(marked("الف ب ج", "الف ج")).toBe("الف <mark>ب</mark> ج");
     expect(marked("الف ج", "الف ب ج")).toBe("الف ج");
     expect(marked("<ب>", "الف")).toBe("<mark>&lt;ب&gt;</mark>");
+    // A word counts as kept only where it lines up with the other line,
+    // so a repeated or moved word is marked too.
+    expect(marked("الف ب الف", "الف ب")).toBe("الف ب <mark>الف</mark>");
+    expect(marked("الف ب ب", "الف ب ج")).toBe("الف ب <mark>ب</mark>");
+    expect(marked("الف ب", "ب الف")).not.toBe("الف ب");
   });
 
   test("asks about the sample rows, the broken line first and the original under it", () => {
@@ -123,6 +128,8 @@ describe("WP-QA-06: the Ghalib batches", () => {
     expect(candidateMetre(stub(["a", "b", "a", null]), [])).toEqual({ id: "a", fits: 2 });
     expect(candidateMetre(stub(["b", "a", "a"]), [])).toEqual({ id: "a", fits: 2 });
     expect(candidateMetre(stub([null, null]), [])).toEqual({ id: "", fits: 0 });
+    // A tie goes to the metre the earlier line fits.
+    expect(candidateMetre(stub(["b", "a", null]), [])).toEqual({ id: "b", fits: 1 });
   });
 
   test("a ghazal with no candidate is asked for its metre, with no guess to confirm", () => {

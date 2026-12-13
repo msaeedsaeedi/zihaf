@@ -33,6 +33,6 @@ Chrome lays out the page and shapes the Nastaliq; pdf-lib then adds a form field
 bun run --cwd tools/review fields <batch> returned.pdf
 ```
 
-prints the answers as TSV, each joined to the batch's list: `number`, `code`, `ref`, `candidate`, `choice`, `corrected`, `note`. A question left blank is not in the output; it is not a confirmation. A correction written without ticking an answer counts as a correction. A sheet read against the wrong batch's list is an error.
+prints the answers as TSV, each joined to the batch's list: `number`, `code`, `ref`, `candidate`, `choice`, `corrected`, `note`. A question left blank is not in the output; it is not a confirmation. A correction written without ticking an answer counts as a correction. A note with nothing ticked is kept with an empty `choice`, so the remark is not lost. Urdu digits in a correction are written as ASCII, as the data writes weights. A sheet read against the wrong batch's list is an error.
 
 Answers on paper or in a message are typed into the same TSV by hand, by question number.

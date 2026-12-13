@@ -22,7 +22,9 @@ function poems(): [string, string[]][] {
 /**
  * The metre most of the poem's lines fit, and how many fit it. The engine
  * has no poem-level verdict yet (`dominant` is WP-ENG-07), so this counts
- * each line's best match.
+ * each line's best match. A tie goes to the metre an earlier line fits.
+ * The count covers the whole ghazal, though the sheet prints only the
+ * matla, so the matla itself may fit another metre or none.
  */
 export function candidateMetre(e: Engine, lines: readonly string[]): { id: string; fits: number } {
   const counts = new Map<string, number>();
@@ -154,13 +156,33 @@ export function coverage(): Batch {
   };
 }
 
-/** A line with the words the other line lacks marked: what was changed, added or removed. */
+/**
+ * A line with the words that do not line up with the other line marked:
+ * what was changed, added or removed. Words are aligned by their longest
+ * common subsequence, so a repeated or moved word is marked too, not
+ * taken as kept because it appears somewhere on the other line.
+ */
 export function marked(line: string, other: string): string {
-  const has = new Set(other.split(/\s+/));
-  return line
-    .split(/\s+/)
-    .map((w) => (has.has(w) ? esc(w) : `<mark>${esc(w)}</mark>`))
-    .join(" ");
+  const a = line.split(/\s+/);
+  const b = other.split(/\s+/);
+  // lcs[i][j]: the common subsequence length of a[i..] and b[j..].
+  const lcs = Array.from({ length: a.length + 1 }, () =>
+    Array.from({ length: b.length + 1 }, () => 0),
+  );
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      lcs[i]![j] =
+        a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  const out: string[] = [];
+  for (let i = 0, j = 0; i < a.length;) {
+    if (j < b.length && a[i] === b[j]) {
+      out.push(esc(a[i]!));
+      i++;
+      j++;
+    } else if (j < b.length && lcs[i]![j + 1]! >= lcs[i + 1]![j]!) j++;
+    else out.push(`<mark>${esc(a[i++]!)}</mark>`);
+  }
+  return out.join(" ");
 }
 
 /** The sample of the broken set (every 30th line): is each really out of metre? */
@@ -170,7 +192,7 @@ export function broken(): Batch {
     id: "broken",
     title: "بگاڑے ہوئے مصرعے",
     about: [
-      "پروگرام کو جانچنے کے لیے ہم نے غالب کے کچھ مصرعوں میں ایک لفظ بدل کر، بڑھا کر یا ہٹا کر انھیں بحر سے خارج کرنے کی کوشش کی ہے۔ اصل مصرع نیچے لکھا ہے، اور دونوں میں فرق نشان زد ہے۔",
+      "پروگرام کو جانچنے کے لیے ہم نے غالب کے کچھ مصرعوں میں ایک لفظ بدل کر، بڑھا کر یا ہٹا کر انھیں بحر سے خارج کرنے کی کوشش کی ہے۔ اصل مصرع نیچے ہے؛ بدلا یا بڑھایا گیا لفظ اوپر نشان زد ہے، ہٹایا گیا نیچے۔",
       "بتائیے کہ بدلا ہوا مصرع واقعی بحر سے خارج ہے، یا اب بھی کسی بحر میں موزوں ہے۔",
     ],
     perPage: 4,

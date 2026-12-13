@@ -89,7 +89,7 @@ describe("WP-QA-06: answers joined to the batch's list", () => {
     };
     expect(joined(sheet, list)).toBe(
       "number\tcode\tref\tcandidate\tchoice\tcorrected\tnote\n" +
-        "2\tW-002\tn:4\t22\tcorrect\t۲۱\tدو سطریں\n" +
+        "2\tW-002\tn:4\t22\tcorrect\t21\tدو سطریں\n" +
         "1\tW-001\tn:1 n:2\t12\tconfirm\t\t\n",
     );
   });
@@ -102,5 +102,25 @@ describe("WP-QA-06: answers joined to the batch's list", () => {
     };
     expect(() => joined(sheet, list)).toThrow("G-001 is not in this batch's list");
     expect(() => joined(sheet, "id\tx\n")).toThrow("not a batch list");
+  });
+});
+
+describe("WP-QA-06: what a returned sheet says beyond a tick (C-08)", () => {
+  test("a note with no tick is kept, with no choice: it is not a confirmation", async () => {
+    const bytes = await sheet(["W-001"], (doc) => type(doc, "W-001.note", "یہ لفظ دو طرح آتا ہے"));
+    const { answers } = await readSheet(bytes);
+    expect(answers).toEqual([
+      { code: "W-001", choice: null, corrected: null, note: "یہ لفظ دو طرح آتا ہے" },
+    ]);
+  });
+
+  test("Urdu digits in a correction become ASCII, as the candidates are written", () => {
+    const list = "code\tnumber\tref\tcandidate\nW-001\t1\tn:4\t22\n";
+    const sheet = {
+      reviewer: null,
+      date: null,
+      answers: [{ code: "W-001", choice: "correct" as const, corrected: "۲۱۲", note: null }],
+    };
+    expect(joined(sheet, list).split("\n")[1]).toBe("1\tW-001\tn:4\t22\tcorrect\t212\t");
   });
 });
