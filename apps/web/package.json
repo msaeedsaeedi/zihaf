@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./perf/cdp": "./perf/cdp.ts"
+  },
   "scripts": {
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check --minimumSeverity warning",
     "lint": "oxlint --type-aware --deny-warnings .",
