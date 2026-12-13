@@ -10,6 +10,7 @@ import "../styles/taqti.css";
 import { engine, EngineError } from "../engine/index.ts";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { KEYMAP, phonetic } from "./keyboard.ts";
+import { ReportPanel } from "../report/ReportPanel.tsx";
 import { lang, t } from "../i18n/store.ts";
 import {
   DIACRITICS,
@@ -453,6 +454,7 @@ interface LineProps {
 /** One line's result: one plain message, details on demand (calm, §8). */
 function LineView(p: LineProps) {
   const [shown, setShown] = useState(0);
+  const [reporting, setReporting] = useState(false);
   const matches = distinctMatches(p.result.matches, (id) => metreName(p.metres.get(id), id));
   const match: MetreMatchResult | undefined = matches[shown] ?? matches[0];
   useEffect(() => setShown(0), [p.result]);
@@ -487,6 +489,15 @@ function LineView(p: LineProps) {
             {p.open ? t("result.hide") : t("result.show")}
           </button>
         )}
+        {/* FR-REP-01: a quiet way to say a result is wrong (WP-WEB-08). */}
+        <button
+          type="button"
+          class="quiet"
+          aria-expanded={reporting}
+          onClick={() => setReporting(!reporting)}
+        >
+          {t("report.open")}
+        </button>
       </p>
       {p.open && matches.length > 1 && (
         <p class="also">
@@ -512,6 +523,14 @@ function LineView(p: LineProps) {
           onFix={p.onFix}
           fixed={p.fixed}
           example={p.metres.get(match.metreId)?.examples[0]}
+        />
+      )}
+      {reporting && (
+        <ReportPanel
+          result={p.result}
+          metres={p.metres}
+          nameOf={(id) => metreName(p.metres.get(id), id)}
+          onClose={() => setReporting(false)}
         />
       )}
     </div>

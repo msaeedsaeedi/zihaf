@@ -6,6 +6,8 @@
 // origin (fonts and scripts are self-hosted, §10); the fonts fit QR-06's
 // 350 KB (BM-SIZ-03). WOFF2 is brotli inside, so file size is download size.
 
+import { TURNSTILE_SCRIPT } from "../src/report/turnstile.ts";
+
 export const FONT_BUDGET = 350 * 1024;
 /** QR-15, ADR-020: Workers static assets allow this many files in a deploy... */
 export const FILE_BUDGET = 400;
@@ -30,12 +32,19 @@ const LOAD_ATTR = new RegExp(
   "i",
 );
 const TAG = /<([a-z][a-z0-9-]*)\b[^>]*>/gi;
+// The one script the site may load from another origin: Cloudflare
+// Turnstile, which the report form needs and which cannot be self-hosted
+// (FR-REP-01, §10). Only this exact URL, with an optional query, and only
+// from code, so a page cannot load it before the form opens.
+const ALLOWED = String.raw`(?!${TURNSTILE_SCRIPT.replace(/[.?/]/g, "\\$&")}(?:\?[^"'\x60\s]*)?["'\x60])`;
 const CODE_LOADS = [
   new RegExp(String.raw`url\(\s*["']?\s*${OTHER}`, "i"),
   new RegExp(String.raw`@import\s+(?:url\(\s*)?["']?\s*${OTHER}`, "i"),
   new RegExp(String.raw`\bimport\s*\(\s*["'\x60]\s*${OTHER}`),
   new RegExp(String.raw`\bfrom\s*["']\s*${OTHER}`),
   new RegExp(String.raw`\b(?:fetch|importScripts)\s*\(\s*["'\x60]\s*${OTHER}`),
+  // A script or frame added from code.
+  new RegExp(String.raw`\.src\s*=\s*["'\x60]\s*${ALLOWED}${OTHER}`),
 ];
 
 /** What in a file loads from another origin, if anything. */

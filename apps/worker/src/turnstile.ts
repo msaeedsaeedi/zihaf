@@ -7,6 +7,17 @@ export const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteve
 /** The widget's action on the report form; the token must carry it. */
 export const REPORT_ACTION = "report";
 export const SITEVERIFY_TIMEOUT_MS = 10_000;
+/**
+ * Cloudflare's published test secrets (always passes, always fails, token
+ * already spent), for `wrangler dev` with the test site key. Siteverify
+ * answers them with hostname example.com and no action, so with these
+ * only `success` is checked. The Worker's real secret is never one of them.
+ */
+export const TURNSTILE_TEST_SECRETS = [
+  "1x0000000000000000000000000000000AA",
+  "2x0000000000000000000000000000000AA",
+  "3x0000000000000000000000000000000AA",
+] as const;
 
 export interface TurnstileCheck {
   readonly token: string;
@@ -35,6 +46,8 @@ export async function verifyTurnstile(
     });
     if (!res.ok) return false;
     const body = (await res.json()) as { success?: unknown; action?: unknown; hostname?: unknown };
+    if ((TURNSTILE_TEST_SECRETS as readonly string[]).includes(check.secret))
+      return body.success === true;
     return (
       body.success === true && body.action === check.action && body.hostname === check.hostname
     );

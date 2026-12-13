@@ -93,6 +93,9 @@ describe("WP-WEB-01 site check", () => {
       ["_astro/c.js", 'const m = await import("https://cdn.example/x.js");'],
       ["_astro/c.js", 'import { x } from "https://cdn.example/x.js";'],
       ["_astro/c.js", "fetch(`https://api.example/x`)"],
+      // A script added from code.
+      ["_astro/c.js", 's.src = "https://cdn.example/x.js";'],
+      ["_astro/c.js", "s.src='https://challenges.cloudflare.com/other.js'"],
       ["index.html", page(pair("a", "b") + '<script src="https://cdn.example/x.js"></script>')],
       ["index.html", page(pair("a", "b") + "<script src='https://cdn.example/x.js'></script>")],
       ["index.html", page(pair("a", "b") + "<script src=https://cdn.example/x.js></script>")],
@@ -108,6 +111,24 @@ describe("WP-WEB-01 site check", () => {
       expect({ text, found: p.length > 0 }).toEqual({ text, found: true });
       for (const line of p) expect(line).toStartWith(`${path}: loads from another origin`);
     }
+  });
+
+  test("FR-REP-01: the one allowed load is Turnstile's script, for the report form", () => {
+    const turnstile = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    // Only from code: a tag in a page is still reported.
+    expect(externalLoads(`<script src="${turnstile}"></script>`)).not.toEqual([]);
+    // Allowing it does not hide another load after it.
+    expect(
+      externalLoads(`a.src = "${turnstile}"; b.src = "https://cdn.example/x.js";`),
+    ).not.toEqual([]);
+    expect(
+      externalLoads(
+        's.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";',
+      ),
+    ).toEqual([]);
+    expect(
+      externalLoads('s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js.evil.test/x";'),
+    ).not.toEqual([]);
   });
 
   test("same-origin loads and XML namespaces are not other-origin loads", () => {

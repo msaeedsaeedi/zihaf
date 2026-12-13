@@ -7,7 +7,7 @@ import { createApp } from "../src/app.ts";
 import type { Env } from "../src/env.ts";
 import { MAX_BODY, ulid } from "../src/report.ts";
 import { fenced, issueFor, PER_RUN, triage } from "../src/triage.ts";
-import { REPORT_ACTION, verifyTurnstile } from "../src/turnstile.ts";
+import { REPORT_ACTION, TURNSTILE_TEST_SECRETS, verifyTurnstile } from "../src/turnstile.ts";
 import { testDb } from "./d1.ts";
 
 const SITE = "https://zihaf.test";
@@ -373,6 +373,29 @@ describe("FR-REP-01: the bot check, as Turnstile's integration guide asks", () =
     );
     expect(await verify(async () => Response.json(ok), { token: "x".repeat(2049) })).toBe(false);
     expect(await verify(async () => Response.json(ok), { token: "" })).toBe(false);
+  });
+
+  test("Cloudflare's test secrets (local only) are checked for success alone", async () => {
+    // Siteverify with a test secret answers hostname example.com and no
+    // action, as of 13 December 2026; the real secret is never one of these.
+    const testReply = {
+      success: true,
+      hostname: "example.com",
+      metadata: { result_with_testing_key: true },
+    };
+    const withSecret = (secret: string, reply: object) =>
+      verifyTurnstile(
+        { token: "XXXX.DUMMY.TOKEN.XXXX", secret, action: REPORT_ACTION, hostname: "localhost" },
+        async () => Response.json(reply),
+      );
+    for (const secret of TURNSTILE_TEST_SECRETS)
+      expect(await withSecret(secret, testReply)).toBe(true);
+    expect(await withSecret(TURNSTILE_TEST_SECRETS[0], { ...testReply, success: false })).toBe(
+      false,
+    );
+    // Any other secret still needs the action and this host.
+    expect(await withSecret(`${TURNSTILE_TEST_SECRETS[0]}x`, testReply)).toBe(false);
+    expect(await withSecret("0x4AAAAAAA-real-looking", testReply)).toBe(false);
   });
 
   test("intake checks the hostname the request reached", async () => {
