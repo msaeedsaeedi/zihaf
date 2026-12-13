@@ -6,22 +6,26 @@
 // link or markup. It then resolves reports whose issue was closed (#151,
 // App. B): the close reason sets the status, and unless the issue carries
 // the `corpus` label, what the reporter typed is cleared here and from the
-// issue's body. Last, retention: 24 months after resolution.
+// issue's body, which the job rewrites whole. Last, retention: 24 months
+// after resolution.
 import type { Db, Env } from "./env.ts";
 import { ulid } from "./report.ts";
 
 /** Issues opened per run: well inside GitHub's rate limits. */
 export const PER_RUN = 20;
-/** Pages of closed issues read per run (100 each); the rest wait for the next run. */
-export const CLOSED_PAGES = 5;
+/** Issues asked about per GraphQL query, and queries per run: 1000 open reports a run. */
+export const ASK_PER_QUERY = 100;
+export const QUERIES_PER_RUN = 10;
 /** The label that keeps a report's text for the regression corpus (App. B). */
 export const CORPUS_LABEL = "corpus";
-/** GitHub's close reason → the report's status. Any other reason counts as completed. */
+/** GitHub's close reason → the report's status. Any other reason counts as fixed. */
 const STATUS_FOR: Record<string, "fixed" | "wont_fix" | "duplicate"> = {
   completed: "fixed",
   not_planned: "wont_fix",
   duplicate: "duplicate",
 };
+/** Said in an issue whose reporter's text was removed at resolution (App. B). */
+export const REMOVED = "_The reporter's text, word and note were removed at resolution (App. B)._";
 
 interface Row {
   id: string;
@@ -73,55 +77,68 @@ const headers = (token: string): Record<string, string> => ({
   "content-type": "application/json",
 });
 
-interface ClosedIssue {
+interface IssueState {
   number: number;
-  state_reason: string | null;
+  closed: boolean;
+  /** GitHub's close reason in lower case: completed, not_planned, duplicate, … */
+  reason: string;
   labels: string[];
 }
 
-/** Closed issues updated since `since`, oldest first; null if GitHub fails. */
-async function closedIssues(
+/**
+ * The state of these issues, asked by number in one GraphQL query. An
+ * issue GitHub does not have is left out; null if GitHub does not answer.
+ */
+async function issueStates(
   repo: string,
   token: string,
-  since: string,
+  numbers: readonly number[],
   fetcher: NonNullable<TriageDeps["fetch"]>,
-): Promise<ClosedIssue[] | null> {
-  const out: ClosedIssue[] = [];
-  for (let page = 1; page <= CLOSED_PAGES; page++) {
-    const q = new URLSearchParams({
-      state: "closed",
-      sort: "updated",
-      direction: "asc",
-      since,
-      per_page: "100",
-      page: String(page),
-    });
-    const res = await fetcher(`${API}/repos/${repo}/issues?${q.toString()}`, {
-      method: "GET",
-      headers: headers(token),
-      signal: AbortSignal.timeout(10_000),
-    }).catch(() => null);
-    const list: unknown = res?.ok ? await res.json().catch(() => null) : null;
-    if (!Array.isArray(list)) return null;
-    for (const i of list as Record<string, unknown>[]) {
-      // The issues API lists pull requests too.
-      if (typeof i["number"] !== "number" || "pull_request" in i) continue;
-      const labels = Array.isArray(i["labels"])
-        ? (i["labels"] as unknown[]).flatMap((l) =>
-            typeof l === "string"
-              ? [l]
-              : typeof (l as { name?: unknown })?.name === "string"
-                ? [(l as { name: string }).name]
-                : [],
+): Promise<IssueState[] | null> {
+  const [owner, name] = repo.split("/");
+  const fields = numbers
+    .map(
+      (n) =>
+        `i${n}: issue(number: ${n}) { number state stateReason labels(first: 50) { nodes { name } } }`,
+    )
+    .join(" ");
+  const res = await fetcher(`${API}/graphql`, {
+    method: "POST",
+    headers: headers(token),
+    body: JSON.stringify({
+      query: `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields} } }`,
+      variables: { owner, name },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  const body: unknown = res?.ok ? await res.json().catch(() => null) : null;
+  const found = (body as { data?: { repository?: unknown } } | null)?.data?.repository;
+  // Partial data is still data: GitHub answers a missing issue with a null
+  // node and an error beside the others.
+  if (typeof found !== "object" || found === null) return null;
+  const out: IssueState[] = [];
+  for (const node of Object.values(found as Record<string, unknown>)) {
+    if (typeof node !== "object" || node === null) continue;
+    const i = node as {
+      number?: unknown;
+      state?: unknown;
+      stateReason?: unknown;
+      labels?: unknown;
+    };
+    if (typeof i.number !== "number") continue;
+    const nodes = (i.labels as { nodes?: unknown } | null)?.nodes;
+    out.push({
+      number: i.number,
+      closed: i.state === "CLOSED",
+      reason: typeof i.stateReason === "string" ? i.stateReason.toLowerCase() : "completed",
+      labels: Array.isArray(nodes)
+        ? nodes.flatMap((l) =>
+            typeof (l as { name?: unknown })?.name === "string"
+              ? [(l as { name: string }).name]
+              : [],
           )
-        : [];
-      out.push({
-        number: i["number"],
-        state_reason: typeof i["state_reason"] === "string" ? i["state_reason"] : null,
-        labels,
-      });
-    }
-    if (list.length < 100) break;
+        : [],
+    });
   }
   return out;
 }
@@ -182,12 +199,19 @@ export async function triage(
     ]);
     opened++;
   }
+  // A database error fails the run, not the Worker; retention still runs.
   const resolved = failed
     ? 0
-    : await resolve(db, env.TRIAGE_REPO, env.TRIAGE_TOKEN, fetcher, now).then((r) => {
-        if (r.failed) failed = true;
-        return r.resolved;
-      });
+    : await resolve(db, env.TRIAGE_REPO, env.TRIAGE_TOKEN, fetcher, now).then(
+        (r) => {
+          if (r.failed) failed = true;
+          return r.resolved;
+        },
+        () => {
+          failed = true;
+          return 0;
+        },
+      );
   // Retention (App. B): resolved reports and audit entries go after 24 months.
   const cutoff = new Date(now);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - 24);
@@ -203,9 +227,12 @@ export async function triage(
 }
 
 /**
- * Resolves the open reports whose issue is closed (#151). The issue's body
- * is rewritten first, so a report is never marked resolved while its
- * issue still shows text that should be gone; a failure stops the run.
+ * Resolves the open reports whose issue is closed (#151). Each open
+ * report's own issue is asked about by number, oldest first, up to
+ * QUERIES_PER_RUN × ASK_PER_QUERY a run. The issue's body is rewritten
+ * before the report is marked resolved, so a report is never resolved
+ * while its issue still shows text that should be gone. An issue that
+ * cannot be edited stays open for the next run and holds up no other.
  */
 async function resolve(
   db: Db,
@@ -217,58 +244,67 @@ async function resolve(
   const { results: open } = await db
     .prepare(
       `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
-         catalogue_version, g2p_version, config_hash, output, issue, updated
+         catalogue_version, g2p_version, config_hash, output, issue
        FROM reports WHERE issue IS NOT NULL AND status IN ('new', 'triaged')
-       ORDER BY updated, id`,
+       ORDER BY updated, id LIMIT ?`,
     )
-    .all<Row & { issue: number; updated: string }>();
-  const first = open[0];
-  if (!first) return { resolved: 0, failed: false };
-  // An issue is closed after it was opened, and opening it set `updated`.
-  const closed = await closedIssues(repo, token, first.updated, fetcher);
-  if (closed === null) return { resolved: 0, failed: true };
-  const byIssue = new Map(open.map((r) => [r.issue, r]));
+    .bind(ASK_PER_QUERY * QUERIES_PER_RUN)
+    .all<Row & { issue: number }>();
   let resolved = 0;
-  for (const issue of closed) {
-    const r = byIssue.get(issue.number);
-    if (!r) continue;
-    const keep = issue.labels.includes(CORPUS_LABEL);
-    const reason = issue.state_reason ?? "completed";
-    const status = STATUS_FOR[reason] ?? "fixed";
-    const typed = r.text !== null || r.word !== null || r.note !== null;
-    if (typed && !keep) {
-      const body = issueFor({ ...r, text: null, word: null, note: null }).body;
-      const res = await fetcher(`${API}/repos/${repo}/issues/${issue.number}`, {
-        method: "PATCH",
-        headers: headers(token),
-        body: JSON.stringify({ body }),
-        signal: AbortSignal.timeout(10_000),
-      }).catch(() => null);
-      if (!res?.ok) return { resolved, failed: true };
+  let failed = false;
+  for (let at = 0; at < open.length; at += ASK_PER_QUERY) {
+    const batch = open.slice(at, at + ASK_PER_QUERY);
+    const states = await issueStates(
+      repo,
+      token,
+      batch.map((r) => r.issue),
+      fetcher,
+    );
+    if (states === null) return { resolved, failed: true };
+    const byIssue = new Map(batch.map((r) => [r.issue, r]));
+    for (const issue of states) {
+      const r = byIssue.get(issue.number);
+      if (!r || !issue.closed) continue;
+      const keep = issue.labels.includes(CORPUS_LABEL);
+      const status = STATUS_FOR[issue.reason] ?? "fixed";
+      const typed = r.text !== null || r.word !== null || r.note !== null;
+      if (typed && !keep) {
+        const cleared = issueFor({ ...r, text: null, word: null, note: null }).body;
+        const res = await fetcher(`${API}/repos/${repo}/issues/${issue.number}`, {
+          method: "PATCH",
+          headers: headers(token),
+          body: JSON.stringify({ body: `${cleared}\n\n${REMOVED}` }),
+          signal: AbortSignal.timeout(10_000),
+        }).catch(() => null);
+        if (!res?.ok) {
+          failed = true;
+          continue;
+        }
+      }
+      const time = now.toISOString();
+      const update = keep
+        ? db.prepare("UPDATE reports SET status = ?, resolution = ?, updated = ? WHERE id = ?")
+        : db.prepare(
+            `UPDATE reports SET status = ?, resolution = ?, updated = ?,
+               text = NULL, word = NULL, note = NULL WHERE id = ?`,
+          );
+      await db.batch([
+        update.bind(status, keep ? `${issue.reason}+${CORPUS_LABEL}` : issue.reason, time, r.id),
+        db
+          .prepare(
+            "INSERT INTO audit_log (id, time, actor, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
+          )
+          .bind(
+            ulid(now.getTime()),
+            time,
+            "triage",
+            "report.resolved",
+            r.id,
+            `${status} #${issue.number}`,
+          ),
+      ]);
+      resolved++;
     }
-    const time = now.toISOString();
-    const update = keep
-      ? db.prepare("UPDATE reports SET status = ?, resolution = ?, updated = ? WHERE id = ?")
-      : db.prepare(
-          `UPDATE reports SET status = ?, resolution = ?, updated = ?,
-             text = NULL, word = NULL, note = NULL WHERE id = ?`,
-        );
-    await db.batch([
-      update.bind(status, keep ? `${reason}+${CORPUS_LABEL}` : reason, time, r.id),
-      db
-        .prepare(
-          "INSERT INTO audit_log (id, time, actor, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .bind(
-          ulid(now.getTime()),
-          time,
-          "triage",
-          "report.resolved",
-          r.id,
-          `${status} #${issue.number}`,
-        ),
-    ]);
-    resolved++;
   }
-  return { resolved, failed: false };
+  return { resolved, failed };
 }
