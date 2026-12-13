@@ -9,7 +9,15 @@ import { catalogueArtefact, readFeet, readMetres } from "@zihaf/data/catalogue";
 import { createApp } from "../src/app.ts";
 import type { Env } from "../src/env.ts";
 import { MAX_BODY, ulid } from "../src/report.ts";
-import { fenced, issueFor, PER_RUN, triage } from "../src/triage.ts";
+import {
+  ASK_PER_QUERY,
+  EDITS_PER_RUN,
+  fenced,
+  issueFor,
+  PER_RUN,
+  QUERIES_PER_RUN,
+  triage,
+} from "../src/triage.ts";
 import { REPORT_ACTION, TURNSTILE_TEST_SECRETS, verifyTurnstile } from "../src/turnstile.ts";
 import { testDb } from "./d1.ts";
 
@@ -573,6 +581,9 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
       const method = init.method ?? "GET";
       const sent = JSON.parse(init.body as string) as { body?: string; query?: string };
       if (url.endsWith("/graphql")) {
+        const vars = (sent as { variables?: { owner?: string; name?: string } }).variables;
+        if (vars?.owner !== "owner" || vars.name !== "triage")
+          return Response.json({ data: { repository: null }, errors: [{ type: "NOT_FOUND" }] });
         const numbers = [...(sent.query ?? "").matchAll(/issue\(number: (\d+)\)/g)].map((m) =>
           Number(m[1]),
         );
@@ -586,7 +597,10 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
                 number: n,
                 state: i.state,
                 stateReason: i.stateReason,
-                labels: { nodes: i.labels.map((name) => ({ name })) },
+                labels: {
+                  totalCount: i.labels.length,
+                  nodes: i.labels.slice(0, 100).map((name) => ({ name })),
+                },
               }
             : null;
           if (!i) errors.push({ type: "NOT_FOUND", path: ["repository", `i${n}`] });
@@ -762,16 +776,76 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     expect(gh.calls[from]?.url).toBe("https://api.github.com/graphql");
   });
 
-  test("an issue GitHub no longer has leaves its report open; other answers still count", async () => {
+  test("an issue GitHub no longer has resolves its report as deleted, clearing the text", async () => {
     const { s, gh } = await opened(2);
     gh.issues.delete(1);
     gh.close(2, "COMPLETED");
     expect(await triage(s.env, { fetch: gh.fetch, now: () => LATER })).toEqual({
       opened: 0,
-      resolved: 1,
+      resolved: 2,
       failed: false,
     });
-    expect(rows(s).map((r) => r.status)).toEqual(["new", "fixed"]);
+    expect(rows(s).map((r) => [r.status, r.resolution, r.text])).toEqual([
+      ["wont_fix", "deleted", null],
+      ["fixed", "completed", null],
+    ]);
+    // Nothing to edit for the deleted one.
+    expect(
+      gh.calls.filter((c) => c.method === "PATCH").map((c) => c.url.split("/").at(-1)),
+    ).toEqual(["2"]);
+  });
+
+  test("an issue with more labels than are read is left open, not guessed at", async () => {
+    const { s, gh } = await opened(1);
+    gh.close(1, "COMPLETED", [...Array.from({ length: 100 }, (_, i) => `l${i}`), "corpus"]);
+    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(0);
+    expect(rows(s)[0]?.text).toBe("دل ہی تو ہے");
+    expect(gh.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+  });
+
+  /** Open reports with issues 1..n, put straight into D1. */
+  function seeded(n: number, over: Record<string, unknown> = {}) {
+    const s = setup(env);
+    const gh = repo();
+    const insert = s.sqlite.query(
+      `INSERT INTO reports (id, time, kind, text, word, note, engine_version, lexicon_version,
+         catalogue_version, config_hash, output, issue, updated, consent)
+       VALUES (?, ?, 'line', ?, NULL, NULL, 'e', 'l', 'c', 'h', '{}', ?, ?, ?)`,
+    );
+    for (let n0 = 1; n0 <= n; n0++) {
+      const text = (over["text"] as string | undefined) ?? null;
+      insert.run(
+        `R${String(n0).padStart(5, "0")}`,
+        NOW.toISOString(),
+        text,
+        n0,
+        NOW.toISOString(),
+        text ? 1 : 0,
+      );
+      gh.issues.set(n0, { number: n0, state: "OPEN", stateReason: null, labels: [], body: "" });
+    }
+    return { s, gh };
+  }
+
+  test("issues still open go to the back: past the run's share, newer ones are reached", async () => {
+    const share = ASK_PER_QUERY * QUERIES_PER_RUN;
+    const { s, gh } = seeded(share + 100);
+    gh.close(share + 100, "COMPLETED");
+    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(0);
+    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(1);
+    expect(s.sqlite.query("SELECT status FROM reports WHERE issue = ?").get(share + 100)).toEqual({
+      status: "fixed",
+    });
+  });
+
+  test("issue edits per run are capped; the rest are resolved next run", async () => {
+    const { s, gh } = seeded(EDITS_PER_RUN + 5, { text: "دل" });
+    for (let n = 1; n <= EDITS_PER_RUN + 5; n++) gh.close(n, "COMPLETED");
+    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(
+      EDITS_PER_RUN,
+    );
+    expect(gh.calls.filter((c) => c.method === "PATCH").length).toBe(EDITS_PER_RUN);
+    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(5);
   });
 
   test("GitHub failing to answer fails the run without resolving anything; retention still runs", async () => {
@@ -794,6 +868,31 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     expect(s.sqlite.query("SELECT count(*) AS n FROM audit_log WHERE id = 'old'").get()).toEqual({
       n: 0,
     });
+  });
+
+  test("a database failure at any stage fails the run instead of throwing", async () => {
+    const { s } = await opened(1);
+    const db = s.env.DB as NonNullable<Env["DB"]>;
+    const failing = (when: (sql: string) => boolean): Env => ({
+      ...s.env,
+      DB: {
+        prepare: (sql) => {
+          if (when(sql)) throw new Error("D1 is down");
+          return db.prepare(sql);
+        },
+        batch: (statements) => db.batch(statements),
+      },
+    });
+    for (const stage of ["WHERE issue IS NULL", "WHERE issue IS NOT NULL", "DELETE FROM reports"]) {
+      const r = await triage(
+        failing((sql) => sql.includes(stage)),
+        {
+          fetch: repo().fetch,
+          now: () => LATER,
+        },
+      );
+      expect({ stage, failed: r.failed }).toEqual({ stage, failed: true });
+    }
   });
 
   test("a database failure while resolving fails the run instead of throwing", async () => {

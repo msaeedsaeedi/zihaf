@@ -19,7 +19,7 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 | Data | Leaves device | Rule |
 |--------------------------------------|------------------------|----------------------------------------------------------------------------------------------|
 | Poem being scanned | no | Scanning is local (QR-10). |
-| Text in a report | with consent | Consent per report; cleared at resolution, in D1 and in the triage issue's body, unless kept for the regression corpus. GitHub keeps earlier issue bodies in the edit history of the private triage repository until a maintainer deletes them. |
+| Text in a report | with consent | Consent per report; cleared at resolution, in D1 and in the triage issue's body, unless kept for the regression corpus; deleting the issue also resolves the report and clears it. GitHub keeps earlier issue bodies in the edit history of the private triage repository until a maintainer deletes them. |
 | Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
 | API and MCP input | sent by caller | Not logged; cached results expire with the cache. |
 | IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
