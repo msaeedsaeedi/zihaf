@@ -27,6 +27,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 | `research/` | Research papers (LaTeX → PDF), one folder each under `papers/`, sharing layout, fonts and bibliography in `shared/`: `bun run --cwd research pdf <paper>`. The first is `zihaf-engine` (WP-RES-04). Results only from `docs/evidence/`. |
 | `tools/oracle` | The 2015 engine run unchanged in Docker (`bun run --cwd tools/oracle run <mode>`), the legacy migration and the oracle parity generators. |
 | `tools/corpus` | Fetches the corpora from their pinned sources and checks the text against Pritchett's. |
+| `tools/review` | The expert's review sheets (WP-QA-06, ADR-029): a PDF per batch, built with headless Chrome (`bun run --cwd tools/review sheets`), and the reader for returned sheets (`fields`). |
 | `docs/`, `research/` | Also workspaces, with a `pdf` script each. |
 
 ## Non-negotiables
@@ -61,6 +62,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |
    | `data/corpus/pritchett-ghalib.tsv` | `bun run --cwd tools/corpus fetch:pritchett` |
    | `data/corpus/broken.tsv` (except its `checked` column) | `bun run --cwd tools/oracle broken-corpus` (oracle) |
+   | `tools/review/batches/` | `bun run --cwd tools/review sheets` (needs Chrome); rebuild a batch's list only before it is sent, since returned answers are read against it |
 
    The lexicon (`data/lexicon/u*.tsv`) and the catalogue (`data/catalogue/`) are the source now: change them by reviewed pull request, not by rerunning the legacy migration or export.
 4. **Run the checks before opening a pull request:** `bun run check`; for a change to the engine or data, the behaviour diff (`bun run zihaf diff`, WP-QA-01), whose changed results a reviewer acknowledges. Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.

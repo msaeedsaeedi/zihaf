@@ -7,5 +7,13 @@
     "types": ["bun"],
     "rewriteRelativeImportExtensions": false
   },
-  "include": ["scripts", "src", "test"]
+  "include": ["scripts", "src", "test"],
+  "references": [
+    {
+      "path": "../../packages/engine"
+    },
+    {
+      "path": "../../packages/data"
+    }
+  ]
 }

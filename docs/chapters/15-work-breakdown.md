@@ -44,7 +44,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR; built with the first matcher so each later improvement is measured on and off | ENG-05 | QR-03..06, QR-16 |
 | WP-QA-03 | Generated corpora | Tiling and corruption generators | ENG-05 | FR-ISL-01/04 |
 | WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
-| WP-QA-06 | Expert review dashboard | A page that explains the project and shows each review item with the engine's candidate; batches for the question sheet, the coverage rows, a broken-set sample, Ghalib's metre per ghazal and golden candidates towards golden v0 (≥400 lines, 2–3 per metre, every rule twice, §7); decisions exported and imported into the data by script (ADR-029) | ENG-12 | QR-01, QR-16 |
+| WP-QA-06 | Expert review sheets | A PDF per batch that explains the project and shows each review item with the engine's candidate, answerable in its form fields, on paper or by message (ADR-029); batches for the question sheet, the coverage rows, a broken-set sample, Ghalib's metre per ghazal and golden candidates towards golden v0 (≥400 lines, 2–3 per metre, every rule twice, §7); decisions exported and imported into the data by script (ADR-029) | ENG-12 | QR-01, QR-16 |
 | WP-QA-05 | Public benchmark | After v1 (ADR-023): datasets, scoring script, docs | QA-03, DAT-05 | – |
 | **Research** |  |  |  |  |
 | WP-RES-01 | Evaluation protocol | Research questions, hypotheses, metrics, baselines, cutoffs, statistics and the development/test split, fixed before the matcher is tuned; the tested scoring script ([Ch. @sec-research], ADR-027) | DAT-05 | – |

@@ -3,7 +3,7 @@
 // fields, filled as an expert would, read back by the importer.
 import { describe, expect, test } from "bun:test";
 import { PDFDocument, PDFHexString } from "pdf-lib";
-import { readSheet } from "../src/answers.ts";
+import { joined, readSheet } from "../src/answers.ts";
 
 /**
  * Types text into a field as a viewer stores it (UTF-16), without
@@ -25,7 +25,7 @@ async function sheet(codes: string[], fill: (doc: PDFDocument) => void): Promise
     for (const [i, v] of ["confirm", "correct", "unsure"].entries())
       group.addOptionToPage(v, page, { x: 50 + i * 30, y: (y -= 0) - 30, width: 12, height: 12 });
     form
-      .createTextField(`${code}.metre`)
+      .createTextField(`${code}.fix`)
       .addToPage(page, { x: 150, y: (y -= 30), width: 150, height: 20 });
     const note = form.createTextField(`${code}.note`);
     note.enableMultiline();
@@ -43,7 +43,7 @@ describe("WP-QA-06: answers read back from a returned sheet", () => {
       f.getTextField("reviewer.date").setText("2026-12-20");
       f.getRadioGroup("G-001.answer").select("confirm");
       f.getRadioGroup("G-002.answer").select("correct");
-      type(doc, "G-002.metre", "ہزج مثمن سالم");
+      type(doc, "G-002.fix", "ہزج مثمن سالم");
       f.getRadioGroup("G-003.answer").select("unsure");
       type(doc, "G-003.note", "مطلع میں   تقطیع\nمشکوک ہے");
     });
@@ -67,10 +67,40 @@ describe("WP-QA-06: answers read back from a returned sheet", () => {
 
   test("a correction written without ticking 'no' still counts as a correction", async () => {
     const bytes = await sheet(["G-001"], (doc) => {
-      type(doc, "G-001.metre", "رمل مثمن مخبون");
+      type(doc, "G-001.fix", "رمل مثمن مخبون");
     });
     expect((await readSheet(bytes)).answers).toEqual([
       { code: "G-001", choice: "correct", corrected: "رمل مثمن مخبون", note: null },
     ]);
+  });
+});
+
+describe("WP-QA-06: answers joined to the batch's list", () => {
+  const list = "code\tnumber\tref\tcandidate\nW-001\t1\tn:1 n:2\t12\nW-002\t2\tn:4\t22\n";
+
+  test("each answer carries its question number, data row and candidate", () => {
+    const sheet = {
+      reviewer: null,
+      date: null,
+      answers: [
+        { code: "W-002", choice: "correct" as const, corrected: "۲۱", note: "دو\nسطریں" },
+        { code: "W-001", choice: "confirm" as const, corrected: null, note: null },
+      ],
+    };
+    expect(joined(sheet, list)).toBe(
+      "number\tcode\tref\tcandidate\tchoice\tcorrected\tnote\n" +
+        "2\tW-002\tn:4\t22\tcorrect\t۲۱\tدو سطریں\n" +
+        "1\tW-001\tn:1 n:2\t12\tconfirm\t\t\n",
+    );
+  });
+
+  test("an answer from another batch is an error, not a dropped row", () => {
+    const sheet = {
+      reviewer: null,
+      date: null,
+      answers: [{ code: "G-001", choice: "confirm" as const, corrected: null, note: null }],
+    };
+    expect(() => joined(sheet, list)).toThrow("G-001 is not in this batch's list");
+    expect(() => joined(sheet, "id\tx\n")).toThrow("not a batch list");
   });
 });

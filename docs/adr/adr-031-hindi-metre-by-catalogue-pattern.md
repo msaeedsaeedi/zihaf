@@ -28,7 +28,7 @@ Read literally, the general rule fits almost anything of the right length: more 
 - each long read as two shorts costs `licence.hindi_split`, a provisional 1 until WP-ENG-09, so a line that fits a regular metre as written ranks it first;
 - there is no caesura check, as the catalogue gives these metres none.
 
-The patterns run on the kernel's automaton track (§6.9). Its state sets now span as many machine words as a pattern needs, since the longest form has 17 tokens. The general rule and syncopation go to the expert as question B1, with these numbers, through the review dashboard (#116).
+The patterns run on the kernel's automaton track (§6.9). Its state sets now span as many machine words as a pattern needs, since the longest form has 17 tokens. The general rule and syncopation go to the expert as question B1, with these numbers, through the review sheets (#116).
 
 **Consequences.**
 
@@ -40,5 +40,5 @@ The patterns run on the kernel's automaton track (§6.9). Its state sets now spa
 **Rejected.**
 
 - **The general rule, as the architecture document first planned.** It fails QR-16, and it would make Hindi metre the answer for most lines that fit nothing else.
-- **Catalogue patterns with syncopation.** It passes more of Mir but accepts a quarter of the broken lines. It waits for the expert (B1, through the review dashboard, #116).
+- **Catalogue patterns with syncopation.** It passes more of Mir but accepts a quarter of the broken lines. It waits for the expert (B1, through the review sheets, #116).
 - **Legacy's machine in both profiles.** It checks only lengths and a state that it never tests at the end, and its lengths disagree with the catalogue for zamzama murabba. The improved profile should follow the catalogue, which a reviewer can read, rather than an undocumented machine.
