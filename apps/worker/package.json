@@ -2,7 +2,7 @@
   "name": "@zihaf/worker",
   "version": "0.0.0",
   "private": true,
-  "description": "Zihaf Worker: site, artefacts, API and MCP (WP-API-01). So far the Zod schemas of the operation registry (ADR-021).",
+  "description": "Zihaf Worker: site, artefacts, API and MCP (WP-API-01): the router, report intake and the hourly triage job; the Zod schemas of the operation registry (ADR-021).",
   "license": "GPL-2.0-only",
   "type": "module",
   "exports": {

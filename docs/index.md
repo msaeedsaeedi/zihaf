@@ -68,6 +68,7 @@
 | 1.0.52 | 13 Dec 2026 | Browser checks (WP-QA-04, #43): size budgets on the built site in the build; BM-INT-01..03 in headless Chrome; first baseline misses QR-03 (#144) and QR-05 (#145, #146). §11, evidence. |
 | 1.0.53 | 13 Dec 2026 | Metre pages (WP-WEB-05, #51): an index and one page per catalogue entry, checked at build; examples from the expert (#148). §8, §15. |
 | 1.0.54 | 13 Dec 2026 | Phonetic keyboard (WP-WEB-06, #52): legacy's key map, tested against legacy's own keyboard.js run by the oracle tool. §8. |
+| 1.0.55 | 14 Dec 2026 | Worker and reports (WP-API-01, #54): router, report intake with origin, size, rate and Turnstile checks, D1 migration, hourly triage job into a private repository; D1 and secrets still to bind. §9, §10, App. B, App. C. |
 
 ## Status {.unnumbered}
 

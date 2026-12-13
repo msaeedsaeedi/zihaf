@@ -71,6 +71,8 @@ Base path `/api/v1`; JSON; errors as problem details [@R14]; versions in a respo
 
 `GET` endpoints and `/scan`, `/islah` allow any origin; `/reports` only the site's origin.
 
+**Built (WP-API-01).** The Worker script (`apps/worker/src/`, Hono) runs for `/api/*` only (`run_worker_first`); every other path is a static asset. `POST /api/v1/reports` takes `kind`, `versions` (engine, lexicon, catalogue, g2p, config), `output` (the engine's result without text: level, each match's metre ID, variant and weights, each word's reading weights), `consent`, and optionally `text` and `word` (refused without consent), `expected`, `note`, and the Turnstile token `turnstile`. In order it checks the origin, 4 KB, 5 a minute per client (the address is the limiter's key, never stored), the shape and the token, then stores the report and an audit entry and answers 201 with the report's ID. Other `/api/*` paths are 404 for now; the public endpoints are WP-API-02 (#56). Until D1 and the Turnstile secret are bound, intake answers 503.
+
 ## MCP tools (INT-05, INT-06)
 
 | Tool | Input | Output |

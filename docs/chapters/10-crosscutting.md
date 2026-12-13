@@ -7,7 +7,7 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 | Threat | Impact | Controls |
 |----------------------------------|----------------------------------|----------------------------------------------------------------------------------------|
 | Report spam, quota exhaustion | Daily limit reached; triage flooded | Turnstile; rate limiting; 4 KB body limit; cached API responses |
-| Injection into D1 | Data loss or leak | Parameterised statements only, enforced by lint |
+| Injection into D1 | Data loss or leak | Parameterised statements only, enforced by a test on every `prepare` call (`apps/worker/test/sql.test.ts`) |
 | Cross-site scripting | Script in the user's page | No raw HTML from data or reports; strict CSP; text rendered as text |
 | Poisoned data PR | Wrong verdicts | Lint; behaviour diff shows every changed result; code owners on `data/` |
 | Supply chain | Compromised build | Lockfile; reviewed updates; npm provenance; no runtime dependencies in the engine |

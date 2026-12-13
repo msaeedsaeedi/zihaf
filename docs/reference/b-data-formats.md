@@ -136,7 +136,7 @@ Lookup walks the trie one letter at a time, binary-searching each node's edges: 
 
 | Table | Columns | Retention |
 |------------------------|----------------------------------------------------------------------------------------------|--------------------------------------|
-| `reports` | ID (ULID), time, kind (word, line, metre, islah, other), input text (only with consent), word, expected result, user note, engine/lexicon/catalogue versions, config hash, engine output, status (new, triaged, fixed, won't fix, duplicate), resolution, issue number, updated time | 24 months after resolution; text cleared at resolution unless added to regression |
+| `reports` | ID (ULID), time, kind (word, line, metre, islah, other), input text and word (only with consent; the database refuses them otherwise), consent, expected result, user note, engine/lexicon/catalogue/G2P versions, config hash, engine output (text-free: level, metre IDs, variants, weights), status (new, triaged, fixed, won't fix, duplicate), resolution, issue number, updated time | 24 months after resolution; text cleared at resolution unless added to regression |
 | `unknown_words` | *Deferred with FR-LEX-03 (ADR-023).* word, count, first seen, last seen, lexicon version | Deleted after ingestion; others after 90 days |
 | `audit_log` | ID, time, actor, action, target, detail | 24 months |
 
