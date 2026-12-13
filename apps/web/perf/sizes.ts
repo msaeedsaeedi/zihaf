@@ -20,7 +20,11 @@ export interface BuiltFile {
 }
 
 export interface SiteSizes {
-  /** BM-SIZ-01: the engine worker's script. */
+  /**
+   * BM-SIZ-01: the engine worker's script, which carries the engine and its
+   * loader and imports nothing. The page's small host chunk that starts the
+   * worker is not counted.
+   */
   readonly engine: number;
   /** BM-SIZ-02: the lexicon artefact. */
   readonly lexicon: number;
@@ -28,7 +32,11 @@ export interface SiteSizes {
   readonly fonts: number;
   /** BM-SIZ-04: files deployed. */
   readonly files: number;
-  /** Everything a first visit to the home page downloads, artefacts included. */
+  /**
+   * Every file a first visit to the home page can download: all but the 404
+   * page and the host's headers file. An upper bound: a browser fetches a
+   * font only when the page needs it.
+   */
   readonly firstVisit: number;
 }
 
@@ -61,8 +69,6 @@ export function siteSizes(files: readonly BuiltFile[]): SiteSizes | string {
   const lexicons = files.filter((f) => /^artefacts\/lexicon\.[\w]+\.bin$/.test(f.path));
   if (engines.length !== 1) return `expected one engine worker script, found ${engines.length}`;
   if (lexicons.length !== 1) return `expected one lexicon artefact, found ${lexicons.length}`;
-  // A first visit to the home page downloads everything but the other pages
-  // and the files no page asks for.
   const firstVisit = files
     .filter((f) => f.path !== "404.html" && f.path !== "_headers")
     .reduce((n, f) => n + downloadSize(f), 0);

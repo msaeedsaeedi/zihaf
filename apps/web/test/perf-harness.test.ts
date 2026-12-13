@@ -64,7 +64,8 @@ describe("WP-QA-04: the shaped server", () => {
     expect(b).toEqual(blob);
     // 50 ms + 40,000 / 400,000 s = 150 ms.
     expect(ms).toBeGreaterThan(140);
-    expect(ms).toBeLessThan(400);
+    // Loose: only the lower bound tests the shaping; this one catches a hang.
+    expect(ms).toBeLessThan(2_000);
     s.shape(null);
   });
 

@@ -37,7 +37,13 @@ describe("WP-QA-04 BM-SIZ-01..04: sizes", () => {
     // Fonts are not compressed again.
     expect(s.fonts).toBe(2000);
     expect(s.files).toBe(7);
-    expect(s.firstVisit).toBeGreaterThan(s.engine + s.lexicon + s.fonts);
+    // Every file but the 404 page and the headers file, each at its download size.
+    const expected = site
+      .filter((f) => f.path !== "404.html")
+      .reduce((n, f) => n + (f.path.endsWith(".woff2") ? f.bytes.length : brotli(f.bytes)), 0);
+    expect(s.firstVisit).toBe(expected);
+    const headers = siteSizes([...site, file("_headers", "x".repeat(900))]);
+    expect(typeof headers !== "string" && headers.firstVisit).toBe(expected);
     expect(siteSizes(site.filter((f) => !f.path.includes("worker")))).toMatch(/engine worker/);
     expect(siteSizes([...site, file("_astro/worker-Cd2.js")])).toMatch(/found 2/);
     expect(siteSizes(site.filter((f) => !f.path.includes("lexicon")))).toMatch(/lexicon/);

@@ -48,7 +48,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `docs/evidence/generated-corpora.md` | `bun run --cwd packages/data report:generated` |
    | `packages/engine/src/api/learned-costs.ts`, `docs/evidence/cost-learning.md` | `bun run --cwd packages/data learn:costs` (`--report` for the evidence file) |
    | `docs/evidence/benchmark.md` | `bun run zihaf bench --report` |
-| `docs/evidence/browser-performance.md` | `bun run --cwd apps/web perf --report` (after `bun run build`; needs Chrome) |
+   | `docs/evidence/browser-performance.md` | `bun run --cwd apps/web perf --report` (after `bun run build`; needs Chrome) |
    | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `bun run build` (`bun run --cwd packages/data report:lexicon` for the evidence file) |
    | `data/lexicon/lint-baseline.tsv` | `bun run --cwd packages/data lint:data --write-baseline`, only with a reviewer's agreement |
    | `docs/evidence/oracle-validation.md` | `bun run --cwd tools/oracle validate`, which prints only the generated part: copy the committed hand-written section back in by hand |
