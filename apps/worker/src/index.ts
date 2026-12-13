@@ -11,7 +11,14 @@ const app = createApp();
 const worker = {
   fetch: (request: Request, env: Env, ctx: unknown) => app.fetch(request, env, ctx as never),
   scheduled: (_controller: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) => {
-    ctx.waitUntil(triage(env));
+    // A failed run is retried by the next; the warning makes one that keeps
+    // failing (an issue that cannot be edited, GitHub refusing) visible in
+    // the Worker's logs.
+    ctx.waitUntil(
+      triage(env).then((r) => {
+        if (r.failed) console.warn("triage: run failed", r);
+      }),
+    );
   },
 };
 

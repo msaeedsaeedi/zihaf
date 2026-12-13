@@ -8,20 +8,36 @@
 // the `corpus` label, what the reporter typed is cleared here and from the
 // issue's body, which the job rewrites whole. Last, retention: 24 months
 // after resolution.
-import type { Db, Env } from "./env.ts";
+import type { Db, Env, Statement } from "./env.ts";
 import { ulid } from "./report.ts";
 
 /** Issues opened per run: well inside GitHub's rate limits. */
 export const PER_RUN = 20;
-/** Issues asked about per GraphQL query, and queries per run: 500 open reports a run. */
+/** Issues asked about per GraphQL query, and queries per run at most: 500 open reports a run. */
 export const ASK_PER_QUERY = 100;
 export const QUERIES_PER_RUN = 5;
 /**
- * Issue bodies rewritten per run. With PER_RUN openings and the queries,
- * a run makes at most 45 requests, inside the 50 a Worker invocation may
- * make on the Free plan.
+ * Calls a run makes to GitHub and D1 together. A Worker invocation on the
+ * Free plan may make 50 subrequests, D1 queries included, a `batch()`
+ * counting as one (developers.cloudflare.com/workers/platform/limits/ and
+ * /d1/platform/limits/, read 14 December 2026). What does not fit waits
+ * for the next run.
  */
-export const EDITS_PER_RUN = 20;
+export const CALLS_PER_RUN = 50;
+
+/** The run's calls left. Retention's one call is set aside before the others. */
+class Budget {
+  #left: number;
+  constructor(total: number) {
+    this.#left = total;
+  }
+  /** Takes `n` calls if, with `keep` more still left after, they fit. */
+  take(n: number, keep = 0): boolean {
+    if (this.#left - n < keep) return false;
+    this.#left -= n;
+    return true;
+  }
+}
 /** Labels read per issue; an issue with more is left open, not guessed at. */
 const LABELS = 100;
 /** The label that keeps a report's text for the regression corpus (App. B). */
@@ -123,11 +139,22 @@ async function issueStates(
   const found = (body as { data?: { repository?: unknown } } | null)?.data?.repository;
   if (typeof found !== "object" || found === null) return null;
   const nodes = found as Record<string, unknown>;
+  // Only GitHub's NOT_FOUND for that very issue means it is gone; a null
+  // node for any other reason (a limit, a timeout) is not taken as deleted.
+  const errors = (body as { errors?: unknown }).errors;
+  const notFound = new Set(
+    (Array.isArray(errors) ? errors : []).flatMap((e) => {
+      const { type, path } = (e ?? {}) as { type?: unknown; path?: unknown };
+      return type === "NOT_FOUND" && Array.isArray(path) && typeof path[1] === "string"
+        ? [path[1]]
+        : [];
+    }),
+  );
   const out = new Map<number, IssueState>();
   for (const n of numbers) {
     const node = nodes[`i${n}`];
     if (node === null) {
-      out.set(n, { kind: "missing" });
+      out.set(n, { kind: notFound.has(`i${n}`) ? "missing" : "unknown" });
       continue;
     }
     const i = node as { state?: unknown; stateReason?: unknown; labels?: unknown } | undefined;
@@ -162,10 +189,10 @@ export interface TriageDeps {
 }
 
 /**
- * One run: issues for untriaged reports, resolutions, then retention.
- * Each stage is guarded on its own: a database or GitHub failure fails
- * the run (the next one tries again), never the Worker, and retention
- * runs whatever happened before it.
+ * One run: issues for untriaged reports, resolutions, then retention,
+ * within CALLS_PER_RUN. Each stage is guarded on its own: a database or
+ * GitHub failure fails the run (the next one tries again), never the
+ * Worker, and retention runs whatever happened before it.
  */
 export async function triage(
   env: Env,
@@ -177,10 +204,14 @@ export async function triage(
   if (!db || !repo || !token) return { opened: 0, resolved: 0, failed: false };
   const fetcher = deps.fetch ?? fetch;
   const now = (deps.now ?? (() => new Date()))();
+  // One call kept back for retention.
+  const budget = new Budget(CALLS_PER_RUN - 1);
   const lost = { opened: 0, resolved: 0, failed: true };
-  const o = await openIssues(db, repo, token, fetcher, now).catch(() => lost);
+  const o = await openIssues(db, repo, token, fetcher, now, budget).catch(() => lost);
   // GitHub refusing to open issues will not answer questions either.
-  const r = o.failed ? lost : await resolve(db, repo, token, fetcher, now).catch(() => lost);
+  const r = o.failed
+    ? lost
+    : await resolve(db, repo, token, fetcher, now, budget).catch(() => lost);
   const kept = await retain(db, now).then(
     () => true,
     () => false,
@@ -188,14 +219,19 @@ export async function triage(
   return { opened: o.opened, resolved: r.resolved, failed: o.failed || r.failed || !kept };
 }
 
-/** Opens an issue for each untriaged report, oldest first, PER_RUN a run. */
+/**
+ * Opens an issue for each untriaged report, oldest first, PER_RUN a run,
+ * and records the numbers in one batch.
+ */
 async function openIssues(
   db: Db,
   repo: string,
   token: string,
   fetcher: NonNullable<TriageDeps["fetch"]>,
   now: Date,
+  budget: Budget,
 ): Promise<{ opened: number; failed: boolean }> {
+  if (!budget.take(1)) return { opened: 0, failed: false };
   const { results } = await db
     .prepare(
       `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
@@ -204,8 +240,12 @@ async function openIssues(
     )
     .bind(PER_RUN)
     .all<Row>();
-  let opened = 0;
+  const time = now.toISOString();
+  const writes: Statement[] = [];
+  let failed = false;
+  // Each issue is one call; the batch that records them is one more.
   for (const r of results) {
+    if (!budget.take(1, 1)) break;
     const res = await fetcher(`${API}/repos/${repo}/issues`, {
       method: "POST",
       headers: headers(token),
@@ -220,20 +260,22 @@ async function openIssues(
           () => undefined,
         )
       : undefined;
-    // GitHub is down or refusing: the next run tries again.
-    if (typeof issue !== "number") return { opened, failed: true };
-    const time = now.toISOString();
-    await db.batch([
+    if (typeof issue !== "number") {
+      // GitHub is down or refusing: the next run tries again.
+      failed = true;
+      break;
+    }
+    writes.push(
       db.prepare("UPDATE reports SET issue = ?, updated = ? WHERE id = ?").bind(issue, time, r.id),
       db
         .prepare(
           "INSERT INTO audit_log (id, time, actor, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(ulid(now.getTime()), time, "triage", "issue.opened", r.id, String(issue)),
-    ]);
-    opened++;
+    );
   }
-  return { opened, failed: false };
+  if (writes.length > 0 && budget.take(1)) await db.batch(writes);
+  return { opened: writes.length / 2, failed };
 }
 
 /** Retention (App. B): resolved reports and audit entries go 24 months after resolution. */
@@ -251,13 +293,15 @@ async function retain(db: Db, now: Date): Promise<void> {
 }
 
 /**
- * Resolves the open reports whose issue is closed or gone (#151). Each
+ * Resolves the open reports whose issue is closed or deleted (#151). Each
  * open report's own issue is asked about by number, least recently
- * checked first, ASK_PER_QUERY × QUERIES_PER_RUN a run; an issue still
- * open is marked checked and goes to the back. The issue's body is
- * rewritten before the report is marked resolved, so a report is never
- * resolved while its issue still shows text that should be gone. An issue
- * that cannot be edited is retried later and holds up no other.
+ * checked first, ASK_PER_QUERY to a query; an issue still open is marked
+ * checked and goes to the back. The issue's body is rewritten before the
+ * report is written resolved, so a report is never resolved while its
+ * issue still shows text that should be gone. Each query's resolutions
+ * and checks are written in one batch. An issue that cannot be edited is
+ * retried later and holds up no other; one the budget does not reach
+ * waits at the front for the next run.
  */
 async function resolve(
   db: Db,
@@ -265,7 +309,9 @@ async function resolve(
   token: string,
   fetcher: NonNullable<TriageDeps["fetch"]>,
   now: Date,
+  budget: Budget,
 ): Promise<{ resolved: number; failed: boolean }> {
+  if (!budget.take(1)) return { resolved: 0, failed: false };
   const { results: open } = await db
     .prepare(
       `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
@@ -277,9 +323,10 @@ async function resolve(
     .all<Row & { issue: number }>();
   const time = now.toISOString();
   let resolved = 0;
-  let edits = 0;
   let failed = false;
   for (let at = 0; at < open.length; at += ASK_PER_QUERY) {
+    // The query, and the batch that records what it found.
+    if (!budget.take(1, 1)) break;
     const batch = open.slice(at, at + ASK_PER_QUERY);
     const states = await issueStates(
       repo,
@@ -288,22 +335,21 @@ async function resolve(
       fetcher,
     );
     if (states === null) return { resolved, failed: true };
-    const checked: string[] = [];
+    const writes: Statement[] = [];
     for (const r of batch) {
       const state = states.get(r.issue) ?? { kind: "unknown" };
       if (state.kind === "open" || state.kind === "unknown" || state.kind === "tooManyLabels") {
-        checked.push(r.id);
+        writes.push(db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, r.id));
         continue;
       }
-      // A deleted issue has no body left to clean; its report is done.
+      // GitHub says the issue does not exist: there is no body left to clean.
       const reason = state.kind === "missing" ? "deleted" : state.reason;
       const keep = state.kind === "closed" && state.labels.includes(CORPUS_LABEL);
       const status = state.kind === "missing" ? "wont_fix" : (STATUS_FOR[reason] ?? "fixed");
       const typed = r.text !== null || r.word !== null || r.note !== null;
       if (state.kind === "closed" && typed && !keep) {
-        // Past the run's share, it waits at the front for the next run.
-        if (edits >= EDITS_PER_RUN) continue;
-        edits++;
+        // Not left checked: it waits at the front for the next run.
+        if (!budget.take(1, 1)) continue;
         const cleared = issueFor({ ...r, text: null, word: null, note: null }).body;
         const res = await fetcher(`${API}/repos/${repo}/issues/${r.issue}`, {
           method: "PATCH",
@@ -313,7 +359,7 @@ async function resolve(
         }).catch(() => null);
         if (!res?.ok) {
           failed = true;
-          checked.push(r.id);
+          writes.push(db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, r.id));
           continue;
         }
       }
@@ -323,7 +369,7 @@ async function resolve(
             `UPDATE reports SET status = ?, resolution = ?, updated = ?,
                text = NULL, word = NULL, note = NULL WHERE id = ?`,
           );
-      await db.batch([
+      writes.push(
         update.bind(status, keep ? `${reason}+${CORPUS_LABEL}` : reason, time, r.id),
         db
           .prepare(
@@ -337,15 +383,11 @@ async function resolve(
             r.id,
             `${status} #${r.issue}`,
           ),
-      ]);
+      );
       resolved++;
     }
-    if (checked.length > 0)
-      await db.batch(
-        checked.map((id) =>
-          db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, id),
-        ),
-      );
+    // The call was set aside when the query was taken.
+    if (writes.length > 0) await db.batch(writes);
   }
   return { resolved, failed };
 }

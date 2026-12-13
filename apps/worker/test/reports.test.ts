@@ -11,7 +11,7 @@ import type { Env } from "../src/env.ts";
 import { MAX_BODY, ulid } from "../src/report.ts";
 import {
   ASK_PER_QUERY,
-  EDITS_PER_RUN,
+  CALLS_PER_RUN,
   fenced,
   issueFor,
   PER_RUN,
@@ -609,7 +609,8 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
       }
       calls.push({ method, url });
       if (method === "POST") {
-        const n = next++;
+        const n = Math.max(next, Math.max(0, ...issues.keys()) + 1);
+        next = n + 1;
         issues.set(n, {
           number: n,
           state: "OPEN",
@@ -795,6 +796,24 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     ).toEqual(["2"]);
   });
 
+  test("a null issue with any other error is not taken as deleted: the report stays open", async () => {
+    const { s, gh } = await opened(1);
+    const flaky = async (url: string, init: RequestInit) =>
+      url.endsWith("/graphql")
+        ? Response.json({
+            data: { repository: { i1: null } },
+            errors: [{ type: "RATE_LIMITED", path: ["repository", "i1"] }],
+          })
+        : gh.fetch(url, init);
+    expect((await triage(s.env, { fetch: flaky, now: () => LATER })).resolved).toBe(0);
+    const noError = async (url: string, init: RequestInit) =>
+      url.endsWith("/graphql")
+        ? Response.json({ data: { repository: { i1: null } } })
+        : gh.fetch(url, init);
+    expect((await triage(s.env, { fetch: noError, now: () => LATER })).resolved).toBe(0);
+    expect(rows(s)[0]).toMatchObject({ status: "new", text: "دل ہی تو ہے" });
+  });
+
   test("an issue with more labels than are read is left open, not guessed at", async () => {
     const { s, gh } = await opened(1);
     gh.close(1, "COMPLETED", [...Array.from({ length: 100 }, (_, i) => `l${i}`), "corpus"]);
@@ -822,7 +841,13 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
         NOW.toISOString(),
         text ? 1 : 0,
       );
-      gh.issues.set(n0, { number: n0, state: "OPEN", stateReason: null, labels: [], body: "" });
+      gh.issues.set(n0, {
+        number: n0,
+        state: "OPEN",
+        stateReason: null,
+        labels: [],
+        body: text ?? "",
+      });
     }
     return { s, gh };
   }
@@ -838,14 +863,71 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     });
   });
 
-  test("issue edits per run are capped; the rest are resolved next run", async () => {
-    const { s, gh } = seeded(EDITS_PER_RUN + 5, { text: "دل" });
-    for (let n = 1; n <= EDITS_PER_RUN + 5; n++) gh.close(n, "COMPLETED");
-    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(
-      EDITS_PER_RUN,
+  test("a run makes at most CALLS_PER_RUN calls to GitHub and D1 together, and the rest follow", async () => {
+    // 600 open consented reports whose issues are all closed, and 30 new ones to open.
+    const { s, gh } = seeded(600, { text: "دل" });
+    for (let n = 1; n <= 600; n++) gh.close(n, "COMPLETED");
+    for (let i = 0; i < 30; i++) expect((await s.send(report())).status).toBe(201);
+    const db = s.env.DB as NonNullable<Env["DB"]>;
+    let calls = 0;
+    let inBatch = false;
+    const counted: Env = {
+      ...s.env,
+      DB: {
+        prepare: (sql) => {
+          const st = db.prepare(sql);
+          const wrap = (x: typeof st): typeof st => ({
+            bind: (...v) => wrap(x.bind(...v)),
+            // A statement run inside a batch is part of the batch's one call.
+            run: () => {
+              if (!inBatch) calls++;
+              return x.run();
+            },
+            all: <T>() => {
+              calls++;
+              return x.all<T>();
+            },
+          });
+          return wrap(st);
+        },
+        batch: async (statements) => {
+          calls++;
+          inBatch = true;
+          try {
+            return await db.batch(statements);
+          } finally {
+            inBatch = false;
+          }
+        },
+      },
+    };
+    const fetch = (url: string, init: RequestInit) => {
+      calls++;
+      return gh.fetch(url, init);
+    };
+    let runs = 0;
+    for (;;) {
+      calls = 0;
+      const r = await triage(counted, { fetch, now: () => LATER });
+      runs++;
+      expect({ runs, calls: calls <= CALLS_PER_RUN, failed: r.failed }).toEqual({
+        runs,
+        calls: true,
+        failed: false,
+      });
+      const open = s.sqlite
+        .query("SELECT count(*) AS n FROM reports WHERE issue IS NULL")
+        .get() as { n: number };
+      const unresolved = s.sqlite
+        .query("SELECT count(*) AS n FROM reports WHERE issue <= 600 AND status = 'new'")
+        .get() as { n: number };
+      if (open.n === 0 && unresolved.n === 0) break;
+      expect(runs).toBeLessThan(100);
+    }
+    // Every closed issue's text was removed from GitHub too.
+    expect([...gh.issues.values()].filter((i) => i.number <= 600 && i.body.includes("دل"))).toEqual(
+      [],
     );
-    expect(gh.calls.filter((c) => c.method === "PATCH").length).toBe(EDITS_PER_RUN);
-    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(5);
   });
 
   test("GitHub failing to answer fails the run without resolving anything; retention still runs", async () => {
