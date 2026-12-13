@@ -24,7 +24,7 @@
   "vars": { "TRIAGE_REPO": "msaeedsaeedi/zihaf-triage" },
   // Reports and the audit log (§7); migrations in ./migrations, applied
   // before deploy. The secrets TURNSTILE_SECRET and TRIAGE_TOKEN are set with
-  // `wrangler versions secret put`, never committed.
+  // `wrangler secret put` on the live Worker, never committed (ch. 9).
   "d1_databases": [
     {
       "binding": "DB",
