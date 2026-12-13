@@ -12,12 +12,15 @@ const post = (reply: Reply): void => postMessage(reply);
 const host = createHost({
   post,
   load: async (base, progress) => {
-    const { artefacts } = await loadArtefacts(
+    const { artefacts, manifest } = await loadArtefacts(
       base,
       { fetch: (u, i) => fetch(u, i), caches: typeof caches === "undefined" ? undefined : caches },
       progress,
     );
-    return createEngine(artefacts);
+    return {
+      engine: createEngine(artefacts),
+      artefacts: { catalogue: manifest.catalogue.sha256, lexicon: manifest.lexicon.sha256 },
+    };
   },
 });
 

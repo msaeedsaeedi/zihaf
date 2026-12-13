@@ -71,8 +71,9 @@ test("status follows loading progress, then ready", () => {
   c.start();
   p.reply({ type: "update", state: "loading", loaded: 5, total: 10 });
   expect(c.status.value).toEqual({ state: "loading", loaded: 5, total: 10 });
-  p.reply({ type: "update", state: "ready", versions, metres: [] });
-  expect(c.status.value).toEqual({ state: "ready", versions, metres: [] });
+  const artefacts = { catalogue: "c".repeat(64), lexicon: "l".repeat(64) };
+  p.reply({ type: "update", state: "ready", versions, metres: [], artefacts });
+  expect(c.status.value).toEqual({ state: "ready", versions, metres: [], artefacts });
 });
 
 test("cancel tells the worker and rejects the request as cancelled", async () => {

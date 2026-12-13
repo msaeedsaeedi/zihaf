@@ -166,3 +166,30 @@ footer.site .wrap {
   gap: var(--space-4);
   padding-block: var(--space-3);
 }
+
+/* The new-version notice (WP-WEB-07): quiet, at the foot, never in the way. */
+.update-notice {
+  position: fixed;
+  inset-block-end: var(--space-3);
+  inset-inline: var(--space-3);
+  max-width: var(--measure);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: var(--size-sm);
+}
+.update-notice button {
+  font: inherit;
+  color: var(--color-accent);
+  background: transparent;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+}

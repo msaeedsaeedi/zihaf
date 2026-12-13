@@ -17,7 +17,7 @@ import {
   type ScanInput,
 } from "@zihaf/engine";
 import { createLineCache, type LineCache } from "./line-cache.ts";
-import type { ErrorCode, Reply, Request } from "./protocol.ts";
+import type { ArtefactHashes, ErrorCode, Reply, Request } from "./protocol.ts";
 
 /** Longest stretch of work between chances to see a newer request. */
 export const SLICE_MS = 8;
@@ -28,7 +28,7 @@ export interface HostDeps {
   readonly load: (
     base: string,
     progress: (loaded: number, total: number) => void,
-  ) => Promise<Engine>;
+  ) => Promise<{ readonly engine: Engine; readonly artefacts: ArtefactHashes }>;
   /** Lets queued messages in; in the worker, a macrotask. */
   readonly pause?: () => Promise<void>;
   readonly now?: () => number;
@@ -181,10 +181,16 @@ export function createHost(deps: HostDeps): Host {
     deps
       .load(base, (loaded, total) => deps.post({ type: "update", state: "loading", loaded, total }))
       .then(
-        (e) => {
+        ({ engine: e, artefacts }) => {
           engine = e;
           cache = createLineCache();
-          deps.post({ type: "update", state: "ready", versions: e.versions, metres: e.metres() });
+          deps.post({
+            type: "update",
+            state: "ready",
+            versions: e.versions,
+            metres: e.metres(),
+            artefacts,
+          });
           pump();
         },
         (err: unknown) => {

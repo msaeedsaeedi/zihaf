@@ -7,7 +7,7 @@
 // ready or failed.
 import { type Signal, signal } from "@preact/signals";
 import type { MetreEntry, Versions } from "@zihaf/engine";
-import type { ErrorCode, Op, Operations, Reply, Request } from "./protocol.ts";
+import type { ArtefactHashes, ErrorCode, Op, Operations, Reply, Request } from "./protocol.ts";
 
 export type Status =
   | { readonly state: "idle" }
@@ -16,6 +16,7 @@ export type Status =
       readonly state: "ready";
       readonly versions: Versions;
       readonly metres: readonly MetreEntry[];
+      readonly artefacts: ArtefactHashes;
     }
   | { readonly state: "failed"; readonly message: string };
 
@@ -65,7 +66,7 @@ export function createEngineClient(open: () => Port, base: string): EngineClient
     if (m.type === "update") {
       status.value =
         m.state === "ready"
-          ? { state: "ready", versions: m.versions, metres: m.metres }
+          ? { state: "ready", versions: m.versions, metres: m.metres, artefacts: m.artefacts }
           : { state: "loading", loaded: m.loaded, total: m.total };
     } else if (m.type === "result") {
       pending.get(m.id)?.resolve({ result: m.result, computed: m.computed });

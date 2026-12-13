@@ -16,6 +16,8 @@ beforeAll(async () => {
   engine = createEngine((await loadArtefacts(BASE, { fetch: site.fetch })).artefacts);
 });
 
+const HASHES = { catalogue: "c".repeat(64), lexicon: "l".repeat(64) };
+
 function setup(over: Partial<HostDeps> = {}) {
   const replies: Reply[] = [];
   let release: () => void = () => {};
@@ -28,7 +30,7 @@ function setup(over: Partial<HostDeps> = {}) {
       progress(0, 10);
       await loaded;
       progress(10, 10);
-      return engine;
+      return { engine, artefacts: HASHES };
     },
     ...over,
   });
@@ -106,6 +108,8 @@ describe("engine host", () => {
     expect(ready?.type === "update" && ready.state === "ready" && ready.metres).toEqual(
       engine.metres(),
     );
+    // And the hashes it was loaded from, for the update check.
+    expect(ready?.type === "update" && ready.state === "ready" && ready.artefacts).toEqual(HASHES);
   });
 
   test("a newer request stops a long scan at its next pause (latest wins)", async () => {
@@ -197,7 +201,10 @@ describe("engine host", () => {
   });
 
   test("idle settles while the engine is still loading", async () => {
-    const host = createHost({ post: () => {}, load: () => new Promise<Engine>(() => {}) });
+    const host = createHost({
+      post: () => {},
+      load: () => new Promise<{ engine: Engine; artefacts: typeof HASHES }>(() => {}),
+    });
     host.handle({ type: "init", base: BASE });
     host.handle(scan(1, LINES));
     const settled = await Promise.race([
@@ -213,7 +220,7 @@ describe("engine host", () => {
       post: () => {},
       load: async () => {
         loads++;
-        return engine;
+        return { engine, artefacts: HASHES };
       },
     });
     for (const m of [null, 3, "init", { type: "init" }, { type: "run", id: "x" }, { type: "nope" }])
