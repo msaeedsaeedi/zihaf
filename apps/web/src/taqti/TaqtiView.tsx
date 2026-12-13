@@ -9,6 +9,7 @@ import type { LineResult, MetreEntry, MetreGroup, MetreMatchResult } from "@ziha
 import "../styles/taqti.css";
 import { engine, EngineError } from "../engine/index.ts";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
+import { KEYMAP, phonetic } from "./keyboard.ts";
 import { lang, t } from "../i18n/store.ts";
 import {
   DIACRITICS,
@@ -29,7 +30,12 @@ import {
   showWeights,
 } from "./model.ts";
 
-const STORE = { draft: "zihaf.draft", pin: "zihaf.pin", notation: "zihaf.notation" } as const;
+const STORE = {
+  draft: "zihaf.draft",
+  pin: "zihaf.pin",
+  notation: "zihaf.notation",
+  keyboard: "zihaf.keyboard",
+} as const;
 /** Typing pauses this long before a scan is sent; the worker is fast, the eye is not. */
 const SETTLE_MS = 120;
 const GROUPS: readonly MetreGroup[] = ["regular", "rubai", "hindi", "zamzama"];
@@ -68,6 +74,9 @@ export function TaqtiView() {
   const [lines, setLines] = useState<string[]>([""]);
   const [pin, setPin] = useState<string | null>(null);
   const [notation, setNotation] = useState<Notation>("marks");
+  // The phonetic keyboard (FR-UI-02): on by default, as on legacy; a system
+  // Urdu keyboard is unaffected, as its keys are not in the map.
+  const [phoneticOn, setPhoneticOn] = useState(true);
   const [restored, setRestored] = useState(false);
   const [fixes, setFixes] = useState<Fixes>(new Map());
   /** Results by `resultKey`: text, pin and the line's own choices. */
@@ -100,6 +109,7 @@ export function TaqtiView() {
     linked.current = new URLSearchParams(location.search).get("metre");
     if (linked.current !== null) history.replaceState(null, "", location.pathname);
     setNotation(load(STORE.notation) === "digits" ? "digits" : "marks");
+    setPhoneticOn(load(STORE.keyboard) !== "off");
     setRestored(true);
   }, []);
   useEffect(() => {
@@ -111,6 +121,9 @@ export function TaqtiView() {
   useEffect(() => {
     if (restored) save(STORE.notation, notation);
   }, [notation, restored]);
+  useEffect(() => {
+    if (restored) save(STORE.keyboard, phoneticOn ? "on" : "off");
+  }, [phoneticOn, restored]);
   useEffect(() => {
     if (linked.current === null || status.state !== "ready") return;
     const l = linked.current;
@@ -177,6 +190,16 @@ export function TaqtiView() {
     const text = lines[i] ?? "";
     // An Enter that ends an input method's composition is not a new line.
     if (e.isComposing) return;
+    const typed = phoneticOn ? phonetic(e) : null;
+    if (typed !== null) {
+      e.preventDefault();
+      const r = insertMark(text, start, end, typed);
+      edit(
+        lines.map((l, j) => (j === i ? r.text : l)),
+        { line: i, caret: r.caret },
+      );
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
       edit([...lines.slice(0, i), text.slice(0, start), text.slice(end), ...lines.slice(i + 1)], {
@@ -291,6 +314,15 @@ export function TaqtiView() {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          class="keyboard-toggle"
+          aria-pressed={phoneticOn}
+          title={t("keyboard.hint")}
+          onClick={() => setPhoneticOn((on) => !on)}
+        >
+          {t("keyboard.label")}
+        </button>
         <div class="notation" role="group" aria-label={t("notation.label")}>
           {(["marks", "digits"] as const).map((n) => (
             <button
@@ -306,6 +338,20 @@ export function TaqtiView() {
         </div>
       </div>
 
+      {phoneticOn && (
+        <details class="keyboard-layout">
+          <summary>{t("keyboard.layout")}</summary>
+          <ul>
+            {Object.entries(KEYMAP).map(([key, urdu]) => (
+              // The two Arabic ligatures (U+FDFA, U+FDFD) are many letters wide.
+              <li key={key} class={/[\uFDF0-\uFDFF]/u.test(urdu) ? "wide" : undefined}>
+                <kbd>{key}</kbd>{" "}
+                <span lang="ur">{/\p{M}/u.test(urdu) ? `\u25CC${urdu}` : urdu}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {status.state === "loading" && <p class="muted">{t("taqti.loading")}</p>}
       {status.state === "failed" && <p class="problem">{t("taqti.failed")}</p>}
       {problem !== null && <p class="problem">{problem}</p>}

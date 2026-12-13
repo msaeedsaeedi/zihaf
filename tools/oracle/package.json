@@ -22,7 +22,8 @@
     "parity:metre": "bun scripts/metre-parity.ts",
     "parity:scan": "bun scripts/scan-parity.ts",
     "parity:lookup-time": "bun scripts/lookup-time-parity.ts",
-    "broken-corpus": "bun scripts/broken-corpus.ts"
+    "broken-corpus": "bun scripts/broken-corpus.ts",
+    "parity:keyboard": "bun scripts/keyboard-parity.ts"
   },
   "dependencies": {
     "@zihaf/data": "workspace:*",

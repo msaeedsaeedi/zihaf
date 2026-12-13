@@ -41,6 +41,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `data/lexicon/migration/legacy-weights.tsv`, `packages/engine/test/fixtures/weights-*.tsv`, `docs/evidence/weights-parity.md` | `bun run --cwd tools/oracle parity:weights` (oracle) |
    | `packages/engine/test/fixtures/crossword.jsonl` | `bun run --cwd tools/oracle parity:crossword` (oracle) |
    | `packages/engine/test/fixtures/metre.jsonl` | `bun run --cwd tools/oracle parity:metre` (oracle) |
+   | `apps/web/test/fixtures/keyboard-legacy.json` | `bun run --cwd tools/oracle parity:keyboard` (legacy `keyboard.js`, pinned and SHA-checked) |
    | `packages/data/test/fixtures/scan.jsonl` | `bun run --cwd tools/oracle parity:scan` (oracle) |
    | `packages/engine/schema/zihaf.schema.json` | `bun run --cwd apps/worker schema` |
    | `packages/data/test/fixtures/lookup-time.jsonl` | `bun run --cwd tools/oracle parity:lookup-time` (oracle) |
