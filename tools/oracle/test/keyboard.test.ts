@@ -3,7 +3,10 @@
 // same plugin shape shows it reads what the handler inserts, tells a key the
 // handler lets through from one it types, and follows legacy's double wrap.
 import { describe, expect, test } from "bun:test";
-import { legacyKeys } from "../src/keyboard.ts";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { KEYBOARD_SHA256, legacyKeys, loadKeyboard } from "../src/keyboard.ts";
 
 const SOURCE = `(function ($) {
   var currEdit = null;
@@ -31,5 +34,16 @@ describe("FR-UI-02: the legacy keyboard harness", () => {
 
   test("a source that defines no editor is refused", () => {
     expect(() => legacyKeys("(function ($) {})(jQuery, document);")).toThrow("UrduEditor");
+  });
+
+  test("a copy of keyboard.js that is not the pinned one is refused", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "zihaf-kb-"));
+    try {
+      const path = join(dir, "keyboard.js");
+      await writeFile(path, SOURCE);
+      expect(loadKeyboard(path)).rejects.toThrow(`expected ${KEYBOARD_SHA256}`);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
   });
 });

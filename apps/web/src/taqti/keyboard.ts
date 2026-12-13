@@ -2,8 +2,10 @@
 // The phonetic Urdu keyboard (FR-UI-02, WP-WEB-06): legacy's key map, so a
 // poet who typed on aruuz.com types the same here. A key not in the map is
 // typed as it is, as legacy does for its exempt keys (space, digits, `(`,
-// `.`, quotes and the like). One deviation: legacy inserts a NUL for a key
-// it has no entry for (`@`, `#`, `_`…); here such a key types itself.
+// `.`, quotes and the like). Two deviations: legacy inserts a NUL for a key
+// it has no entry for (`@`, `#`, `_`…), which types itself here; and legacy
+// exempts only Ctrl, while here Alt and Meta are exempt too, so AltGr
+// characters of other layouts and Mac shortcuts reach the browser.
 // Checked against legacy's own code by apps/web/test/keyboard.test.ts.
 
 /** Printable ASCII key to the Urdu text it types. */
