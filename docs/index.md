@@ -72,6 +72,7 @@
 | 1.0.56 | 14 Dec 2026 | Production deploys from `main` (#106): workflow `deploy`, environment `production`, D1 migrations before deploy, live manifest check, rollback. §9. |
 | 1.0.57 | 14 Dec 2026 | Worker secrets: set on the live Worker with `wrangler secret put`; a deploy carries only the live version's secrets; replacing a lost one. §9. |
 | 1.0.58 | 14 Dec 2026 | Report form (#55): consent, bot check, payload contract test; Turnstile is the one other-origin load. §9, §10. |
+| 1.0.59 | 14 Dec 2026 | Report intake takes an expected metre only from the deployed catalogue (#154). §9. |
 
 ## Status {.unnumbered}
 

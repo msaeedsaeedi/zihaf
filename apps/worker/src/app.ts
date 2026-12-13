@@ -5,7 +5,8 @@
 // Errors are problem details (RFC 9457).
 import { Hono } from "hono";
 import type { Env } from "./env.ts";
-import { MAX_BODY, ReportInput, storeReport } from "./report.ts";
+import { metreIds } from "./catalogue.ts";
+import { isWeights, MAX_BODY, ReportInput, storeReport } from "./report.ts";
 import { REPORT_ACTION, verifyTurnstile } from "./turnstile.ts";
 
 export interface AppDeps {
@@ -79,6 +80,16 @@ export function createApp(deps: AppDeps = {}) {
         "Report is malformed",
         parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
       );
+    // A metre must be one the deployed catalogue has, so a slug cannot carry
+    // free text without consent (QR-10, #154). Unreadable: closed, not open.
+    const expected = parsed.data.expected;
+    if (expected !== undefined && !isWeights(expected)) {
+      const ids = await metreIds(env.ASSETS, new URL(req.url).origin);
+      if (ids === null)
+        return problem(503, "Reports are not available now", "catalogue unreadable");
+      if (!ids.has(expected))
+        return problem(400, "Report is malformed", "expected: not a metre in the catalogue");
+    }
     const check = {
       token: parsed.data.turnstile,
       secret: env.TURNSTILE_SECRET,

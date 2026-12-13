@@ -3,6 +3,9 @@
 // real SQLite with the committed migration, and the hourly triage job
 // against a stand-in for GitHub.
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { catalogueArtefact, readFeet, readMetres } from "@zihaf/data/catalogue";
 import { createApp } from "../src/app.ts";
 import type { Env } from "../src/env.ts";
 import { MAX_BODY, ulid } from "../src/report.ts";
@@ -12,6 +15,30 @@ import { testDb } from "./d1.ts";
 
 const SITE = "https://zihaf.test";
 const NOW = new Date("2026-12-13T10:00:00Z");
+
+// The catalogue as the build writes it (packages/data/scripts/build-catalogue.ts).
+const CATALOGUE_DIR = join(import.meta.dir, "..", "..", "..", "data", "catalogue");
+const CATALOGUE = catalogueArtefact(
+  readMetres(readFileSync(join(CATALOGUE_DIR, "metres.tsv"), "utf8")),
+  readFeet(readFileSync(join(CATALOGUE_DIR, "feet.tsv"), "utf8")),
+);
+
+/** The site's static assets, as far as intake reads them: the manifest and the catalogue. */
+function siteAssets(catalogue: unknown = CATALOGUE) {
+  const asked: string[] = [];
+  const assets = {
+    asked,
+    fetch: async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      asked.push(path);
+      if (path === "/version.json")
+        return Response.json({ catalogue: { file: "artefacts/catalogue.0123456789abcdef.json" } });
+      if (path === "/artefacts/catalogue.0123456789abcdef.json") return Response.json(catalogue);
+      return new Response("not found", { status: 404 });
+    },
+  };
+  return assets;
+}
 const report = (over: Record<string, unknown> = {}) => ({
   kind: "line",
   versions: { engine: "0.0.0", lexicon: "abc", catalogue: "def", g2p: null, config: "c0ffee" },
@@ -34,9 +61,13 @@ function setup(env: Partial<Env> = {}, turnstileOk = true, without: (keyof Env)[
   });
   const allow = { limit: async () => ({ success: true }) };
   const full: Env = Object.fromEntries(
-    Object.entries({ DB: db, TURNSTILE_SECRET: "secret", REPORT_LIMIT: allow, ...env }).filter(
-      ([k]) => !without.includes(k as keyof Env),
-    ),
+    Object.entries({
+      DB: db,
+      TURNSTILE_SECRET: "secret",
+      REPORT_LIMIT: allow,
+      ASSETS: siteAssets(),
+      ...env,
+    }).filter(([k]) => !without.includes(k as keyof Env)),
   ) as Env;
   const send = (body: unknown, headers: Record<string, string> = {}) =>
     app.fetch(
@@ -62,6 +93,61 @@ describe("QR-10 FR-REP-02: no verse without consent", () => {
       (await setup().send(report({ versions: { ...report().versions, engine: "دل ناداں" } })))
         .status,
     ).toBe(400);
+  });
+});
+
+describe("QR-10 FR-REP-02: an expected metre is one the catalogue has (#154)", () => {
+  const stored = (sqlite: ReturnType<typeof setup>["sqlite"]) =>
+    sqlite.query("SELECT expected FROM reports").all() as { expected: string | null }[];
+
+  test("a made-up slug without consent is refused and nothing is stored", async () => {
+    for (const expected of ["meet-ali-at-home", "ramal", "ramal-musamman-mahzuf-x", "0"]) {
+      const { send, sqlite } = setup();
+      const res = await send(report({ expected }));
+      expect({ expected, status: res.status }).toEqual({ expected, status: 400 });
+      expect(((await res.json()) as { detail?: string }).detail).toContain("catalogue");
+      expect(stored(sqlite)).toEqual([]);
+    }
+  });
+
+  test("every catalogue ID is accepted", async () => {
+    expect(CATALOGUE.metres.length).toBeGreaterThan(100);
+    const { send, sqlite } = setup();
+    for (const m of CATALOGUE.metres) {
+      const res = await send(report({ expected: m.id }));
+      expect({ id: m.id, status: res.status }).toEqual({ id: m.id, status: 201 });
+    }
+    expect(stored(sqlite).map((r) => r.expected)).toEqual(CATALOGUE.metres.map((m) => m.id));
+  });
+
+  test("weights, or no expected at all, need no catalogue", async () => {
+    for (const expected of ["= - =", "=-x", "x", "-", undefined]) {
+      const { send } = setup({}, true, ["ASSETS"]);
+      const res = await send(report({ expected }));
+      expect({ expected, status: res.status }).toEqual({ expected, status: 201 });
+    }
+  });
+
+  test("without a readable catalogue, a metre is refused as unavailable, not taken on trust", async () => {
+    const broken = [
+      setup({}, true, ["ASSETS"]),
+      setup({ ASSETS: siteAssets({ format: 0 }) }),
+      setup({ ASSETS: { fetch: async () => new Response("down", { status: 500 }) } }),
+      setup({ ASSETS: { fetch: async () => Promise.reject(new Error("no assets")) } }),
+      setup({ ASSETS: { fetch: async () => Response.json({ catalogue: { file: "../x.json" } }) } }),
+    ];
+    for (const [i, { send, sqlite }] of broken.entries()) {
+      const res = await send(report());
+      expect({ i, status: res.status }).toEqual({ i, status: 503 });
+      expect(stored(sqlite)).toEqual([]);
+    }
+  });
+
+  test("the catalogue is read once, not for every report", async () => {
+    const assets = siteAssets();
+    const { send } = setup({ ASSETS: assets });
+    for (let i = 0; i < 3; i++) expect((await send(report())).status).toBe(201);
+    expect(assets.asked).toEqual(["/version.json", "/artefacts/catalogue.0123456789abcdef.json"]);
   });
 });
 
