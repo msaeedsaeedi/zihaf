@@ -53,6 +53,16 @@ export function expectedWeights(typed: string): string | null {
   return s.replace(/2/g, "=").replace(/1/g, "-").replace(/\s+/g, " ");
 }
 
+/**
+ * What the reporter expected, from the field the form shows for the kind:
+ * a word's weights, or the metre for a line or metre report. A field the
+ * kind hides is not sent. Null for weights that are not weights.
+ */
+export function expectedFor(kind: ReportKind, weights: string, metre: string): string | null {
+  if (kind === "word") return expectedWeights(weights);
+  return kind === "line" || kind === "metre" ? metre : "";
+}
+
 export function buildReport(result: LineResult, c: ReportChoice, token: string): ReportBody {
   const note = c.note.trim().slice(0, MAX_NOTE);
   const expected = c.expected.trim();

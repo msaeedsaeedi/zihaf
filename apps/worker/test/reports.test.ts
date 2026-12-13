@@ -393,6 +393,21 @@ describe("FR-REP-01: the bot check, as Turnstile's integration guide asks", () =
     expect(await withSecret(TURNSTILE_TEST_SECRETS[0], { ...testReply, success: false })).toBe(
       false,
     );
+    // Only for a request to this machine: a test secret set in production by
+    // mistake does not turn the bot check off.
+    const onHost = (hostname: string) =>
+      verifyTurnstile(
+        {
+          token: "XXXX.DUMMY.TOKEN.XXXX",
+          secret: TURNSTILE_TEST_SECRETS[0],
+          action: REPORT_ACTION,
+          hostname,
+        },
+        async () => Response.json(testReply),
+      );
+    for (const h of ["127.0.0.1", "[::1]"]) expect(await onHost(h)).toBe(true);
+    for (const h of ["zihaf.msaeedsaeedi.workers.dev", "localhost.evil.test"])
+      expect(await onHost(h)).toBe(false);
     // Any other secret still needs the action and this host.
     expect(await withSecret(`${TURNSTILE_TEST_SECRETS[0]}x`, testReply)).toBe(false);
     expect(await withSecret("0x4AAAAAAA-real-looking", testReply)).toBe(false);

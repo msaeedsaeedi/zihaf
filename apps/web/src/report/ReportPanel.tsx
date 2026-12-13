@@ -10,7 +10,7 @@ import type { MessageKey } from "../i18n/messages.ts";
 import { t } from "../i18n/store.ts";
 import {
   buildReport,
-  expectedWeights,
+  expectedFor,
   MAX_NOTE,
   MAX_REPORT_BYTES,
   outcome,
@@ -85,7 +85,7 @@ export function ReportPanel(p: Props) {
   async function send(e: Event): Promise<void> {
     e.preventDefault();
     if (token === null || status === "sending") return;
-    const typed = kind === "word" ? expectedWeights(weights) : metre;
+    const typed = expectedFor(kind, weights, metre);
     if (typed === null) {
       setStatus("badExpected");
       return;

@@ -526,7 +526,10 @@ function LineView(p: LineProps) {
         />
       )}
       {reporting && (
+        // Keyed by the line: consent and a note given for one text do not
+        // carry over to an edited line.
         <ReportPanel
+          key={p.result.input}
           result={p.result}
           metres={p.metres}
           nameOf={(id) => metreName(p.metres.get(id), id)}

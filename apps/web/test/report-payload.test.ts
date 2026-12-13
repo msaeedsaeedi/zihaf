@@ -7,6 +7,7 @@ import { MAX_BODY, ReportInput } from "@zihaf/worker/report";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import {
   buildReport,
+  expectedFor,
   expectedWeights,
   MAX_NOTE,
   MAX_REPORT_BYTES,
@@ -109,6 +110,14 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
     expect(expectedWeights("=-3")).toBeNull();
     const weights = buildReport(r, choice({ kind: "word", expected: "= - =" }), TOKEN);
     expect(ReportInput.safeParse(weights).success).toBe(true);
+  });
+
+  test("only the field shown for the kind is expected; a hidden one is not sent", () => {
+    expect(expectedFor("word", " 2 1 ", "ramal")).toBe("= -");
+    expect(expectedFor("line", "=-", "ramal")).toBe("ramal");
+    expect(expectedFor("metre", "=-", "ramal")).toBe("ramal");
+    expect(expectedFor("other", "=-", "ramal")).toBe("");
+    expect(expectedFor("word", "فاعلن", "")).toBeNull();
   });
 
   test("the size limit is the Worker's, and a full note on a long line fits it", () => {
