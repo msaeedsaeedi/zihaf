@@ -54,6 +54,8 @@ Nothing from Aruuz is committed here. The dump also holds site data with persona
 
 ## Cross-word parity
 
+`bun run --cwd tools/oracle parity:keyboard` needs no Docker: it runs the 2015 site's phonetic keyboard (`Aruuz.Website/Content/keyboard.js` at `058fcd6`, fetched and SHA-checked, or a local copy given as an argument) with a stand-in for jQuery, presses every printable ASCII key, and writes what it types to `apps/web/test/fixtures/keyboard-legacy.json` (FR-UI-02, WP-WEB-06).
+
 `bun run --cwd tools/oracle parity:crossword` runs `crossword` on seeded random lines and writes the engine's parity fixture `packages/engine/test/fixtures/crossword.jsonl` (WP-ENG-04). `bun run --cwd tools/oracle parity:metre` does the same with `metre` for the matcher (WP-ENG-05): `packages/engine/test/fixtures/metre.jsonl`. `bun run --cwd tools/oracle parity:scan` runs `scan` on Mir's lines in `data/corpus/differential.tsv` and the spot-check set (WP-ENG-06): `packages/data/test/fixtures/scan.jsonl`.
 
 ## Validation
