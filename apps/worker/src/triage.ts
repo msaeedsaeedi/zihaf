@@ -208,10 +208,9 @@ export async function triage(
   const budget = new Budget(CALLS_PER_RUN - 1);
   const lost = { opened: 0, resolved: 0, failed: true };
   const o = await openIssues(db, repo, token, fetcher, now, budget).catch(() => lost);
-  // GitHub refusing to open issues will not answer questions either.
-  const r = o.failed
-    ? lost
-    : await resolve(db, repo, token, fetcher, now, budget).catch(() => lost);
+  // Resolution runs even if an issue could not be opened: one report
+  // GitHub refuses must not hold up the others' resolutions.
+  const r = await resolve(db, repo, token, fetcher, now, budget).catch(() => lost);
   const kept = await retain(db, now).then(
     () => true,
     () => false,
@@ -253,7 +252,8 @@ async function openIssues(
       signal: AbortSignal.timeout(10_000),
     }).catch(() => null);
     // At least once: if recording the number fails after GitHub opened the
-    // issue, the next run opens another, which triage closes as a duplicate.
+    // issue, the next run opens another; a maintainer closes one of the two
+    // as a duplicate.
     const issue = res?.ok
       ? await res.json().then(
           (b: unknown) => (b as { number?: unknown }).number,
@@ -338,6 +338,9 @@ async function resolve(
     const writes: Statement[] = [];
     for (const r of batch) {
       const state = states.get(r.issue) ?? { kind: "unknown" };
+      // Closed, but the job cannot tell whether `corpus` is among its labels:
+      // a maintainer resolves it, and the run's warning says so.
+      if (state.kind === "tooManyLabels") failed = true;
       if (state.kind === "open" || state.kind === "unknown" || state.kind === "tooManyLabels") {
         writes.push(db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, r.id));
         continue;

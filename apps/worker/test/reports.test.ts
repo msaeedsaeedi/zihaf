@@ -796,6 +796,21 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     ).toEqual(["2"]);
   });
 
+  test("GitHub refusing to open an issue does not stop resolutions in the same run", async () => {
+    const { s, gh } = await opened(1);
+    gh.close(1, "COMPLETED");
+    expect((await s.send(report())).status).toBe(201);
+    const refuseOpen = async (url: string, init: RequestInit) =>
+      init.method === "POST" && url.endsWith("/triage/issues")
+        ? new Response("refused", { status: 422 })
+        : gh.fetch(url, init);
+    expect(await triage(s.env, { fetch: refuseOpen, now: () => LATER })).toEqual({
+      opened: 0,
+      resolved: 1,
+      failed: true,
+    });
+  });
+
   test("a null issue with any other error is not taken as deleted: the report stays open", async () => {
     const { s, gh } = await opened(1);
     const flaky = async (url: string, init: RequestInit) =>
@@ -817,7 +832,12 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
   test("an issue with more labels than are read is left open, not guessed at", async () => {
     const { s, gh } = await opened(1);
     gh.close(1, "COMPLETED", [...Array.from({ length: 100 }, (_, i) => `l${i}`), "corpus"]);
-    expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(0);
+    // Failed, so the run's warning names it for a maintainer.
+    expect(await triage(s.env, { fetch: gh.fetch, now: () => LATER })).toEqual({
+      opened: 0,
+      resolved: 0,
+      failed: true,
+    });
     expect(rows(s)[0]?.text).toBe("دل ہی تو ہے");
     expect(gh.calls.filter((c) => c.method === "PATCH")).toEqual([]);
   });
