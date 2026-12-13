@@ -21,6 +21,13 @@ export const offline = startOffline({
     return s.state === "ready" ? s.artefacts : null;
   },
   every: (fn, ms) => void setInterval(fn, ms),
+  onControllerChange: (fn) => navigator.serviceWorker?.addEventListener("controllerchange", fn),
+});
+
+// Check again once the engine is ready: it may have loaded older artefacts
+// (by its kept manifest) than the manifest the page saw on load.
+engine.status.subscribe((s) => {
+  if (s.state === "ready") void offline.check();
 });
 
 /**

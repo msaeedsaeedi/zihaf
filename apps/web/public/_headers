@@ -1,6 +1,6 @@
-# Cache rules for Workers static assets (§7 "Versioning"): the manifest is
-# and the service worker are never cached; content-hashed artefacts, scripts, styles and fonts never
-# change.
+# Cache rules for Workers static assets (§7 "Versioning", §10): the manifest
+# and the service worker are never cached; content-hashed artefacts, scripts,
+# styles and fonts never change.
 /version.json
   Cache-Control: no-cache
 /sw.js

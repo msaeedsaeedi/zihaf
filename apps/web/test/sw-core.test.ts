@@ -92,6 +92,35 @@ describe("FR-UI-03: install and activate", () => {
     expect(modes.every((m) => m === "reload")).toBe(true);
   });
 
+  test("a redirected response is stored as a plain one, usable for a navigation", async () => {
+    const { deps, stores } = setup();
+    const fetch = async (r: Request): Promise<Response> => {
+      const res = await deps.fetch(r);
+      Object.defineProperty(res, "redirected", { value: true });
+      return res;
+    };
+    const seen: Response[] = [];
+    const caches: SwDeps["caches"] = {
+      keys: () => deps.caches.keys(),
+      delete: (name) => deps.caches.delete(name),
+      open: async (name) => {
+        const c = await deps.caches.open(name);
+        return {
+          match: (k: string) => c.match(k),
+          put: async (k: string, res: Response) => {
+            seen.push(res);
+            await c.put(k, res);
+          },
+        } as unknown as Cache;
+      },
+    };
+    await install({ ...deps, fetch, caches }, BUILD);
+    await respond(req("/", "navigate"), { ...deps, fetch, caches }, BUILD);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((r) => !r.redirected)).toBe(true);
+    expect(stores.get(shellCache(BUILD))?.size).toBe(BUILD.precache.length);
+  });
+
   test("a file that fails to download fails the install", async () => {
     const { deps } = setup({ "/": "home", "/404.html": "404" });
     expect(install(deps, BUILD)).rejects.toThrow("/_astro/a.js: HTTP 404");

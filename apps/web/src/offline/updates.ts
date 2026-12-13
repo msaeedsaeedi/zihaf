@@ -51,6 +51,8 @@ export interface OfflineDeps {
   /** The hashes the engine was loaded from, once it is ready. */
   readonly inUse: () => ArtefactHashes | null;
   readonly every: (fn: () => void, ms: number) => void;
+  /** Called when another service worker takes control of the page. */
+  readonly onControllerChange?: ((fn: () => void) => void) | undefined;
 }
 
 export interface Offline {
@@ -90,6 +92,13 @@ export function startOffline(deps: OfflineDeps): Offline {
     if (newerArtefacts(base, served)) updateReady.value = true;
   }
 
+  // Another tab applied an update: this page still runs the old version, and
+  // its old shell is gone, so it gets the notice (the first install's claim
+  // of an uncontrolled page is not an update).
+  const wasControlled = deps.controlled();
+  deps.onControllerChange?.(() => {
+    if (wasControlled) updateReady.value = true;
+  });
   if (deps.register)
     deps.register().then(
       (r) => {

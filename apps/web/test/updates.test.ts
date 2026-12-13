@@ -113,6 +113,43 @@ describe("WP-WEB-07: the manifest check", () => {
   });
 });
 
+describe("WP-WEB-07: the engine loaded older artefacts than the site serves", () => {
+  test("a check once the engine is ready compares with what it loaded", async () => {
+    // The page saw the new manifest first; the engine then loaded the old
+    // artefacts by its kept manifest (its own fetch failed).
+    let inUse: typeof A | null = null;
+    const { d } = deps({ inUse: () => inUse, fetchManifest: async () => manifest(B) });
+    const o = startOffline(d);
+    await o.check();
+    expect(updateReady.value).toBe(false);
+    inUse = A;
+    await o.check();
+    expect(updateReady.value).toBe(true);
+  });
+});
+
+describe("WP-WEB-07: another tab applied the update", () => {
+  test("a new controller this page did not ask for is a notice, not a reload", async () => {
+    let change: () => void = () => {};
+    const { d } = deps({ onControllerChange: (fn) => (change = fn) });
+    startOffline(d);
+    await settle();
+    expect(updateReady.value).toBe(false);
+    change();
+    expect(updateReady.value).toBe(true);
+  });
+
+  test("the first controller (the first install claiming the page) is not an update", async () => {
+    let change: () => void = () => {};
+    let controlled = false;
+    const { d } = deps({ controlled: () => controlled, onControllerChange: (fn) => (change = fn) });
+    startOffline(d);
+    controlled = true;
+    change();
+    expect(updateReady.value).toBe(false);
+  });
+});
+
 describe("WP-WEB-07: a new service worker", () => {
   test("one waiting while another controls the page is an update", async () => {
     const reg = fakeRegistration(true);

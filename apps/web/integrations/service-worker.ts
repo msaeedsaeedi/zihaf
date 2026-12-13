@@ -33,8 +33,12 @@ export function pagePath(file: string): string {
  * content, so any change, HTML included, installs a new worker.
  */
 export function shellBuild(files: readonly BuiltFile[]): ShellBuild {
+  // The 404 page is served for missing paths, not at a path of its own (the
+  // host may redirect /404.html); offline, a missing page gets the home page.
   const shell = files
-    .filter((f) => f.path.endsWith(".html") || f.path.startsWith("_astro/"))
+    .filter(
+      (f) => (f.path.endsWith(".html") && f.path !== "404.html") || f.path.startsWith("_astro/"),
+    )
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const hash = createHash("sha256");
   for (const f of shell) hash.update(f.path).update("\0").update(f.bytes).update("\0");

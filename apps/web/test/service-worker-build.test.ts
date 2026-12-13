@@ -18,9 +18,10 @@ const SITE = [
 ];
 
 describe("WP-WEB-07 FR-UI-03: the shell", () => {
-  test("pages at the paths they are served at, and every hashed file; not the data or the worker", () => {
+  test("pages at the paths they are served at, and every hashed file; not the data, the worker or the 404 page", () => {
+    // The 404 page is served for missing paths, not at a path of its own
+    // (the host may redirect /404.html); offline, a missing page gets the home page.
     expect(shellBuild(SITE).precache).toEqual([
-      "/404.html",
       "/_astro/Noto.def.woff2",
       "/_astro/index.abc.js",
       "/",

@@ -26,6 +26,20 @@ export interface SwDeps {
 export const shellCache = (build: ShellBuild): string => `${SHELL_PREFIX}${build.version}`;
 
 /**
+ * A response fit to keep: one that followed a redirect is copied without
+ * that mark, because browsers refuse a redirected response as the answer to
+ * a navigation.
+ */
+const plain = (res: Response): Response =>
+  res.redirected
+    ? new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers,
+      })
+    : res;
+
+/**
  * Fills this build's cache, bypassing the HTTP cache. Any failure fails the
  * install, so a half-filled shell never takes over from a whole one.
  */
@@ -38,7 +52,7 @@ export async function install(deps: SwDeps, build: ShellBuild): Promise<void> {
     }),
   );
   const cache = await deps.caches.open(shellCache(build));
-  for (const [path, res] of responses) await cache.put(new URL(path, deps.origin).href, res);
+  for (const [path, res] of responses) await cache.put(new URL(path, deps.origin).href, plain(res));
 }
 
 /** Drops earlier builds' shells; leaves every other cache (the artefacts) alone. */
@@ -89,7 +103,7 @@ export async function respond(
   // A page: the network first, so a deploy shows at once; the copy offline.
   try {
     const res = await deps.fetch(request);
-    if (res.ok) await cache.put(pageKey(request.url), res.clone());
+    if (res.ok) await cache.put(pageKey(request.url), plain(res.clone()));
     return res;
   } catch {
     const copy =
