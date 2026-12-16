@@ -57,7 +57,8 @@ describe("R-NRM-014 R-CRW-011: ۂ is izafat on a word in final ہ", () => {
 });
 
 describe("R-NRM-016 R-CRW-011: final ئ before a word is izafat on a word in final ی", () => {
-  test("شوخئ تحریر: sho-xi-ye, = - x; rarely the ī stays long (handbook §3.2)", () => {
+  test("شوخئ تحریر: sho-xi-ye, = - x (handbook §3.2), and legacy's code for a long ī", () => {
+    // The handbook's rare long ī is = = - (ساقیِ ازل); legacy's =xx holds it.
     expect(codes("شوخئ تحریر")).toEqual(["=-x", "=xx"]);
   });
   test("دشمنئ: dush-ma-ni-ye, = - - x (handbook §3.2)", () => {
@@ -76,6 +77,29 @@ describe("R-NRM-016 R-CRW-011: final ئ before a word is izafat on a word in fin
   });
   test("not where ئ is a misspelt ئی: کئ, گئ, کوئ stay unknown, never an izafat", () => {
     for (const w of ["کئ", "گئ", "کوئ", "ہوئ", "نئ"]) expect(weights(`${w} دل`), w).toEqual([]);
+  });
+});
+
+describe("marks and joiners typed beside the hamza", () => {
+  test("R-CRW-040: a zabar typed after it still marks the article, as on the plain word", () => {
+    const lattice = (text: string) =>
+      engine.traceImproved(text)?.lattice.map((col) => [...new Set(col.map((e) => e.code))]);
+    for (const [marked, plain] of [
+      ["بادۂ\u064E الفت", "بادہ\u064E الفت"],
+      ["شوخئ\u064E الفت", "شوخی\u064E الفت"],
+    ] as const) {
+      expect(lattice(plain)).toEqual([["=="], ["="]]);
+      expect(lattice(marked)).toEqual(lattice(plain) ?? []);
+    }
+  });
+  test("a zer typed as well, or a ZWNJ after the word, changes nothing", () => {
+    for (const end of ["\u0650", "\u200C"]) {
+      expect(codes(`صدمۂ${end} یک`)).toEqual(["=-x"]);
+      expect(codes(`شوخئ${end} تحریر`)).toEqual(["=-x", "=xx"]);
+    }
+  });
+  test("R-CRW-010: a two-letter word is flexible twice (مۂ نو)", () => {
+    expect(codes("مۂ نو")).toEqual(["xx"]);
   });
 });
 

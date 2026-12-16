@@ -18,6 +18,7 @@
 //
 // A word with izafat written as a hamza on its last letter (بادۂ, شوخئ) is
 // looked up without it (R-NRM-014, R-NRM-016): the lexicon has بادہ, شوخی.
+// Final ئ only before another word.
 //
 // The unknown-word model (R-G2P-001, `lex.model`) is WP-ENG-10 (#34).
 
