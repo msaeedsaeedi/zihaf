@@ -698,7 +698,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Source | Handbook §2; §6 "Weights". Legacy has these only where the lexicon lists them. |
 | Statement | ئ between vowels is a glide (ہوئی `-x`). و after خ before ا or ی is silent (خواب `=-`, خود `=`). |
 | Applies | Unknown words, and derived forms where a suffix rule weighs letters. In the improved profile derivation takes the stem's lexicon reading and legacy's suffix codes, so only unknown words are left (see Tests). |
-| Effect | Weights as stated. |
+| Effect | Silent و: neither خ nor و adds a weight of its own; خ opens the syllable of the vowel after them. Glide, with و before the ئ: the letter before the و is a short syllable and the و adds nothing, which is what `-x` for ہوئی means. A letter typed with a shadda keeps R-WGT-070's reading instead. |
 | Cost | The guess's own (R-G2P-001); the rule adds none. Earlier drafts named a cost for each half, but the model already prices the reading from words like it. |
 | Examples | ہوئی `-x` (the proposed rule, for an unknown or derived word). The و is not always silent (خواتین `-==`), so the rule offers a reading and removes none. Legacy differs: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
 | Tests | `packages/data/test/g2p.test.ts`; names contain `R-WGT-080`. Built in `packages/engine/src/g2p/guess.ts` (WP-ENG-10): where the letters allow it, the best reading with the و quiet is always among the guesses and names the rule, even if the model alone ranks it below the fifth. Derived forms (R-LEX-020) take their weights from the stem's lexicon reading and its suffix rules, not from letter counts (ہوائے `-=x`, فرمائیں `==x`; the split کمخواب `==-` from خواب `=-`), so only guessed words need the rule. |
@@ -713,7 +713,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | improved |
 | Source | ADR-009; §6 "Unknown words". The method is a joint-sequence model. The guesses are statistics of the lexicon's own rows, not a source for a fact about a word (C-08). |
 | Statement | A word that no other source reads gets up to five readings guessed from its letters, the likeliest first. |
-| Applies | Words with no reading from R-LEX-001's other sources, of at most 20 letters, all of which the lexicon's words use. Not a word in final ئ before another word where the lexicon has it in ئی (R-NRM-016). A hamza of izafat is taken off first (R-NRM-014, R-NRM-016). |
+| Applies | Words with no reading from R-LEX-001's other sources, of at most 20 letters (a letter typed with a shadda counts twice in its doubled readings), all of which the lexicon's words use. Not a word in final ئ before another word where the lexicon has it in ئی (R-NRM-016). A hamza of izafat is taken off first (R-NRM-014, R-NRM-016). |
 | Effect | Each reading has source `g2p`, and the word confidence `model` and the diagnostic `lex.guessed_word`. The line's level follows R-RNK-040. |
 | Cost | `lex.model` plus −log2 of the reading's probability among the word's, to the nearest whole bit, at most 7. |
 | Examples | اڑنے `=x`, بتاؤ `-=x`, میخانے `==x`: the first guesses for words of Ghalib's that the lexicon does not have. |

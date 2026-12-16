@@ -89,7 +89,8 @@ describe("WP-WEB-07: the manifest check", () => {
     expect(newerArtefacts(before, A)).toBe(true);
     expect(newerArtefacts(A, { ...A, g2p: "e".repeat(64) })).toBe(true);
     expect(newerArtefacts(A, { ...A })).toBe(false);
-    expect(manifestHashes({ ...old, g2p: { sha256: "y" } })).toBeNull();
+    for (const bad of [{ sha256: "y" }, {}, null, 3])
+      expect(manifestHashes({ ...old, g2p: bad })).toBeNull();
   });
 
   test("the same artefacts: no notice; other artefacts: the notice, hourly too", async () => {

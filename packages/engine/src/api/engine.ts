@@ -199,18 +199,6 @@ const confidenceOf = (readings: readonly ReadingResult[]): Confidence | null =>
         ? "lexicon"
         : "derived";
 
-/** The letters of a word's key that were typed with a shadda, by index (R-WGT-070). */
-function shaddaLetters(text: string, key: string): number[] {
-  const out: number[] = [];
-  let letters = "";
-  for (const ch of text) {
-    if (ch === SHADDA) out.push(letters.length - 1);
-    if (!/\p{M}/u.test(ch) && ch !== "\u200C") letters += ch;
-  }
-  // The key differs where a letter was folded (ۓ); then no letter is sure.
-  return letters === key ? [...new Set(out)].filter((i) => i >= 0) : [];
-}
-
 /** The fixes that name a reading of the scan, and a diagnostic for each that does not. */
 function checkFixes(
   words: readonly WordAnalysis[],
@@ -432,7 +420,7 @@ export function createEngine(
             key: t.key,
             joins: t.joins,
             followed: at < lastScanned,
-            shadda: shaddaLetters(t.text, t.key),
+            shadda: t.marks.filter((m) => m.mark === SHADDA).map((m) => m.at),
           },
           switches,
           c.costs.lookup,

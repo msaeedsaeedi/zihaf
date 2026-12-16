@@ -74,6 +74,8 @@ function readings(
   // R-WGT-080: the reading with the و quiet is among them, at the cost the
   // model gives it, even when the model alone ranks it lower.
   for (const quiet of quietVav(letters)) {
+    // A letter typed with a shadda ends a long syllable whatever follows (R-WGT-070).
+    if ([...quiet.keys()].some((i) => rules.has(i))) continue;
     const best = model.read(letters, new Map([...rules, ...quiet]))[0];
     if (best === undefined) continue;
     const marked: Guess = { weight: best.weight, cost: price(best), rules: [...base, "R-WGT-080"] };

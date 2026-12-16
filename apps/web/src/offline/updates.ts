@@ -15,10 +15,10 @@ export const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** The SHA-256 of each artefact a manifest names, or null if it names them badly. */
 export function manifestHashes(manifest: unknown): ArtefactHashes | null {
   if (typeof manifest !== "object" || manifest === null) return null;
-  const m = manifest as Record<string, { sha256?: unknown } | undefined>;
+  const m = manifest as Record<string, { sha256?: unknown } | null | undefined>;
   const catalogue = m.catalogue?.sha256;
   const lexicon = m.lexicon?.sha256;
-  const g2p = m.g2p === undefined ? null : m.g2p.sha256;
+  const g2p = m.g2p === undefined ? null : m.g2p?.sha256;
   const sha = /^[0-9a-f]{64}$/;
   return typeof catalogue === "string" &&
     typeof lexicon === "string" &&

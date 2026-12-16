@@ -312,6 +312,26 @@ describe("R-WGT-070: typed shadda in a guessed word", () => {
   });
 });
 
+describe("R-WGT-070 and R-WGT-080 on one word", () => {
+  test("a و typed with a shadda ends a long syllable, so it is not the quiet و", () => {
+    const asked: [string, ReadonlyMap<number, string> | undefined][] = [];
+    const spy: G2pModel = {
+      graphones: 1,
+      read: (letters, rules) => {
+        asked.push([letters.join(""), rules]);
+        return model.read(letters, rules);
+      },
+    };
+    guess(spy, "ہوئی", [1], 1);
+    const doubled = asked.filter(([w]) => w === "ہووئی");
+    expect(doubled.length).toBeGreaterThan(0);
+    for (const [, rules] of doubled) expect(rules?.get(1)).toBe("long");
+    // A shadda elsewhere leaves the rule as it is.
+    const both = guess(model, "خوابل", [3], 1).filter((g) => g.rules.includes("R-WGT-070"));
+    expect(both.some((g) => g.rules.includes("R-WGT-080"))).toBe(true);
+  });
+});
+
 describe("R-G2P-001: the improved profile", () => {
   const catalogue: unknown = JSON.parse(
     JSON.stringify(
@@ -385,6 +405,15 @@ describe("R-G2P-001: the improved profile", () => {
     expect(r.words[1]?.readings[reading]?.weights).toBe("=x");
     expect((r.words[1]?.readings[reading]?.cost ?? 0) - 1).toBeGreaterThan(SURE_GUESS);
     expect(engine.scanLine(line, {}, [{ word: 1, reading }]).level).toBe("fits");
+  });
+
+  test("R-WGT-070: a typed shadda is found after letters the key folds", () => {
+    // ۓ is two letters in the key; ي and ك are the Arabic forms of ی and ک.
+    for (const word of ["ژپۓلّہ", "ژيپّل", "ژكپّل"]) {
+      const w = engine.scanLine(word).words[0];
+      expect(w?.confidence).toBe("model");
+      expect(w?.readings.some((r) => r.rules.includes("R-WGT-070"))).toBe(true);
+    }
   });
 
   test("R-CRW-011: izafat written as a hamza on a guessed word joins it to the next", () => {
