@@ -10,7 +10,7 @@ Before building, the choice was measured on the 168 development ghazals that hav
 
 | Lines | Metre right, by family | Right, when the choice is clear | Mixed lines given a metre |
 |---|--:|--:|--:|
-| 2 | 88.6% of 1,079 | 99.4% | 6.8% |
+| 2 | 88.0% of 1,079 | 99.7% | 1.8% |
 | 4 | 97.8% of 497 | 100% | 1.7% |
 | 6 | 99.3% of 298 | 100% | 0.7% |
 | 8 | 100% of 198 | 100% | 0.1% |
@@ -23,7 +23,8 @@ A line that fits no metre was charged 8, 12, 16, 24 or 1,000. Before the bar of 
 - The candidates are the catalogue's metre families (`family` in `data/catalogue/metres.tsv`). The 12 rubai metres are one family, so a rubai needs no rule of its own. The catalogue artefact carries the family (format 3).
 - The poem's metre is the family that the most checked lines fit. On equal lines, it is the one with the lowest total cost, then the earlier in search order. A line that was not checked has no say.
 - It must fit at least two lines, and more than half of the checked ones. Otherwise the poem has no metre.
-- The choice is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. On two-line excerpts, 23 of the 43 close choices were right, against 933 of the 939 clear ones.
+- If it fits only two lines, they may cost at most 2 more in it, in total, than in their own cheapest matches (added the same day, see below).
+- The choice is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. On two-line excerpts, 22 of the 40 close choices were right, against 927 of the 930 clear ones.
 - Islah holds a line to the poem's metre only when it is clear (R-ISL-020).
 - The choice reads line results alone, so the web worker makes it again after an edit without scanning the other lines (FR-TAQ-04).
 
@@ -34,6 +35,8 @@ A line that fits no metre was charged 8, 12, 16, 24 or 1,000. Before the bar of 
 - A family is as wide as the catalogue makes it. `rajaz-musamman-matvi` holds three metres that a reader may call different, and a poem that mixes them has no outlier. Narrowing a family is a change to the catalogue.
 - The parity profile chooses no metre, as legacy does not (R-POEM-001).
 - Free verse (R-POEM-030) is not part of this decision. It stays in #31.
+
+**Amended 16 December 2026.** The maintainer found that a sher whose lines are in different metres was shown as correct. Two lines in different metres often share some third one by dearer readings, most often a short Hindi or zamzama metre. Of the 12,332 pairs made of the first lines of two development ghazals in different families, 820 (6.6%) were given a metre. The cost of the shared metre over each line's own cheapest match tells the two apart. It was at most 2 for 949 of the 956 pairs from one ghazal that were given the right family, and at least 3 for 623 of the 820. With that limit for two lines, 197 of the mixed pairs (1.6%) are still given a metre, and 88.0% of the true pairs are, down from 88.6%. Three lines or more are not limited: of 141 poems made of two lines each from two ghazals, only one was read as a single metre. The first set of counts came from a one-off script; those for the rule as it stands are in `docs/evidence/benchmark.md`.
 
 **Rejected.**
 
