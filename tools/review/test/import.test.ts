@@ -71,6 +71,8 @@ describe("WP-QA-06: importing the words batch", () => {
     expect(() => readAnswers(`${HEAD}${l}${l}`, LIST)).toThrow("answered twice");
     expect(() => readAnswers(HEAD.replace("A. Reviewer", "") + l, LIST)).toThrow("reviewer");
     expect(() => readAnswers(HEAD.replace("2026-12-20", "20 Dec") + l, LIST)).toThrow("date");
+    for (const d of ["2026-13-45", "2026-02-31"])
+      expect(() => readAnswers(HEAD.replace("2026-12-20", d) + l, LIST)).toThrow("no such date");
   });
 });
 

@@ -45,4 +45,4 @@ An answered batch's TSV is committed as `response/<batch>.tsv`; its first line n
 bun run --cwd tools/review import:words
 ```
 
-marks each confirmed row in `data/lexicon` as checked, with the reviewer and date. A corrected row is edited by hand, since a weight does not say how the letters split: the command lists those still to do and fails until none are left. Unsure and unanswered rows stay unreviewed. Running it again changes nothing.
+marks each confirmed row in `data/lexicon` as checked, with the reviewer and date. A corrected row is edited by hand, since a weight does not say how the letters split: the command still marks the confirmed rows, then lists the corrections to do and fails until none are left. Unsure and unanswered rows stay unreviewed. Running it again changes nothing.

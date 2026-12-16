@@ -34,6 +34,11 @@ export function readAnswers(tsv: string, listTsv: string): WordAnswers {
   const [meta, head, ...rows] = tsv.split("\n").filter(Boolean);
   const m = /^# reviewer\t([^\t]+)\tdate\t(\d{4}-\d{2}-\d{2})(?:\t|$)/.exec(meta ?? "");
   if (!m) throw new Error("the first line must name the reviewer and the date (YYYY-MM-DD)");
+  const date = m[2] ?? "";
+  // Date rolls an impossible day over (31 February → 3 March), so compare.
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== date)
+    throw new Error(`no such date: ${date}`);
   if (head !== COLUMNS) throw new Error("not an answers file");
   const sent = new Map(
     listTsv
@@ -62,7 +67,7 @@ export function readAnswers(tsv: string, listTsv: string): WordAnswers {
       corrected,
     };
   });
-  return { reviewer: m[1] ?? "", date: m[2] ?? "", answers };
+  return { reviewer: m[1] ?? "", date, answers };
 }
 
 export interface Imported {
