@@ -16,7 +16,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { createEngine, PROFILES } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
-import { readTable } from "../src/corpus/index.ts";
+import { readMetreLabels, readTable } from "../src/corpus/index.ts";
+import { breakVerse, islahReport, scoreIslah, wordBound } from "../src/generated/islah.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 import { writeAll } from "../src/write.ts";
@@ -48,11 +49,12 @@ const catalogue: unknown = JSON.parse(
 const engine = createEngine({ lexicon, catalogue });
 
 // Words from the development Ghalib text only: the held-out part is not read (§7).
-const words = readTable(
+const ghalib = readTable(
   "ghalib",
   readFileSync(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8"),
   "ghalib.tsv",
-).flatMap((r) => r.text.split(" "));
+);
+const words = ghalib.flatMap((r) => r.text.split(" "));
 
 const runs = PROFILES.map((p) =>
   generate(engine, vocabulary(engine, words, p), metres, p, perForm, v.seed),
@@ -84,10 +86,31 @@ if (v.out !== undefined) {
 }
 
 const commit = (await Bun.$`git -C ${ROOT} rev-parse --short HEAD`.text()).trim();
-const report = generatedReport(runs, { seed: v.seed, perForm, commit });
+const labels = readMetreLabels(
+  readFileSync(join(ROOT, "data", "corpus", "pritchett-ghalib.tsv"), "utf8"),
+);
+const vocab = vocabulary(engine, words, "improved");
+const broken = runs.find((g) => g.profile === "improved")?.corrupted ?? [];
+const verse = breakVerse(
+  engine,
+  ghalib.flatMap((r) => {
+    const metre = labels.get(r.poem);
+    return metre === undefined ? [] : [{ id: `${r.poem}:${r.n}`, text: r.text, metre }];
+  }),
+  metres,
+  vocab,
+  v.seed,
+);
+const islah = islahReport(
+  scoreIslah(engine, broken),
+  scoreIslah(engine, verse),
+  wordBound(broken, metres, vocab),
+);
+const report = generatedReport(runs, { seed: v.seed, perForm, commit }, islah);
 if (v.report) await Bun.write(join(ROOT, "docs", "evidence", "generated-corpora.md"), report);
 for (const g of runs)
   console.log(
     `${g.profile}: vocabulary ${g.vocabulary}; tiled ${g.tiled.filter((t) => t.ok).length} of ${g.tiled.length} with their metre, ${g.untiled.length} forms not tiled; corruptions still in their metre ${g.corrupted.filter((c) => c.accepted).length} of ${g.corrupted.length}`,
   );
+console.log(islah.join("\n"));
 if (runs.some((g) => g.tiled.some((t) => !t.ok))) process.exit(1);

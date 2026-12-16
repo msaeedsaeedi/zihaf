@@ -38,6 +38,8 @@ export interface IslahInput {
   readonly focus?: number;
   readonly islahBudget?: number;
   readonly profile?: Profile;
+  /** A pinned metre's ID: the line is diagnosed against it alone (R-ISL-020). */
+  readonly metre?: string;
 }
 export interface ListMetresInput {
   readonly group?: MetreGroup;
@@ -91,6 +93,7 @@ export const OPERATIONS = {
       engine.islah(input.lines, input.focus, {
         ...(input.profile && { profile: input.profile }),
         ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
+        ...(input.metre !== undefined && { metre: input.metre }),
       }),
   } satisfies Operation<IslahInput, IslahResult>,
   listMetres: {

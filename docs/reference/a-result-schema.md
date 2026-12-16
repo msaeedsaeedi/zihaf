@@ -63,16 +63,16 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `outliers` | list of line indices | Lines that do not match the dominant metre; empty while `dominant` is null |
 | **Islah result** |  |  |
 | `line` | line result | The line being diagnosed |
-| `poemMetre` | metre ID | The dominant metre or the pinned metre used as context, if any |
+| `poemMetre` | metre ID | The pinned metre used as context, if any; the dominant metre from WP-ENG-07 |
 | `hedged` | boolean | True when no poem or pinned metre was available |
-| `candidates` | list of candidates | Sorted by cost; empty until WP-ENG-08 |
+| `candidates` | list of candidates | Nearest metres, cheapest first, at most ten (R-ISL-010); empty for a line not checked and in the parity profile (WP-ENG-08) |
 | **Candidate** |  |  |
 | `metreId`, `cost`, `edits` | text, integer, integer | Metre, weighted cost, number of edits |
 | `alignment` | list of match \| sub \| ins \| del | One entry per aligned syllable |
 | `deviations` | list | Word index, syllable index, operation, expected weight, rule IDs, message |
-| `ties` | list of lists of places | Other minimal fixes with the same cost, each as its (word, syllable) places, when the choice is a tie |
-| `typo` | word index, proposed spelling \| null | When a close spelling would scan (FR-ISL-07) |
-| `suggestions` | list | Word swaps, closed-class swaps or reorderings that fit on rescan, with their kind (`wordSwap`, `closedClass`, `reorder`; [§@sec-repair]) |
+| `ties` | list of lists of places | Other fixes of the same cost in other words, each as its (word, syllable) places (R-ISL-030) |
+| `typo` | word index, proposed spelling \| null | When a close spelling would scan (FR-ISL-07); null until it is built (#32) |
+| `suggestions` | list | Word swaps, closed-class swaps or reorderings that fit on rescan, with their kind; empty until WP-ENG-13 (`wordSwap`, `closedClass`, `reorder`; [§@sec-repair]) |
 
 ## Metre entry
 
