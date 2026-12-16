@@ -1,6 +1,6 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
@@ -140,4 +140,10 @@ R49
 
 R50
 : B. Efron and R. J. Tibshirani. *An Introduction to the Bootstrap*. Chapman & Hall, 1993.
+
+R51
+: STZ Developer. Taqti (taqti.org): home page, terms (updated 14 September 2026), privacy policy (updated 22 October 2026) and macOS page (version 1.1.3). <https://taqti.org>, <https://taqti.org/terms>, <https://taqti.org/privacy>; read 16 December 2026. Google Play listing, <https://play.google.com/store/apps/details?id=org.stiz.taqti>, updated 14 December 2026, read 16 December 2026: its claims (48 metres, audit on more than 14,000 lines) are the developer's own.
+
+R52
+: A. Arora. Urdu metre. <https://aryaman.io/urdu-metre/>; read 16 December 2026, one page, not run.
 :::
