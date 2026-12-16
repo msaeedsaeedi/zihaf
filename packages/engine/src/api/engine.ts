@@ -36,6 +36,7 @@ import type { Diagnostic } from "../text/diagnostic.ts";
 import { tokeniseParity } from "../text/parity.ts";
 import { tokenise } from "../text/tokenise.ts";
 import { LegacyFault } from "../weights/legacy.ts";
+import { lettersByWeight } from "../weights/letters.ts";
 import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } from "./config.ts";
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
@@ -423,9 +424,15 @@ export function createEngine(
             const o = x?.origin[k] ?? -1;
             const from = l?.from[o] ?? [];
             // The cross-word rules add to a reading's rules, never replace them.
+            const syllables = ownSyllables(r, from);
+            const crossed = r.rules.some((x) => x.startsWith("R-CRW-"));
             return {
               weights: r.code,
-              syllables: ownSyllables(r, from),
+              syllables,
+              ruleSyllables:
+                syllables === null && !crossed && !t.text.includes(SHADDA)
+                  ? lettersByWeight(t.key, r.code)
+                  : null,
               cost: 0,
               rules: [...r.rules],
               source: paritySource(r.rules, from),
@@ -542,6 +549,11 @@ export function createEngine(
           readings.push({
             weights: r.weight,
             syllables: r.syllables === null ? null : [...r.syllables],
+            // A typed shadda doubles a letter (R-WGT-070), so letters and weights need not agree.
+            ruleSyllables:
+              r.syllables === null && !t.marks.some((m) => m.mark === SHADDA)
+                ? lettersByWeight(t.key, r.weight)
+                : null,
             cost: r.cost,
             rules: [...r.rules],
             source:

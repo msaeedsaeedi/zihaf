@@ -6,7 +6,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, lookupImproved, openLexicon, packPieces } from "@zihaf/engine";
+import {
+  createEngine,
+  lettersByWeight,
+  lookupImproved,
+  openLexicon,
+  packPieces,
+} from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings, weightSyllables } from "../src/lexicon/index.ts";
 import type { LexRow } from "../src/lexicon/model.ts";
@@ -133,6 +139,46 @@ describe("R-WGT-090: the built lexicon against the TSV", () => {
   });
 });
 
+describe("R-WGT-091: the rule against the lexicon's own splits", () => {
+  // Letters only: the rule gives no vowel marks. The lexicon spells ئ and ؤ
+  // as ا, and writes a nasal ن with a jazm.
+  const plain = (s: string): string => bare(s).replace(/[ئؤ]/g, "ا").replace("اون", "ون");
+  test("R-WGT-091: the syllables break where the lexicon's do", () => {
+    const differ: string[] = [];
+    let given = 0;
+    let known = 0;
+    for (const key of built.keyList())
+      for (const r of built.readings(key)) {
+        if (r.syllables === null || r.weight.length < 2 || r.source === "noon-ghunna") continue;
+        known++;
+        const got = lettersByWeight(key, r.weight);
+        if (got === null) continue;
+        given++;
+        const sizes = (p: readonly string[]): string =>
+          p.map((x) => Array.from(bare(x).replace(/[ھں]/g, "")).length).join();
+        if (
+          sizes(got) !== sizes(r.syllables) &&
+          got.map(plain).join() !== r.syllables.map(plain).join()
+        )
+          differ.push(`${key} ${r.weight} ${got.join("+")} / ${r.syllables.join("+")}`);
+      }
+    expect(given / known).toBeGreaterThan(0.8);
+    // Where a silent and a doubled letter cancel out (خرانٹ: خُر, رانْ, ٹ).
+    expect(differ.length / given).toBeLessThan(0.001);
+    expect(differ.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  test("R-WGT-091: nothing the rule gives is in the lexicon", () => {
+    // Every exception row is still without a split (L-04).
+    const exceptions = rows.filter((r) => r.kind === "exception");
+    expect(exceptions.length).toBeGreaterThan(800);
+    expect(exceptions.filter((r) => r.syllables !== "")).toEqual([]);
+    for (const key of ["میرا", "ہوا", "کہتے"])
+      for (const r of built.readings(key))
+        if (r.source === "exception") expect(r.syllables).toBeNull();
+  });
+});
+
 describe("R-WGT-090: syllables in results", () => {
   const read = (f: string): string => readFileSync(join(ROOT, "data", "catalogue", f), "utf8");
   const engine = createEngine({
@@ -179,6 +225,35 @@ describe("R-WGT-090: syllables in results", () => {
       .words.flatMap((w) => w.readings)
       .filter((r) => r.source !== "lexicon" && r.source !== "plural" && r.source !== "variation");
     for (const r of derived.filter((x) => x.source !== "exception")) expect(r.syllables).toBeNull();
+  });
+
+  test("R-WGT-091: a split made by rule is kept apart from the lexicon's", () => {
+    const readings = (line: string, word: number, profile: "improved" | "parity" = "improved") =>
+      engine
+        .scanLine(line, { profile })
+        .words[word]?.readings.map((r) => [r.weights, r.syllables, r.ruleSyllables]);
+    // The exception میرا: no split of its own, in either profile.
+    for (const profile of ["improved", "parity"] as const)
+      expect(readings("میرا", 0, profile)).toContainEqual(["=x", null, ["می", "را"]]);
+    // The lexicon's split wins, and the rule's is not given beside it.
+    expect(readings("کتاب", 0)).toEqual([["-=-", ["کِ", "تا", "ب"], null]]);
+    expect(readings("کتاب", 0, "parity")).toContainEqual(["-=-", ["کِ", "تا", "ب"], null]);
+    // A silent letter: neither.
+    expect(readings("دوست", 0)).toContainEqual(["=-", null, null]);
+    // A typed shadda doubles its letter: the count could agree by chance.
+    for (const profile of ["improved", "parity"] as const) {
+      const typed = readings("میرّا", 0, profile) ?? [];
+      expect(typed.length).toBeGreaterThan(0);
+      for (const r of typed) expect(r[2]).toBeNull();
+    }
+    // Parity weights are taken after the cross-word rules.
+    expect(readings("درخورِ", 0, "parity")).toContainEqual(["=-x", null, null]);
+    for (const line of ["نگاہِ ناز کے کتابیے ژپکوں میں", "میرا دل ہوا ہے کہتے جیسے"])
+      for (const w of engine.scanLine(line).words)
+        for (const r of w.readings) {
+          if (r.syllables) expect(r.ruleSyllables).toBeNull();
+          if (r.ruleSyllables) expect(r.ruleSyllables.length).toBe(r.weights.length);
+        }
   });
 
   test("R-WGT-090: a parity reading changed by a cross-word rule has none", () => {

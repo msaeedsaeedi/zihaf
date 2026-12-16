@@ -15,3 +15,4 @@ export {
   removeAraab,
   removeTashdid,
 } from "./legacy.ts";
+export { lettersByWeight } from "./letters.ts";

@@ -226,6 +226,10 @@ input.line:focus {
   min-block-size: 2em;
   color: var(--color-fg);
 }
+/* Shared out by rule, not the lexicon's split (R-WGT-091). */
+.grid .cell .letters.by-rule {
+  color: var(--color-muted);
+}
 .word-panel .letters {
   font-family: var(--font-verse);
 }

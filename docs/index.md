@@ -86,6 +86,7 @@
 | 1.0.70 | 16 Dec 2026 | The poem's metre in the taqti view (#173): named over the lines with a link to the first line off it; each line is read in the poem's family first, and one outside it is marked. §8. |
 | 1.0.71 | 16 Dec 2026 | A sher in two metres (#173): two lines are given no metre that they only fit at a strain (R-POEM-010, ADR-034 amended), and the taqti view and the CLI say when lines share no metre. §6, §8, §11, rules, evidence. |
 | 1.0.72 | 16 Dec 2026 | Free verse (WP-ENG-07, #31, ADR-035), improved profile: a poem whose lines repeat one foot any number of times is named by that foot, a foot may run over a line break, and the taqti view and the CLI show it (R-POEM-030). FR-TAQ-10 has a new acceptance test, as legacy has no examples. §4, §6, §8, App. A and D, rules, evidence. |
+| 1.0.73 | 17 Dec 2026 | Letters in the taqti grid for words without a syllable split in the lexicon (#164, R-WGT-091): shared out by the weights where there is only one way, in a field of their own (`ruleSyllables`), and marked as such in the view. Nothing is added to the lexicon. §8, App. A, rules. |
 
 ## Status {.unnumbered}
 
