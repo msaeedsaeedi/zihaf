@@ -89,6 +89,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@zihaf/data": "workspace:*",
+        "@zihaf/engine": "workspace:*",
       },
     },
     "tools/oracle": {

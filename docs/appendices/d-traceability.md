@@ -13,7 +13,7 @@ Each functional requirement maps to the work packages that implement it and the 
 | FR-TAQ-07 | Unknown words | ENG-10, DAT-07, WEB-03 | BM-ACC-04, UI test |
 | FR-TAQ-08 | Rubai | ENG-07, DAT-05 | golden rubai set |
 | FR-TAQ-09 | Hindi/Zamzama (Must) | ENG-06 | golden set incl. Mir, negative tests (prose, broken), oracle diff |
-| FR-TAQ-10 | Free verse | ENG-07 | legacy examples |
+| FR-TAQ-10 | Free verse | ENG-07 | free-verse tests and report |
 | FR-TAQ-11 | Devanagari input | (MS-5) | Devanagari golden subset |
 | FR-ISL-01 | Nearest metres | ENG-08 | BM-ACC-05 |
 | FR-ISL-02 | Syllable alignment | ENG-08, WEB-04 | unit tests |

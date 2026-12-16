@@ -15,7 +15,7 @@
 | misra | مصرع | One line (half of a couplet). | `line` |
 | sher | شعر | Couplet. | – |
 | ghazal | غزل | Poem of couplets in one metre with rhyme and refrain. | `scanPoem` |
-| nazm | نظم | Poem in general; *nazm-e azad*: free verse. | – |
+| nazm | نظم | Poem in general; *nazm-e azad*: free verse, in lines of one foot and any length (R-POEM-030). | – |
 | rubai | رباعی | Quatrain with its own metre family. | group `rubai` |
 | qafiya | قافیہ | Rhyme. | R-QAF |
 | radif | ردیف | Refrain repeated after the rhyme. | R-QAF |

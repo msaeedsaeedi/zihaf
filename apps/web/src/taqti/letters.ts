@@ -80,7 +80,10 @@ function openWith(part: Part, consonant: string): Part {
 }
 
 /** For each word of the line, one entry per weight it gives in the match. */
-export function lineLetters(line: LineResult, match: MetreMatchResult): CellLetters[][] {
+export function lineLetters(
+  line: LineResult,
+  match: Pick<MetreMatchResult, "path" | "weights" | "spans">,
+): CellLetters[][] {
   const spans = match.spans ?? [];
   const readingOf = (i: number) => line.words[i]?.readings[match.path?.[i] ?? -1];
   const rulesOf = (i: number): readonly string[] => spans[i]?.rules ?? [];

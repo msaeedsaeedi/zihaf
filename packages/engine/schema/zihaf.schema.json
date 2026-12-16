@@ -232,6 +232,95 @@
       "required": ["id", "nameUr", "nameEn", "first", "last"],
       "additionalProperties": false
     },
+    "FreeVerse": {
+      "type": "object",
+      "properties": {
+        "footId": {
+          "type": "string"
+        },
+        "nameUr": {
+          "type": "string"
+        },
+        "nameEn": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "enum": ["regular", "rubai", "hindi", "zamzama"]
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "type": "string",
+                    "enum": ["fits", "notSure"]
+                  },
+                  "path": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -1,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "weights": {
+                    "type": "string",
+                    "pattern": "^[-=x]*$"
+                  },
+                  "read": {
+                    "type": "string",
+                    "pattern": "^[-=x]*$"
+                  },
+                  "feet": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Foot"
+                    }
+                  },
+                  "spans": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/WordSpan"
+                    }
+                  },
+                  "startsInFoot": {
+                    "type": "boolean"
+                  },
+                  "endsInFoot": {
+                    "type": "boolean"
+                  },
+                  "cost": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "level",
+                  "path",
+                  "weights",
+                  "read",
+                  "feet",
+                  "spans",
+                  "startsInFoot",
+                  "endsInFoot",
+                  "cost"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "required": ["footId", "nameUr", "nameEn", "group", "lines"],
+      "additionalProperties": false
+    },
     "GetMetreInput": {
       "type": "object",
       "properties": {
@@ -564,6 +653,16 @@
             }
           ]
         },
+        "free": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FreeVerse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "outliers": {
           "type": "array",
           "items": {
@@ -573,7 +672,7 @@
           }
         }
       },
-      "required": ["lines", "dominant", "outliers"],
+      "required": ["lines", "dominant", "free", "outliers"],
       "additionalProperties": false
     },
     "Reading": {

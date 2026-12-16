@@ -59,8 +59,9 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 |------------------------|--------------------------|----------------------------------------------------------------------------------------------------------|
 | **Poem result** |  |  |
 | `lines` | list of line results |  |
-| `dominant` | `metreId`, `family`, `margin` \| null | The poem's metre (R-POEM-010): the family most checked lines fit, the metre of it that is the best match of the most lines, and the margin, clear or close. The pin, when a metre is pinned. Null when no family fits most lines, and in the parity profile |
-| `outliers` | list of line indices | Checked lines with no match in the dominant family; empty while `dominant` is null |
+| `dominant` | `metreId`, `family`, `margin` \| null | The poem's metre (R-POEM-010): the family most checked lines fit, the metre of it that is the best match of the most lines, and the margin, clear or close. The pin, when a metre is pinned. Null when no family fits most lines, in free verse, and in the parity profile |
+| `free` | `footId`, `nameUr`, `nameEn`, `group`, `lines` \| null | Set when the poem is free verse (R-POEM-030): the foot it repeats, and per line its reading in that foot, or null for a line that misses it. A reading has `level` (*fits* or *not sure*), `path`, `weights`, `spans` and `cost` as a metre match does; `read`, the weights as the feet read them; `feet`; and `startsInFoot` and `endsInFoot`, true where the line breaks a foot |
+| `outliers` | list of line indices | Checked lines with no match in the dominant family, or in free verse those that miss the foot; empty while `dominant` and `free` are both null |
 | **Islah result** |  |  |
 | `line` | line result | The line being diagnosed |
 | `poemMetre` | metre ID | The metre the line is held to: the pinned metre, or the poem's when its margin is clear (R-ISL-020); then the candidates are metres of its family. Null otherwise |

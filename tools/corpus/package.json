@@ -12,9 +12,11 @@
     "format:check": "oxfmt --check .",
     "fetch": "bun scripts/fetch-corpus.ts",
     "fetch:pritchett": "bun scripts/fetch-pritchett.ts",
-    "check:pritchett": "bun scripts/check-pritchett-text.ts"
+    "check:pritchett": "bun scripts/check-pritchett-text.ts",
+    "report:free-verse": "bun scripts/free-verse.ts"
   },
   "dependencies": {
-    "@zihaf/data": "workspace:*"
+    "@zihaf/data": "workspace:*",
+    "@zihaf/engine": "workspace:*"
   }
 }

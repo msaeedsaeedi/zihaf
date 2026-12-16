@@ -166,6 +166,31 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect(held.out).toContain(`Held to ${engine.metre(id)?.nameEn} (${id}).`);
   });
 
+  test("R-POEM-030: free verse names its foot and gives each line's feet", async () => {
+    // Amir Minai's and Ghalib's mutaqarib, laid out again in lines of two to six feet.
+    const lines = [
+      "ہوئے نامور بے نشاں کیسے کیسے",
+      "نکیلے سجیلے",
+      "نہ گل ہیں نہ غنچے نو بوٹے نہ پتے زمیں کھا",
+      "گماں کیسے کیسے زمیں کھا",
+      "قیامت کے فتنے کو کم دیکھتے",
+      "ہیں تماشا نکیلے سجیلے وہاں ان کو گزرے",
+    ];
+    const r = await zihaf(["scan"], [...lines.slice(0, 2), "", ...lines.slice(2), C02].join("\n"));
+    const out = r.out.slice(r.out.indexOf("poem:")).trimEnd().split("\n");
+    const feet = out.slice(1, -1).map((l) => l.trim().replace(/ {2}\S+$/, ""));
+    expect(out[0]).toBe("poem: free verse, foot fauulun (fauulun)");
+    expect(feet).toEqual([
+      "1: fauulun fauulun fauulun fauulun",
+      "2: fauulun fauulun",
+      "4: fauulun fauulun fauulun fauulun fauulun",
+      "5: fauulun fauulun fauulun",
+      "6: fauulun fauulun fauulun fauulun…",
+      "7: …fauulun fauulun fauulun fauulun fauulun fauulun",
+    ]);
+    expect(out.at(-1)).toBe("   not in it: 8");
+  });
+
   test("a file is read; - and no file read standard input", async () => {
     const f = await zihaf(["scan", "--format", "json", "poem.txt"], "", { "poem.txt": C03 });
     expect((JSON.parse(f.out) as PoemResult).lines[0]?.input).toBe(C03);

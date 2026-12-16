@@ -40,6 +40,18 @@ export function poemText(engine: Engine, r: PoemResult, at: (i: number) => numbe
     const close = margin === "close" ? "; another metre fits nearly as well" : "";
     out.push(`poem: ${name} (${metreId})${close}`);
     if (r.outliers.length > 0) out.push(`   not in it: ${r.outliers.map(at).join(", ")}`);
+  } else if (r.free) {
+    const { nameEn, footId, lines } = r.free;
+    out.push(`poem: free verse, foot ${nameEn} (${footId})`);
+    // A line of free verse often fits no fixed metre, so its feet are given here.
+    lines.forEach((l, i) => {
+      if (!l) return;
+      const feet = l.feet.map((f) => f.nameEn).join(" ");
+      out.push(
+        `   ${at(i)}: ${l.startsInFoot ? "…" : ""}${feet}${l.endsInFoot ? "…" : ""}  ${l.weights}`,
+      );
+    });
+    if (r.outliers.length > 0) out.push(`   not in it: ${r.outliers.map(at).join(", ")}`);
   } else if (
     engine.config.profile === "improved" &&
     r.lines.filter((l) => l.level !== "notChecked").length > 1

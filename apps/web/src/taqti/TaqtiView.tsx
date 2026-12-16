@@ -5,7 +5,7 @@
 // grid on demand. Scans run in the engine worker (WP-WEB-02) as the user
 // types; the latest request wins, so a result never belongs to old text.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { LineResult, MetreEntry, MetreGroup, MetreMatchResult } from "@zihaf/engine";
+import type { FreeLine, LineResult, MetreEntry, MetreGroup, MetreMatchResult } from "@zihaf/engine";
 import "../styles/taqti.css";
 import { engine, EngineError } from "../engine/index.ts";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
@@ -18,11 +18,13 @@ import {
   distinctMatches,
   type Fixes,
   fixedFor,
+  freeGrid,
   type Grid,
   grid,
   guessedWords,
   insertMark,
   keepFixes,
+  lineInPoem,
   pinAfterLink,
   type Notation,
   poemFirst,
@@ -378,13 +380,28 @@ export function TaqtiView() {
               {lang.value === "ur" ? "۔ " : ". "}
             </>
           )}
+          {summary.foot !== null && (
+            <>
+              {t("summary.free")}{" "}
+              <span class="metre">
+                {lang.value === "ur" ? summary.foot.nameUr : summary.foot.nameEn}
+              </span>
+              {lang.value === "ur" ? "۔ " : ". "}
+            </>
+          )}
           {summary.close && <>{t("summary.close")} </>}
           {summary.none && <>{t("summary.none")} </>}
           {summary.apart && t("summary.apart")}
           {summary.allFit && t("summary.allFit")}
           {breakLine && (
             <>
-              {t(summary.metreId === null ? "summary.break" : "summary.breakPoem")}{" "}
+              {t(
+                summary.foot !== null
+                  ? "summary.breakFoot"
+                  : summary.metreId === null
+                    ? "summary.break"
+                    : "summary.breakPoem",
+              )}{" "}
               <a
                 href={`#line-${breakLine.at}`}
                 onClick={(e) => {
@@ -402,6 +419,7 @@ export function TaqtiView() {
       <ol class="lines" aria-label={t("taqti.editor")}>
         {lines.map((text, i) => {
           const r = text.trim() === "" ? undefined : current(text);
+          const inPoem = lineInPoem(poem, i, text);
           return (
             <li key={i} id={`line-${i}`}>
               <input
@@ -439,7 +457,9 @@ export function TaqtiView() {
                     stale={r === undefined}
                     metres={metres}
                     family={family}
-                    off={poem?.off.has(text) ?? false}
+                    off={inPoem.off}
+                    free={inPoem.free}
+                    inFree={(poem?.result.free ?? null) !== null}
                     notation={notation}
                     open={open.has(text)}
                     onToggle={() => {
@@ -470,6 +490,9 @@ interface LineProps {
   /** The poem's metre family (R-POEM-010), and whether this line is off it. */
   readonly family: string | null;
   readonly off: boolean;
+  /** The line as free verse, and whether the poem is (R-POEM-030). */
+  readonly free: FreeLine | null;
+  readonly inFree: boolean;
   readonly notation: Notation;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -481,16 +504,24 @@ interface LineProps {
 function LineView(p: LineProps) {
   const [shown, setShown] = useState(0);
   const [reporting, setReporting] = useState(false);
-  const matches = distinctMatches(poemFirst(p.result.matches, p.family), (id) =>
-    metreName(p.metres.get(id), id),
-  );
+  // A line of free verse is read in the poem's foot alone: that it also has
+  // the length of some metre says nothing.
+  const matches = p.free
+    ? []
+    : distinctMatches(poemFirst(p.result.matches, p.family), (id) =>
+        metreName(p.metres.get(id), id),
+      );
   const match: MetreMatchResult | undefined = matches[shown] ?? matches[0];
   useEffect(() => setShown(0), [p.result, p.family]);
-  const level = p.result.level;
+  const level = p.free?.level ?? p.result.level;
   const reason =
     p.result.diagnostics.find((d) => d.severity === "error") ?? p.result.diagnostics[0];
   const guessed = guessedWords(p.result);
-  const g = match ? grid(p.result, match, p.metres.get(match.metreId)) : null;
+  const g = p.free
+    ? freeGrid(p.result, p.free)
+    : match
+      ? grid(p.result, match, p.metres.get(match.metreId))
+      : null;
   return (
     // data-input names the text this result is for: the browser checks
     // (WP-QA-04) time a keystroke to its own result, not an older one.
@@ -509,7 +540,7 @@ function LineView(p: LineProps) {
         )}
         {p.off && match && (
           // It fits a metre, so its level alone would not say what is wrong.
-          <span class="off-poem">{t("result.offPoem")}</span>
+          <span class="off-poem">{t(p.inFree ? "result.offFoot" : "result.offPoem")}</span>
         )}
         {level === "notChecked" && reason && guessed.length === 0 && (
           <span class="reason" lang="en" dir="ltr">
@@ -554,14 +585,14 @@ function LineView(p: LineProps) {
           ))}
         </p>
       )}
-      {p.open && g && match && (
+      {p.open && g && (
         <GridView
           grid={g}
           result={p.result}
           notation={p.notation}
           onFix={p.onFix}
           fixed={p.fixed}
-          example={p.metres.get(match.metreId)?.examples[0]}
+          example={match && p.metres.get(match.metreId)?.examples[0]}
         />
       )}
       {reporting && (
@@ -665,6 +696,7 @@ function GridView(p: GridProps) {
             lang={lang.value}
           >
             {lang.value === "ur" ? f.nameUr : f.nameEn}
+            {f.broken && " …"}
           </span>
         ))}
       </div>
