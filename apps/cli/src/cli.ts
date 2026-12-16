@@ -57,7 +57,8 @@ export const USAGE = `usage: zihaf <command> [options]
   diff [args]      behaviour diff against a git ref: --base ref (default main),
                    --out report.md, --json changes.json
   bench [args]     benchmark suite: --variant name={json}, --json out.json,
-                   --report (writes docs/evidence/benchmark.md)
+                   --report (writes docs/evidence/benchmark.md and
+                   benchmark-ghalib-misses.tsv)
   mcp              not built yet
 
 options for scan and islah:

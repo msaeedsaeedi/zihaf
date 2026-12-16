@@ -169,7 +169,7 @@ describe("WP-QA-02: the suite", () => {
         return {
           level:
             o?.strict && text.includes("?") ? "notChecked" : text.includes("ok") ? "fits" : "noFit",
-          matches: text.includes("m") ? [{ metreId: "m" }] : [],
+          matches: text.includes("m") ? [{ metreId: "m", cost: 0 }] : [],
           work: w(1, 2, 3),
         };
       },
@@ -224,6 +224,49 @@ describe("WP-QA-02: the suite", () => {
     ] satisfies VariantResult[]);
   });
 
+  test("BM-ACC-01: labelled lines are scored from the same scans; other lines are not", () => {
+    const scanned: string[] = [];
+    const fake: BenchEngine<{ swap: boolean }> = {
+      scanLine: (text, o) => {
+        scanned.push(text);
+        const found = text.split(" ").map((metreId, cost) => ({ metreId, cost }));
+        return { level: "fits", matches: o?.swap ? [] : found, work: w(1, 1, 1) };
+      },
+    };
+    const input = {
+      lines: [
+        { corpus: "ghalib", id: "p:1", text: "r2 h1" },
+        { corpus: "ghalib", id: "p:2", text: "h1 r1" },
+        { corpus: "ghalib", id: "q:1", text: "h1" },
+      ],
+      oracle: [],
+      timed: "",
+    };
+    const families = new Map([
+      ["r1", "r"],
+      ["r2", "r"],
+      ["h1", "h"],
+    ]);
+    const truth = [
+      { id: "p:1", unit: "p", metre: "r1" },
+      { id: "p:2", unit: "p", metre: "r1" },
+    ];
+    const variants = [
+      { name: "a", overrides: { swap: false } },
+      { name: "b", overrides: { swap: true } },
+    ];
+    const results = benchmark(fake, variants, { ...input, labelled: { truth, families } });
+    expect(results.map((r) => r.metre?.all)).toEqual([
+      { lines: 2, first: 1, any: 2, wrong: 0, none: 0 },
+      { lines: 2, first: 0, any: 0, wrong: 0, none: 2 },
+    ]);
+    expect(scanned).toHaveLength(6);
+    const extra = [...truth, { id: "p:3", unit: "p", metre: "r1" }];
+    expect(() =>
+      benchmark(fake, variants, { ...input, labelled: { truth: extra, families } }),
+    ).toThrow("2 of 3 labelled lines scanned");
+  });
+
   test("the oracle fixture reads as metre IDs; an error line has none; an unknown index fails", () => {
     const lines = readOracleLines(
       readFileSync(join(ROOT, "packages", "data", "test", "fixtures", "scan.jsonl"), "utf8"),
@@ -267,6 +310,12 @@ describe("WP-QA-02: the suite", () => {
       oracle: { lines: 4, agree: 3 },
       work: w(1234, 5, 6),
       medianUs: 87.4,
+      metre: {
+        all: { lines: 200, first: fits - 50, any: fits, wrong: 1, none: 199 - fits },
+        top1: fits - 10.25,
+        byMetre: [{ metre: "m1", poems: 7, lines: 200, first: 3, any: fits, wrong: 1, none: 2 }],
+        misses: new Map(),
+      },
     });
     const text = benchReport([r("parity", 150), r("improved", 99)], {
       commit: "abc1234",
@@ -295,5 +344,18 @@ describe("WP-QA-02: the suite", () => {
     expect(text).toContain("| lexicon (BM-SIZ-02) | 794,989 | 1,200,000 |");
     expect(text).toContain("Commit `abc1234`, 2026-12-11, Bun 1.4.5 on linux-x64.");
     expect(text).toContain("Not measured yet, for want of labels");
+    expect(text).toContain("| right family, any match | 75.0% (150 of 200) | 49.5% (99 of 200) |");
+    expect(text).toContain(
+      "| right family, first match | 50.0% (100 of 200) | 24.5% (49 of 200) |",
+    );
+    expect(text).toContain(
+      "| BM-ACC-01, ties shared | 69.9% (139.8 of 200) | 44.4% (88.8 of 200) |",
+    );
+    expect(text).toContain("| wrong metre | 0.5% (1 of 200) | 0.5% (1 of 200) |");
+    expect(text).toContain("| no match | 24.5% (49 of 200) | 50.0% (100 of 200) |");
+    expect(text).toContain("### improved, by labelled metre");
+    expect(text).toContain("| `m1` | 7 | 200 | 3 | 99 (49.5%) | 1 | 2 |");
+    expect(text).toContain("Development data, not a held-out result");
+    expect(text).toContain("`packages/data/scripts/learn-costs.ts`");
   });
 });
