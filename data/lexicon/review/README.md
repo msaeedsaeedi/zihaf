@@ -4,7 +4,7 @@ Sheets for a person to fill in. They are not read by the engine, the tests or th
 
 ## `coverage.tsv`: words legacy guesses at (WP-DAT-07)
 
-**Status:** on 10 December 2026 the maintainer chose to add the rows on which both dictionaries and the engine agree, and to keep the rest for the prosody expert (ADR-026, §11 "Expert workflow"). Those 96 rows are now `n:1`–`n:96`; in this sheet their `note` says `added as n:N, not yet reviewed`, and the expert can still mark them. The other `decide` rows have not been added.
+**Status:** on 10 December 2026 the maintainer chose to add the rows on which both dictionaries and the engine agree, and to keep the rest for the prosody expert (ADR-026, §11 "Expert workflow"). Those 96 rows became `n:1`–`n:96`. On 13 December 2026 the maintainer checked all of them (`tools/review/response/words.tsv`), and `bun run --cwd tools/review import:words` marked them in the lexicon. 95 were confirmed. `n:95` was removed: the sheet had drafted ہوگئے from the entry for ہوگا, so the row was a second copy of ہوگا. ہوگئے itself is 212, which the engine already reads as ہو + گئے (R-LEX-030). In this sheet their `note` says what became of each. The other `decide` rows have not been added.
 
 Each lookup key in the development part of the Ghalib corpus that legacy weighs by its letter-count heuristics, because its dictionary does not have the word. The list comes from the legacy oracle (mode `words`, every reading with ID `-1`); the held-out test part was not used.
 

@@ -75,6 +75,7 @@
 | 1.0.59 | 14 Dec 2026 | Report intake takes an expected metre only from the deployed catalogue (#154). §9. |
 | 1.0.60 | 14 Dec 2026 | Reports are resolved by closing their triage issue; text cleared in D1 and the issue unless labelled `corpus` (#151). §7, §9, §10, App. B, ADR-022. |
 | 1.0.61 | 14 Dec 2026 | Review sheets are PDFs per batch, answered in the form, on paper or by message (#116): batches for the coverage words, the broken-set sample and Ghalib's development ghazals. §11, ch. 15, ADR-029. |
+| 1.0.62 | 16 Dec 2026 | Coverage rows `n:1`–`n:96` checked by the maintainer and imported (#116): 95 confirmed, `n:95` removed. §7. |
 
 ## Status {.unnumbered}
 
