@@ -10,19 +10,19 @@ This document is the reference for building Zihaf, an open-source rebuild of the
 A poet types a line of Urdu verse and, while typing, sees its metre, its feet and the weight of every syllable. When a line breaks the metre, Zihaf points to the word that breaks it, explains why in Urdu or English, and suggests what would fit. It runs in the browser, works offline, costs nothing to operate, and every verdict can be traced to a written, tested rule.
 :::
 
-Four properties set Zihaf apart from existing tools ([§@sec-landscape]):
+Zihaf aims at four properties. Some are not unique: taqti.org says it also scans on the device, offline, with repair suggestions, and arooz.org and urdubahr.com also say when they are unsure (their own claims, [§@sec-landscape]). The survey found none of the four documented as a whole in one tool, as far as public pages show on 16 December 2026; it does not rank tools.
 
 Explainable
 : Every syllable weight and every deviation carries the IDs of the rules that produced it; explanations are generated from those IDs.
 
 Live
-: Scanning runs on the user's device, fast enough to update on every keystroke (QR-03).
+: Scanning runs on the user's device, fast enough to update on every keystroke (QR-03). Running on the device and offline is not new; the measured speed is what Zihaf adds.
 
 Measured in public
-: Engine, data and benchmark are open. Accuracy is a published number on a published dataset.
+: Engine, data and benchmark are open. Accuracy is a published number on a published dataset. Other open engines exist (Aruuz Nigar); for the closed tools read, we found no published method or data.
 
 Honest when unsure
-: A line that fits only a rare metre, or two close readings, is reported as *not sure*, not as a fit. Accepting broken lines is the most common failure in the tools tested ([§@sec-ev-tools]).
+: A line that fits only a rare metre, or two close readings, is reported as *not sure*, not as a fit. Accepting broken lines is the most common failure in the tools tested ([§@sec-ev-tools]); taqti.org has not been tested.
 
 ## Scope
 

@@ -86,7 +86,7 @@ Web layer
 
 ## Landscape {#sec-landscape}
 
-From public pages as of 2 December 2026. Four tools were spot-checked by hand on 4 December 2026 on 50 lines or fewer ([§@sec-ev-tools]); the samples are small, so the notes below describe kinds of behaviour, not rankings [Unverified]{.badge}.
+From public pages as of 2 December 2026, except the two rows marked 16 December 2026, which were read on that date after the first survey missed them. Four tools were spot-checked by hand on 4 December 2026 on 50 lines or fewer ([§@sec-ev-tools]); the samples are small, so the notes below describe kinds of behaviour, not rankings [Unverified]{.badge}. Statements a tool makes about itself are marked *its own claim*: we have not checked them. Nothing was run on taqti.org or aryaman.io; their pages were only read.
 
 | System | Offers | Relevance |
 |------------------------------|--------------------------------------------------------------------------------------|----------------------------------------|
@@ -95,7 +95,31 @@ From public pages as of 2 December 2026. Four tools were spot-checked by hand on
 | Aruuz Nigar | GPL-3.0 Python port of Aruuz with qafiya checks and an MCP server. Run locally on Ghalib's diwan and the spot-check set. | Peer and second reference engine, black box only; its code cannot be copied into a GPL-2.0-only project. Invite to the benchmark. |
 | arooz.org | Poetry site with a metre checker (server side, sign-in after three checks), rhyme dictionary, lessons. Says "not sure" when only a rare metre fits. | Its result levels and taqti grid informed [§@sec-web-views]. |
 | urdubahr.com | Teaching site built on Pritchett and Khan's handbook; Hindi metre; per-syllable explanations. Author not named. | Passed Mir's Hindi metre in the spot check; informed the Hindi hedge and the explanation grid. Its in-page engine, run locally on thousands of lines, is sound but lenient at the site's cutoff; at a stricter one it sets the QR-16 bar ([§@sec-ev-scale]). |
+| Taqti (taqti.org) [@R51] | By STZ Developer. Apps for iPhone/iPad, Android, Windows and macOS, and a website. Metre checking is free; a paid Pro adds further features. Read 16 December 2026: its privacy page (updated 22 October 2026) says metre checking, "including repair suggestions", runs on the device and works offline, and its terms (updated 14 September 2026) call it rule-based with no AI in the checking. Pro offers AI explanations and rewrites by Claude, sent to a server on request. *Its own claims:* 48 metres and variants, per-syllable weights, and an audit on 14,000+ lines by 13 poets (store listings, as noted by the maintainer on 16 December 2026; the audit's method and data were not found). | The closest peer in kind: on-device, offline, with repair suggestions. Not open source; no licence stated; its terms forbid reverse engineering and automated requests, so it can be compared only by hand (C-07), and only after the maintainer agrees ([§@sec-ev-tools], pending). |
+| aryaman.io/urdu-metre [@R52] | A small page by Aryaman Arora, "vanilla JavaScript", based on Pritchett and Khan's handbook. Takes text pasted from Rekhta or an IAST-style transliteration and shows a canonicalised form and a metrical analysis. Read 16 December 2026: the page says variant readings are "not fully supported yet" and checks word-boundary grafting. It states no metre count, no evaluation, no licence and no source link. | A handbook-based scanner in the browser. Not run, so its output is not described here. |
 
 ::: {.keybox title="Positioning"}
-Zihaf competes on the engine, not on content: measured correctness, explanations, live speed, offline use and open access. The gaps users will notice first (metre count, Devanagari, qafiya) are planned for v1.x.
+Zihaf competes on the engine, not on content: measured correctness, explanations tied to written rules, live speed and open access. On-device scanning, offline use and repair suggestions are not unique: taqti.org says it offers all three (its own claim, 16 December 2026). For taqti.org's audit claim we found no published method or data. The gaps users will notice first (metre count, Devanagari, qafiya) are planned for v1.x.
 :::
+
+### Search record {#sec-landscape-search}
+
+How the survey was extended, so that anyone can repeat it. Run on 16 December 2026 with a general web search (US results) and no scripting of any tool. Terms, as typed:
+
+- `Urdu taqti scansion tool online bahr checker`
+- `Urdu poetry meter scansion arud github`
+- `اردو تقطیع آن لائن بحر معلوم کریں`
+- `उर्दू तक़्तीअ बह्र जाँच ऑनलाइन टूल`
+- `taqti app Urdu ghazal metre checker Android iOS`
+- `Urdu ghazal taqti Google Play app bahr scansion`
+- `github urdu taqti OR "urdu meter" OR "urdu arooz" scansion python javascript`
+- `Urdu prosody metre identification software paper 2026`
+
+Results beyond tools already in the table:
+
+- **Arabic-script *arud* libraries** pyarud and aruudy target Arabic, not Urdu. Noted, not studied.
+- **urdubiometer**, a PyPI package described in search results as an Urdu–Hindi metrical scanner, and a digital-humanities abstract on visualising poetic metre in South Asian languages. Neither page could be read on 16 December 2026 (a bot challenge and a 403), so nothing is claimed about them. They should be read before the next survey.
+- **Press coverage** of Aruuz Nigar (newsbits.in, 2 April 2026) repeats its developer's statements; it adds nothing we use.
+- The search did not show a Google Play listing for taqti.org; the maintainer saw one on 16 December 2026. Store listings are not indexed well, so a search of the stores by hand is worth repeating.
+
+The search is not exhaustive. It covers English, Urdu and Hindi queries, GitHub and the app stores only through a web search engine.
