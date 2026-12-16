@@ -12,7 +12,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | Rule ID | text `R-...`{.wt} | Rule in the specification |
 | Span | start, end | UTF-16 offsets into the original input |
 | Message | `ur`, `en` | The same text in Urdu and English; `ur` is null until WP-ENG-11 sets the wording with the expert |
-| Versions | engine, lexicon, catalogue, g2p, config hash | Present on every result (QR-07). Artefact versions and the config hash are cyrb53 hashes of the artefact contents and the resolved configuration; `g2p` is null until WP-ENG-10 |
+| Versions | engine, lexicon, catalogue, g2p, config hash | Present on every result (QR-07). Artefact versions and the config hash are cyrb53 hashes of the artefact contents and the resolved configuration; `g2p` is null when the engine was given no unknown-word model |
 
 ## Line result
 
@@ -36,7 +36,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `syllables` | list of text \| null | Syllable split, when known; null until the lexicon carries it |
 | `cost` | integer | 0 in the parity profile |
 | `rules` | list of Rule IDs | Rules that produced this reading |
-| `source` | exception \| lexicon \| plural \| variation \| derived \| compound \| g2p | Where it came from (R-LEX-001); `derived` is suffix derivation (R-LEX-020) |
+| `source` | exception \| lexicon \| plural \| variation \| derived \| compound \| g2p | Where it came from (R-LEX-001); `derived` is suffix derivation (R-LEX-020); `g2p` is a guess from the letters (R-G2P-001; in the parity profile legacy's letter counts) |
 | `entryIds` | list of text | Lexicon rows used (provenance) |
 | **Metre match** |  |  |
 | `metreId` | text | Stable catalogue ID |

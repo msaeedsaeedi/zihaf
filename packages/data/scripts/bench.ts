@@ -23,6 +23,7 @@ import {
   type Variant,
 } from "../src/bench.ts";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
+import { trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { brotliSize, encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
@@ -41,13 +42,15 @@ const variants = parseVariants(v.variant, Object.keys(DEFAULT_CONFIG)) as Varian
   Partial<EngineConfig>
 >[];
 
-const lexicon = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "lexicon")))).bytes;
+const readings = keyReadings(await readLexicon(join(ROOT, "data", "lexicon")));
+const lexicon = encodeLexicon(readings).bytes;
+const g2p = trainG2p(trainingWords(readings)).bytes;
 const artefact = catalogueArtefact(
   readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
   readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
 );
 const catalogue: unknown = JSON.parse(JSON.stringify(artefact));
-const engine = createEngine({ lexicon, catalogue });
+const engine = createEngine({ lexicon, catalogue, g2p });
 // A bad override fails here, before the long run (resolveConfig throws).
 for (const x of variants) engine.scanLine("", x.overrides);
 
@@ -72,6 +75,7 @@ if (!bundle.success || !output) throw new Error("engine bundle failed");
 const sizes = {
   engineBrotli: brotliSize(new Uint8Array(await output.arrayBuffer())),
   lexiconBrotli: brotliSize(lexicon),
+  g2pBrotli: brotliSize(g2p),
 };
 
 const git = (args: string[]): string =>

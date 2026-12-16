@@ -19,7 +19,11 @@ const host = createHost({
     );
     return {
       engine: createEngine(artefacts),
-      artefacts: { catalogue: manifest.catalogue.sha256, lexicon: manifest.lexicon.sha256 },
+      artefacts: {
+        catalogue: manifest.catalogue.sha256,
+        lexicon: manifest.lexicon.sha256,
+        g2p: manifest.g2p?.sha256 ?? null,
+      },
     };
   },
 });

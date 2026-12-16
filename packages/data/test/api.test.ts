@@ -397,6 +397,7 @@ describe("WP-ENG-12: configuration", () => {
       lookupDerived: true,
       lookupCompound: true,
       lookupNoonVariant: true,
+      lookupModel: true,
       costs: CROSS_POET_COSTS,
     });
   });

@@ -20,6 +20,8 @@ export const CROSS_POET_COSTS: Costs = {
     derived: 1,
     compound: 1,
     noonVariant: 1,
+    model: 1,
+    tashdidDropped: 1,
   },
   metrePrior: {
     common: 0,

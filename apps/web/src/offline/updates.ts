@@ -15,21 +15,25 @@ export const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** The SHA-256 of each artefact a manifest names, or null if it names them badly. */
 export function manifestHashes(manifest: unknown): ArtefactHashes | null {
   if (typeof manifest !== "object" || manifest === null) return null;
-  const m = manifest as Record<string, { sha256?: unknown } | undefined>;
+  const m = manifest as Record<string, { sha256?: unknown } | null | undefined>;
   const catalogue = m.catalogue?.sha256;
   const lexicon = m.lexicon?.sha256;
+  const g2p = m.g2p === undefined ? null : m.g2p?.sha256;
   const sha = /^[0-9a-f]{64}$/;
   return typeof catalogue === "string" &&
     typeof lexicon === "string" &&
     sha.test(catalogue) &&
-    sha.test(lexicon)
-    ? { catalogue, lexicon }
+    sha.test(lexicon) &&
+    (g2p === null || (typeof g2p === "string" && sha.test(g2p)))
+    ? { catalogue, lexicon, g2p }
     : null;
 }
 
 /** Whether the site now serves other artefacts than the ones in use. */
 export const newerArtefacts = (inUse: ArtefactHashes, served: ArtefactHashes): boolean =>
-  inUse.catalogue !== served.catalogue || inUse.lexicon !== served.lexicon;
+  inUse.catalogue !== served.catalogue ||
+  inUse.lexicon !== served.lexicon ||
+  inUse.g2p !== served.g2p;
 
 /** What the update check needs of a service worker registration. */
 export interface Registration {

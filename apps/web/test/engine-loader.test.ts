@@ -20,7 +20,10 @@ describe("loadArtefacts", () => {
     const direct = createEngine({
       lexicon: new Uint8Array(await Bun.file(`${DIST}/${files.lexicon?.file}`).arrayBuffer()),
       catalogue: await Bun.file(`${DIST}/${files.catalogue?.file}`).json(),
+      g2p: new Uint8Array(await Bun.file(`${DIST}/${files.g2p?.file}`).arrayBuffer()),
     });
+    expect(direct.versions.g2p).not.toBeNull();
+    expect(createEngine(artefacts).versions).toEqual(direct.versions);
     expect(createEngine(artefacts).scanPoem(LINES)).toEqual(direct.scanPoem(LINES));
   });
 
@@ -28,11 +31,11 @@ describe("loadArtefacts", () => {
     const site = await fakeSite();
     const { caches, store } = fakeCaches();
     await loadArtefacts(BASE, { fetch: site.fetch, caches });
-    // The two artefacts and the manifest they were loaded by (for offline use).
-    expect(store.size).toBe(3);
+    // The three artefacts and the manifest they were loaded by (for offline use).
+    expect(store.size).toBe(4);
     site.fetched.length = 0;
     const again = await loadArtefacts(BASE, { fetch: site.fetch, caches });
-    expect(again.fromCache).toBe(2);
+    expect(again.fromCache).toBe(3);
     expect(site.fetched).toEqual([`${BASE}version.json`]);
   });
 
@@ -45,7 +48,7 @@ describe("loadArtefacts", () => {
     const good = store.get(lexicon);
     store.set(lexicon, new Uint8Array([1, 2, 3]));
     const again = await loadArtefacts(BASE, { fetch: site.fetch, caches });
-    expect(again.fromCache).toBe(1);
+    expect(again.fromCache).toBe(2);
     expect(store.get(lexicon)).toEqual(good);
   });
 
@@ -67,7 +70,7 @@ describe("loadArtefacts", () => {
     });
     expect(r.fromCache).toBe(0);
     // Two artefacts and the manifest copy.
-    expect(store.size).toBe(3);
+    expect(store.size).toBe(4);
   });
 
   test("a download that does not match its SHA-256 fails and is not cached", async () => {
@@ -91,8 +94,24 @@ describe("loadArtefacts", () => {
     store.set(`${BASE}artefacts/lexicon.0000000000000000.bin`, new Uint8Array([9]));
     await loadArtefacts(BASE, { fetch: site.fetch, caches });
     expect([...store.keys()].some((u) => u.includes("0000000000000000"))).toBe(false);
-    expect([...store.keys()].filter((u) => u.includes("/artefacts/")).length).toBe(2);
+    expect([...store.keys()].filter((u) => u.includes("/artefacts/")).length).toBe(3);
     expect(store.has(`${BASE}version.json`)).toBe(true);
+  });
+
+  test("WP-ENG-10: a manifest from before the unknown-word model still loads", async () => {
+    const site = await fakeSite();
+    const m = JSON.parse(await (await site.fetch(`${BASE}version.json`)).text()) as Record<
+      string,
+      unknown
+    >;
+    delete m.g2p;
+    site.override("version.json", JSON.stringify(m));
+    const { artefacts, manifest } = await loadArtefacts(BASE, { fetch: site.fetch });
+    expect(manifest.g2p).toBeUndefined();
+    expect(createEngine(artefacts).versions.g2p).toBeNull();
+    // One that names it badly is refused, like any other entry.
+    site.override("version.json", JSON.stringify({ ...m, g2p: { file: "../x" } }));
+    expect(loadArtefacts(BASE, { fetch: site.fetch })).rejects.toThrow("bad file for g2p");
   });
 
   test("progress rises to the total of the uncompressed sizes", async () => {
@@ -101,7 +120,7 @@ describe("loadArtefacts", () => {
     const { manifest } = await loadArtefacts(BASE, { fetch: site.fetch }, (l, t) =>
       seen.push([l, t]),
     );
-    const total = manifest.lexicon.bytes + manifest.catalogue.bytes;
+    const total = manifest.lexicon.bytes + manifest.catalogue.bytes + (manifest.g2p?.bytes ?? 0);
     expect(seen[0]).toEqual([0, total]);
     expect(seen.at(-1)).toEqual([total, total]);
     for (let i = 1; i < seen.length; i++)
@@ -166,7 +185,7 @@ describe("loadArtefacts", () => {
     const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
     const r = await loadArtefacts(BASE, { fetch: offline, caches });
     expect(r.manifestFrom).toBe("cache");
-    expect(r.fromCache).toBe(2);
+    expect(r.fromCache).toBe(3);
     expect(r.manifest).toEqual(online.manifest);
     expect(createEngine(r.artefacts).scanPoem(LINES)).toEqual(
       createEngine(online.artefacts).scanPoem(LINES),

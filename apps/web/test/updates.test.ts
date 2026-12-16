@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import {
   CHECK_EVERY_MS,
   manifestHashes,
+  newerArtefacts,
   type OfflineDeps,
   type Registration,
   startOffline,
@@ -12,11 +13,12 @@ import {
 } from "../src/offline/updates.ts";
 import { fakeSite } from "./engine-fakes.ts";
 
-const A = { catalogue: "a".repeat(64), lexicon: "b".repeat(64) };
-const B = { catalogue: "a".repeat(64), lexicon: "c".repeat(64) };
+const A = { catalogue: "a".repeat(64), lexicon: "b".repeat(64), g2p: "d".repeat(64) };
+const B = { catalogue: "a".repeat(64), lexicon: "c".repeat(64), g2p: "d".repeat(64) };
 const manifest = (h: typeof A) => ({
   catalogue: { file: "artefacts/c.json", sha256: h.catalogue, bytes: 1 },
   lexicon: { file: "artefacts/l.bin", sha256: h.lexicon, bytes: 1 },
+  g2p: { file: "artefacts/g.bin", sha256: h.g2p, bytes: 1 },
 });
 
 function deps(over: Partial<OfflineDeps> = {}) {
@@ -77,6 +79,18 @@ describe("WP-WEB-07: the manifest check", () => {
     expect(built?.catalogue).toMatch(/^[0-9a-f]{64}$/);
     for (const bad of [null, 3, {}, { catalogue: { sha256: "x" }, lexicon: { sha256: "y" } }])
       expect(manifestHashes(bad)).toBeNull();
+  });
+
+  test("WP-ENG-10: a new or changed unknown-word model is a new version; a bad one is no manifest", () => {
+    const { g2p: _, ...old } = manifest(A);
+    const before = manifestHashes(old);
+    expect(before).toEqual({ ...A, g2p: null });
+    if (!before) throw new Error("no hashes");
+    expect(newerArtefacts(before, A)).toBe(true);
+    expect(newerArtefacts(A, { ...A, g2p: "e".repeat(64) })).toBe(true);
+    expect(newerArtefacts(A, { ...A })).toBe(false);
+    for (const bad of [{ sha256: "y" }, {}, null, 3])
+      expect(manifestHashes({ ...old, g2p: bad })).toBeNull();
   });
 
   test("the same artefacts: no notice; other artefacts: the notice, hourly too", async () => {

@@ -6,6 +6,7 @@
 // divans, prose) is reported as not measured, never estimated.
 
 import type { CorpusLine, Work } from "./behaviour.ts";
+import { G2P_BUDGET } from "./g2p/train.ts";
 import { LEXICON_BUDGET } from "./lexicon/build.ts";
 
 /** The part of the engine the suite uses, with whatever overrides a variant sets. */
@@ -190,10 +191,15 @@ export interface Sizes {
   readonly engineBrotli: number;
   /** BM-SIZ-02: the lexicon artefact after brotli. */
   readonly lexiconBrotli: number;
+  readonly g2pBrotli: number;
 }
 
 /** QR-06 budgets in bytes (brotli): engine 60 KB, lexicon 1.2 MB. */
-export const SIZE_BUDGET = { engineBrotli: 60_000, lexiconBrotli: LEXICON_BUDGET } as const;
+export const SIZE_BUDGET = {
+  engineBrotli: 60_000,
+  lexiconBrotli: LEXICON_BUDGET,
+  g2pBrotli: G2P_BUDGET,
+} as const;
 
 const share = (n: number, d: number): string => (d === 0 ? "–" : `${((100 * n) / d).toFixed(1)}%`);
 const num = (n: number): string => n.toLocaleString("en");
@@ -274,6 +280,7 @@ export function benchReport(
     "|---|--:|--:|",
     `| engine (BM-SIZ-01) | ${num(o.sizes.engineBrotli)} | ${num(SIZE_BUDGET.engineBrotli)} |`,
     `| lexicon (BM-SIZ-02) | ${num(o.sizes.lexiconBrotli)} | ${num(SIZE_BUDGET.lexiconBrotli)} |`,
+    `| unknown-word model (ADR-009) | ${num(o.sizes.g2pBrotli)} | ${num(SIZE_BUDGET.g2pBrotli)} |`,
     "",
     "Fonts (BM-SIZ-03) and browser timings (BM-INT-01..03) come with the site.",
     "",

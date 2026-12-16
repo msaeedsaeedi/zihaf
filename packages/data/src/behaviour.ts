@@ -4,7 +4,7 @@
 // whose result changed. The held-out part (data/corpus/test/) is never read:
 // only the scheduled evaluation run may score it (ADR-027, Ch. 17).
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { lineId, readTable } from "./corpus/model.ts";
 
@@ -330,12 +330,16 @@ export function report(
 }
 
 interface EngineModule {
-  createEngine(a: { lexicon: Uint8Array; catalogue: unknown }): Scanner;
+  createEngine(a: { lexicon: Uint8Array; catalogue: unknown; g2p?: Uint8Array }): Scanner;
 }
 interface LexiconModule {
   readLexicon(dir: string): Promise<unknown>;
   keyReadings(rows: unknown): unknown;
   encodeLexicon(readings: unknown): { bytes: Uint8Array };
+}
+interface G2pModule {
+  trainingWords(readings: unknown): unknown;
+  trainG2p(words: unknown): { bytes: Uint8Array };
 }
 interface CatalogueModule {
   readMetres(text: string): unknown;
@@ -363,14 +367,20 @@ export async function engineAt(root: string): Promise<Scanner> {
     "packages/data/src/catalogue/index.ts",
     "catalogueArtefact",
   );
-  const lexicon = lex.encodeLexicon(
-    lex.keyReadings(await lex.readLexicon(join(root, "data", "lexicon"))),
-  ).bytes;
+  const readings = lex.keyReadings(await lex.readLexicon(join(root, "data", "lexicon")));
+  const lexicon = lex.encodeLexicon(readings).bytes;
+  // A checkout from before WP-ENG-10 has no unknown-word model.
+  const g2pPath = "packages/data/src/g2p/index.ts";
+  let g2p: Uint8Array | undefined;
+  if (existsSync(join(root, g2pPath))) {
+    const m = await load<G2pModule>(g2pPath, "trainG2p");
+    g2p = m.trainG2p(m.trainingWords(readings)).bytes;
+  }
   const metres = cat.readMetres(
     readFileSync(join(root, "data", "catalogue", "metres.tsv"), "utf8"),
   );
   // Through JSON, as the artefact file is read.
   const feet = cat.readFeet?.(readFileSync(join(root, "data", "catalogue", "feet.tsv"), "utf8"));
   const catalogue: unknown = JSON.parse(JSON.stringify(cat.catalogueArtefact(metres, feet)));
-  return engine.createEngine({ lexicon, catalogue });
+  return engine.createEngine({ lexicon, catalogue, ...(g2p ? { g2p } : {}) });
 }

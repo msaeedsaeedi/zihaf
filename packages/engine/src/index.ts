@@ -7,6 +7,7 @@
 // public API and operation table (WP-ENG-12).
 export * from "./api/index.ts";
 export * from "./catalogue/index.ts";
+export * from "./g2p/index.ts";
 export * from "./kernel/index.ts";
 export * from "./lattice/index.ts";
 export * from "./lexicon/index.ts";

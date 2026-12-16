@@ -53,6 +53,16 @@ export const DIAGNOSTICS = {
     rule: "R-LEX-001",
     en: "The word has no reading in the lexicon, so the line is not checked.",
   },
+  "lex.guessed_word": {
+    severity: "warning",
+    rule: "R-G2P-001",
+    en: "The word is not in the lexicon; its weights are guessed from its letters.",
+  },
+  "lex.guess_unfit": {
+    severity: "error",
+    rule: "R-RNK-040",
+    en: "The line fits no metre with the guessed weights of a word the lexicon does not have, so it is not judged.",
+  },
   "eng.legacy_fault": {
     severity: "error",
     rule: null,

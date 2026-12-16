@@ -16,7 +16,7 @@ beforeAll(async () => {
   engine = createEngine((await loadArtefacts(BASE, { fetch: site.fetch })).artefacts);
 });
 
-const HASHES = { catalogue: "c".repeat(64), lexicon: "l".repeat(64) };
+const HASHES = { catalogue: "c".repeat(64), lexicon: "l".repeat(64), g2p: null };
 
 function setup(over: Partial<HostDeps> = {}) {
   const replies: Reply[] = [];

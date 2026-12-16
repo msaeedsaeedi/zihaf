@@ -344,6 +344,7 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
     expect(build.scripts.map(([s]) => s)).toEqual([
       join(ROOT, "packages/data/scripts/build-lexicon.ts"),
       join(ROOT, "packages/data/scripts/build-catalogue.ts"),
+      join(ROOT, "packages/data/scripts/build-g2p.ts"),
     ]);
     // A failed lexicon build stops before the catalogue.
     const failed = await zihaf(["build-data"], "", {}, 1);

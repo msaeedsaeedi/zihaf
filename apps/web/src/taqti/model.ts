@@ -95,6 +95,8 @@ export interface GridWord {
   /** The reading the match used, and how many the word has. */
   readonly reading: number;
   readonly readings: number;
+  /** Its weights are guessed from its letters (FR-TAQ-07, R-G2P-001). */
+  readonly guessed: boolean;
 }
 
 export interface GridFoot {
@@ -160,6 +162,7 @@ export function grid(
       rules: span.rules,
       reading: match.path?.[word] ?? -1,
       readings: w.readings.length,
+      guessed: w.confidence === "model",
     };
   });
   const feet = (match.feet ?? []).map((f) => ({
@@ -202,6 +205,11 @@ export function distinctMatches(
     return !seen.has(name) && seen.add(name);
   });
 }
+
+/** The words of a line the lexicon does not have, as written, each once (FR-TAQ-07). */
+export const guessedWords = (line: LineResult): string[] => [
+  ...new Set(line.words.filter((w) => w.confidence === "model").map((w) => w.surface)),
+];
 
 /** The first scanned line that does not fit, for "where it breaks" (§8). */
 export function firstBreak(results: readonly LineResult[]): number {

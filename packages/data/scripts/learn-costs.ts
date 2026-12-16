@@ -176,7 +176,7 @@ ${CHOICES.map((k) => {
   return `| ${FIELD[k]} | ${n(x.uses)} | ${n(x.chances)} | ${pct(x.uses, x.chances)} | ${floor(k)} | **${value(k)}** |`;
 }).join("\n")}
 
-The lookup costs (\`lex.derived\`, \`lex.compound\`, \`lex.noon_variant\`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot be learned from which path wins.
+The lookup costs (\`lex.derived\`, \`lex.compound\`, \`lex.noon_variant\`, \`lex.model\`, \`licence.tashdid_dropped\`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot be learned from which path wins.
 
 ## Metre prior (R-RNK-030)
 

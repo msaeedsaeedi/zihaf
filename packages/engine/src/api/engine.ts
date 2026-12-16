@@ -21,6 +21,7 @@ import type { Counters } from "../kernel/match.ts";
 import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
 import { type ImprovedEdge, improvedLattice, type PricedCode } from "../lattice/improved.ts";
 import { crossWordParity } from "../lattice/legacy.ts";
+import { type G2pModel, openG2p } from "../g2p/model.ts";
 import { lookupImproved } from "../lexicon/improved-lookup.ts";
 import { type Entry, lookupParity } from "../lexicon/legacy-lookup.ts";
 import type { Source } from "../lexicon/format.ts";
@@ -57,6 +58,11 @@ export interface EngineArtefacts {
   readonly lexicon: Uint8Array;
   /** The catalogue artefact, parsed JSON (`catalogue.*.json`). */
   readonly catalogue: unknown;
+  /**
+   * The unknown-word model (`g2p.*.bin`). Without it a word no other source
+   * reads has no reading, and its line is not checked.
+   */
+  readonly g2p?: Uint8Array;
 }
 
 /** A word's reading the user chose (FR-TAQ-06): indices into `words` and its `readings`. */
@@ -108,6 +114,15 @@ export interface ImprovedTrace {
   /** By cost, the metre prior included; `cost` minus `prior` is the matcher's. */
   readonly matches: readonly (MetreMatch & { readonly prior: number })[];
 }
+
+/**
+ * Most bits a guess may cost for a line to be *fits* on it (R-RNK-040): a
+ * reading the model gives about one chance in six or better. Set on the
+ * development lines (docs/evidence/unknown-words.md).
+ */
+export const SURE_GUESS = 2;
+
+const SHADDA = "\u0651";
 
 /** Lexicon sources (R-LEX-001) as the result schema names them. */
 const SOURCE: Record<Source, ReadingSource> = {
@@ -178,9 +193,11 @@ function paritySource(rules: readonly string[], from: readonly Entry[]): Reading
 const confidenceOf = (readings: readonly ReadingResult[]): Confidence | null =>
   readings.length === 0
     ? null
-    : readings.every((r) => ["exception", "lexicon", "plural", "variation"].includes(r.source))
-      ? "lexicon"
-      : "derived";
+    : readings.some((r) => r.rules.includes("R-G2P-001"))
+      ? "model"
+      : readings.every((r) => ["exception", "lexicon", "plural", "variation"].includes(r.source))
+        ? "lexicon"
+        : "derived";
 
 /** The fixes that name a reading of the scan, and a diagnostic for each that does not. */
 function checkFixes(
@@ -227,6 +244,7 @@ export function createEngine(
   config: Partial<EngineConfig> = {},
 ): Engine {
   const lex: Lexicon = openLexicon(artefacts.lexicon);
+  const model: G2pModel | null = artefacts.g2p ? openG2p(artefacts.g2p) : null;
   const artefact: CatalogueArtefact = decodeCatalogue(artefacts.catalogue);
   const feetById = new Map(artefact.feet.map((f) => [f.id, f]));
   const ids = new Set(artefact.metres.map((m) => m.id));
@@ -239,12 +257,13 @@ export function createEngine(
   };
   const base = resolve(DEFAULT_CONFIG, config);
   const lexiconVersion = hash53(artefacts.lexicon);
+  const g2pVersion = artefacts.g2p ? hash53(artefacts.g2p) : null;
   const catalogueVersion = hash53(JSON.stringify(artefact));
   const versionsFor = (c: EngineConfig): Versions => ({
     engine: ENGINE_VERSION,
     lexicon: lexiconVersion,
     catalogue: catalogueVersion,
-    g2p: null,
+    g2p: g2pVersion,
     config: configHash(c),
   });
 
@@ -388,6 +407,7 @@ export function createEngine(
       derived: c.lookupDerived,
       compound: c.lookupCompound,
       noonVariant: c.lookupNoonVariant,
+      model: c.lookupModel,
     };
     for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];
@@ -396,9 +416,15 @@ export function createEngine(
         // The first source with readings (R-LEX-001); one per weight.
         const found = lookupImproved(
           lex,
-          { key: t.key, joins: t.joins, followed: at < lastScanned },
+          {
+            key: t.key,
+            joins: t.joins,
+            followed: at < lastScanned,
+            shadda: t.marks.filter((m) => m.mark === SHADDA).map((m) => m.at),
+          },
           switches,
           c.costs.lookup,
+          model,
         );
         // For the cross-word rules the hamza is a mark of its own, as legacy
         // rewrites it (R-NRM-900), unless another vowel mark was typed there:
@@ -413,7 +439,10 @@ export function createEngine(
             syllables: null,
             cost: r.cost,
             rules: [...r.rules],
-            source: r.source === "derived" || r.source === "compound" ? r.source : SOURCE[r.source],
+            source:
+              r.source === "derived" || r.source === "compound" || r.source === "g2p"
+                ? r.source
+                : SOURCE[r.source],
             entryIds: [...r.ids],
           });
           codes.push({ code: r.weight, rules: [...r.rules], cost: r.cost });
@@ -422,6 +451,8 @@ export function createEngine(
         priced.push(codes);
         if (codes.length === 0)
           diagnostics.push(diagnostic("lex.unknown_word", { start: t.from, end: t.to }));
+        else if (found.readings[0]?.source === "g2p")
+          diagnostics.push(diagnostic("lex.guessed_word", { start: t.from, end: t.to }));
       }
       words.push({
         span: { start: t.from, end: t.to },
@@ -493,7 +524,23 @@ export function createEngine(
       feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),
       cost: m.cost,
     }));
-    return { level: matches.length > 0 ? "fits" : "noFit", words, matches, diagnostics };
+    // A word whose reading is a guess the user has not confirmed (R-G2P-001).
+    const guessed = words.flatMap((w, i) =>
+      w.confidence === "model" && !fix.keep.has(i) ? [i] : [],
+    );
+    if (matches.length === 0 && guessed.length > 0) {
+      // The guesses may miss the word's true weights, so the line cannot be
+      // called broken.
+      diagnostics.push(diagnostic("lex.guess_unfit", words[guessed[0] ?? 0]?.span ?? null));
+      return { level: "notChecked", words, matches, diagnostics };
+    }
+    const sure = (m: MetreMatchResult): boolean =>
+      guessed.every((w) => {
+        const r = words[w]?.readings[m.path?.[w] ?? -1];
+        return r === undefined || r.cost - c.costs.lookup.model <= SURE_GUESS;
+      });
+    const level: Level = matches.length === 0 ? "noFit" : matches.some(sure) ? "fits" : "notSure";
+    return { level, words, matches, diagnostics };
   }
 
   function scanLine(

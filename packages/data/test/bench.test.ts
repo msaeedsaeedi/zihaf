@@ -272,7 +272,7 @@ describe("WP-QA-02: the suite", () => {
       commit: "abc1234",
       date: "2026-12-11",
       runtime: "Bun 1.4.5 on linux-x64",
-      sizes: { engineBrotli: 16545, lexiconBrotli: 794989 },
+      sizes: { engineBrotli: 16545, lexiconBrotli: 794989, g2pBrotli: 65002 },
     });
     expect(text).toContain("| | parity | improved |");
     expect(text).toContain("| ghalib | 75.0% (150 of 200) | 49.5% (99 of 200) |");
