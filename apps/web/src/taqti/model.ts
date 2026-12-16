@@ -10,6 +10,7 @@ import type {
   PoemFixedReading,
   WordAnalysis,
 } from "@zihaf/engine";
+import { lineLetters } from "./letters.ts";
 
 /** A line of the editor that is scanned: its place in the editor and its text. */
 export interface PoemLine {
@@ -84,6 +85,10 @@ export interface Cell {
   readonly flexible: boolean;
   /** Index into the grid's feet, or -1. */
   readonly foot: number;
+  /** The syllable's letters (R-WGT-090), as the joining rules leave them; null where not known. */
+  readonly letters: string | null;
+  /** A cross-word rule changed this syllable: two words meet in it. */
+  readonly joined: boolean;
 }
 
 export interface GridWord {
@@ -145,15 +150,19 @@ export function grid(
   const read = metreWeights(match, metre);
   const footOf = (at: number): number =>
     match.feet?.findIndex((f) => at >= f.first && at <= f.last) ?? -1;
+  const letters = lineLetters(line, match);
   const words = line.words.map((w: WordAnalysis, word): GridWord => {
     const span = match.spans?.[word] ?? { start: 0, end: 0, rules: [] };
     const cells: Cell[] = [];
+    const shown = letters[word] ?? [];
     for (let at = span.start; at < span.end; at++)
       cells.push({
         at,
         weight: read[at] ?? null,
         flexible: match.weights?.[at] === "x",
         foot: footOf(at),
+        letters: shown[at - span.start]?.letters ?? null,
+        joined: shown[at - span.start]?.joined ?? false,
       });
     return {
       word,

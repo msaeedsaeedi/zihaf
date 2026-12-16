@@ -10,11 +10,14 @@ import {
   LEXICON_FORMAT,
   LEXICON_MAGIC,
   MAX_WEIGHT,
+  PIECE_END,
   type Section,
   SOURCES,
+  SPLIT_FLAG,
   type Source,
   unpackId,
   unpackInfo,
+  unpackPieces,
   unpackWeight,
 } from "./format.ts";
 
@@ -29,6 +32,8 @@ export interface Reading {
   readonly sense: number;
   readonly viaParent: boolean;
   readonly shadowed: boolean;
+  /** The letters under each weight (R-WGT-090); null where the lexicon does not settle them. */
+  readonly syllables: readonly string[] | null;
 }
 
 export interface Lexicon {
@@ -64,6 +69,8 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
     nKeys: h[5] ?? 0,
     nRecords: h[6] ?? 0,
     metaBytes: h[7] ?? 0,
+    pieceUnits: h[8] ?? 0,
+    nSyllables: h[9] ?? 0,
   };
   const l = layout(counts);
   if (l.total !== buf.length) throw new Error(`lexicon: ${buf.length} bytes, expected ${l.total}`);
@@ -71,6 +78,8 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
     new Uint32Array(buf.buffer, buf.byteOffset + s.offset, s.bytes / 4);
   const u8 = (s: Section): Uint8Array =>
     new Uint8Array(buf.buffer, buf.byteOffset + s.offset, s.bytes);
+  const u16 = (s: Section): Uint16Array =>
+    new Uint16Array(buf.buffer, buf.byteOffset + s.offset, s.bytes / 2);
   const alphabet = u32(l.alphabet);
   const nodeFirst = u32(l.nodeFirst);
   const nodeFinal = u8(l.nodeFinal);
@@ -97,7 +106,13 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
     s === "" ? [] : s.split(","),
   );
 
-  checkStructure(counts, {
+  let pieceText = "";
+  for (const c of u16(l.pieceText)) pieceText += String.fromCharCode(c);
+  const pieces = pieceText.split(PIECE_END);
+  if (pieces.pop() !== "") throw new Error("lexicon: corrupt artefact (piece text)");
+  const syllables = u16(l.syllables);
+
+  const syllableFirst = checkStructure(counts, {
     alphabet,
     nodeFirst,
     nodeFinal,
@@ -107,6 +122,8 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
     keyFirst,
     records,
     languageSets: languageSets.length,
+    syllables,
+    pieces: pieces.length,
   });
 
   const symbolOf = (cp: number): number => {
@@ -154,6 +171,7 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
     const out: Reading[] = [];
     for (let r = keyFirst[k] ?? 0; r < (keyFirst[k + 1] ?? 0); r++) {
       const info = unpackInfo(records[3 * r + 2] ?? 0);
+      const first = syllableFirst[r] ?? 0;
       out.push({
         weight: unpackWeight(records[3 * r] ?? 0),
         id: unpackId(records[3 * r + 1] ?? 0),
@@ -162,6 +180,14 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
         sense: info.sense,
         viaParent: info.viaParent,
         shadowed: info.shadowed,
+        // Decoded when read: most rows a lookup touches never reach a result.
+        get syllables() {
+          if (!info.split) return null;
+          const of: string[] = [];
+          for (let i = first; i < (syllableFirst[r + 1] ?? 0); i++)
+            of.push(pieces[syllables[i] ?? 0] ?? "");
+          return unpackPieces(key, of);
+        },
       });
     }
     return out;
@@ -191,6 +217,8 @@ interface Arrays {
   readonly keyFirst: Uint32Array;
   readonly records: Uint32Array;
   readonly languageSets: number;
+  readonly syllables: Uint16Array;
+  readonly pieces: number;
 }
 
 /**
@@ -200,8 +228,11 @@ interface Arrays {
  * nodes in post-order after the root, so a non-root node's targets come
  * before it: the graph has no cycle. An edge's skip is the number of keys
  * that sort before its subtree: the node's own key, then earlier siblings'.
+ * A piece's letters are not checked against its keys: a wrong one gives wrong
+ * letters to show, never a fault, and the site checks the file's SHA-256.
+ * Returns where each record's syllables start, and the end of the last.
  */
-function checkStructure(c: Counts, a: Arrays): void {
+function checkStructure(c: Counts, a: Arrays): Uint32Array {
   const bad = (what: string): never => {
     throw new Error(`lexicon: corrupt artefact (${what})`);
   };
@@ -238,6 +269,8 @@ function checkStructure(c: Counts, a: Arrays): void {
   if (a.keyFirst[0] !== 0 || a.keyFirst[c.nKeys] !== c.nRecords) bad("key offsets");
   for (let k = 0; k < c.nKeys; k++)
     if ((a.keyFirst[k + 1] ?? 0) < (a.keyFirst[k] ?? 0)) bad(`key ${k} offsets`);
+  const syllableFirst = new Uint32Array(c.nRecords + 1);
+  let at = 0;
   for (let r = 0; r < c.nRecords; r++) {
     const w = a.records[3 * r] ?? 0;
     const len = w & 15;
@@ -251,7 +284,16 @@ function checkStructure(c: Counts, a: Arrays): void {
     if (origin === 7 ? (id & (2 ** 29 - 1)) !== 0 : origin >= 5 || (id & (2 ** 29 - 1)) === 0)
       bad(`record ${r} id`);
     const info = a.records[3 * r + 2] ?? 0;
-    if (((info >>> 16) & 7) >= SOURCES.length || info >>> 25 !== 0) bad(`record ${r} info`);
+    if (((info >>> 16) & 7) >= SOURCES.length || info >>> 26 !== 0) bad(`record ${r} info`);
     if ((info & 0xffff) >= a.languageSets) bad(`record ${r} language set`);
+    if ((info & SPLIT_FLAG) !== 0) {
+      if (len === 0) bad(`record ${r} syllables`);
+      at += len;
+    }
+    syllableFirst[r + 1] = at;
   }
+  if (at !== c.nSyllables) bad("syllable count");
+  for (let i = 0; i < c.nSyllables; i++)
+    if ((a.syllables[i] ?? 0) >= a.pieces) bad(`syllable ${i} piece`);
+  return syllableFirst;
 }

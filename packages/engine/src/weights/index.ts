@@ -5,6 +5,7 @@ export {
   csTrim,
   type AssignInput,
   guessCode,
+  isVowelPlusH,
   LegacyFault,
   lengthFiveScan,
   lengthFourScan,

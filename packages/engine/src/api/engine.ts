@@ -190,6 +190,20 @@ function paritySource(rules: readonly string[], from: readonly Entry[]): Reading
   return first ? SOURCE[first.source] : "lexicon";
 }
 
+/**
+ * A parity reading's syllables (R-WGT-090): its row's, where the reading is
+ * the row's own. Parity readings are taken after the cross-word rules and
+ * derivation, which change the weights under the row's letters.
+ */
+function ownSyllables(
+  r: { readonly code: string; readonly rules: readonly string[] },
+  from: readonly Entry[],
+): string[] | null {
+  if (from.length !== 1 || r.rules.length > 0) return null;
+  const own = from[0]?.syllables;
+  return own && own.length === r.code.length ? [...own] : null;
+}
+
 const confidenceOf = (readings: readonly ReadingResult[]): Confidence | null =>
   readings.length === 0
     ? null
@@ -321,7 +335,7 @@ export function createEngine(
             // The cross-word rules add to a reading's rules, never replace them.
             return {
               weights: r.code,
-              syllables: null,
+              syllables: ownSyllables(r, from),
               cost: 0,
               rules: [...r.rules],
               source: paritySource(r.rules, from),
@@ -436,7 +450,7 @@ export function createEngine(
           if (readings.some((x) => x.weights === r.weight)) continue;
           readings.push({
             weights: r.weight,
-            syllables: null,
+            syllables: r.syllables === null ? null : [...r.syllables],
             cost: r.cost,
             rules: [...r.rules],
             source:

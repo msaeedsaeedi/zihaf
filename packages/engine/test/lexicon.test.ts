@@ -64,6 +64,7 @@ describe("lexicon records", () => {
       viaParent: true,
       shadowed: true,
       sense: 15,
+      split: true,
     };
     expect(unpackInfo(packInfo(i))).toEqual(i);
     const plain = {
@@ -72,6 +73,7 @@ describe("lexicon records", () => {
       viaParent: false,
       shadowed: false,
       sense: 0,
+      split: false,
     };
     expect(packInfo(plain)).toBe(3);
     expect(unpackInfo(packInfo(plain))).toEqual(plain);

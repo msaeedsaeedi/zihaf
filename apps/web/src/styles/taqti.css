@@ -197,6 +197,19 @@ input.line:focus {
   padding: var(--space-1) 0;
   background: var(--color-surface);
 }
+/* The syllable's letters over its weight (R-WGT-090). */
+.grid .cell .letters {
+  display: block;
+  font-family: var(--font-verse);
+  font-size: var(--size-md);
+  font-weight: 400;
+  line-height: 2;
+  min-block-size: 2em;
+  color: var(--color-fg);
+}
+.word-panel .letters {
+  font-family: var(--font-verse);
+}
 .grid .cell.long {
   color: var(--weight-long);
   font-weight: 700;

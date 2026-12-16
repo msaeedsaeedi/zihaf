@@ -13,6 +13,7 @@ import { KEYMAP, phonetic } from "./keyboard.ts";
 import { ReportPanel } from "../report/ReportPanel.tsx";
 import { lang, t } from "../i18n/store.ts";
 import {
+  type Cell,
   DIACRITICS,
   distinctMatches,
   type Fixes,
@@ -573,11 +574,14 @@ function GridView(p: GridProps) {
     );
     return [w.surface, ...joined.map((x) => x.surface)].join(" ");
   };
-  const explain = (weight: "=" | "-" | null, flexible: boolean): string =>
+  const explain = (c: Cell): string =>
     [
-      weight === "=" ? t("cell.long") : weight === "-" ? t("cell.short") : t("cell.open"),
-      ...(flexible && weight !== null ? [t("cell.flexible")] : []),
+      c.weight === "=" ? t("cell.long") : c.weight === "-" ? t("cell.short") : t("cell.open"),
+      ...(c.flexible && c.weight !== null ? [t("cell.flexible")] : []),
+      ...(c.joined ? [t("cell.joined")] : []),
     ].join(" · ");
+  // Without letters on the whole line the row would be empty.
+  const spelt = p.grid.words.some((w) => w.cells.some((c) => c.letters !== null));
   const open = word === null ? undefined : p.grid.words[word];
   const analysis = word === null ? undefined : p.result.words[word];
   return (
@@ -607,15 +611,19 @@ function GridView(p: GridProps) {
               type="button"
               class={`cell ${c.weight === "=" ? "long" : c.weight === "-" ? "short" : "open"}${c.flexible ? " flexible" : ""}`}
               style={{ gridColumn: c.at + 1, gridRow: 2 }}
-              title={explain(c.weight, c.flexible)}
+              title={explain(c)}
               // The word's button opens the same panel, which lists each
               // cell's explanation; cells are not tab stops of their own.
               tabIndex={-1}
               aria-hidden="true"
               onClick={() => setWord(w.word)}
-              dir="ltr"
             >
-              {showWeight(c.weight, p.notation)}
+              {spelt && (
+                <span class="letters" lang="ur">
+                  {c.letters}
+                </span>
+              )}
+              <span dir="ltr">{showWeight(c.weight, p.notation)}</span>
             </button>
           )),
         )}
@@ -639,8 +647,13 @@ function GridView(p: GridProps) {
             {open.cells.map((c) => (
               <li key={c.at}>
                 <span class="wt">{showWeight(c.weight, p.notation)}</span>{" "}
+                {c.letters !== null && (
+                  <span class="letters" lang="ur" dir="rtl">
+                    {c.letters}
+                  </span>
+                )}{" "}
                 <span lang={lang.value} dir="auto">
-                  {explain(c.weight, c.flexible)}
+                  {explain(c)}
                 </span>
               </li>
             ))}

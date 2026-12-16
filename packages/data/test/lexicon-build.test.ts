@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
-import { HEADER_WORDS, layout, openLexicon, type Section } from "@zihaf/engine";
+import { HEADER_WORDS, layout, openLexicon, type Section, SPLIT_FLAG } from "@zihaf/engine";
 import type { LexRow } from "../src/lexicon/model.ts";
 import {
   alifFinal,
@@ -94,9 +94,8 @@ describe("R-LEX-001: the keys sent to the oracle", () => {
       row("n:2", "دل", { syllables: "دِل" }),
       row("m:3", "دل", { syllables: "دِل" }),
     ]);
-    expect([...r.keys()].sort()).toEqual(
-      ["دل", "دل لگی", "زمین", `${"زمین".slice(0, -1)}ں`, "سہی"].sort(),
-    );
+    // The phrase is not in the artefact at all: no lookup can reach it (#146).
+    expect([...r.keys()].sort()).toEqual(["دل", "زمین", `${"زمین".slice(0, -1)}ں`, "سہی"].sort());
     expect(legacyKeys(r)).toEqual(["دل", "زمین"]);
   });
 });
@@ -233,6 +232,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
           sense: r.sense,
           viaParent: r.viaParent,
           shadowed: r.shadowed,
+          syllables: r.syllables === null ? null : [...r.syllables],
         })),
       );
     expect(lex.readings("جان")[0]?.languages).toEqual(["sanskrit", "persian"]);
@@ -263,9 +263,9 @@ describe("WP-ENG-02: automaton and artefact", () => {
     };
     expect(() => openLexicon(b.subarray(0, 16))).toThrow("truncated header");
     expect(() => openLexicon(edit((c) => (c[0] = 0)))).toThrow("not a lexicon");
-    expect(() => openLexicon(edit((c) => (c[4] = 3)))).toThrow("format 3");
-    // Format 1 had no noon-ghunna source.
-    expect(() => openLexicon(edit((c) => (c[4] = 1)))).toThrow("format 1, expected 2");
+    expect(() => openLexicon(edit((c) => (c[4] = 4)))).toThrow("format 4");
+    // Format 2 had no syllables (R-WGT-090).
+    expect(() => openLexicon(edit((c) => (c[4] = 2)))).toThrow("format 2, expected 3");
     expect(() => openLexicon(b.subarray(0, b.length - 4))).toThrow("expected");
     const longer = new Uint8Array(b.length + 4);
     longer.set(b);
@@ -284,6 +284,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
       nKeys: h[5] ?? 0,
       nRecords: h[6] ?? 0,
       metaBytes: h[7] ?? 0,
+      pieceUnits: h[8] ?? 0,
+      nSyllables: h[9] ?? 0,
     };
     const l = layout(c);
     const get = (x: Uint8Array, s: Section, i: number, size: 1 | 4 = 4): number =>
@@ -296,6 +298,15 @@ describe("WP-ENG-02: automaton and artefact", () => {
       else new DataView(x.buffer).setUint32(s.offset + 4 * i, v, true);
       return x;
     };
+    const putHalf = (s: Section, i: number, v: number): Uint8Array => {
+      const x = b.slice();
+      new DataView(x.buffer).setUint16(s.offset + 2 * i, v, true);
+      return x;
+    };
+    const split =
+      Array.from({ length: c.nRecords }, (_, r) => 3 * r + 2).find(
+        (i) => (get(b, l.records, i) & SPLIT_FLAG) !== 0,
+      ) ?? 0;
     const rootEnd = get(b, l.nodeFirst, 1);
     // A non-root node with an edge, to point it at itself.
     const node = Array.from({ length: c.nNodes }, (_, n) => n).find(
@@ -318,6 +329,10 @@ describe("WP-ENG-02: automaton and artefact", () => {
       ["record 0 id", put(l.records, 1, (6 << 29) >>> 0)],
       ["record 0 info", put(l.records, 2, 7 << 16)],
       ["record 0 language set", put(l.records, 2, 0xffff)],
+      // R-WGT-090: a record that says it has no syllables after all.
+      ["syllable count", put(l.records, split, get(b, l.records, split) & ~SPLIT_FLAG)],
+      ["syllable 0 piece", putHalf(l.syllables, 0, 0xffff)],
+      ["piece text", putHalf(l.pieceText, c.pieceUnits - 1, 0x2a)],
     ];
     for (const [what, x] of cases)
       expect(() => openLexicon(x)).toThrow(`corrupt artefact (${what})`);
@@ -386,6 +401,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
                   sense: 0,
                   viaParent: false,
                   shadowed: false,
+                  syllables: null,
                 },
               ],
             ]),
@@ -481,7 +497,11 @@ describe("WP-ENG-02: the committed lexicon (QR-06)", async () => {
 
   test("WP-ENG-02: every key reads back its readings", () => {
     expect(lex.keys).toBe(readings.size);
-    expect(readings.size).toBeGreaterThan(80_000);
+    // Every single word of the lexicon, and besides them only ں variants.
+    const words = new Set(rows.map((r) => r.key).filter((k) => !k.includes(" ")));
+    expect([...words].filter((k) => !readings.has(k))).toEqual([]);
+    for (const [key, rs] of readings)
+      if (!words.has(key)) expect(rs.every((r) => r.source === "noon-ghunna")).toBe(true);
     const bad: string[] = [];
     for (const [key, rs] of readings) {
       const got = lex.readings(key);

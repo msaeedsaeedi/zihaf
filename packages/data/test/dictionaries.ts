@@ -51,7 +51,16 @@ function legacyDictionary(): Lexicon {
         const n = ids[owner[k] ?? k] ?? 0;
         const source: Source = n === -1 ? "alif-final" : n < 0 ? "exception" : "base";
         const id = n === -1 ? "" : n < 0 ? `e:${-n}` : `m:${n}`;
-        return { weight, id, source, languages: [], sense: 0, viaParent: false, shadowed: false };
+        return {
+          weight,
+          id,
+          source,
+          languages: [],
+          sense: 0,
+          viaParent: false,
+          shadowed: false,
+          syllables: null,
+        };
       }),
     );
   }
