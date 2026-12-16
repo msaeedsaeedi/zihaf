@@ -26,6 +26,7 @@ const metre = (
   group,
   nameUr: "بحر",
   nameEn: "Bahr",
+  family: "m",
   frequency: "common",
   usage: 1,
   pattern,

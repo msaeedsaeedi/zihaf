@@ -40,7 +40,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `entryIds` | list of text | Lexicon rows used (provenance) |
 | **Metre match** |  |  |
 | `metreId` | text | Stable catalogue ID |
-| `family`, `frequency` | text \| null, common \| occasional \| rare | Metre family (null until the catalogue artefact carries it) and frequency class |
+| `family`, `frequency` | text, common \| occasional \| rare | Metre family, as the ID of its first metre, and frequency class |
 | `variant` | base \| finalShort \| caesuraShort \| both | Which expanded pattern matched |
 | `path` | list of integers \| null | Chosen reading index per word, into its `readings` (an izafat code names the reading it came from, R-CRW-010); -1 for a word not scanned or a joined و (R-CRW-020). Null for Hindi and zamzama, whose machines keep no path (R-MTR-020) |
 | `weights` | Weights \| null | Weights along the chosen path, after the cross-word rules; null with `path` |
@@ -59,11 +59,11 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 |------------------------|--------------------------|----------------------------------------------------------------------------------------------------------|
 | **Poem result** |  |  |
 | `lines` | list of line results |  |
-| `dominant` | metre ID, margin \| null | When one metre dominates; margin as clear or close. Null until WP-ENG-07 |
-| `outliers` | list of line indices | Lines that do not match the dominant metre; empty while `dominant` is null |
+| `dominant` | `metreId`, `family`, `margin` \| null | The poem's metre (R-POEM-010): the family most checked lines fit, the metre of it that is the best match of the most lines, and the margin, clear or close. The pin, when a metre is pinned. Null when no family fits most lines, and in the parity profile |
+| `outliers` | list of line indices | Checked lines with no match in the dominant family; empty while `dominant` is null |
 | **Islah result** |  |  |
 | `line` | line result | The line being diagnosed |
-| `poemMetre` | metre ID | The pinned metre used as context, if any; the dominant metre from WP-ENG-07 |
+| `poemMetre` | metre ID | The metre the line is held to: the pinned metre, or the poem's when its margin is clear (R-ISL-020); then the candidates are metres of its family. Null otherwise |
 | `hedged` | boolean | True when no poem or pinned metre was available |
 | `candidates` | list of candidates | Nearest metres, cheapest first, at most ten (R-ISL-010); empty for a line not checked and in the parity profile (WP-ENG-08) |
 | **Candidate** |  |  |

@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// R-POEM-010: the poem's metre from line results made by hand, so each rule
+// of the choice is seen alone. Real poems: packages/data/test/poem.test.ts.
+
+import { describe, expect, test } from "bun:test";
+import {
+  dominantMetre,
+  type Level,
+  type LineResult,
+  type MetreMatchResult,
+  poemResult,
+} from "../src/index.ts";
+
+const ORDER = new Map(["a1", "a2", "b1", "c1"].map((id, i) => [id, i]));
+
+/** A line from `metre:cost` matches, cheapest first; a metre's family is its letter's first metre. */
+const line = (matches: string, level?: Level): LineResult => ({
+  input: matches,
+  level: level ?? (matches === "" ? "noFit" : "fits"),
+  margin: null,
+  words: [],
+  matches: matches
+    .split(" ")
+    .filter((m) => m !== "")
+    .map((m): MetreMatchResult => {
+      const [id = "", cost] = m.split(":");
+      return {
+        metreId: id,
+        family: `${id[0]}1`,
+        frequency: "common",
+        variant: "base",
+        path: null,
+        weights: null,
+        feet: null,
+        spans: null,
+        cost: Number(cost),
+      };
+    }),
+  diagnostics: [],
+  versions: { engine: "", lexicon: "", catalogue: "", g2p: null, config: "" },
+  work: { states: 0, edges: 0, ops: 0 },
+});
+const choose = (...ls: LineResult[]) => dominantMetre(ls, ORDER);
+
+describe("R-POEM-010: the metre of a poem", () => {
+  test("the family most lines fit wins, even where another is cheaper on a line", () => {
+    expect(choose(line("b1:0 a1:5"), line("a1:5"), line("a1:5"))).toEqual({
+      metreId: "a1",
+      family: "a1",
+      margin: "clear",
+    });
+  });
+
+  test("lines in different metres of one family count together", () => {
+    const d = choose(line("a1:0"), line("a2:0"), line("a2:0"), line("b1:0"));
+    // The poem is named by the metre most of its lines are in.
+    expect(d).toEqual({ metreId: "a2", family: "a1", margin: "clear" });
+    // Equal counts: the earlier in search order.
+    expect(choose(line("a2:0"), line("a1:0"))?.metreId).toBe("a1");
+    // A line that fits two metres of the family is one line, at its cheaper cost.
+    const both = line("a1:0 a2:9 b1:5");
+    expect(choose(both, both)).toEqual({ metreId: "a1", family: "a1", margin: "clear" });
+    expect(choose(line("a1:0 a2:0 b1:0"), line("b1:0"), line("b1:0"), line("a1:0"))?.family).toBe(
+      "b1",
+    );
+  });
+
+  test("equal lines are settled by total cost, then search order; a small lead is close", () => {
+    const pair = (b: number) => choose(line(`a1:0 b1:${b}`), line("a1:0 b1:0"));
+    expect(pair(3)).toMatchObject({ family: "a1", margin: "close" });
+    expect(pair(4)).toMatchObject({ family: "a1", margin: "clear" });
+    expect(choose(line("b1:0 a1:1"), line("b1:0 a1:0"))?.family).toBe("b1");
+    expect(choose(line("b1:0 a1:0"), line("b1:0 a1:0"))).toMatchObject({
+      family: "a1",
+      margin: "close",
+    });
+    // One line more is a clear lead at any cost.
+    expect(choose(line("a1:9 b1:0"), line("a1:9 b1:0"), line("a1:9"))?.margin).toBe("clear");
+  });
+
+  test("more than half of the checked lines must fit it, and at least two", () => {
+    expect(choose()).toBeNull();
+    expect(choose(line("a1:0"))).toBeNull();
+    expect(choose(line("a1:0"), line(""))).toBeNull();
+    expect(choose(line("a1:0"), line("a1:0"), line(""), line(""))).toBeNull();
+    expect(choose(line("a1:0"), line("a1:0"), line(""))?.family).toBe("a1");
+    expect(choose(line(""), line(""))).toBeNull();
+    // A line that was not checked says nothing either way.
+    const not = line("", "notChecked");
+    expect(choose(line("a1:0"), line("a1:0"), not, not, not)?.family).toBe("a1");
+    expect(choose(line("a1:0"), not)).toBeNull();
+    // One that is not sure has matches, and they count.
+    expect(choose(line("a1:0", "notSure"), line("a1:0", "notSure"))?.family).toBe("a1");
+  });
+
+  test("outliers are the checked lines with no match in the family", () => {
+    const ls = [
+      line("a1:0"),
+      line(""),
+      line("", "notChecked"),
+      line("b1:0 a2:7"),
+      line("b1:0"),
+      line("a1:0"),
+    ];
+    const r = poemResult(ls, ORDER, null);
+    expect(r.dominant?.family).toBe("a1");
+    expect(r.outliers).toEqual([1, 4]);
+    expect(r.lines).toEqual(ls);
+    expect(poemResult([line("a1:0"), line("b1:0")], ORDER, null)).toMatchObject({
+      dominant: null,
+      outliers: [],
+    });
+  });
+
+  test("R-RNK-060: a pinned metre is the poem's, whatever its lines fit", () => {
+    const r = poemResult([line(""), line("a1:0"), line("", "notChecked")], ORDER, {
+      id: "a2",
+      family: "a1",
+    });
+    expect(r.dominant).toEqual({ metreId: "a2", family: "a1", margin: "clear" });
+    expect(r.outliers).toEqual([0]);
+  });
+});

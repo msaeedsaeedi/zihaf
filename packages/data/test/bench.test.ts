@@ -18,6 +18,7 @@ import {
 } from "../src/behaviour.ts";
 import {
   type BenchEngine,
+  type BenchLine,
   benchJson,
   benchmark,
   parseVariants,
@@ -164,7 +165,7 @@ describe("WP-QA-02: the suite", () => {
     // matches metre "m" when it has "m"; one unit of work per line. Each line
     // takes as many milliseconds as it has characters.
     let cost = 0;
-    const fake: BenchEngine<{ strict: boolean }> = {
+    const fake: BenchEngine<{ strict: boolean }, BenchLine> = {
       scanLine: (text, o) => {
         cost = text.length;
         return {
@@ -174,6 +175,7 @@ describe("WP-QA-02: the suite", () => {
           work: w(1, 2, 3),
         };
       },
+      poemOf: () => ({ dominant: null }),
     };
     const lines: CorpusLine[] = [
       { corpus: "verse", id: "1", text: "ok m" },
@@ -227,11 +229,18 @@ describe("WP-QA-02: the suite", () => {
 
   test("BM-ACC-01: labelled lines are scored from the same scans; other lines are not", () => {
     const scanned: string[] = [];
-    const fake: BenchEngine<{ swap: boolean }> = {
+    const fake: BenchEngine<{ swap: boolean }, BenchLine> = {
       scanLine: (text, o) => {
         scanned.push(text);
         const found = text.split(" ").map((metreId, cost) => ({ metreId, cost }));
         return { level: "fits", matches: o?.swap ? [] : found, work: w(1, 1, 1) };
+      },
+      // The poem's metre is its first line's first, if it has one.
+      poemOf: (ls) => {
+        const metreId = ls[0]?.matches[0]?.metreId;
+        return {
+          dominant: metreId === undefined ? null : { metreId, family: "", margin: "close" },
+        };
       },
     };
     const input = {
@@ -261,6 +270,14 @@ describe("WP-QA-02: the suite", () => {
       { lines: 2, first: 1, any: 2, wrong: 0, none: 0 },
       { lines: 2, first: 0, any: 0, wrong: 0, none: 2 },
     ]);
+    // BM-ACC-02, from the same scans: one poem of two lines, so one excerpt of two.
+    const tally = { poems: 1, right: 1, clearRight: 0, wrong: 0, none: 0, close: 1 };
+    expect(results[0]?.poems?.slice(0, 3)).toEqual([
+      { size: null, ...tally },
+      { size: 2, ...tally },
+      { size: 4, poems: 0, right: 0, clearRight: 0, wrong: 0, none: 0, close: 0 },
+    ]);
+    expect(results[1]?.poems?.[0]).toMatchObject({ right: 0, none: 1 });
     expect(scanned).toHaveLength(6);
     // --json keeps the missed lines: a Map would be written as {}.
     const json = JSON.parse(benchJson({ commit: "abc", results })) as {
@@ -324,6 +341,12 @@ describe("WP-QA-02: the suite", () => {
         byMetre: [{ metre: "m1", poems: 7, lines: 200, first: 3, any: fits, wrong: 1, none: 2 }],
         misses: new Map(),
       },
+      // Only a variant that chose a metre has rows.
+      poems: [
+        name === "parity"
+          ? { size: null, poems: 9, right: 0, clearRight: 0, wrong: 0, none: 9, close: 0 }
+          : { size: null, poems: 9, right: 6, clearRight: 4, wrong: 1, none: 2, close: 2 },
+      ],
     });
     const text = benchReport([r("parity", 150), r("improved", 99)], {
       commit: "abc1234",
@@ -361,6 +384,8 @@ describe("WP-QA-02: the suite", () => {
     );
     expect(text).toContain("| wrong metre | 0.5% (1 of 200) | 0.5% (1 of 200) |");
     expect(text).toContain("| no match | 24.5% (49 of 200) | 50.0% (100 of 200) |");
+    expect(text).toContain("| improved | whole ghazal | 9 | 66.7% (6) | 80.0% of 5 | 2 | 1 | 2 |");
+    expect(text).not.toContain("| parity | whole ghazal |");
     expect(text).toContain("### improved, by labelled metre");
     expect(text).toContain("| `m1` | 7 | 200 | 3 | 99 (49.5%) | 1 | 2 |");
     expect(text).toContain("Development data, not a held-out result");

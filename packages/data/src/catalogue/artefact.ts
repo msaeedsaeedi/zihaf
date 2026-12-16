@@ -23,6 +23,7 @@ export function catalogueArtefact(
       group: m.group,
       nameUr: m.nameUr,
       nameEn: m.nameEn,
+      family: m.family,
       frequency: m.frequency,
       usage: m.usage,
       pattern: m.pattern,

@@ -451,7 +451,7 @@
           "type": "string"
         },
         "family": {
-          "type": ["string", "null"]
+          "type": "string"
         },
         "frequency": {
           "type": "string",
@@ -548,12 +548,15 @@
                 "metreId": {
                   "type": "string"
                 },
+                "family": {
+                  "type": "string"
+                },
                 "margin": {
                   "type": "string",
                   "enum": ["clear", "close"]
                 }
               },
-              "required": ["metreId", "margin"],
+              "required": ["metreId", "family", "margin"],
               "additionalProperties": false
             },
             {

@@ -21,7 +21,7 @@ import {
   type Profile,
 } from "@zihaf/engine";
 import { CliError, DEFAULT_DATA } from "./artefacts.ts";
-import { islahText, lineText, metreRow, metreText, versionsText } from "./text.ts";
+import { islahText, metreRow, metreText, poemText, versionsText } from "./text.ts";
 
 /** What the command touches outside itself, so tests can run it in process. */
 export interface Io {
@@ -265,9 +265,7 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
   if (command === "scan") {
     // The configuration is the engine's, set when it was created.
     const r = OPERATIONS.scanPoem.run(engine, { lines: texts });
-    return print(r, () =>
-      r.lines.map((l, i) => lineText(engine, l, input[i]?.n ?? i + 1)).join("\n"),
-    );
+    return print(r, () => poemText(engine, r, (i) => input[i]?.n ?? i + 1));
   }
 
   if (v.metre !== undefined && OPERATIONS.getMetre.run(engine, { id: v.metre }) === null)
@@ -284,7 +282,8 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
     ...(profile !== undefined && { profile }),
     ...(v.metre !== undefined && { metre: v.metre }),
   });
-  // Without --focus the engine takes the first line that does not fit;
+  // Without --focus the engine takes the first line off the poem's metre, or
+  // else the first that does not fit;
   // identical lines scan alike, so the first copy of its text is that line.
   const shown =
     (focus === undefined ? input.find((l) => l.text === r.line.input) : input[focus])?.n ?? 0;

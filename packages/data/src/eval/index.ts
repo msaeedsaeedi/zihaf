@@ -4,3 +4,4 @@ export * from "./stats.ts";
 export * from "./compare.ts";
 export * from "./plan.ts";
 export * from "./labelled.ts";
+export * from "./poem.ts";

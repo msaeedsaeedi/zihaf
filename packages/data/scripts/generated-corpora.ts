@@ -17,7 +17,13 @@ import { parseArgs } from "node:util";
 import { createEngine, PROFILES } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readMetreLabels, readTable } from "../src/corpus/index.ts";
-import { breakVerse, islahReport, scoreIslah, wordBound } from "../src/generated/islah.ts";
+import {
+  breakVerse,
+  islahReport,
+  scoreInPoem,
+  scoreIslah,
+  wordBound,
+} from "../src/generated/islah.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 import { writeAll } from "../src/write.ts";
@@ -101,10 +107,18 @@ const verse = breakVerse(
   vocab,
   v.seed,
 );
+// Each broken line's ID is its own, `poem:n`, and the operation.
+const inPoem = verse.map((line) => {
+  const own = ghalib.find((r) => line.id === `${r.poem}:${r.n}:${line.op}`);
+  const poem = ghalib.filter((r) => r.poem === own?.poem);
+  if (!own) throw new Error(`no line ${line.id}`);
+  return { line, lines: poem.map((r) => r.text), at: poem.indexOf(own) };
+});
 const islah = islahReport(
   scoreIslah(engine, broken),
   scoreIslah(engine, verse),
   wordBound(broken, metres, vocab),
+  scoreInPoem(engine, inPoem, metres),
 );
 const report = generatedReport(runs, { seed: v.seed, perForm, commit }, islah);
 if (v.report) await Bun.write(join(ROOT, "docs", "evidence", "generated-corpora.md"), report);

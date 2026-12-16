@@ -4,8 +4,8 @@
 // packages/data/scripts/build-catalogue.ts. The engine trusts nothing in it:
 // decodeCatalogue checks every field and throws on the first fault.
 
-// Format 2 adds the feet (R-MTR-060).
-export const CATALOGUE_FORMAT = 2;
+// Format 2 added the feet (R-MTR-060); format 3 adds the families (R-POEM-010).
+export const CATALOGUE_FORMAT = 3;
 
 export const METRE_GROUPS = ["regular", "rubai", "hindi", "zamzama"] as const;
 export type MetreGroup = (typeof METRE_GROUPS)[number];
@@ -31,6 +31,11 @@ export interface CatalogueMetre {
   readonly group: MetreGroup;
   readonly nameUr: string;
   readonly nameEn: string;
+  /**
+   * ID of the family's first metre. Lines of one poem may be in any metre of
+   * a family (R-POEM-010, R-POEM-020).
+   */
+  readonly family: string;
   readonly frequency: MetreFrequency;
   /** Legacy usage flag (1 used, 0 not used); null outside the regular metres. */
   readonly usage: number | null;
@@ -107,6 +112,7 @@ function metre(v: unknown, i: number): CatalogueMetre {
     group,
     nameUr: text(o["nameUr"], `${at} nameUr`),
     nameEn: text(o["nameEn"], `${at} nameEn`),
+    family: text(o["family"], `${at} family`),
     frequency: oneOf(o["frequency"], METRE_FREQUENCIES, `${at} frequency`),
     usage: usage as number | null,
     pattern,
@@ -163,6 +169,12 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     );
     if (named.length !== parts.length || named.some((p, k) => p !== parts[k]))
       fail(`metre ${i} feet`, `${m.feet.join("|")} do not spell ${m.pattern}`);
+  });
+  // A family is named by its first metre, so each has one name (L-27).
+  metres.forEach((m, i) => {
+    const at = seen.get(m.family) ?? Number.POSITIVE_INFINITY;
+    if (at > i || metres[at]?.family !== m.family)
+      fail(`metre ${i} family`, `${m.family} is not the first metre of a family`);
   });
   return { format: CATALOGUE_FORMAT, feet, metres };
 }

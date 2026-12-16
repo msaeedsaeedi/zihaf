@@ -79,6 +79,52 @@ export function scoreIslah(engine: Engine, lines: readonly BrokenLine[]): IslahS
   return s;
 }
 
+/** A broken line in its place among its poem's other lines, as written. */
+export interface LineInPoem {
+  readonly line: BrokenLine;
+  readonly lines: readonly string[];
+  readonly at: number;
+}
+
+export interface PoemScore {
+  readonly lines: number;
+  /** The poem settles no metre, or only closely, so the result is hedged (R-ISL-020). */
+  readonly hedged: number;
+  /** Held to a metre of the true one's family. */
+  readonly right: number;
+  /** On the lines held to a metre: the broken word first, and among those named. */
+  readonly first: number;
+  readonly among: number;
+  readonly named: number;
+}
+
+/** Islah with the poem as context and no metre given (FR-ISL-04; R-ISL-020). */
+export function scoreInPoem(
+  engine: Engine,
+  xs: readonly LineInPoem[],
+  metres: readonly Metre[],
+): PoemScore {
+  const family = new Map(metres.map((m) => [m.id, m.family]));
+  const s = { lines: xs.length, hedged: 0, right: 0, first: 0, among: 0, named: 0 };
+  for (const { line, lines, at } of xs) {
+    const put = lines.map((l, i) => (i === at ? line.text : l));
+    const r = engine.islah(put, at, { profile: "improved" });
+    if (r.poemMetre === null) {
+      s.hedged++;
+      continue;
+    }
+    if (family.get(r.poemMetre) === family.get(line.metre)) s.right++;
+    const c = r.candidates[0];
+    if (!c) continue;
+    const named = namedWords(c);
+    const first = c.deviations[0]?.word;
+    s.named += named.size;
+    if (first !== undefined && isBroken(line, first)) s.first++;
+    if ([...named].some((w) => isBroken(line, w))) s.among++;
+  }
+  return s;
+}
+
 /**
  * Development lines that fit their poem's metre, each broken in one word with
  * a word of `vocab`, so that the engine finds no reading of it in that metre.
@@ -185,7 +231,12 @@ export function wordBound(
 const pct = (x: number): string => `${(100 * x).toFixed(1)}%`;
 
 /** The islah section of docs/evidence/generated-corpora.md. */
-export function islahReport(generated: IslahScore, verse: IslahScore, bound: Bound): string[] {
+export function islahReport(
+  generated: IslahScore,
+  verse: IslahScore,
+  bound: Bound,
+  poem: PoemScore,
+): string[] {
   const row = (name: string, s: IslahScore): string => {
     const of = (n: number, d = s.lines): string => (d === 0 ? "–" : pct(n / d));
     return `| ${name} | ${s.lines} | ${of(s.first)} | ${of(s.among)} | ${(s.named / s.lines).toFixed(1)} of ${(s.words / s.lines).toFixed(1)} | ${of(s.metreFirst)} | ${of(s.metreTop3)} | ${of(s.noFitTop3, s.noFit)} (${s.noFit}) |`;
@@ -199,6 +250,8 @@ export function islahReport(generated: IslahScore, verse: IslahScore, bound: Bou
     "|---|--:|--:|--:|--:|--:|--:|--:|",
     row("Generated", generated),
     row("Ghalib", verse),
+    "",
+    `**In the poem.** The same ${poem.lines} Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for ${pct(poem.right / poem.lines)} of them, clear and of another for ${poem.lines - poem.hedged - poem.right}, and not settled for ${poem.hedged}, where the result is hedged. Over all ${poem.lines}, a hedged line counting as a miss, the broken word is among the words named on ${pct(poem.among / poem.lines)} and first on ${pct(poem.first / poem.lines)}; ${(poem.named / (poem.lines - poem.hedged)).toFixed(1)} words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.`,
     "",
     `**What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain ${pct(bound.single)} of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about ${pct(bound.best)} of them (\`wordBound\`, \`packages/data/src/generated/islah.ts\`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.`,
     "",
