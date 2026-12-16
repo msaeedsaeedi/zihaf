@@ -253,7 +253,7 @@ The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, s
 4. If no fixed-length metre dominates, test for free verse: all lines built from the same foot.
 5. With the metre chosen, each flexible syllable is settled by its column: long if the other lines have long there, short if short. A two-line poem may stay ambiguous; eight lines are usually enough [@R1]. Confidence says so.
 
-**Implementation.** WP-ENG-07 (#31), improved profile, steps 1 to 3: `packages/engine/src/api/poem.ts`. It reads line results only, so `Engine.poemOf` chooses again from lines a caller has kept. On the 168 labelled development ghazals it names Pritchett's family for 166; the runs of two to eight lines are in `docs/evidence/benchmark.md` (BM-ACC-02). Not built yet: free verse (step 4, R-POEM-030, #31) and the columns (step 5, R-POEM-040, #174).
+**Implementation.** WP-ENG-07 (#31), improved profile, steps 1 to 3: `packages/engine/src/api/poem.ts`. It reads line results only, so `Engine.poemOf` chooses again from lines a caller has kept. On the 168 labelled development ghazals it names Pritchett's family for 165, one other for 1 and none for 2; the runs of two to eight lines are in `docs/evidence/benchmark.md` (BM-ACC-02). Not built yet: free verse (step 4, R-POEM-030, #31) and the columns (step 5, R-POEM-040, #174).
 
 ## Repair suggestions {#sec-repair}
 
