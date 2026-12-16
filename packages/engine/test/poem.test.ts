@@ -87,6 +87,11 @@ describe("R-POEM-010: the metre of a poem", () => {
     // A line that fits nothing or was not checked does not make it three.
     expect(choose(line("a1:0 c1:1"), line("b1:0 c1:2"), line(""))).toBeNull();
     expect(choose(line("a1:0 c1:1"), line("b1:0 c1:2"), line("", "notChecked"))).toBeNull();
+    // A strained family does not stand in the way of one that two lines fit as they are.
+    expect(choose(line("a1:0 c1:1"), line("b1:0 c1:2"), line("b1:9"))).toMatchObject({
+      family: "b1",
+      margin: "clear",
+    });
     // Three lines that agree are evidence enough.
     expect(choose(line("a1:0 c1:4"), line("b1:0 c1:4"), line("c1:0"))?.family).toBe("c1");
   });

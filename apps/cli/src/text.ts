@@ -45,7 +45,7 @@ export function poemText(engine: Engine, r: PoemResult, at: (i: number) => numbe
     r.lines.filter((l) => l.level !== "notChecked").length > 1
   )
     // The parity profile chooses no metre for a poem, so it says nothing (R-POEM-001).
-    out.push("poem: the lines share no one metre");
+    out.push("poem: no one metre fits most of the lines");
   return out.join("\n");
 }
 

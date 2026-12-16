@@ -158,7 +158,7 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect((await zihaf(["scan"], C02)).out).not.toContain("poem:");
     const two = `${C02}\n${C03}`;
     expect((await zihaf(["scan"], two)).out.trimEnd()).toEndWith(
-      "\npoem: the lines share no one metre",
+      "\npoem: no one metre fits most of the lines",
     );
     expect((await zihaf(["scan", "--profile", "parity"], two)).out).not.toContain("poem:");
     const held = await zihaf(["islah"], `${C02}\n\n${C02}\n${C03}\n${C02}`);

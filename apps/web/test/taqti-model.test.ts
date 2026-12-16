@@ -246,6 +246,14 @@ describe("WP-WEB-03: small parts", () => {
       );
     });
 
+    test("two lines that only share a third metre at a strain are still apart", () => {
+      // Pritchett: hazaj ashtar, and ramal mashkul musakkan (ADR-033). Both can be read in hindi.
+      const pair = ["کہتے ہو نہ دیں گے ہم دل اگر پڑا پایا", "میں اور بزمِ مے سے یوں تشنہ کام آؤں"];
+      const [a, b] = pair.map((l) => new Set(engine.scanLine(l).matches.map((m) => m.family)));
+      expect([...(a ?? [])].filter((f) => b?.has(f)).length).toBeGreaterThan(0);
+      expect(say(pair)).toEqual({ ...nothing, apart: true });
+    });
+
     test("a line that was not checked is no break, but not every line fits", () => {
       expect(say([C02, UNKNOWN, C02])).toEqual({ ...nothing, metreId: id(C02) });
     });

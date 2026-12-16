@@ -19,7 +19,8 @@ export const CLOSE_COST = 3;
  * Most that a family fitting two lines only may cost over those lines' own
  * cheapest matches, in total. Two lines in different metres often share some
  * third one by dearer readings; two lines of one poem seldom cost more than
- * this to read together (ADR-034). More lines are evidence enough.
+ * this to read together (ADR-034). Three lines in one family are evidence
+ * enough.
  */
 export const MAX_PAIR_STRAIN = 2;
 
@@ -61,11 +62,14 @@ export function dominantMetre(
       votes.set(family, v);
     }
   const at = (id: string): number => order.get(id) ?? Number.POSITIVE_INFINITY;
-  const [top, next] = [...votes.values()].sort(
+  const strained = (v: Vote): boolean => v.lines === 2 && v.cost - v.alone > MAX_PAIR_STRAIN;
+  const ranked = [...votes.values()].sort(
     (a, b) => b.lines - a.lines || a.cost - b.cost || at(a.family) - at(b.family),
   );
+  // A strained family cannot be the poem's, but it still counts as a runner-up.
+  const first = ranked.findIndex((v) => !strained(v));
+  const [top, next] = first < 0 ? [] : ranked.slice(first);
   if (!top || top.lines < MIN_POEM_LINES || 2 * top.lines <= checked.length) return null;
-  if (top.lines === 2 && top.cost - top.alone > MAX_PAIR_STRAIN) return null;
   const [metreId] = [...top.metres].sort(([a, n], [b, m]) => m - n || at(a) - at(b))[0] ?? [
     top.family,
   ];
