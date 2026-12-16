@@ -23,7 +23,7 @@ import { built, ROOT, rows } from "./dictionaries.ts";
 const ALL: LookupSwitches = { derived: true, compound: true, noonVariant: true };
 const NONE: LookupSwitches = { derived: false, compound: false, noonVariant: false };
 const look = (key: string, sw: LookupSwitches, joins: number[] = []) =>
-  lookupImproved(built, { key, joins }, sw);
+  lookupImproved(built, { key, joins }, sw).readings;
 const has = (key: string): boolean => built.find(key) >= 0 && built.readings(key).length > 0;
 
 describe("R-LEX-001: the improved lookup takes the first source with readings", () => {
