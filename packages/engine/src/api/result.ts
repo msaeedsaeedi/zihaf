@@ -167,7 +167,7 @@ export interface PoemResult {
   readonly lines: LineResult[];
   /** Null when no family fits most of the lines, and in the parity profile (R-POEM-001). */
   readonly dominant: Dominant | null;
-  /** Checked lines not in the poem's metre, as indices into `lines`; empty while there is none. */
+  /** Checked lines not in the poem's metre (with a pin, not in the pin itself), as indices into `lines`; empty while there is none. */
   readonly outliers: number[];
 }
 

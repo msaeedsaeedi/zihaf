@@ -6,12 +6,12 @@ status: proposed
 
 **Context.** A scan of a poem must choose one metre and list the lines off it (FR-TAQ-02, WP-ENG-07, #31). The design (§6, "Stage 8") was to score every line against every metre, 0 for a match and otherwise the capped islah cost, and to take the metre with the lowest total. Islah takes about 8 ms a line, so that would cost a long poem far more than its scan. It also left open what the candidates are: a ghazal may mix, line by line, metres that the catalogue lists apart (`--=`{.wt} and `==`{.wt} at the end of khafif), and the lines of a rubai may be in different rubai metres.
 
-Before building, the choice was measured on the 168 development ghazals that have Pritchett's metre (ADR-033), whole and cut into excerpts, and on made-up poems whose lines each come from a ghazal in a different family. These are development data. The last column comes from a one-off script (2,000 mixed poems of each length); the others, for the rule as decided, are in `docs/evidence/benchmark.md` (BM-ACC-02).
+Before building, the choice was measured on the 168 development ghazals that have Pritchett's metre (ADR-033), whole and cut into excerpts, and on made-up poems whose lines each come from a ghazal in a different family. These are development data. The last column comes from a one-off script that ran the rule as decided on 2,000 mixed poems of each length; the others, for the rule as decided, are in `docs/evidence/benchmark.md` (BM-ACC-02).
 
 | Lines | Metre right, by family | Right, when the choice is clear | Mixed lines given a metre |
 |---|--:|--:|--:|
-| 2 | 88.6% of 1,079 | 99.4% | 7.0% |
-| 4 | 97.8% of 497 | 100% | 1.6% |
+| 2 | 88.6% of 1,079 | 99.4% | 6.8% |
+| 4 | 97.8% of 497 | 100% | 1.7% |
 | 6 | 99.3% of 298 | 100% | 0.7% |
 | 8 | 100% of 198 | 100% | 0.1% |
 | whole ghazal | 98.2% of 168 | 100% | – |
@@ -23,7 +23,7 @@ A line that fits no metre was charged 8, 12, 16, 24 or 1,000. Before the bar of 
 - The candidates are the catalogue's metre families (`family` in `data/catalogue/metres.tsv`). The 12 rubai metres are one family, so a rubai needs no rule of its own. The catalogue artefact carries the family (format 3).
 - The poem's metre is the family that the most checked lines fit. On equal lines, it is the one with the lowest total cost, then the earlier in search order. A line that was not checked has no say.
 - It must fit at least two lines, and more than half of the checked ones. Otherwise the poem has no metre.
-- The choice is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. On two-line excerpts, choices with a lead of 3 or less were right in 64 of 102 cases.
+- The choice is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. On two-line excerpts, 23 of the 43 close choices were right, against 933 of the 939 clear ones.
 - Islah holds a line to the poem's metre only when it is clear (R-ISL-020).
 - The choice reads line results alone, so the web worker makes it again after an edit without scanning the other lines (FR-TAQ-04).
 

@@ -172,8 +172,8 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
   });
   // A family is named by its first metre, so each has one name (L-27).
   metres.forEach((m, i) => {
-    const head = metres[seen.get(m.family) ?? -1];
-    if (head?.family !== m.family)
+    const at = seen.get(m.family) ?? Number.POSITIVE_INFINITY;
+    if (at > i || metres[at]?.family !== m.family)
       fail(`metre ${i} family`, `${m.family} is not the first metre of a family`);
   });
   return { format: CATALOGUE_FORMAT, feet, metres };

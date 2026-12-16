@@ -100,6 +100,10 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
     expect(err(artefact(metre({ family: "none" })))).toBe(
       "catalogue: metre 0 family: none is not the first metre of a family",
     );
+    // The metre that names the family comes before its others.
+    expect(err(artefact(b, a))).toBe(
+      "catalogue: metre 0 family: a is not the first metre of a family",
+    );
     // c names b, which is itself in a's family.
     expect(err(artefact(a, b, metre({ id: "c", legacyIndex: 2, family: "b" })))).toBe(
       "catalogue: metre 2 family: b is not the first metre of a family",
