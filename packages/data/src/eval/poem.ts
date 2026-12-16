@@ -23,6 +23,42 @@ export interface PoemTally {
   readonly close: number;
 }
 
+export interface MixedPairs {
+  readonly pairs: number;
+  /** Pairs given one metre, which no pair should be. */
+  readonly given: number;
+}
+
+/**
+ * The first lines of every two labelled poems of different families, as a
+ * poem of two lines: how often `choose` still gives it a metre. Some lines do
+ * scan in both metres, so 0 is not expected.
+ */
+export function mixedPairs<R>(
+  truth: readonly Truth[],
+  scans: ReadonlyMap<string, R>,
+  choose: (lines: readonly R[]) => Dominant | null,
+  families: ReadonlyMap<string, string>,
+): MixedPairs {
+  const first = new Map<string, { family: string | undefined; scan: R }>();
+  for (const t of truth) {
+    const scan = scans.get(t.id);
+    if (scan !== undefined && !first.has(t.unit))
+      first.set(t.unit, { family: families.get(t.metre ?? ""), scan });
+  }
+  const all = [...first.values()];
+  let pairs = 0;
+  let given = 0;
+  all.forEach((a, i) => {
+    for (const b of all.slice(i + 1)) {
+      if (a.family === b.family) continue;
+      pairs++;
+      if (choose([a.scan, b.scan]) !== null) given++;
+    }
+  });
+  return { pairs, given };
+}
+
 /** Scores `choose` on every labelled poem, whole and cut into runs of each excerpt size. */
 export function poemAccuracy<R>(
   truth: readonly Truth[],

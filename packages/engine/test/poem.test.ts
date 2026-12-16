@@ -78,6 +78,24 @@ describe("R-POEM-010: the metre of a poem", () => {
     expect(choose(line("a1:9 b1:0"), line("a1:9 b1:0"), line("a1:9"))?.margin).toBe("clear");
   });
 
+  test("two lines are not given a metre that both only fit at a strain", () => {
+    // Each has its own metre; c1 would cost 3 more than the two apart.
+    expect(choose(line("a1:0 c1:1"), line("b1:0 c1:2"))).toBeNull();
+    expect(choose(line("a1:0 c1:1"), line("b1:0 c1:1"))?.family).toBe("c1");
+    // The strain is over the lines' own cheapest, not the cost itself.
+    expect(choose(line("c1:8"), line("c1:8"))?.family).toBe("c1");
+    // A line that fits nothing or was not checked does not make it three.
+    expect(choose(line("a1:0 c1:1"), line("b1:0 c1:2"), line(""))).toBeNull();
+    expect(choose(line("a1:0 c1:1"), line("b1:0 c1:2"), line("", "notChecked"))).toBeNull();
+    // A strained family does not stand in the way of one that two lines fit as they are.
+    expect(choose(line("a1:0 c1:1"), line("b1:0 c1:2"), line("b1:9"))).toMatchObject({
+      family: "b1",
+      margin: "clear",
+    });
+    // Three lines that agree are evidence enough.
+    expect(choose(line("a1:0 c1:4"), line("b1:0 c1:4"), line("c1:0"))?.family).toBe("c1");
+  });
+
   test("more than half of the checked lines must fit it, and at least two", () => {
     expect(choose()).toBeNull();
     expect(choose(line("a1:0"))).toBeNull();

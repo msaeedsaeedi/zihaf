@@ -368,7 +368,9 @@ export function TaqtiView() {
       {problem !== null && <p class="problem">{problem}</p>}
 
       {summary && (
-        <p class="summary">
+        // An edit takes the summary away until the new scan, so the pause of
+        // `after-pause` starts again with each.
+        <p class={`summary${summary.apart ? " after-pause" : ""}`}>
           {summary.metreId !== null && (
             <>
               {t("summary.metre")}{" "}
@@ -378,6 +380,7 @@ export function TaqtiView() {
           )}
           {summary.close && <>{t("summary.close")} </>}
           {summary.none && <>{t("summary.none")} </>}
+          {summary.apart && t("summary.apart")}
           {summary.allFit && t("summary.allFit")}
           {breakLine && (
             <>

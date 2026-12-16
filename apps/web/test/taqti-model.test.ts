@@ -216,7 +216,14 @@ describe("WP-WEB-03: small parts", () => {
     const say = (lines: string[], pin?: string) =>
       summarise(engine.scanPoem(lines, pin === undefined ? {} : { metre: pin }), pin !== undefined);
     const id = (line: string) => engine.scanLine(line).matches[0]?.metreId ?? "?";
-    const nothing = { metreId: null, close: false, none: false, allFit: false, breakAt: -1 };
+    const nothing = {
+      metreId: null,
+      close: false,
+      none: false,
+      apart: false,
+      allFit: false,
+      breakAt: -1,
+    };
 
     test("it is named, and the break is the first line off it, even one that fits another metre", () => {
       expect(say([C02, C02])).toEqual({ ...nothing, metreId: id(C02), allFit: true });
@@ -239,13 +246,24 @@ describe("WP-WEB-03: small parts", () => {
       );
     });
 
+    test("two lines that only share a third metre at a strain are still apart", () => {
+      // Pritchett: hazaj ashtar, and ramal mashkul musakkan (ADR-033). Both can be read in hindi.
+      const pair = ["کہتے ہو نہ دیں گے ہم دل اگر پڑا پایا", "میں اور بزمِ مے سے یوں تشنہ کام آؤں"];
+      const [a, b] = pair.map((l) => new Set(engine.scanLine(l).matches.map((m) => m.family)));
+      expect([...(a ?? [])].filter((f) => b?.has(f)).length).toBeGreaterThan(0);
+      expect(say(pair)).toEqual({ ...nothing, apart: true });
+    });
+
     test("a line that was not checked is no break, but not every line fits", () => {
       expect(say([C02, UNKNOWN, C02])).toEqual({ ...nothing, metreId: id(C02) });
     });
 
-    test("without a metre the break is the first line that fits none", () => {
-      // Two lines in two metres: each says its own, and there is no more to say.
-      expect(say([C02, C03])).toBeNull();
+    test("without a metre: two lines apart, many that share none, and the first that fits none", () => {
+      // A sher in two metres, also with a third line that was not checked.
+      expect(say([C02, C03])).toEqual({ ...nothing, apart: true });
+      expect(say([C02, UNKNOWN, C03])).toEqual({ ...nothing, apart: true });
+      // One of the two fits nothing: the link to it says what is wrong.
+      expect(say([C03, PROSE])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, PROSE])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, PROSE, UNKNOWN])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, C03, PROSE])).toEqual({ ...nothing, none: true, breakAt: 2 });
@@ -298,6 +316,33 @@ describe("WP-WEB-03: small parts", () => {
       expect(
         summaryOf(poemScan(one, null, none, engine.scanPoem([PROSE])), one, null, none),
       ).toBeNull();
+    });
+
+    // Every mix of line kinds, so no poem out of one metre looks right.
+    test("ticks alone are never all a mixed poem gets", () => {
+      const kinds = [C02, C03, PROSE, UNKNOWN];
+      let mixed = 0;
+      const check = (texts: string[]): void => {
+        const r = engine.scanPoem(texts);
+        const s = summarise(r, false);
+        const checked = r.lines.filter((l) => l.level !== "notChecked");
+        if (checked.length < 2) return;
+        // With two lines or more checked there is always something to say.
+        expect([texts, s]).not.toEqual([texts, null]);
+        const families = checked.map((l) => new Set(l.matches.map((m) => m.family)));
+        const shared = [...(families[0] ?? [])].some((f) => families.every((x) => x.has(f)));
+        if (shared) return;
+        mixed++;
+        expect(s?.allFit).toBe(false);
+        expect(s !== null && (s.apart || s.none || s.breakAt >= 0)).toBe(true);
+        if (checked.some((l) => l.level === "noFit")) expect(s?.breakAt).toBeGreaterThanOrEqual(0);
+      };
+      const grow = (texts: string[]): void => {
+        if (texts.length > 1) check(texts);
+        if (texts.length < 5) for (const k of kinds) grow([...texts, k]);
+      };
+      grow([]);
+      expect(mixed).toBeGreaterThan(50);
     });
 
     test("a poem's key changes with its lines, their order, the pin and a choice", () => {

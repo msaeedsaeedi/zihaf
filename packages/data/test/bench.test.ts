@@ -278,6 +278,7 @@ describe("WP-QA-02: the suite", () => {
       { size: 4, poems: 0, right: 0, clearRight: 0, wrong: 0, none: 0, close: 0 },
     ]);
     expect(results[1]?.poems?.[0]).toMatchObject({ right: 0, none: 1 });
+    expect(results[0]?.mixed).toEqual({ pairs: 0, given: 0 });
     expect(scanned).toHaveLength(6);
     // --json keeps the missed lines: a Map would be written as {}.
     const json = JSON.parse(benchJson({ commit: "abc", results })) as {
@@ -347,6 +348,7 @@ describe("WP-QA-02: the suite", () => {
           ? { size: null, poems: 9, right: 0, clearRight: 0, wrong: 0, none: 9, close: 0 }
           : { size: null, poems: 9, right: 6, clearRight: 4, wrong: 1, none: 2, close: 2 },
       ],
+      mixed: { pairs: 50, given: 3 },
     });
     const text = benchReport([r("parity", 150), r("improved", 99)], {
       commit: "abc1234",
@@ -386,6 +388,8 @@ describe("WP-QA-02: the suite", () => {
     expect(text).toContain("| no match | 24.5% (49 of 200) | 50.0% (100 of 200) |");
     expect(text).toContain("| improved | whole ghazal | 9 | 66.7% (6) | 80.0% of 5 | 2 | 1 | 2 |");
     expect(text).not.toContain("| parity | whole ghazal |");
+    expect(text).toContain("Of the 50 pairs");
+    expect(text).toContain("3 (6.0%) are given one metre");
     expect(text).toContain("### improved, by labelled metre");
     expect(text).toContain("| `m1` | 7 | 200 | 3 | 99 (49.5%) | 1 | 2 |");
     expect(text).toContain("Development data, not a held-out result");
