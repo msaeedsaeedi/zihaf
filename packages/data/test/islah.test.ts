@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Islah (WP-ENG-08) on the real lexicon and catalogue, checked against the
+// scan and against lines broken on purpose, whose fault is known.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createEngine, type Engine, OPERATIONS } from "@zihaf/engine";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
+import { readTable } from "../src/corpus/model.ts";
+import type { Word } from "../src/generated/index.ts";
+import {
+  type BrokenLine,
+  breakVerse,
+  isBroken,
+  namedWords,
+  scoreIslah,
+  wordBound,
+} from "../src/generated/islah.ts";
+import { generate, vocabulary } from "../src/generated/run.ts";
+import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
+import { ROOT, rows } from "./dictionaries.ts";
+
+const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
+const engine: Engine = createEngine({
+  lexicon: encodeLexicon(keyReadings(rows)).bytes,
+  catalogue: JSON.parse(
+    JSON.stringify(
+      catalogueArtefact(
+        metres,
+        readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
+      ),
+    ),
+  ) as unknown,
+});
+const verse = readTable(
+  "ghalib",
+  readFileSync(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8"),
+  "ghalib.tsv",
+)
+  .map((r) => r.text)
+  .slice(0, 150);
+const vocab = vocabulary(
+  engine,
+  verse.flatMap((l) => l.split(" ")),
+  "improved",
+);
+const regular = metres.filter((m) => m.group === "regular").slice(0, 25);
+const generated = generate(engine, vocab, regular, "improved", 2, "islah-test").corrupted;
+
+describe("R-ISL-010: the nearest metres", () => {
+  test("with no edits they are the scan's matches, at the scan's costs", () => {
+    let fits = 0;
+    for (const line of verse) {
+      const r = engine.islah([line], 0, { islahBudget: 0 });
+      const want = r.line.matches.slice(0, 10).map((m) => [m.metreId, m.cost, 0]);
+      if (r.line.level === "notChecked") expect(r.candidates).toEqual([]);
+      else expect(r.candidates.map((c) => [c.metreId, c.cost, c.edits])).toEqual(want);
+      if (want.length > 0) fits++;
+    }
+    expect(fits).toBeGreaterThan(50);
+  });
+
+  // The cascade stops early; pinning each metre in turn does not.
+  test("the list is the cheapest of all metres, each diagnosed alone", () => {
+    // Equal costs go in the matcher's search order (R-MTR-050), not the catalogue's.
+    const ids = engine.traceImproved("دل")?.catalogue.metres.map((m) => m.id) ?? [];
+    expect(ids.length).toBe(engine.metres().length);
+    let tied = 0;
+    for (const l of generated.slice(0, 6)) {
+      const all = ids
+        .flatMap((id) => engine.islah([l.text], 0, { metre: id }).candidates)
+        .map((c, i) => ({ id: c.metreId, cost: c.cost, i }))
+        .sort((a, b) => a.cost - b.cost || a.i - b.i);
+      if (all[9] !== undefined && all[9].cost === all[10]?.cost) tied++;
+      const got = engine.islah([l.text], 0).candidates;
+      expect(got.map((c) => c.metreId)).toEqual(all.slice(0, 10).map((c) => c.id));
+      for (const c of got)
+        expect(engine.islah([l.text], 0, { metre: c.metreId }).candidates).toEqual([c]);
+    }
+    // A tie for the last place is where stopping early could go wrong.
+    expect(tied).toBeGreaterThan(0);
+  });
+
+  test("FR-ISL-03: every deviation names a word, a syllable and the rules behind it", () => {
+    let seen = 0;
+    for (const l of generated) {
+      const r = engine.islah([l.text], 0, { metre: l.metre });
+      for (const d of r.candidates[0]?.deviations ?? []) {
+        seen++;
+        expect(r.line.words[d.word]).toBeDefined();
+        expect(d.rules[0]).toBe("R-ISL-010");
+        expect(d.expected === null).toBe(d.operation === "del");
+        expect(d.message.en).not.toBe("");
+      }
+    }
+    expect(seen).toBeGreaterThan(generated.length - 1);
+  });
+
+  test("words that are not scanned keep their place in the count", () => {
+    const l = generated.find((x) => x.op === "replace");
+    if (!l) throw new Error("no replaced word");
+    const plain = engine.islah([l.text], 0, { metre: l.metre }).candidates[0];
+    const numbered = engine.islah([`12 ${l.text}`], 0, { metre: l.metre });
+    // Digits are shown as a word and not scanned (R-TOK-030), so each index is one on.
+    expect(numbered.line.words[0]?.surface).toBe("12");
+    expect(numbered.candidates[0]?.deviations.map((d) => d.word - 1)).toEqual(
+      plain?.deviations.map((d) => d.word) ?? [],
+    );
+  });
+
+  test("a line with a word that has no reading is not diagnosed", () => {
+    const r = engine.islah(["دل ٹٹڑڑٹٹ ہے"], 0);
+    expect([r.line.level, r.candidates]).toEqual(["notChecked", []]);
+  });
+});
+
+describe("R-ISL-020: the metre a line is held to", () => {
+  const l = generated[0];
+  if (!l) throw new Error("nothing generated");
+  test("a pin is the only candidate and is not hedged; without one the result is", () => {
+    const pinned = OPERATIONS.islah.run(engine, { lines: [l.text], metre: l.metre });
+    expect([pinned.poemMetre, pinned.hedged]).toEqual([l.metre, false]);
+    expect(pinned.candidates.map((c) => c.metreId)).toEqual([l.metre]);
+    const free = OPERATIONS.islah.run(engine, { lines: [l.text] });
+    expect([free.poemMetre, free.hedged]).toEqual([null, true]);
+    expect(free.candidates.length).toBeGreaterThan(1);
+  });
+  test("R-ISL-001: the parity profile names the pin, and says it has no diagnosis", () => {
+    const r = engine.islah([l.text], 0, { metre: l.metre, profile: "parity" });
+    expect([r.poemMetre, r.hedged, r.candidates]).toEqual([l.metre, false, []]);
+    expect(r.line.diagnostics.map((d) => d.code)).toContain("api.islah_not_built");
+  });
+  test("a metre the catalogue does not have is an input error", () => {
+    expect(() => OPERATIONS.islah.run(engine, { lines: [l.text], metre: "none" })).toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe("BM-ACC-05: lines broken on purpose", () => {
+  test("R-ISL-030: the broken word is among the words named on most lines", () => {
+    const s = scoreIslah(engine, generated);
+    // Measured at 95.5% on the full set (docs/evidence/generated-corpora.md).
+    expect(s.among / s.lines).toBeGreaterThan(0.9);
+    expect(s.named / s.words).toBeLessThan(0.5);
+    expect(s.first).toBeLessThanOrEqual(s.among);
+  });
+
+  test("a dropped word is right at either side of the gap, others at their place only", () => {
+    const at = (op: BrokenLine["op"]): boolean[] =>
+      [0, 1, 2, 3].map((w) => isBroken({ op, word: 2 }, w));
+    expect(at("drop")).toEqual([false, true, true, false]);
+    expect(at("replace")).toEqual([false, false, true, false]);
+  });
+
+  test("verse is broken so that it no longer fits its own metre, once a line", () => {
+    const own = verse.flatMap((text, i) => {
+      const metre = engine.scanLine(text).matches[0]?.metreId;
+      return metre === undefined ? [] : [{ id: `${i}`, text, metre }];
+    });
+    const broken = breakVerse(engine, own, metres, vocab, "t");
+    expect(broken.length).toBeGreaterThan(50);
+    expect(new Set(broken.map((b) => b.id.split(":")[0])).size).toBe(broken.length);
+    for (const b of broken) {
+      const r = engine.islah([b.text], 0, { metre: b.metre });
+      expect(r.line.level).toBe("noFit");
+      for (const c of r.candidates) expect(namedWords(c).size).toBeGreaterThan(0);
+    }
+  });
+
+  test("the bound on naming the word, worked out by hand", () => {
+    const two: Word[] = [
+      { text: "a", weights: "=" },
+      { text: "b", weights: "-" },
+    ];
+    const m = { ...(metres[0] as (typeof metres)[number]), id: "m", variants: [] };
+    // `- -` for `= -`: only a replaced first word explains it.
+    const one = wordBound(
+      [{ id: "1", text: "b b", metre: "m", op: "replace", word: 0 }],
+      [{ ...m, pattern: "=-" }],
+      two,
+    );
+    expect(one).toEqual({ lines: 1, best: 1, single: 1 });
+    // `= =` for `=`: either word may be the added one.
+    const either = wordBound(
+      [{ id: "2", text: "a a", metre: "m", op: "add", word: 0 }],
+      [{ ...m, pattern: "=" }],
+      two,
+    );
+    expect(either).toEqual({ lines: 1, best: 0.5, single: 0 });
+  });
+});

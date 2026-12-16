@@ -479,7 +479,7 @@ describe("WP-ENG-12: metres, islah and version operations", () => {
     expect(engine.metres(undefined, "zzzz-no-match")).toEqual([]);
   });
 
-  test("islah is a stub: the focus line, flagged, no candidates", () => {
+  test("R-ISL-001: parity islah is not built: the focus line, flagged, no candidates", () => {
     const fits = cases.find((c) => c.id === "spot:C03")?.in ?? "";
     const prose = cases.find((c) => c.id === "spot:P01")?.in ?? "";
     const lines = [fits, prose];

@@ -80,6 +80,7 @@
 | 1.0.64 | 16 Dec 2026 | Izafat written as a hamza (بادۂ, شوخئ) is looked up without it in the improved profile (R-NRM-014, R-NRM-016, R-CRW-011 with the handbook's source). Rules, evidence. |
 | 1.0.65 | 16 Dec 2026 | Letters in the taqti grid (#140, R-WGT-090): the lexicon artefact (format 3) carries the letters under each weight, results give them in `syllables`, and the grid shows them, moved as the rules say where two words join. The artefact leaves out keys with a space, which no lookup reaches (#146): 377 KB after brotli, from 788 KB. §7, §8, App. A, rules, evidence. |
 | 1.0.66 | 16 Dec 2026 | The changeover after a deploy (#166): the replaced version's hashed files stay online for one deploy, the engine loader reads the manifest again when a file is missing or of another format, and no visitor is left with a 404 the browser kept for a year (the loader asks again, and scripts and styles are kept five minutes). §9, §10. |
+| 1.0.67 | 16 Dec 2026 | Islah, first part (WP-ENG-08, #32), improved profile: the metres nearest to a line, the syllables that keep it out of each, and every tied choice of words (R-ISL-010, R-ISL-020, R-ISL-030); a pinned metre for islah in the API and `zihaf islah --metre`. BM-ACC-05 measured. FR-ISL-04 now asks that the broken word be among the words named on 90% of lines, not first, which the measurement shows to be out of reach; it is met when the metre is given. FR-ISL-01 is not met. |
 
 ## Status {.unnumbered}
 

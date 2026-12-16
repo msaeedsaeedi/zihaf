@@ -176,6 +176,7 @@ describe("R-RNK-010: licence chances and uses", () => {
       lattice,
       catalogue: undefined as never,
       matches: [{ metre: plain, form: "as-written", cost: 0, path, prior: 0 }],
+      words: lattice.map((_, w) => w),
     }) as ImprovedTrace;
   const reading = (code: string) => ({ code, rules: [], cost: 0 });
 

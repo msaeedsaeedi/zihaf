@@ -194,6 +194,7 @@ export const IslahInput = named(
     focus: count.exactOptional(),
     islahBudget: count.exactOptional(),
     profile,
+    metre: text.exactOptional(),
   }),
 );
 export const ListMetresInput = named(

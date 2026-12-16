@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
+export {
+  type AlignedSyllable,
+  type Alignment,
+  cheapestAlignment,
+  type EditCosts,
+  type Fix,
+} from "./align.ts";
 export { type Catalogue, checkPattern, compile, MAX_AUTOMATON_TOKENS } from "./compile.ts";
+export { fewestEdits } from "./errors.ts";
 export { type Counters, matchAll } from "./match.ts";
 export * from "./model.ts";
 export { cheapestPath } from "./paths.ts";

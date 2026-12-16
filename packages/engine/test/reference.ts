@@ -133,3 +133,86 @@ export function referenceScan(lattice: Lattice, patterns: readonly Pattern[]): M
   });
   return out;
 }
+
+/** What an edit costs in a reference alignment (R-ISL-010). */
+export interface ReferenceEditCosts {
+  readonly word: number;
+  readonly sub: number;
+  readonly ins: number;
+  readonly del: number;
+}
+
+/** The cheapest alignment, the words each cheapest one edits, and the fewest edits of any. */
+export interface ReferenceAlignment {
+  readonly cost: number;
+  /** The sets of edited words the cheapest alignments have, each as `0,2`, sorted. */
+  readonly words: readonly string[];
+  readonly fewest: number;
+}
+
+/**
+ * Islah's definition (R-ISL-010), by enumeration: every path, every concrete
+ * form of the pattern, every edit script of at most `budget` edits. A script
+ * goes through the line word by word: `match` and `sub` place one syllable of
+ * the word on one of the form, `del` places a syllable on none, `ins` fills
+ * one of the form with none, in a word that has syllables. A caesura holds if the last word boundary the
+ * script passes there is plain (R-MTR-010, as in an exact match).
+ */
+export function referenceAlign(
+  lattice: Lattice,
+  p: Pattern,
+  budget: number,
+  costs: ReferenceEditCosts,
+): ReferenceAlignment | undefined {
+  let cost = Number.POSITIVE_INFINITY;
+  let fewest = Number.POSITIVE_INFINITY;
+  let found = new Set<string>();
+  for (const path of allPaths(lattice)) {
+    const read = path.edges.flatMap((e, w) => lattice[w]?.[e] ?? []);
+    for (const { form, splits } of expandCounted(p)) {
+      const base = path.cost + splits * (p.splitCost ?? 0) + (p.cost ?? 0);
+      // Syllable `s` of word `w` next; `j` syllables of the form filled;
+      // `plain`: positions whose last boundary so far is plain.
+      const walk = (
+        w: number,
+        s: number,
+        j: number,
+        edits: number,
+        sum: number,
+        touched: readonly number[],
+        plain: ReadonlySet<number>,
+      ): void => {
+        if (edits > budget) return;
+        const word = read[w];
+        if (word === undefined) {
+          if (j !== form.length || !p.caesuras.every((c) => plain.has(c))) return;
+          fewest = Math.min(fewest, edits);
+          const named = [...new Set(touched)];
+          const total = base + sum + named.length * costs.word;
+          if (total > cost) return;
+          if (total < cost) found = new Set();
+          cost = total;
+          found.add(named.join());
+          return;
+        }
+        const here = [...touched, w];
+        if (j < form.length && word.weights.length > 0)
+          walk(w, s, j + 1, edits + 1, sum + costs.ins, here, plain);
+        const weight = word.weights[s];
+        if (weight === undefined) {
+          const after = new Set(plain);
+          if (word.to === PLAIN) after.add(j);
+          else after.delete(j);
+          walk(w + 1, 0, j, edits, sum, touched, after);
+          return;
+        }
+        walk(w, s + 1, j, edits + 1, sum + costs.del, here, plain);
+        if (j === form.length) return;
+        if (weight === "x" || weight === form[j]) walk(w, s + 1, j + 1, edits, sum, touched, plain);
+        else walk(w, s + 1, j + 1, edits + 1, sum + costs.sub, here, plain);
+      };
+      walk(0, 0, 0, 0, 0, [], new Set());
+    }
+  }
+  return fewest > budget ? undefined : { cost, words: [...found].sort(), fewest };
+}

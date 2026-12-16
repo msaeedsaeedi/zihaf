@@ -141,6 +141,7 @@ const pct = (n: number, d: number): string => (d === 0 ? "–" : `${((100 * n) /
 export function generatedReport(
   runs: readonly Generated[],
   o: { readonly seed: string; readonly perForm: number; readonly commit: string },
+  islah: readonly string[] = [],
 ): string {
   const rows = runs.map((g) => {
     const ok = g.tiled.filter((t) => t.ok).length;
@@ -163,12 +164,13 @@ export function generatedReport(
     `Written by \`packages/data/scripts/generated-corpora.ts --report\` (WP-QA-03, architecture document §11 "Generated corpora") at ${o.commit}; do not edit by hand. Seed \`${o.seed}\`, ${o.perForm} tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).`,
     "",
     "- **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.",
-    "- **Corruption:** one word of a tiled line dropped, added or replaced by a word of other weights, so that the line fits no form of its metre that the profile accepts (parity: both extra shorts in every metre, R-MTR-002, R-MTR-003), by construction. The truth (metre, operation, word) is known without labels. Over-acceptance is the share for which the engine still lists the true metre (BM-ACC-07). Islah accuracy on this set (BM-ACC-05) waits for islah (WP-ENG-08, #32).",
+    "- **Corruption:** one word of a tiled line dropped, added or replaced by a word of other weights, so that the line fits no form of its metre that the profile accepts (parity: both extra shorts in every metre, R-MTR-002, R-MTR-003), by construction. The truth (metre, operation, word) is known without labels. Over-acceptance is the share for which the engine still lists the true metre (BM-ACC-07). Islah accuracy on this set (BM-ACC-05) is below.",
     "",
     "| Profile | Vocabulary | Tiled lines with their metre | Forms not tiled | Corruptions still in their metre | Corruptions given *fits* (any metre) |",
     "|---|--:|--:|--:|--:|--:|",
     ...rows,
     "",
+    ...islah,
     "## Tiled lines without their metre",
     "",
     ...(misses.length === 0
