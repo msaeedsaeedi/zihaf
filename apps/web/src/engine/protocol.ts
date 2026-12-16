@@ -23,6 +23,8 @@ export type Op = keyof Operations;
 export interface ArtefactHashes {
   readonly catalogue: string;
   readonly lexicon: string;
+  /** Null when the manifest names no unknown-word model. */
+  readonly g2p: string | null;
 }
 
 export type Request =

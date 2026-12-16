@@ -20,6 +20,7 @@ import {
   fixedFor,
   type Grid,
   grid,
+  guessedWords,
   insertMark,
   keepFixes,
   pinAfterLink,
@@ -461,6 +462,7 @@ function LineView(p: LineProps) {
   const level = p.result.level;
   const reason =
     p.result.diagnostics.find((d) => d.severity === "error") ?? p.result.diagnostics[0];
+  const guessed = guessedWords(p.result);
   const g = match ? grid(p.result, match, p.metres.get(match.metreId)) : null;
   return (
     // data-input names the text this result is for: the browser checks
@@ -472,16 +474,22 @@ function LineView(p: LineProps) {
     >
       <p class="level">
         <span class="badge" aria-hidden="true">
-          {level === "fits" ? "✓" : level === "noFit" ? "✗" : "–"}
+          {level === "fits" ? "✓" : level === "noFit" ? "✗" : level === "notSure" ? "?" : "–"}
         </span>
         <span>{t(`level.${level}` as MessageKey)}</span>
         {match && (
           <span class="metre">{metreName(p.metres.get(match.metreId), match.metreId)}</span>
         )}
-        {level === "notChecked" && reason && (
+        {level === "notChecked" && reason && guessed.length === 0 && (
           <span class="reason" lang="en" dir="ltr">
             {reason.message.en}
             {reason.span && ` (${p.text.slice(reason.span.start, reason.span.end)})`}
+          </span>
+        )}
+        {guessed.length > 0 && (
+          // FR-TAQ-07: a guessed word is named without opening the grid.
+          <span class="guessed">
+            {t("result.guessed")} <bdi lang="ur">{guessed.join("، ")}</bdi>
           </span>
         )}
         {g && (
@@ -582,7 +590,7 @@ function GridView(p: GridProps) {
             <button
               key={`w${w.word}`}
               type="button"
-              class={`word${w.readings > 1 ? " ambiguous" : ""}${word === w.word ? " active" : ""}`}
+              class={`word${w.readings > 1 ? " ambiguous" : ""}${w.guessed ? " guessed" : ""}${word === w.word ? " active" : ""}`}
               style={{ gridColumn: `${from} / ${to}`, gridRow: 1 }}
               aria-expanded={word === w.word}
               onClick={() => setWord(word === w.word ? null : w.word)}
@@ -637,6 +645,7 @@ function GridView(p: GridProps) {
               </li>
             ))}
           </ol>
+          {open.guessed && <p class="muted">{t("word.guessed")}</p>}
           {open.readings > 1 && <p class="muted">{t("word.ambiguous")}</p>}
           {open.readings > 1 && (
             <fieldset>

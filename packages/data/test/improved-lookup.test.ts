@@ -20,8 +20,18 @@ import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { built, ROOT, rows } from "./dictionaries.ts";
 
-const ALL: LookupSwitches = { derived: true, compound: true, noonVariant: true };
-const NONE: LookupSwitches = { derived: false, compound: false, noonVariant: false };
+const ALL: LookupSwitches = {
+  derived: true,
+  compound: true,
+  noonVariant: true,
+  model: true,
+};
+const NONE: LookupSwitches = {
+  derived: false,
+  compound: false,
+  noonVariant: false,
+  model: false,
+};
 const look = (key: string, sw: LookupSwitches, joins: number[] = []) =>
   lookupImproved(built, { key, joins }, sw).readings;
 const has = (key: string): boolean => built.find(key) >= 0 && built.readings(key).length > 0;
@@ -38,7 +48,13 @@ describe("R-LEX-001: the improved lookup takes the first source with readings", 
   });
 
   test("the floor costs are 1 each until WP-ENG-09", () => {
-    expect(PROVISIONAL_LOOKUP_COSTS).toEqual({ derived: 1, compound: 1, noonVariant: 1 });
+    expect(PROVISIONAL_LOOKUP_COSTS).toEqual({
+      derived: 1,
+      compound: 1,
+      noonVariant: 1,
+      model: 1,
+      tashdidDropped: 1,
+    });
   });
 });
 

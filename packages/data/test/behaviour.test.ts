@@ -24,6 +24,7 @@ import {
 } from "../src/behaviour.ts";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { lineKey, splitOf } from "../src/corpus/index.ts";
+import { trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { ROOT, rows } from "./dictionaries.ts";
 
@@ -201,7 +202,12 @@ describe("WP-QA-01: a real change, through the engine", () => {
     readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
   );
   const lines = developmentLines(ROOT).slice(0, 600);
-  const before = createEngine({ lexicon, catalogue: JSON.parse(JSON.stringify(full)) as unknown });
+  const g2p = trainG2p(trainingWords(keyReadings(rows))).bytes;
+  const before = createEngine({
+    lexicon,
+    catalogue: JSON.parse(JSON.stringify(full)) as unknown,
+    g2p,
+  });
 
   test("removing a metre changes exactly the lines that matched it, in each profile", () => {
     // The metre matched most often in the parity profile on these lines.
@@ -212,6 +218,7 @@ describe("WP-QA-01: a real change, through the engine", () => {
     const [gone] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ["?"];
     const after = createEngine({
       lexicon,
+      g2p,
       catalogue: JSON.parse(
         JSON.stringify({ ...full, metres: full.metres.filter((m) => m.id !== gone) }),
       ) as unknown,

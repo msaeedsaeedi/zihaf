@@ -28,6 +28,7 @@
 | `lookupDerived` | improved profile: suffix derivation for a word not in the lexicon (R-LEX-020, `lex.derived`) | true |
 | `lookupCompound` | improved profile: split a word not in the lexicon into two known words (R-LEX-030, `lex.compound`) | true |
 | `lookupNoonVariant` | improved profile: read the ں variant of a ن entry (R-WGT-050, `lex.noon_variant`) | true |
+| `lookupModel` | improved profile: guess the weights of a word no other source reads (R-G2P-001, `lex.model`), when the engine was given the model artefact | true |
 | `costs` | improved profile: ranking costs, `{licence, metre, lookup, metrePrior}` (R-RNK-010, R-RNK-030); licences 1–8, metre prior 0–8; `FLOOR_COSTS` for the ablation with every cost flat | `CROSS_POET_COSTS` (learned, WP-ENG-09) |
 
 `traceImproved(text, overrides)` returns the improved scan's lattice and metre matches for cost learning (WP-ENG-09). It is not an operation and no channel exposes it.

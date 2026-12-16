@@ -52,6 +52,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `docs/evidence/benchmark.md` | `bun run zihaf bench --report` |
    | `docs/evidence/browser-performance.md` | `bun run --cwd apps/web perf --report` (after `bun run build`; needs Chrome) |
    | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `bun run build` (`bun run --cwd packages/data report:lexicon` for the evidence file) |
+   | `docs/evidence/unknown-words.md` | `bun run --cwd packages/data report:g2p` |
    | `data/lexicon/lint-baseline.tsv` | `bun run --cwd packages/data lint:data --write-baseline`, only with a reviewer's agreement |
    | `docs/evidence/oracle-validation.md` | `bun run --cwd tools/oracle validate`, which prints only the generated part: copy the committed hand-written section back in by hand |
    | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, `bun run --cwd tools/oracle run fuzzy 99` (see the test that reads it) |

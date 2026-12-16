@@ -37,6 +37,11 @@ export interface EngineConfig {
   readonly lookupDerived: boolean;
   readonly lookupCompound: boolean;
   readonly lookupNoonVariant: boolean;
+  /**
+   * Improved profile: guess the weights of a word no other source reads
+   * (R-G2P-001, WP-ENG-10), when the engine was given a model artefact.
+   */
+  readonly lookupModel: boolean;
   /** Improved profile: the ranking costs (R-RNK-010..030, WP-ENG-09). */
   readonly costs: Costs;
 }
@@ -51,6 +56,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
   lookupDerived: true,
   lookupCompound: true,
   lookupNoonVariant: true,
+  lookupModel: true,
   costs: DEFAULT_COSTS,
 };
 
@@ -71,7 +77,7 @@ export function resolveConfig(
     throw new RangeError(`config: profile ${JSON.stringify(c.profile)}`);
   if (!(LANGUAGES as readonly string[]).includes(c.language))
     throw new RangeError(`config: language ${JSON.stringify(c.language)}`);
-  for (const k of ["lookupDerived", "lookupCompound", "lookupNoonVariant"] as const)
+  for (const k of ["lookupDerived", "lookupCompound", "lookupNoonVariant", "lookupModel"] as const)
     if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
   checkCosts(c.costs);
   whole(c.islahBudget, 0, "islahBudget");
@@ -122,6 +128,7 @@ export function configHash(c: EngineConfig): string {
       c.lookupDerived,
       c.lookupCompound,
       c.lookupNoonVariant,
+      c.lookupModel,
       canonicalCosts(c.costs),
     ]),
   );

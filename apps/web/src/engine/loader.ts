@@ -10,8 +10,14 @@ import type { EngineArtefacts } from "@zihaf/engine";
 /** Cache Storage bucket for artefacts. */
 export const ARTEFACT_CACHE = "zihaf-artefacts";
 
-/** The artefacts the engine needs, in load order: the small one first. */
+/** The artefacts the engine needs. The largest, the lexicon, is loaded last. */
 const NEEDED = ["catalogue", "lexicon"] as const;
+/**
+ * The unknown-word model (WP-ENG-10): loaded when the manifest names it. A
+ * manifest kept from before it existed does not, and must still start offline.
+ */
+const MODEL = "g2p";
+type Key = (typeof NEEDED)[number] | typeof MODEL;
 
 export interface ManifestEntry {
   readonly file: string;
@@ -27,7 +33,9 @@ export interface LoadDeps {
 
 export interface Loaded {
   readonly artefacts: EngineArtefacts;
-  readonly manifest: Readonly<Record<(typeof NEEDED)[number], ManifestEntry>>;
+  readonly manifest: Readonly<Record<(typeof NEEDED)[number], ManifestEntry>> & {
+    readonly g2p?: ManifestEntry;
+  };
   /** Files read from Cache Storage rather than the network. */
   readonly fromCache: number;
   /**
@@ -115,19 +123,25 @@ export async function loadArtefacts(
   }
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
     throw new Error("version.json is not an object");
-  const manifest = {
-    catalogue: entryOf(raw as Record<string, unknown>, "catalogue"),
-    lexicon: entryOf(raw as Record<string, unknown>, "lexicon"),
+  const named = raw as Record<string, unknown>;
+  const manifest: Loaded["manifest"] = {
+    catalogue: entryOf(named, "catalogue"),
+    lexicon: entryOf(named, "lexicon"),
+    ...(MODEL in named ? { g2p: entryOf(named, MODEL) } : {}),
   };
+  const entries: [Key, ManifestEntry][] = [
+    ["catalogue", manifest.catalogue],
+    ...(manifest.g2p ? [[MODEL, manifest.g2p] as [Key, ManifestEntry]] : []),
+    ["lexicon", manifest.lexicon],
+  ];
 
   // A failure to open the cache only costs the download.
-  const total = NEEDED.reduce((n, k) => n + manifest[k].bytes, 0);
+  const total = entries.reduce((n, [, e]) => n + e.bytes, 0);
   let loaded = 0;
   let fromCache = 0;
   progress(0, total);
-  const bytes: Partial<Record<(typeof NEEDED)[number], Uint8Array>> = {};
-  for (const key of NEEDED) {
-    const entry = manifest[key];
+  const bytes: Partial<Record<Key, Uint8Array>> = {};
+  for (const [key, entry] of entries) {
     const at = url(entry.file);
     // An entry that cannot be read counts as damaged: fetch it again.
     const hit = await cache?.match(at).catch(() => undefined);
@@ -162,7 +176,7 @@ export async function loadArtefacts(
   if (cache) {
     if (manifestFrom === "network")
       await cache.put(url("version.json"), new Response(text)).catch(() => undefined);
-    const keep = new Set([url("version.json"), ...NEEDED.map((k) => url(manifest[k].file))]);
+    const keep = new Set([url("version.json"), ...entries.map(([, e]) => url(e.file))]);
     for (const req of await cache.keys().catch(() => [] as readonly Request[]))
       if (!keep.has(req.url)) await cache.delete(req).catch(() => false);
   }
@@ -171,7 +185,11 @@ export async function loadArtefacts(
   const catalogue = bytes.catalogue;
   if (!lexicon || !catalogue) throw new Error("artefacts missing");
   return {
-    artefacts: { lexicon, catalogue: JSON.parse(new TextDecoder().decode(catalogue)) as unknown },
+    artefacts: {
+      lexicon,
+      catalogue: JSON.parse(new TextDecoder().decode(catalogue)) as unknown,
+      ...(bytes.g2p ? { g2p: bytes.g2p } : {}),
+    },
     manifest,
     fromCache,
     manifestFrom,

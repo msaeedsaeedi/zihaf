@@ -102,7 +102,7 @@ Each word gets a list of readings, in the same source order as legacy (R-LEX-001
 | with the split | 61.5% | 95.5% | 15.4% | 24.6% |
 | with both | 73.8% | 96.9% | 18.8% | 25.1% |
 
-The sources mostly bring more lines into checking. Among checked lines, Ghalib's acceptance stays near 97% and the broken set's near 25%. With both sources on, a split at any cut, one-letter parts included, gave 76.5% of Ghalib against 73.8%, but fitted only 95.6% of its checked lines against 96.9%, so parts are at least two letters. The unknown-word model is WP-ENG-10 (#34).
+The sources mostly bring more lines into checking. Among checked lines, Ghalib's acceptance stays near 97% and the broken set's near 25%. With both sources on, a split at any cut, one-letter parts included, gave 76.5% of Ghalib against 73.8%, but fitted only 95.6% of its checked lines against 96.9%, so parts are at least two letters. These numbers are from before the unknown-word model (below), which reads what is left.
 
 **Reading priors.** Every reading carries an integer prior cost, learned like a licence cost (@sec-ranking). Where the metre cannot choose between two readings, only the prior can; Tiryaki's ablation lost 49 points of full-line accuracy with flat priors [@R37].
 
@@ -117,19 +117,21 @@ The sources mostly bring more lines into checking. Among checked lines, Ghalib's
 Predicting the weights of an unseen word is a grapheme-to-phoneme (G2P) problem. Legacy uses hand-written letter-count rules. Zihaf uses a joint-sequence model [@R9] trained on its own lexicon.
 
 Model
-: Joint units of letters and weights (*graphones*) aligned by EM; a smoothed n-gram over them, order chosen on validation data.
+: Joint units of a letter and the weights it adds (*graphones*), aligned by EM. The alignment counts how often a letter adds each weight and how many letters a weight usually ends a stretch of. A trigram over the graphones, with Witten–Bell smoothing; the order was chosen on validation words (ADR-009).
 
 Output
-: Beam search; the top five readings, each with cost $\lfloor 100 \cdot (-\ln p) \rceil$.
+: Beam search; up to five readings, each with cost `lex.model` + round(−log₂ *p*), in bits as the other costs are, at most 7 for the guess.
 
 Training
-: All base entries, split 80/10/10 *by lemma*, so inflected forms of a test word never appear in training.
+: Every one-word key of the lexicon with its weights. For the measurement, split 80/10/10 *by lemma*, so other forms of a test word never appear in training. The shipped model learns from all of them.
 
 Budget
-: Model file ≤ 300 KB brotli [Target]{.badge}.
+: Model file ≤ 300 KB brotli; built: 65 KB.
 
 Acceptance
-: Must beat the ported legacy heuristics on top-1 accuracy (BM-ACC-04, ADR-009). The parity profile keeps the legacy heuristics.
+: Must beat the ported legacy heuristics on top-1 accuracy (BM-ACC-04, ADR-009): 70.8% against 45.0%. The parity profile keeps the legacy heuristics.
+
+**Built (WP-ENG-10).** `packages/data/src/g2p/` splits, aligns and counts; `packages/data/scripts/build-g2p.ts` writes the artefact, which holds counts only. `packages/engine/src/g2p/` reads it in place and computes the probabilities with the four arithmetic operations, so every runtime gives the same guesses. A typed shadda (R-WGT-070) and a quiet و (R-WGT-080) are conditions on single letters in the search. The artefact is optional: without it, or with `lookupModel` off, a line with an unknown word is not checked, as before. What a guess does to the line's level is R-RNK-040. Of Ghalib's 321 development lines with a guessed word, 93% are *fits* and 5% *not sure*; of the 94 such broken lines, 23% are *fits*, close to the broken set's share without guesses. Figures: `docs/evidence/unknown-words.md`.
 
 ## Stage 4: lattice and cross-word rules {#sec-lattice}
 

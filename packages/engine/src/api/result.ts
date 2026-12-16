@@ -31,7 +31,7 @@ export interface Versions {
   /** Content hashes of the artefacts the engine was created from. */
   readonly lexicon: string;
   readonly catalogue: string;
-  /** The unknown-word model; null until WP-ENG-10 builds one. */
+  /** The unknown-word model (R-G2P-001); null when the engine was given none. */
   readonly g2p: string | null;
   /** Hash of the configuration the result was computed with. */
   readonly config: string;
@@ -44,7 +44,7 @@ export interface Work {
   readonly ops: number;
 }
 
-/** R-RNK-040. `notSure` needs learned costs (WP-ENG-09) and is not produced yet. */
+/** R-RNK-040. `notSure`: every match rests on an unlikely guess of an unknown word. */
 export type Level = "fits" | "notSure" | "noFit" | "notChecked";
 export type Margin = "clear" | "close";
 export type Confidence = "lexicon" | "derived" | "model";

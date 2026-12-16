@@ -61,5 +61,10 @@ export async function loadArtefacts(dir: string): Promise<EngineArtefacts> {
   } catch {
     throw new CliError("the catalogue artefact is not JSON");
   }
-  return { lexicon, catalogue: parsed };
+  // Data built before WP-ENG-10 has no unknown-word model; the engine runs without it.
+  const g2p =
+    typeof manifest === "object" && manifest !== null && "g2p" in manifest
+      ? { g2p: await read(dir, entry(manifest, "g2p")) }
+      : {};
+  return { lexicon, catalogue: parsed, ...g2p };
 }

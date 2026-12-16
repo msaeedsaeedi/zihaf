@@ -20,8 +20,13 @@
 // looked up without it (R-NRM-014, R-NRM-016): the lexicon has بادہ, شوخی.
 // Final ئ only before another word.
 //
-// The unknown-word model (R-G2P-001, `lex.model`) is WP-ENG-10 (#34).
+// 4. The unknown-word model (R-G2P-001, WP-ENG-10) at `lex.model` and the
+//    guess's own cost, when the engine has a model. A hamza of izafat is
+//    taken off first here too. کئ, where the lexicon has کئی, is a
+//    misspelling and not guessed.
 
+import { guess } from "../g2p/guess.ts";
+import type { G2pModel } from "../g2p/model.ts";
 import { derivedReadings } from "./legacy-lookup.ts";
 import type { Source } from "./format.ts";
 import type { Lexicon } from "./read.ts";
@@ -36,6 +41,8 @@ export interface LookupSwitches {
   readonly derived: boolean;
   readonly compound: boolean;
   readonly noonVariant: boolean;
+  /** The unknown-word model; without an artefact for it this does nothing. */
+  readonly model: boolean;
 }
 
 /** Costs of the lookup sources (§6 "Stage 6"). */
@@ -46,12 +53,22 @@ export interface LookupCosts {
   readonly compound: number;
   /** `lex.noon_variant`: the ں variant of a ن entry (R-WGT-050). */
   readonly noonVariant: number;
+  /** `lex.model`: a guess, beside the cost of its probability (R-G2P-001). */
+  readonly model: number;
+  /** `licence.tashdid_dropped`: a typed shadda not read, in a guessed word (R-WGT-070). */
+  readonly tashdidDropped: number;
 }
 
 /** A floor of 1 for each until WP-ENG-09 learns the costs. */
-export const PROVISIONAL_LOOKUP_COSTS: LookupCosts = { derived: 1, compound: 1, noonVariant: 1 };
+export const PROVISIONAL_LOOKUP_COSTS: LookupCosts = {
+  derived: 1,
+  compound: 1,
+  noonVariant: 1,
+  model: 1,
+  tashdidDropped: 1,
+};
 
-export type LookupSource = Source | "derived" | "compound";
+export type LookupSource = Source | "derived" | "compound" | "g2p";
 
 /** One reading of a word, with where it came from and what it costs. */
 export interface LookupReading {
@@ -202,6 +219,21 @@ function readingsOf(
   return sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : [];
 }
 
+/** Step 4: the model's guesses, each at `lex.model` and its own cost. */
+const fromModel = (
+  model: G2pModel,
+  key: string,
+  shadda: readonly number[],
+  costs: LookupCosts,
+): LookupReading[] =>
+  guess(model, key, shadda, costs.tashdidDropped).map((g) => ({
+    weight: g.weight,
+    source: "g2p",
+    ids: [],
+    rules: g.rules,
+    cost: g.cost + costs.model,
+  }));
+
 /** A word's readings, and the word as the cross-word rules should see it. */
 export interface ImprovedLookup {
   readonly readings: readonly LookupReading[];
@@ -229,20 +261,27 @@ export function lookupImproved(
     readonly joins: readonly number[];
     /** Whether another word follows on the line. */
     readonly followed?: boolean;
+    /** Letters of the key with a typed shadda, by index (R-WGT-070). */
+    readonly shadda?: readonly number[];
   },
   sw: LookupSwitches,
   costs: LookupCosts = PROVISIONAL_LOOKUP_COSTS,
+  model: G2pModel | null = null,
 ): ImprovedLookup {
-  const { key, joins, followed = false } = word;
+  const { key, joins, followed = false, shadda = [] } = word;
+  const guesses = (k: string): LookupReading[] =>
+    sw.model && model !== null ? fromModel(model, k, shadda, costs) : [];
   const plain = readingsOf(lex, word, sw, costs);
   const last = key[key.length - 1];
   const heh = last === HEH_GOAL_HAMZA;
-  if (plain.length > 0 || key.length < 2 || !(heh || (last === YEH_HAMZA && followed)))
-    return { readings: plain, izafatOn: null };
+  if (plain.length > 0) return { readings: plain, izafatOn: null };
+  if (key.length < 2 || !(heh || (last === YEH_HAMZA && followed)))
+    return { readings: guesses(key), izafatOn: null };
   if (!heh && fromLexicon(lex, `${key}${YEH}`, sw, costs).length > 0)
     return { readings: [], izafatOn: null };
   const base = key.slice(0, -1) + (heh ? HEH_GOAL : YEH);
-  const readings = readingsOf(lex, { key: base, joins }, sw, costs).map((r) => ({
+  const own = readingsOf(lex, { key: base, joins }, sw, costs);
+  const readings = (own.length > 0 ? own : guesses(base)).map((r) => ({
     ...r,
     rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
   }));

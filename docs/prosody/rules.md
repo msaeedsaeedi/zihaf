@@ -88,14 +88,14 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-WGT-040 | Overlong syllables | legacy-only | `Scansion.cs:444–451`, `:698–1516` | A9 |
 | R-WGT-050 | Noon ghunna adds no weight; ں-final variant of a ن entry | legacy-only (ں, and ن with jazm); variant proposed | `Scansion.cs:413–414`, `:521–667`, `:1884–1920` | – |
 | R-WGT-060 | Do-chashmi he adds no weight | legacy-only | `Scansion.cs:413–414`, `:3647` | – |
-| R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional proposed | `Scansion.cs:3261–3305`, `:3647` | C1 |
-| R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | proposed | Handbook §2; §6 "Weights" | A9 |
+| R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional proposed; built for guessed words | `Scansion.cs:3261–3305`, `:3647` | C1 |
+| R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | proposed; built for guessed words | Handbook §2; §6 "Weights" | A9 |
 
 ### R-G2P: unknown words
 
 | ID | Title | Status | Source | Expert question |
 |---|---|---|---|---|
-| R-G2P-001 | Joint-sequence model, top five readings with costs | proposed | ADR-009 | – |
+| R-G2P-001 | Joint-sequence model, top five readings with costs | proposed; built | ADR-009 | – |
 | R-G2P-900 | Legacy letter-count heuristics (parity profile only) | legacy-only | `Scansion.cs:3641–3689`, `:668–1516` | – |
 | R-G2P-910 | Last resort `---` (parity profile only) | legacy-only | `Scansion.cs:3690–3724` | – |
 
@@ -517,7 +517,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010), in table-ID order; if the first of these rows is marked varied, the `variations` rows for its id are added after them (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order and replaces (6) with the model (R-G2P-001). |
 | Cost | Parity: 0 for all. Improved: each source after (4) adds a learned cost (`lex.derived`, `lex.compound`, `lex.model`). |
 | Examples | A word in `exceptions` never reaches `mastertable`. ززززززز reaches step (6) and gets `---` *(oracle)*. |
-| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-001`. Steps (1)–(4) are built into the lexicon artefact (WP-ENG-02), with readings of later sources kept and marked shadowed; every lexicon key is compared with the oracle (`words`) through `data/lexicon/migration/legacy-readings.tsv`. Steps (5) and (6) run at lookup time (`lookupParity`, issue #86), tested with R-LEX-020. Improved: `lookupImproved` (`packages/engine/src/lexicon/improved-lookup.ts`, WP-ENG-15) takes the lexicon's rows (all, shadowed included), then derivation at `lex.derived`, then the compound split at `lex.compound`, each a configuration switch, tested in `packages/data/test/improved-lookup.test.ts`; `lex.model` is not built (#34). Rows added after the migration (`n:`) are read after the legacy sources and always shadowed: legacy's dictionary does not have them, so the parity profile weighs such words as legacy does. |
+| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-001`. Steps (1)–(4) are built into the lexicon artefact (WP-ENG-02), with readings of later sources kept and marked shadowed; every lexicon key is compared with the oracle (`words`) through `data/lexicon/migration/legacy-readings.tsv`. Steps (5) and (6) run at lookup time (`lookupParity`, issue #86), tested with R-LEX-020. Improved: `lookupImproved` (`packages/engine/src/lexicon/improved-lookup.ts`, WP-ENG-15) takes the lexicon's rows (all, shadowed included), then derivation at `lex.derived`, then the compound split at `lex.compound`, each a configuration switch, tested in `packages/data/test/improved-lookup.test.ts`, and then the model's guesses at `lex.model` (R-G2P-001). Rows added after the migration (`n:`) are read after the legacy sources and always shadowed: legacy's dictionary does not have them, so the parity profile weighs such words as legacy does. |
 
 #### R-LEX-010 Diacritic constraints remove readings
 
@@ -687,7 +687,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | One more closed syllable. |
 | Cost | Parity: 0. Improved: `licence.tashdid_dropped` for the undoubled reading. |
 | Examples | محبّت with shadda: مح-بت. |
-| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved, two parts, neither built. (1) A known word with typed shadda keeps its lexicon reading (doubled) and should also get the undoubled reading at `licence.tashdid_dropped`, not built (#110). The improved lookup ignores typed marks, and the artefact keeps weights, not syllables, so the undoubled reading cannot be made at lookup time. It waits for the artefact to keep vowelled forms or syllables, as R-LEX-010 does (#110). (2) Doubling in a word weighed from its letters comes with the unknown-word model (WP-ENG-10, #34). |
+| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved, two parts. (1) A known word with typed shadda keeps its lexicon reading (doubled) and should also get the undoubled reading at `licence.tashdid_dropped`, not built (#110). The improved lookup ignores typed marks, and the artefact keeps weights, not syllables, so the undoubled reading cannot be made at lookup time. It waits for the artefact to keep vowelled forms or syllables, as R-LEX-010 does (#110). (2) Built (WP-ENG-10): in a guessed word the model reads the letter twice, the first copy ending a long syllable, and the readings without the doubling are added at `licence.tashdid_dropped`; `packages/data/test/g2p.test.ts`. |
 
 #### R-WGT-080 Glides and silent و
 
@@ -699,11 +699,25 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Statement | ئ between vowels is a glide (ہوئی `-x`). و after خ before ا or ی is silent (خواب `=-`, خود `=`). |
 | Applies | Unknown words, and derived forms where a suffix rule weighs letters. In the improved profile derivation takes the stem's lexicon reading and legacy's suffix codes, so only unknown words are left (see Tests). |
 | Effect | Weights as stated. |
-| Cost | `wgt.glide`, `wgt.silent_waw`. |
-| Examples | ہوئی `-x` (the proposed rule, for an unknown or derived word). Legacy differs: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
-| Tests | The rule, `wgt.glide` and `wgt.silent_waw` are not built (#34); names will contain `R-WGT-080`. It waits for the unknown-word model (WP-ENG-10). Derived forms (R-LEX-020) take their weights from the stem's lexicon reading, and its suffix rules, not from letter counts (ہوائے `-=x`, فرمائیں `==x`; the split کمخواب `==-` from خواب `=-`), so the rule has no word to weigh until the model gives readings to unknown words. |
+| Cost | The guess's own (R-G2P-001); the rule adds none. Earlier drafts named a cost for each half, but the model already prices the reading from words like it. |
+| Examples | ہوئی `-x` (the proposed rule, for an unknown or derived word). The و is not always silent (خواتین `-==`), so the rule offers a reading and removes none. Legacy differs: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
+| Tests | `packages/data/test/g2p.test.ts`; names contain `R-WGT-080`. Built in `packages/engine/src/g2p/guess.ts` (WP-ENG-10): where the letters allow it, the best reading with the و quiet is always among the guesses and names the rule, even if the model alone ranks it below the fifth. Derived forms (R-LEX-020) take their weights from the stem's lexicon reading and its suffix rules, not from letter counts (ہوائے `-=x`, فرمائیں `==x`; the split کمخواب `==-` from خواب `=-`), so only guessed words need the rule. |
 
 ### Unknown words
+
+#### R-G2P-001 Guessed readings
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (WP-ENG-10) |
+| Profiles | improved |
+| Source | ADR-009; §6 "Unknown words". The method is a joint-sequence model. The guesses are statistics of the lexicon's own rows, not a source for a fact about a word (C-08). |
+| Statement | A word that no other source reads gets up to five readings guessed from its letters, the likeliest first. |
+| Applies | Words with no reading from R-LEX-001's other sources, of at most 20 letters, all of which the lexicon's words use. Not a word in final ئ before another word where the lexicon has it in ئی (R-NRM-016). A hamza of izafat is taken off first (R-NRM-014, R-NRM-016). |
+| Effect | Each reading has source `g2p`, and the word confidence `model` and the diagnostic `lex.guessed_word`. The line's level follows R-RNK-040. |
+| Cost | `lex.model` plus −log2 of the reading's probability among the word's, to the nearest whole bit, at most 7. |
+| Examples | اڑنے `=x`, بتاؤ `-=x`, میخانے `==x`: the first guesses for words of Ghalib's that the lexicon does not have. |
+| Tests | `packages/data/test/g2p.test.ts`; names contain `R-G2P-001`. Accuracy (BM-ACC-04) and the effect on lines: `docs/evidence/unknown-words.md`. |
 
 #### R-G2P-900 Legacy letter-count heuristics
 
@@ -1003,7 +1017,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | ADR-008; §6 "Stage 6". |
 | Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
-| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. |
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |
@@ -1041,15 +1055,15 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | proposed (`notSure`, margins); the other three levels built (WP-ENG-12) |
+| Status | proposed (margins, *not sure* from costs); the levels built (WP-ENG-12, WP-ENG-10) |
 | Profiles | both |
 | Source | §6 "Ranking"; App. A (result schema); `packages/engine/src/api/engine.ts`. |
 | Statement | Each line result has one level: *fits*, *not sure*, *does not fit* or *not checked*, and a margin between the best match and the next. |
 | Applies | Every line result. |
-| Effect | Built: *not checked* when there is nothing to scan; in the improved profile also when the line is over the word budget (R-TOK-040), a scanned word has no reading (`lex.unknown_word`), or the metre groups asked for hold no metre in the catalogue artefact (with a pin, R-RNK-060, only that metre is checked); in the parity profile also when legacy throws (`eng.legacy_fault`). Otherwise *fits* when at least one metre matches and *does not fit* when none does. Proposed: *not sure* and the margin (*clear*, *close*) from learned costs (WP-ENG-09, E1); until then `margin` is null. |
+| Effect | Built: *not checked* when there is nothing to scan; in the improved profile also when the line is over the word budget (R-TOK-040), a scanned word has no reading (`lex.unknown_word`), or the metre groups asked for hold no metre in the catalogue artefact (with a pin, R-RNK-060, only that metre is checked); in the parity profile also when legacy throws (`eng.legacy_fault`). Otherwise *fits* when at least one metre matches and *does not fit* when none does, except on a line with a guessed word (R-G2P-001) whose reading the user has not fixed: there a match counts for *fits* only if each guess in it costs at most 2 bits (a probability of about 18% or more); when every match needs an unlikelier guess the line is *not sure*; and when none matches it is *not checked* (`lex.guess_unfit`), since the word's true weights may not be among the guesses. The limit was set on the development lines (`docs/evidence/unknown-words.md`). Proposed: *not sure* for other lines and the margin (*clear*, *close*) from learned costs (WP-ENG-09, E1); until then `margin` is null. |
 | Cost | – |
-| Examples | Spot-check P01 (prose): *does not fit*; a line with an unknown word in the improved profile: *not checked*. |
-| Tests | `packages/data/test/api.test.ts`; names contain `WP-ENG-12`. |
+| Examples | Spot-check P01 (prose): *does not fit*; a line with a word that has no reading in the improved profile: *not checked*; کہ دیجئے آئینۂ انتظار کو پرداز, which fits only if دیجئے is read `=x`, an unlikely guess: *not sure*. |
+| Tests | `packages/data/test/api.test.ts`; names contain `WP-ENG-12`. Guessed words: `packages/data/test/g2p.test.ts`; names contain `R-RNK-040`. |
 
 #### R-RNK-050 Final tie-break
 

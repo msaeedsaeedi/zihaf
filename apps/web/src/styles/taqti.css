@@ -141,7 +141,9 @@ input.line:focus {
 .result.noFit .level > span:nth-child(2) {
   color: var(--weight-break);
 }
-.result.notChecked {
+.result.notSure .badge,
+.result.notChecked,
+.result .guessed {
   color: var(--color-muted);
 }
 .result .metre {
@@ -181,6 +183,10 @@ input.line:focus {
 .grid .word.ambiguous {
   text-decoration: underline dotted var(--color-muted);
   text-underline-offset: 0.6em;
+}
+.grid .word.guessed {
+  border-style: dashed;
+  border-color: var(--color-muted);
 }
 .grid .word.active {
   border-color: var(--color-accent);

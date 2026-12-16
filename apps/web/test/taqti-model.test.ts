@@ -12,6 +12,7 @@ import {
   fixedFor,
   firstBreak,
   grid,
+  guessedWords,
   insertMark,
   keepFixes,
   metreWeights,
@@ -69,6 +70,20 @@ describe("WP-WEB-03 R-MTR-060: the metre's reading of each syllable", () => {
     if (!m) throw new Error("no match");
     const read: (string | null)[] = metreWeights({ ...m, feet: null }, metres.get(m.metreId));
     Array.from(m.weights ?? "").forEach((w, i) => expect(read[i]).toBe(w === "x" ? null : w));
+  });
+});
+
+describe("FR-TAQ-07 R-G2P-001: guessed words are marked", () => {
+  test("by name on the line, and on their word in the grid", () => {
+    const line = engine.scanLine("ژپِ ناداں تجھے ہوا کیا ہے");
+    expect(guessedWords(line)).toEqual(["ژپِ"]);
+    const m = line.matches[0];
+    if (!m) throw new Error("no match");
+    expect(grid(line, m, metres.get(m.metreId))?.words.map((w) => w.guessed)).toEqual([
+      true,
+      ...line.words.slice(1).map(() => false),
+    ]);
+    expect(guessedWords(engine.scanLine(VERSE[0] ?? ""))).toEqual([]);
   });
 });
 

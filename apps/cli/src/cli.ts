@@ -163,8 +163,11 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
   if (command === "bench") return io.runScript(join(SCRIPTS, "bench.ts"), rest);
   if (command === "build-data") {
     if (rest.length > 0) usage("build-data takes no arguments");
-    const lexicon = await io.runScript(join(SCRIPTS, "build-lexicon.ts"), []);
-    return lexicon !== 0 ? lexicon : io.runScript(join(SCRIPTS, "build-catalogue.ts"), []);
+    for (const script of ["build-lexicon.ts", "build-catalogue.ts", "build-g2p.ts"]) {
+      const code = await io.runScript(join(SCRIPTS, script), []);
+      if (code !== 0) return code;
+    }
+    return EXIT.ok;
   }
   const later = LATER[command];
   if (later !== undefined) throw new CliError(`${command} is not built yet (${later})`);

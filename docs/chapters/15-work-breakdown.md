@@ -33,7 +33,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-07 | Poem level | Dominant metre, outliers, rubai, free verse | ENG-05 | FR-TAQ-02/08/10 |
 | WP-ENG-08 | Islah | Error layers, alignment, deviations, ties, typo check | ENG-05 | FR-ISL-01..04, FR-ISL-07 |
 | WP-ENG-09 | Cost learning | EM job for licence costs, reading priors and metre prior; improved profile | ENG-05, DAT-05, QA-06 (labelled Ghalib) | ADR-008 |
-| WP-ENG-10 | Unknown-word model | Training; model artefact; BM-ACC-04 | ENG-02 | FR-TAQ-07 |
+| WP-ENG-10 | Unknown-word model | Training; model artefact; BM-ACC-04; R-WGT-070 and R-WGT-080 in guessed words; guessed words marked in the result and the taqti view | ENG-02 | FR-TAQ-07 |
 | WP-ENG-11 | Explanations | Templates; bilingual output | ENG-08 | QR-12 |
 | WP-ENG-12 | Public API and CLI | Engine API; operation registry; JSON Schema; CLI | ENG-05 | FR-DEV-01 |
 | WP-ENG-13 | Repair suggestions | Pattern index; closed-class swaps; reordering; rescans | ENG-08 | FR-ISL-05 |
