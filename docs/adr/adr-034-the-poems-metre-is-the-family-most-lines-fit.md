@@ -1,7 +1,7 @@
 ---
 id: ADR-034
 title: "The poem's metre is the family that most of its lines fit"
-status: proposed
+status: accepted
 ---
 
 **Context.** A scan of a poem must choose one metre and list the lines off it (FR-TAQ-02, WP-ENG-07, #31). The design (§6, "Stage 8") was to score every line against every metre, 0 for a match and otherwise the capped islah cost, and to take the metre with the lowest total. Islah takes about 8 ms a line, so that would cost a long poem far more than its scan. It also left open what the candidates are: a ghazal may mix, line by line, metres that the catalogue lists apart (`--=`{.wt} and `==`{.wt} at the end of khafif), and the lines of a rubai may be in different rubai metres.
@@ -16,7 +16,7 @@ Before building, the choice was measured on the 168 development ghazals that hav
 | 8 | 100% of 198 | 100% | 0.1% |
 | whole ghazal | 98.2% of 168 | 100% | – |
 
-A line that fits no metre was charged 8, 12, 16, 24 or 1,000. Before the bar of half the lines was added, the score of whole ghazals did not change with the charge, and that of excerpts changed by at most one. So the cost of a misfit decides nothing here, and finding it by islah would not either.
+A line that fits no metre was charged 8, 12, 16, 24 or 1,000. Before the bar of half the lines was added, the score of whole ghazals did not change with the charge, and that of excerpts changed by at most one. So the size of a fixed charge decides nothing here. The islah cost itself, which differs by line and metre, was not run; #176 compares it with this decision.
 
 **Decision.** (R-POEM-010, R-POEM-020)
 
@@ -37,6 +37,6 @@ A line that fits no metre was charged 8, 12, 16, 24 or 1,000. Before the bar of 
 
 **Rejected.**
 
-- **The capped islah cost, as first designed.** It gives the same choice for about 8 ms a line.
+- **The capped islah cost, as first designed.** It costs about 8 ms a line, and fixed charges gave no sign that it would choose better. It is set aside, not disproved: #176 tracks the comparison, and a better result there replaces this decision.
 - **Single metres as candidates.** A ghazal whose lines end in both `--=`{.wt} and `==`{.wt} would split its votes, and half its lines would be listed as faults.
 - **Always naming the best family.** Two or three lines of prose or of different poems would then get a metre, and islah would hold the rest to it.
