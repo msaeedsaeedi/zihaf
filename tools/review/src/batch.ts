@@ -25,7 +25,7 @@ export interface Item {
 }
 
 export interface Batch {
-  /** File name and list name, e.g. ghalib-1. */
+  /** File name and list name, e.g. broken. */
   readonly id: string;
   /** Shown on every page, Urdu. */
   readonly title: string;

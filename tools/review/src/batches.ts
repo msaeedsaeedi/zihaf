@@ -1,104 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The review batches (WP-QA-06, ADR-029, #116), built from development data:
-// Ghalib's ghazals with the metre the engine finds, the coverage words
-// added to the lexicon unreviewed (n:1–n:96), and the sample of the broken
-// set. A candidate is never a label until the expert confirms it (C-08).
-import type { Engine } from "@zihaf/engine";
+// the coverage words added to the lexicon unreviewed (n:1–n:96), and the
+// sample of the broken set. Ghalib's metres are not asked: their labels are
+// Pritchett's (ADR-033). A candidate is never a label until the expert confirms it (C-08).
 import { type Batch, esc, type Item, ur } from "./batch.ts";
-import { engine, type Metre, metres, table } from "./data.ts";
+import { table } from "./data.ts";
 
 const SAME = "یقین نہیں";
-
-/** Ghalib's development ghazals, in file order. */
-function poems(): [string, string[]][] {
-  const byPoem = new Map<string, string[]>();
-  for (const r of table("data/corpus/ghalib.tsv")) {
-    const id = r["poem"] ?? "";
-    byPoem.set(id, [...(byPoem.get(id) ?? []), r["text"] ?? ""]);
-  }
-  return [...byPoem];
-}
-
-/**
- * The metre most of the poem's lines fit, and how many fit it. The engine
- * has no poem-level verdict yet (`dominant` is WP-ENG-07), so this counts
- * each line's best match. A tie goes to the metre an earlier line fits.
- * The count covers the whole ghazal, though the sheet prints only the
- * matla, so the matla itself may fit another metre or none.
- */
-export function candidateMetre(e: Engine, lines: readonly string[]): { id: string; fits: number } {
-  const counts = new Map<string, number>();
-  for (const l of e.scanPoem(lines).lines) {
-    const id = l.matches[0]?.metreId;
-    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
-  }
-  let best = { id: "", fits: 0 };
-  for (const [id, n] of counts) if (n > best.fits) best = { id, fits: n };
-  return best;
-}
-
-const couplet = (a: string, b: string | undefined) =>
-  `<div class="sher"><p>${esc(a)}</p><p>${esc(b ?? "")}</p></div>`;
-
-function ghazalItem(
-  n: number,
-  poem: string,
-  lines: string[],
-  e: Engine,
-  ms: Map<string, Metre>,
-): Item {
-  const { id, fits } = candidateMetre(e, lines);
-  const m = ms.get(id);
-  // Only the matla is printed; the count covers the whole ghazal.
-  const fit = fits === 1 ? "ایک مصرع اس بحر پر پورا اترا" : `${ur(fits)} مصرعے اس بحر پر پورے اترے`;
-  const count =
-    lines.length > 2
-      ? `یہاں صرف مطلع ہے۔ پوری غزل کے ${ur(lines.length)} مصرعوں میں سے ${fit}۔`
-      : fits === 2
-        ? "دونوں مصرعے اس بحر پر پورے اترے۔"
-        : `دو میں سے ${fit}۔`;
-  const guess = m
-    ? `<div class="cand"><span class="label">پروگرام کا اندازہ</span> <b>${esc(m.nameUr)}</b> <span class="feet">${m.feet.map(esc).join(" ")}</span>
-       <div class="small muted">${count}</div></div>`
-    : `<div class="cand"><span class="label">پروگرام اس غزل کی بحر نہیں پہچان سکا۔</span></div>`;
-  return {
-    code: `G-${String(n).padStart(3, "0")}`,
-    ref: poem,
-    candidate: id,
-    body: `<div class="poem">${couplet(lines[0] ?? "", lines[1])}</div>${guess}`,
-    ask: m ? "کیا اس غزل کی بحر یہی ہے؟" : "اس غزل کی بحر کیا ہے؟",
-    labels: m
-      ? { confirm: "ہاں، یہی ہے", correct: "نہیں۔ درست بحر:", unsure: SAME }
-      : { confirm: "", correct: "بحر:", unsure: SAME },
-  };
-}
-
-/** Ghalib's 200 development ghazals, 40 to a batch: ghalib-1 … ghalib-5. */
-export async function ghalib(): Promise<Batch[]> {
-  const e = await engine();
-  const ms = metres();
-  const all = poems();
-  const per = 40;
-  const batches: Batch[] = [];
-  for (let at = 0; at < all.length; at += per) {
-    const part = batches.length + 1;
-    const total = Math.ceil(all.length / per);
-    batches.push({
-      id: `ghalib-${part}`,
-      title: `غالب کی غزلیں · حصہ ${ur(part)} از ${ur(total)}`,
-      about: [
-        "اس حصے میں دیوانِ غالب کی غزلیں ہیں، ہر غزل کا مطلع۔ ہر غزل کے ساتھ وہ بحر لکھی ہے جس پر پروگرام کے خیال میں غزل کے زیادہ تر مصرعے پورے اترتے ہیں۔",
-        "بتائیے کہ غزل کی بحر یہی ہے یا کوئی اور۔ اگر کوئی اور ہے تو اس کا نام لکھ دیجیے۔",
-      ],
-      perPage: 3,
-      fixWidth: 46,
-      items: all
-        .slice(at, at + per)
-        .map(([poem, lines], i) => ghazalItem(at + i + 1, poem, lines, e, ms)),
-    });
-  }
-  return batches;
-}
 
 const ORIGIN: Record<string, string> = { hindi: "ہندی", persian: "فارسی", arabic: "عربی" };
 

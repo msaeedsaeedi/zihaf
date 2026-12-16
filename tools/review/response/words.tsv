@@ -1,0 +1,83 @@
+# reviewer	maintainer	date	2026-12-13	source	response/words.pdf (78 confirmed, W-080 ticked wrong), corrections and W-015, W-027 given in chat
+number	code	ref	candidate	choice	corrected	note
+1	W-001	n:1 n:2 n:3	12	confirm		
+2	W-002	n:4	22	confirm		
+3	W-003	n:5	2	confirm		
+4	W-004	n:6 n:7	2	confirm		
+5	W-005	n:8	12	confirm		
+6	W-006	n:9	12	confirm		
+7	W-007	n:10	22	confirm		
+8	W-008	n:11	22	confirm		
+9	W-009	n:12	22	confirm		
+10	W-010	n:13	22	confirm		
+11	W-011	n:14	21	confirm		
+12	W-012	n:15	122	confirm		
+13	W-013	n:16	12	confirm		
+14	W-014	n:17	22	confirm		
+16	W-016	n:20	22	confirm		
+17	W-017	n:21	22	confirm		
+18	W-018	n:22	121	confirm		
+19	W-019	n:23	12	confirm		
+20	W-020	n:24	22	confirm		
+21	W-021	n:25	22	confirm		
+22	W-022	n:26	121	confirm		
+23	W-023	n:27	221	confirm		
+24	W-024	n:28	221	confirm		
+25	W-025	n:29	22	confirm		
+26	W-026	n:30	22	confirm		
+28	W-028	n:32	12	confirm		
+29	W-029	n:33	22	confirm		
+30	W-030	n:34	212	confirm		
+31	W-031	n:35	22	confirm		
+32	W-032	n:36 n:37	2	confirm		
+33	W-033	n:38 n:39	12	confirm		
+34	W-034	n:40 n:41	21	confirm		
+35	W-035	n:42	221	confirm		
+36	W-036	n:43	212	confirm		
+37	W-037	n:44 n:45	22	confirm		
+38	W-038	n:46	221	confirm		
+39	W-039	n:47	221	confirm		
+40	W-040	n:48	221	confirm		
+41	W-041	n:49 n:50	22	confirm		
+42	W-042	n:51	12	confirm		
+43	W-043	n:52	221	confirm		
+44	W-044	n:53	22	confirm		
+45	W-045	n:54	2	confirm		
+46	W-046	n:55	21	confirm		
+47	W-047	n:56 n:57 n:58	21	confirm		
+48	W-048	n:59	221	confirm		
+49	W-049	n:60	121	confirm		
+50	W-050	n:61	221	confirm		
+51	W-051	n:62	22	confirm		
+52	W-052	n:63	22	confirm		
+53	W-053	n:64	12	confirm		
+54	W-054	n:65	12	confirm		
+55	W-055	n:66	121	confirm		
+56	W-056	n:67	122	confirm		
+57	W-057	n:68	121	confirm		
+58	W-058	n:69	21	confirm		
+59	W-059	n:70	121	confirm		
+60	W-060	n:71	22	confirm		
+61	W-061	n:72 n:73	22	confirm		
+62	W-062	n:74	221	confirm		
+63	W-063	n:75	212	confirm		
+64	W-064	n:76	22	confirm		
+65	W-065	n:77	2	confirm		
+66	W-066	n:78	2	confirm		
+67	W-067	n:79	121	confirm		
+68	W-068	n:80	22	confirm		
+69	W-069	n:81 n:82	22	confirm		
+70	W-070	n:83	12	confirm		
+71	W-071	n:84	12	confirm		
+72	W-072	n:85 n:86	12	confirm		
+73	W-073	n:87	121	confirm		
+74	W-074	n:88	221	confirm		
+75	W-075	n:89	12	confirm		
+76	W-076	n:90	212	confirm		
+77	W-077	n:91	12	confirm		
+78	W-078	n:92 n:93	22	confirm		
+79	W-079	n:94	2	confirm		
+81	W-081	n:96	21	confirm		
+15	W-015	n:18 n:19	22	confirm		
+27	W-027	n:31	12	confirm		غ/رض
+80	W-080	n:95	22	correct	212	ہو/گ/ئے؛ ہجے ہو+گا غلط ہیں (ہوگا کے)

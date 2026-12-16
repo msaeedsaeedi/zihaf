@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Pritchett's Ghalib metres as a cross-check (ADR-029): page parsers, the
+// Pritchett's Ghalib metres, the corpus's labels (ADR-033): page parsers, the
 // romanized/Urdu matching and the committed data/corpus/pritchett-ghalib.tsv.
 
 import { describe, expect, test } from "bun:test";
@@ -13,6 +13,7 @@ import {
   parseIndexPage,
   parseMetreChart,
   parseVerses,
+  readMetreLabels,
   readTable,
   romanSkeleton,
   similarity,
@@ -278,6 +279,21 @@ describe("matching", () => {
   });
 });
 
+describe("ADR-033: metre labels", () => {
+  const head = "ghazal\tmetre\tpoem";
+  test("a matched ghazal labels its poem; an unmatched one labels nothing", () => {
+    expect([...readMetreLabels(`${head}\n1\ta\tp:1\n2\tb\t\n3\ta\tp:3\n`)]).toEqual([
+      ["p:1", "a"],
+      ["p:3", "a"],
+    ]);
+  });
+  test("a matched poem without a metre, or labelled twice, is an error", () => {
+    expect(() => readMetreLabels(`${head}\n1\t\tp:1\n`)).toThrow("p:1 is matched but has no");
+    expect(() => readMetreLabels(`${head}\n1\ta\tp:1\n2\ta\tp:1\n`)).toThrow("p:1 is labelled");
+    expect(() => readMetreLabels("ghazal\tpoem\n1\tp:1\n")).toThrow("metre column");
+  });
+});
+
 describe("committed pritchett-ghalib.tsv", () => {
   const text = readFileSync(join(CORPUS, "pritchett-ghalib.tsv"), "utf8");
   const [head, ...lines] = text.trimEnd().split("\n");
@@ -317,6 +333,13 @@ describe("committed pritchett-ghalib.tsv", () => {
       expect(poems.has(r[5] ?? "")).toBe(true);
       expect(Number(r[6])).toBeGreaterThanOrEqual(0.8);
     }
+  });
+  test("C-08: 168 of the 200 development poems are labelled; the rest have no label", () => {
+    const labels = readMetreLabels(text);
+    expect([labels.size, poems.size]).toEqual([168, 200]);
+    // Her ghazals 139 (G1) and 163 (G13).
+    expect(labels.get("ghalib:40:170")).toBe("ramal-musamman-mahzuf");
+    expect(labels.get("ghalib:40:194")).toBe("hazaj-musamman-akhrab-makfuf-mahzuf");
   });
   test("the divan's first ghazal is Wikisource's first poem; ghazal 200 matches despite word order", () => {
     expect(rows[0]?.[5]).toBe("ghalib:29:1");

@@ -38,3 +38,6 @@ research/papers/*/build/
 # Astro type stubs (astro check, astro build)
 apps/web/.astro/
 tools/review/build/
+
+# Returned review sheets: the answers are committed as TSV
+tools/review/response/*.pdf

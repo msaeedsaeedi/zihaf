@@ -30,3 +30,7 @@ status: accepted
 **Revised.** 14 December 2026: the review sheets are PDF files, one per batch, not a web page (`tools/review`, #116). The expert receives them by email or WhatsApp and answers in whichever way suits them: in the PDF's form fields, on a printed copy, or in a message quoting the question number. A web page depends on a device and a connection the expert may not have; a PDF can be printed, and every answer box works on paper too. Each sheet is Urdu in Nastaliq and gives only what an answer needs: no rule IDs, corpus names or lexicon details. Every question has a code that names its form fields and its row in the batch's committed list (`tools/review/batches/`), so an answer maps back to its data row however it came back. Answers on paper or in a message are typed into the same TSV by hand.
 
 **Amends.** ADR-026: golden v0 and the labelled corpora are no longer seeded from Pritchett's labels; her labels are a cross-check.
+
+**Amended 16 December 2026.** By ADR-033: Pritchett's metres are the Ghalib labels, not a cross-check, and the Ghalib review batches are withdrawn.
+
+**Amended 16 December 2026: coverage rows.** The maintainer checked the 96 coverage rows instead of the expert, and decided that no expert is needed for them: each already cites two dictionaries that agree on the weight, so checking them is comparison with a published source, not a prosody ruling. The lexicon notes name the maintainer.
