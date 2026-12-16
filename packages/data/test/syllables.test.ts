@@ -168,7 +168,7 @@ describe("R-WGT-091: the rule against the lexicon's own splits", () => {
     expect(differ.length).toBeGreaterThan(0);
   }, 60_000);
 
-  test("R-WGT-091: nothing the rule gives is in the lexicon", () => {
+  test("L-04: an exception row has no split, so one by rule cannot pass for the lexicon's", () => {
     // Every exception row is still without a split (L-04).
     const exceptions = rows.filter((r) => r.kind === "exception");
     expect(exceptions.length).toBeGreaterThan(800);

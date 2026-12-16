@@ -518,6 +518,7 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
     let cells = 0;
     let empty = 0;
     let byRule = 0;
+    let without = 0;
     for (const text of lines) {
       const line = engine.scanLine(text);
       const m = line.matches[0];
@@ -528,9 +529,17 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
         if (c.byRule) byRule++;
         expect(c.byRule && c.letters === null).toBe(false);
       }
+      const words = line.words.map((w) => ({
+        ...w,
+        readings: w.readings.map((r) => ({ ...r, ruleSyllables: null })),
+      }));
+      without += lineLetters({ ...line, words }, m)
+        .flat()
+        .filter((c) => c.letters === null).length;
     }
     expect(cells).toBeGreaterThan(30_000);
-    // 2.4%; without the rule 17.1%.
+    // 2.4%; without the rule 16.7%.
+    expect(Math.round((1000 * without) / cells)).toBe(167);
     expect(empty / cells).toBeLessThan(0.03);
     expect(byRule / cells).toBeGreaterThan(0.14);
   }, 60_000);

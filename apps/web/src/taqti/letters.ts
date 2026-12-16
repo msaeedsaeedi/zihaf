@@ -140,6 +140,8 @@ export function lineLetters(
       parts = addVowel(w, nasal ? null : `${unmarked(typed).replace("ے", "ی")}و`, null);
     else if (rules.includes("R-CRW-030")) parts = giveLast(w);
     else if (beforeArticle) {
+      // Only the lexicon's split: it has the sound that closes the word before
+      // (السلام: اَس), and a rule-made one only the written ل (R-WGT-091).
       const first = clusters(readingOf(i + 1)?.syllables?.[0] ?? "").at(-1);
       parts = closeWith(w, typed, first === undefined ? null : unmarked(first));
     }
