@@ -5,13 +5,7 @@
 // grid on demand. Scans run in the engine worker (WP-WEB-02) as the user
 // types; the latest request wins, so a result never belongs to old text.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type {
-  LineResult,
-  MetreEntry,
-  MetreGroup,
-  MetreMatchResult,
-  PoemResult,
-} from "@zihaf/engine";
+import type { LineResult, MetreEntry, MetreGroup, MetreMatchResult } from "@zihaf/engine";
 import "../styles/taqti.css";
 import { engine, EngineError } from "../engine/index.ts";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
@@ -32,13 +26,14 @@ import {
   pinAfterLink,
   type Notation,
   poemFirst,
-  poemKey,
+  type PoemScan,
+  poemScan,
   poemLines,
   resultKey,
   setFix,
   showWeight,
   showWeights,
-  summarise,
+  summaryOf,
 } from "./model.ts";
 
 const STORE = {
@@ -102,12 +97,7 @@ export function TaqtiView() {
    * The latest scan of the whole poem. Lines keep its metre while a newer
    * scan is on its way; the summary is shown only for the poem it is of.
    */
-  const [poem, setPoem] = useState<{
-    readonly key: string;
-    readonly result: PoemResult;
-    /** Texts of the lines off the poem's metre. */
-    readonly off: ReadonlySet<string>;
-  } | null>(null);
+  const [poem, setPoem] = useState<PoemScan | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -180,11 +170,7 @@ export function TaqtiView() {
             ),
           );
           setLast(new Map(scanned.map((l, i) => [l.text, result.lines[i] as LineResult])));
-          setPoem({
-            key: poemKey(scanned, pin, fixes),
-            result,
-            off: new Set(result.outliers.map((i) => scanned[i]?.text ?? "")),
-          });
+          setPoem(poemScan(scanned, pin, fixes, result));
           setProblem(null);
         })
         .catch((e: unknown) => {
@@ -290,10 +276,7 @@ export function TaqtiView() {
 
   const current = (text: string): LineResult | undefined =>
     results.get(resultKey(text, pin, fixes));
-  const summary =
-    scanned.length > 1 && poem?.key === poemKey(scanned, pin, fixes)
-      ? summarise(poem.result, pin !== null)
-      : undefined;
+  const summary = summaryOf(poem, scanned, pin, fixes);
   const breakLine = summary && scanned[summary.breakAt];
   const family = poem?.result.dominant?.family ?? null;
 

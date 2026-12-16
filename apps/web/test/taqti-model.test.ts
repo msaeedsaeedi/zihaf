@@ -24,11 +24,13 @@ import {
   metreWeights,
   poemFirst,
   poemKey,
+  poemScan,
   poemLines,
   setFix,
   showWeight,
   showWeights,
   summarise,
+  summaryOf,
 } from "../src/taqti/model.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
 
@@ -226,16 +228,28 @@ describe("WP-WEB-03: small parts", () => {
       });
     });
 
+    test("every line fits only when each is in the poem's metre; a break can be the first line", () => {
+      // All three fit a metre, the last not the poem's.
+      expect(say([C02, C02, C03])).toEqual({ ...nothing, metreId: id(C02), breakAt: 2 });
+      expect(say([PROSE, C02])).toEqual({ ...nothing, breakAt: 0 });
+      const two = poemLines([C02, C02]);
+      const pinned = engine.scanPoem([C02, C02], { metre: id(C02) });
+      expect(summaryOf(poemScan(two, id(C02), new Map(), pinned), two, id(C02), new Map())).toEqual(
+        { ...nothing, allFit: true },
+      );
+    });
+
     test("a line that was not checked is no break, but not every line fits", () => {
       expect(say([C02, UNKNOWN, C02])).toEqual({ ...nothing, metreId: id(C02) });
     });
 
     test("without a metre the break is the first line that fits none", () => {
-      expect(say([C02, C03])).toEqual(nothing);
+      // Two lines in two metres: each says its own, and there is no more to say.
+      expect(say([C02, C03])).toBeNull();
       expect(say([C02, PROSE])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, PROSE, UNKNOWN])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, C03, PROSE])).toEqual({ ...nothing, none: true, breakAt: 2 });
-      expect(say([C02, UNKNOWN])).toEqual(nothing);
+      expect(say([C02, UNKNOWN])).toBeNull();
     });
 
     test("R-RNK-060: a pin is not named twice, and its lines are judged by it", () => {
@@ -249,7 +263,10 @@ describe("WP-WEB-03: small parts", () => {
         ...poem,
         dominant: poem.dominant && { ...poem.dominant, margin: "close" as const },
       };
-      expect([summarise(close, false).close, summarise(close, true).close]).toEqual([true, false]);
+      expect([summarise(close, false)?.close, summarise(close, true)?.close]).toEqual([
+        true,
+        false,
+      ]);
     });
 
     test("a line is shown in the poem's family first; the rest keep their order", () => {
@@ -261,6 +278,26 @@ describe("WP-WEB-03: small parts", () => {
       expect(got).toHaveLength(ms.length);
       expect(poemFirst(ms, null)).toEqual([...ms]);
       expect(poemFirst(ms, "none")).toEqual([...ms]);
+    });
+
+    test("the summary is of the poem on screen, and the marks of the lines off its metre", () => {
+      const lines = poemLines([C02, "", C03, C02, PROSE, C02, C02]);
+      const none: Fixes = new Map();
+      const scan = poemScan(lines, null, none, engine.scanPoem(lines.map((l) => l.text)));
+      expect(scan.off).toEqual(new Set([C03, PROSE]));
+      const s = summaryOf(scan, lines, null, none);
+      expect(s).toEqual(summarise(scan.result, false));
+      // Of the scanned lines, so the link skips the blank one.
+      expect(lines[s?.breakAt ?? -1]?.at).toBe(2);
+      // Edited, pinned, or with a reading chosen since: nothing until the new scan.
+      expect(summaryOf(scan, lines.slice(1), null, none)).toBeNull();
+      expect(summaryOf(scan, lines, id(C02), none)).toBeNull();
+      expect(summaryOf(scan, lines, null, new Map([[C02, new Map([[0, 0]])]]))).toBeNull();
+      expect(summaryOf(null, lines, null, none)).toBeNull();
+      const one = poemLines([PROSE]);
+      expect(
+        summaryOf(poemScan(one, null, none, engine.scanPoem([PROSE])), one, null, none),
+      ).toBeNull();
     });
 
     test("a poem's key changes with its lines, their order, the pin and a choice", () => {

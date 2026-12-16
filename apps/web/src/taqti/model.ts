@@ -257,16 +257,50 @@ export interface PoemSummary {
   readonly breakAt: number;
 }
 
-export function summarise(poem: PoemResult, pinned: boolean): PoemSummary {
+/** The summary of a scanned poem, or null when there is nothing to say. */
+export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null {
   const { dominant, outliers, lines } = poem;
-  return {
+  const s: PoemSummary = {
     metreId: pinned ? null : (dominant?.metreId ?? null),
     close: !pinned && dominant?.margin === "close",
     none: dominant === null && lines.filter((l) => l.level !== "notChecked").length > 2,
     allFit: dominant !== null && outliers.length === 0 && lines.every((l) => l.level === "fits"),
     breakAt: dominant ? (outliers[0] ?? -1) : lines.findIndex((l) => l.level === "noFit"),
   };
+  return s.metreId !== null || s.close || s.none || s.allFit || s.breakAt >= 0 ? s : null;
 }
+
+/** A scan of the whole poem, as the view keeps it. */
+export interface PoemScan {
+  /** The poem it is of (poemKey). */
+  readonly key: string;
+  readonly result: PoemResult;
+  /** Texts of the lines off the poem's metre. */
+  readonly off: ReadonlySet<string>;
+}
+
+/** `result` of scanning `lines`, kept with what it is of. */
+export const poemScan = (
+  lines: readonly PoemLine[],
+  pin: string | null,
+  fixes: Fixes,
+  result: PoemResult,
+): PoemScan => ({
+  key: poemKey(lines, pin, fixes),
+  result,
+  off: new Set(result.outliers.flatMap((i) => lines[i]?.text ?? [])),
+});
+
+/** The summary for the poem on screen: none for one line, or while `scan` is of another poem. */
+export const summaryOf = (
+  scan: PoemScan | null,
+  lines: readonly PoemLine[],
+  pin: string | null,
+  fixes: Fixes,
+): PoemSummary | null =>
+  scan !== null && lines.length > 1 && scan.key === poemKey(lines, pin, fixes)
+    ? summarise(scan.result, pin !== null)
+    : null;
 
 /**
  * Diacritics the bar offers (§8): marks that choose a reading. Izafat is
