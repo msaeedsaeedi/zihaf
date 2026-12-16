@@ -17,16 +17,18 @@ import {
   type Fixes,
   resultKey,
   fixedFor,
-  firstBreak,
   grid,
   guessedWords,
   insertMark,
   keepFixes,
   metreWeights,
+  poemFirst,
+  poemKey,
   poemLines,
   setFix,
   showWeight,
   showWeights,
+  summarise,
 } from "../src/taqti/model.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
 
@@ -207,11 +209,73 @@ describe("WP-WEB-03: small parts", () => {
     expect(showWeights("=-x", "marks")).toBe("=-x");
   });
 
-  test("where it breaks: the first line that does not fit", () => {
-    const rs = LINES.map((l) => engine.scanLine(l));
-    expect(rs.map((r) => r.level)).toEqual(["fits", "fits", "noFit", "notChecked"]);
-    expect(firstBreak(rs)).toBe(2);
-    expect(firstBreak(rs.slice(0, 2))).toBe(-1);
+  describe("R-POEM-010: the poem's metre in the view (#173)", () => {
+    const [C02 = "", C03 = "", PROSE = "", UNKNOWN = ""] = LINES;
+    const say = (lines: string[], pin?: string) =>
+      summarise(engine.scanPoem(lines, pin === undefined ? {} : { metre: pin }), pin !== undefined);
+    const id = (line: string) => engine.scanLine(line).matches[0]?.metreId ?? "?";
+    const nothing = { metreId: null, close: false, none: false, allFit: false, breakAt: -1 };
+
+    test("it is named, and the break is the first line off it, even one that fits another metre", () => {
+      expect(say([C02, C02])).toEqual({ ...nothing, metreId: id(C02), allFit: true });
+      expect(engine.scanLine(C03).level).toBe("fits");
+      expect(say([C02, C03, C02, PROSE, C02])).toEqual({
+        ...nothing,
+        metreId: id(C02),
+        breakAt: 1,
+      });
+    });
+
+    test("a line that was not checked is no break, but not every line fits", () => {
+      expect(say([C02, UNKNOWN, C02])).toEqual({ ...nothing, metreId: id(C02) });
+    });
+
+    test("without a metre the break is the first line that fits none", () => {
+      expect(say([C02, C03])).toEqual(nothing);
+      expect(say([C02, PROSE])).toEqual({ ...nothing, breakAt: 1 });
+      expect(say([C02, PROSE, UNKNOWN])).toEqual({ ...nothing, breakAt: 1 });
+      expect(say([C02, C03, PROSE])).toEqual({ ...nothing, none: true, breakAt: 2 });
+      expect(say([C02, UNKNOWN])).toEqual(nothing);
+    });
+
+    test("R-RNK-060: a pin is not named twice, and its lines are judged by it", () => {
+      expect(say([C02, C02], id(C02))).toEqual({ ...nothing, allFit: true });
+      expect(say([C02, C03], id(C02))).toEqual({ ...nothing, breakAt: 1 });
+    });
+
+    test("a close choice says so, but not when pinned", () => {
+      const poem = engine.scanPoem([C02, C02]);
+      const close = {
+        ...poem,
+        dominant: poem.dominant && { ...poem.dominant, margin: "close" as const },
+      };
+      expect([summarise(close, false).close, summarise(close, true).close]).toEqual([true, false]);
+    });
+
+    test("a line is shown in the poem's family first; the rest keep their order", () => {
+      const ms = engine.scanLine(C03).matches;
+      const later = ms.find((m) => m.family !== ms[0]?.family)?.family ?? "?";
+      const got = poemFirst(ms, later);
+      expect(got[0]?.family).toBe(later);
+      expect(got.filter((m) => m.family !== later)).toEqual(ms.filter((m) => m.family !== later));
+      expect(got).toHaveLength(ms.length);
+      expect(poemFirst(ms, null)).toEqual([...ms]);
+      expect(poemFirst(ms, "none")).toEqual([...ms]);
+    });
+
+    test("a poem's key changes with its lines, their order, the pin and a choice", () => {
+      const at = (texts: string[]) => texts.map((text, i) => ({ at: i, text }));
+      const keys = [
+        poemKey(at(["a", "b"]), null, new Map()),
+        poemKey(at(["b", "a"]), null, new Map()),
+        poemKey(at(["a"]), null, new Map()),
+        poemKey(at(["a", "b"]), "m", new Map()),
+        poemKey(at(["a", "b"]), null, new Map([["a", new Map([[0, 1]])]])),
+      ];
+      expect(new Set(keys).size).toBe(keys.length);
+      // A blank line between them changes nothing that is scanned.
+      expect(poemKey(poemLines(["a", "", "b"]), null, new Map())).toBe(keys[0] ?? "?");
+    });
   });
 
   test("a mark goes in at the caret, replacing a selection", () => {

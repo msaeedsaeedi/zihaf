@@ -149,6 +149,10 @@ input.line:focus {
 .result .metre {
   color: var(--color-muted);
 }
+/* It fits some metre, but not its poem's. */
+.result .off-poem {
+  color: var(--weight-break);
+}
 .result .reason {
   unicode-bidi: isolate;
 }
