@@ -31,4 +31,6 @@ status: accepted
 
 **Amends.** ADR-026: golden v0 and the labelled corpora are no longer seeded from Pritchett's labels; her labels are a cross-check.
 
+**Amended 16 December 2026.** By ADR-033: Pritchett's metres are the Ghalib labels, not a cross-check, and the Ghalib review batches are withdrawn.
+
 **Amended 16 December 2026: coverage rows.** The maintainer checked the 96 coverage rows instead of the expert, and decided that no expert is needed for them: each already cites two dictionaries that agree on the weight, so checking them is comparison with a published source, not a prosody ruling. The lexicon notes name the maintainer.

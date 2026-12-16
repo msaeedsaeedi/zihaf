@@ -3,9 +3,8 @@
 // how each item maps back to the data. Checked against the data files and
 // fixed strings, not against the builder's own output.
 import { describe, expect, test } from "bun:test";
-import type { Engine } from "@zihaf/engine";
 import { type Batch, list } from "../src/batch.ts";
-import { broken, candidateMetre, coverage, ghalib, marked } from "../src/batches.ts";
+import { broken, coverage, marked } from "../src/batches.ts";
 import { table } from "../src/data.ts";
 import { html } from "../src/render.ts";
 
@@ -20,8 +19,7 @@ const text = (h: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-const ghalibBatches = await ghalib();
-const all: Batch[] = [coverage(), broken(), ...ghalibBatches];
+const all: Batch[] = [coverage(), broken()];
 
 describe("WP-QA-06: what the expert reads", () => {
   test("no English and no internal ID reaches an item", () => {
@@ -136,33 +134,5 @@ describe("WP-QA-06: syllables as taqti shows them", () => {
 
   test("every word in the batch shows its syllables", () => {
     for (const it of coverage().items) expect(it.body, it.code).toContain('class="syl"');
-  });
-});
-
-describe("WP-QA-06: the Ghalib batches", () => {
-  test("ask about every development ghazal once, in file order", () => {
-    const poems = [...new Set(table("data/corpus/ghalib.tsv").map((r) => r["poem"] ?? ""))];
-    expect(ghalibBatches.flatMap((b) => b.items.map((i) => i.ref))).toEqual(poems);
-    expect(ghalibBatches.every((b) => b.items.length <= 40)).toBe(true);
-  });
-
-  test("the candidate is the metre most lines fit", () => {
-    const stub = (ids: (string | null)[]) =>
-      ({
-        scanPoem: () => ({ lines: ids.map((id) => ({ matches: id ? [{ metreId: id }] : [] })) }),
-      }) as unknown as Engine;
-    expect(candidateMetre(stub(["a", "b", "a", null]), [])).toEqual({ id: "a", fits: 2 });
-    expect(candidateMetre(stub(["b", "a", "a"]), [])).toEqual({ id: "a", fits: 2 });
-    expect(candidateMetre(stub([null, null]), [])).toEqual({ id: "", fits: 0 });
-    // A tie goes to the metre the earlier line fits.
-    expect(candidateMetre(stub(["b", "a", null]), [])).toEqual({ id: "b", fits: 1 });
-  });
-
-  test("a ghazal with no candidate is asked for its metre, with no guess to confirm", () => {
-    const none = ghalibBatches.flatMap((b) => b.items).filter((i) => i.candidate === "");
-    for (const it of none) {
-      expect(it.labels.confirm).toBe("");
-      expect(text(it.body)).toContain("پروگرام اس غزل کی بحر نہیں پہچان سکا");
-    }
   });
 });
