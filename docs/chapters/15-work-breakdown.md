@@ -20,7 +20,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-DAT-03 | Catalogue export | Feet and metre files; round-trip test; L-20–L-27 | – | FR-MTR-01 |
 | WP-DAT-04 | Rule specification | Template; rules extracted per module | ORC-01 | QR-02 |
 | WP-DAT-05 | Corpora | Ghalib text, differential set, spot-check and broken sets; development and held-out split with the hash list. Metre labels are Pritchett's (ADR-033); golden v0 and the broken-set check come through WP-QA-06 (ADR-029) | DAT-03 | QR-01, QR-16 |
-| WP-DAT-07 | Lexicon coverage pack | Cited rows for the spellings Ghalib's diwan sends to heuristics, marked unreviewed; noon-ghunna rule. The expert's review of the rows goes through WP-QA-06 (ADR-029) | DAT-01 | FR-TAQ-07 |
+| WP-DAT-07 | Lexicon coverage pack | Cited rows for the spellings Ghalib's diwan sends to heuristics, marked unreviewed; noon-ghunna rule. The maintainer's check of the rows went through WP-QA-06 (ADR-029) | DAT-01 | FR-TAQ-07 |
 | WP-DAT-06 | Catalogue expansion | Expert-reviewed additional metres | DAT-03, MS-4 | FR-TAQ-01 |
 | **Engine** |  |  |  |  |
 | WP-ENG-01 | Normaliser, tokeniser | Rules and property tests | DAT-04 | FR-TAQ-05 |
