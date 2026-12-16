@@ -90,6 +90,7 @@ export function poemResult(
   return {
     lines: [...lines],
     dominant,
+    free: null,
     outliers: dominant
       ? lines.flatMap((l, i) =>
           l.level !== "notChecked" && !l.matches.some((m) => m.family === dominant.family)

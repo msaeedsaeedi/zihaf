@@ -22,6 +22,7 @@ import {
   parityCatalogue,
   searchRank,
 } from "../catalogue/parity.ts";
+import { chooseFree, FREE_LEAD, type FreeFoot, freeFeet } from "../catalogue/free-verse.ts";
 import type { Counters } from "../kernel/match.ts";
 import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
 import { type ImprovedEdge, improvedLattice, type PricedCode } from "../lattice/improved.ts";
@@ -43,6 +44,8 @@ import { poemResult } from "./poem.ts";
 import type {
   Confidence,
   DiagnosticResult,
+  FreeLine,
+  FreeVerse,
   IslahResult,
   Level,
   LineResult,
@@ -102,10 +105,15 @@ export interface Engine {
     fixed?: readonly PoemFixedReading[],
   ): PoemResult;
   /**
-   * The poem of lines already scanned with `overrides` (R-POEM-010): what
-   * `scanPoem` gives, for a caller that keeps line results (FR-TAQ-04).
+   * The poem of lines already scanned with `overrides` and `fixed`
+   * (R-POEM-010, R-POEM-030): what `scanPoem` gives, for a caller that keeps
+   * line results (FR-TAQ-04).
    */
-  poemOf(lines: readonly LineResult[], overrides?: Partial<EngineConfig>): PoemResult;
+  poemOf(
+    lines: readonly LineResult[],
+    overrides?: Partial<EngineConfig>,
+    fixed?: readonly PoemFixedReading[],
+  ): PoemResult;
   /**
    * The metres nearest to one line and what keeps it out of each (R-ISL-010).
    * `focus` is a line index; by default the first line off the poem's metre,
@@ -271,6 +279,52 @@ function keepReading<E extends { readonly reading: number; readonly code: string
   return column.filter((e) => e.code === code || e.reading === -1);
 }
 
+/**
+ * A lattice path's values, one per scanned word, as one per word of the
+ * line: a word with no column (not scanned) gets `none`.
+ */
+const perWord = <T>(
+  words: number,
+  scanned: readonly number[],
+  values: readonly T[],
+  none: (before: T | undefined) => T,
+): T[] => {
+  const out: T[] = [];
+  let before: T | undefined;
+  for (let w = 0; w < words; w++) {
+    const i = scanned.indexOf(w);
+    const v = i < 0 ? undefined : values[i];
+    out.push(v ?? none(before));
+    before = v ?? before;
+  }
+  return out;
+};
+const widenPath = (words: number, scanned: readonly number[], path: readonly number[]): number[] =>
+  perWord(words, scanned, path, () => -1);
+/** A word not scanned adds no syllable where it stands. */
+const widenSpans = (
+  words: number,
+  scanned: readonly number[],
+  spans: readonly WordSpan[],
+): WordSpan[] =>
+  perWord(words, scanned, spans, (s) => ({ start: s?.end ?? 0, end: s?.end ?? 0, rules: [] }));
+
+/** The words whose reading is a guess the user has not confirmed (R-G2P-001). */
+const guesses = (words: readonly WordAnalysis[], fixed: ReadonlySet<number>): number[] =>
+  words.flatMap((w, i) => (w.confidence === "model" && !fixed.has(i) ? [i] : []));
+
+/** No guessed word's reading on the path is an unlikely one (R-RNK-040). */
+const surePath = (
+  words: readonly WordAnalysis[],
+  guessed: readonly number[],
+  path: readonly number[] | null,
+  modelCost: number,
+): boolean =>
+  guessed.every((w) => {
+    const r = words[w]?.readings[path?.[w] ?? -1];
+    return r === undefined || r.cost - modelCost <= SURE_GUESS;
+  });
+
 export function createEngine(
   artefacts: EngineArtefacts,
   config: Partial<EngineConfig> = {},
@@ -331,6 +385,14 @@ export function createEngine(
     const cat = improvedCats.get(k) ?? improvedCatalogue(of(only(c)), c.costs.metre);
     improvedCats.set(k, cat);
     return cat;
+  };
+
+  const freeFeetBy = new Map<string, readonly FreeFoot[]>();
+  const freeFeetOf = (groups: readonly MetreGroup[]): readonly FreeFoot[] => {
+    const k = groups.join();
+    const feet = freeFeetBy.get(k) ?? freeFeet(artefact, groups);
+    freeFeetBy.set(k, feet);
+    return feet;
   };
 
   function scanParity(
@@ -527,26 +589,6 @@ export function createEngine(
       const k = fix.keep.get(w);
       return k === undefined ? col : keepReading(col, k, words[w]?.readings[k]?.weights ?? "");
     });
-    // The lattice has a column per scanned word; results have one per word.
-    const widen = (p: number[]): number[] => {
-      const out = words.map(() => -1);
-      scanned.forEach((w, i) => {
-        out[w] = p[i] ?? -1;
-      });
-      return out;
-    };
-    // A word with no column (not scanned) adds no syllable where it stands.
-    const widenSpans = (spans: WordSpan[]): WordSpan[] => {
-      const out: WordSpan[] = [];
-      let at = 0;
-      words.forEach((_, w) => {
-        const i = scanned.indexOf(w);
-        const s = i < 0 ? undefined : spans[i];
-        out.push(s ?? { start: at, end: at, rules: [] });
-        at = (s ?? { end: at }).end;
-      });
-      return out;
-    };
     // The metre prior (R-RNK-030) is added per match; equal totals go in
     // search order, as matchImproved orders equal costs (R-RNK-050).
     const ranked = matchImproved(cat, lattice, counters)
@@ -561,16 +603,13 @@ export function createEngine(
       family: m.metre.family,
       frequency: m.metre.frequency,
       variant: VARIANT[m.form] ?? "base",
-      path: widen(readingPath(lattice, m.path)),
+      path: widenPath(words.length, scanned, readingPath(lattice, m.path)),
       weights: pathWeights(lattice, m.path),
-      spans: widenSpans(pathSpans(lattice, m.path)),
+      spans: widenSpans(words.length, scanned, pathSpans(lattice, m.path)),
       feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),
       cost: m.cost,
     }));
-    // A word whose reading is a guess the user has not confirmed (R-G2P-001).
-    const guessed = words.flatMap((w, i) =>
-      w.confidence === "model" && !fix.keep.has(i) ? [i] : [],
-    );
+    const guessed = guesses(words, new Set(fix.keep.keys()));
     if (matches.length === 0 && guessed.length > 0) {
       // The guesses may miss the word's true weights, so the line cannot be
       // called broken.
@@ -578,10 +617,7 @@ export function createEngine(
       return { level: "notChecked", words, matches, diagnostics };
     }
     const sure = (m: MetreMatchResult): boolean =>
-      guessed.every((w) => {
-        const r = words[w]?.readings[m.path?.[w] ?? -1];
-        return r === undefined || r.cost - c.costs.lookup.model <= SURE_GUESS;
-      });
+      surePath(words, guessed, m.path, c.costs.lookup.model);
     const level: Level = matches.length === 0 ? "noFit" : matches.some(sure) ? "fits" : "notSure";
     return { level, words, matches, diagnostics };
   }
@@ -610,12 +646,17 @@ export function createEngine(
     };
   }
 
-  function traceLine(text: string, c: EngineConfig, family?: string): ImprovedTrace | undefined {
+  function traceLine(
+    text: string,
+    c: EngineConfig,
+    family?: string,
+    fixed: readonly FixedReading[] = [],
+  ): ImprovedTrace | undefined {
     let t: ImprovedTrace | undefined;
     const keep = (x: ImprovedTrace): void => {
       t = x;
     };
-    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, [], keep, family);
+    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, fixed, keep, family);
     return t;
   }
 
@@ -631,14 +672,96 @@ export function createEngine(
         fixed.filter((f) => f.line === i),
       ),
     );
-    return poemOf(results, overrides);
+    return poemOf(results, overrides, fixed);
   }
 
-  function poemOf(lines: readonly LineResult[], overrides?: Partial<EngineConfig>): PoemResult {
+  function poemOf(
+    lines: readonly LineResult[],
+    overrides?: Partial<EngineConfig>,
+    fixed: readonly PoemFixedReading[] = [],
+  ): PoemResult {
     const c = resolve(base, overrides);
     // Legacy chooses no metre for a poem (R-POEM-001).
-    if (c.profile === "parity") return { lines: [...lines], dominant: null, outliers: [] };
-    return poemResult(lines, searchOrder, artefact.metres.find((m) => m.id === c.metre) ?? null);
+    if (c.profile === "parity")
+      return { lines: [...lines], dominant: null, free: null, outliers: [] };
+    const pin = artefact.metres.find((m) => m.id === c.metre) ?? null;
+    const poem = poemResult(lines, searchOrder, pin);
+    const free = pin ? null : freeVerse(poem, c, fixed);
+    if (!free) return poem;
+    const outliers = lines.flatMap((l, i) =>
+      l.level !== "notChecked" && !free.lines[i] ? [i] : [],
+    );
+    return { lines: poem.lines, dominant: null, free, outliers };
+  }
+
+  /**
+   * The poem as free verse (R-POEM-030), or null. The lines' lattices are
+   * built again, as results do not carry them, so it is tried only where
+   * enough lines are left over by the poem's fixed metre.
+   */
+  function freeVerse(
+    poem: PoemResult,
+    c: EngineConfig,
+    fixed: readonly PoemFixedReading[],
+  ): FreeVerse | null {
+    const { dominant, lines } = poem;
+    const inMetre = dominant
+      ? lines.filter((l) => l.matches.some((m) => m.family === dominant.family)).length
+      : 0;
+    if (lines.length - inMetre < FREE_LEAD) return null;
+    const traces = lines.map((l, i) =>
+      traceLine(
+        l.input,
+        c,
+        undefined,
+        fixed.filter((f) => f.line === i),
+      ),
+    );
+    const choice = chooseFree(
+      traces.map((t, i) => ({
+        lattice: t?.lattice ?? null,
+        counts:
+          lines[i]?.level !== "notChecked" &&
+          lines.findIndex((l) => l.input === lines[i]?.input) === i,
+      })),
+      freeFeetOf(c.metreGroups),
+      c.costs.metre,
+    );
+    if (!choice || choice.fits - inMetre < FREE_LEAD) return null;
+    const { foot, group } = choice.foot;
+    return {
+      footId: foot.id,
+      nameUr: foot.nameUr,
+      nameEn: foot.nameEn,
+      group,
+      lines: choice.lines.map((m, i): FreeLine | null => {
+        const t = traces[i];
+        const line = lines[i];
+        if (!m || !t || !line) return null;
+        const words = line.words;
+        const path = widenPath(words.length, t.words, readingPath(t.lattice, m.path));
+        const kept = new Set(fixed.filter((f) => f.line === i).map((f) => f.word));
+        return {
+          level: surePath(words, guesses(words, kept), path, c.costs.lookup.model)
+            ? "fits"
+            : "notSure",
+          path,
+          weights: pathWeights(t.lattice, m.path),
+          read: m.read,
+          feet: m.feet.map(({ form, first, last }) => ({
+            id: form.foot.id,
+            nameUr: form.foot.nameUr,
+            nameEn: form.foot.nameEn,
+            first,
+            last,
+          })),
+          spans: widenSpans(words.length, t.words, pathSpans(t.lattice, m.path)),
+          startsInFoot: m.startsInFoot,
+          endsInFoot: m.endsInFoot,
+          cost: m.cost,
+        };
+      }),
+    };
   }
 
   function islah(

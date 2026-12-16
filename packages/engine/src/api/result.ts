@@ -163,11 +163,45 @@ export interface Dominant {
   readonly margin: Margin;
 }
 
+/** A line of free verse in the poem's foot (R-POEM-030). `path`, `weights` and `spans` are as in MetreMatchResult. */
+export interface FreeLine {
+  /** `notSure`: it rests on an unlikely guess of an unknown word (R-RNK-040). */
+  readonly level: "fits" | "notSure";
+  readonly path: number[];
+  readonly weights: Weights;
+  /** `weights` as the feet read them: each `x` is the weight of its place. */
+  readonly read: Weights;
+  /** The feet over `weights`; a foot broken by the line's end has only its part here. */
+  readonly feet: Foot[];
+  readonly spans: WordSpan[];
+  /** The line begins by finishing the last foot of the line before. */
+  readonly startsInFoot: boolean;
+  /** The line's last foot is finished on the next line. */
+  readonly endsInFoot: boolean;
+  readonly cost: number;
+}
+
+/** A poem in free verse: lines of any number of one foot (R-POEM-030). */
+export interface FreeVerse {
+  /** The foot that repeats. */
+  readonly footId: string;
+  readonly nameUr: string;
+  readonly nameEn: string;
+  readonly group: MetreGroup;
+  /** One per line of the poem; null for a line that does not fit the foot or was not scanned. */
+  readonly lines: (FreeLine | null)[];
+}
+
 export interface PoemResult {
   readonly lines: LineResult[];
-  /** Null when no family fits most of the lines, and in the parity profile (R-POEM-001). */
+  /** Null when no family fits most of the lines, in free verse, and in the parity profile (R-POEM-001). */
   readonly dominant: Dominant | null;
-  /** Checked lines not in the poem's metre (with a pin, not in the pin itself), as indices into `lines`; empty while there is none. */
+  /** Set when the poem is free verse; `dominant` is then null. */
+  readonly free: FreeVerse | null;
+  /**
+   * Checked lines not in the poem's metre (with a pin, not in the pin itself)
+   * or its free verse's foot, as indices into `lines`; empty while it has neither.
+   */
   readonly outliers: number[];
 }
 

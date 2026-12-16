@@ -4,6 +4,7 @@
 // grid of words over syllable cells with their feet. Pure, so the tests
 // check it against engine results without a browser.
 import type {
+  FreeLine,
   LineResult,
   MetreEntry,
   MetreMatchResult,
@@ -106,6 +107,8 @@ export interface GridWord {
 }
 
 export interface GridFoot {
+  /** The line breaks this foot: the rest of it is on the line before or after (R-POEM-030). */
+  readonly broken: boolean;
   readonly nameUr: string;
   readonly nameEn: string;
   readonly first: number;
@@ -147,8 +150,25 @@ export function grid(
   match: MetreMatchResult,
   metre: MetreEntry | undefined,
 ): Grid | null {
+  return lay(line, match, metreWeights(match, metre));
+}
+
+/** The grid of a line of free verse, whose result says how its feet read each weight (R-POEM-030). */
+export const freeGrid = (line: LineResult, free: FreeLine): Grid | null =>
+  lay(
+    line,
+    free,
+    Array.from(free.read, (w) => (w === "=" ? "=" : "-")),
+    (f) => (f === 0 && free.startsInFoot) || (f === free.feet.length - 1 && free.endsInFoot),
+  );
+
+function lay(
+  line: LineResult,
+  match: Pick<MetreMatchResult, "path" | "weights" | "spans" | "feet">,
+  read: readonly (Weight | null)[],
+  broken: (foot: number) => boolean = () => false,
+): Grid | null {
   if (!match.spans || !match.weights || !match.path) return null;
-  const read = metreWeights(match, metre);
   const footOf = (at: number): number =>
     match.feet?.findIndex((f) => at >= f.first && at <= f.last) ?? -1;
   const letters = lineLetters(line, match);
@@ -175,7 +195,8 @@ export function grid(
       guessed: w.confidence === "model",
     };
   });
-  const feet = (match.feet ?? []).map((f) => ({
+  const feet = (match.feet ?? []).map((f, i) => ({
+    broken: broken(i),
     nameUr: f.nameUr,
     nameEn: f.nameEn,
     first: f.first,
@@ -244,6 +265,8 @@ export function poemFirst(
 export interface PoemSummary {
   /** The poem's metre; null without one, and with a pin, which the view names already. */
   readonly metreId: string | null;
+  /** Free verse: the foot its lines repeat (R-POEM-030). */
+  readonly foot: { readonly nameUr: string; readonly nameEn: string } | null;
   /** Another metre fits nearly as well. */
   readonly close: boolean;
   /**
@@ -256,25 +279,36 @@ export interface PoemSummary {
    * view waits for a pause before it says this.
    */
   readonly apart: boolean;
-  /** Every line fits, in the poem's metre. */
+  /** Every line fits, in the poem's metre or foot. */
   readonly allFit: boolean;
-  /** The first line off the poem's metre, or without one the first that fits none; -1 for no such line. */
+  /** The first line off the poem's metre or foot, or without one the first that fits none; -1 for no such line. */
   readonly breakAt: number;
 }
 
 /** The summary of a scanned poem, or null when there is nothing to say. */
 export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null {
-  const { dominant, outliers, lines } = poem;
+  const { dominant, free, outliers, lines } = poem;
+  const settled = dominant !== null || free !== null;
   const checked = lines.filter((l) => l.level !== "notChecked");
   const s: PoemSummary = {
     metreId: pinned ? null : (dominant?.metreId ?? null),
+    foot: free && { nameUr: free.nameUr, nameEn: free.nameEn },
     close: !pinned && dominant?.margin === "close",
-    none: dominant === null && checked.length > 2,
-    apart: dominant === null && checked.length === 2 && checked.every((l) => l.level === "fits"),
-    allFit: dominant !== null && outliers.length === 0 && lines.every((l) => l.level === "fits"),
-    breakAt: dominant ? (outliers[0] ?? -1) : lines.findIndex((l) => l.level === "noFit"),
+    none: !settled && checked.length > 2,
+    apart: !settled && checked.length === 2 && checked.every((l) => l.level === "fits"),
+    allFit:
+      settled &&
+      outliers.length === 0 &&
+      lines.every((l, i) => (free ? free.lines[i]?.level : l.level) === "fits"),
+    breakAt: settled ? (outliers[0] ?? -1) : lines.findIndex((l) => l.level === "noFit"),
   };
-  return s.metreId !== null || s.close || s.none || s.apart || s.allFit || s.breakAt >= 0
+  return s.metreId !== null ||
+    s.foot !== null ||
+    s.close ||
+    s.none ||
+    s.apart ||
+    s.allFit ||
+    s.breakAt >= 0
     ? s
     : null;
 }
@@ -284,8 +318,8 @@ export interface PoemScan {
   /** The poem it is of (poemKey). */
   readonly key: string;
   readonly result: PoemResult;
-  /** Texts of the lines off the poem's metre. */
-  readonly off: ReadonlySet<string>;
+  /** The lines it is of. */
+  readonly lines: readonly PoemLine[];
 }
 
 /** `result` of scanning `lines`, kept with what it is of. */
@@ -297,8 +331,27 @@ export const poemScan = (
 ): PoemScan => ({
   key: poemKey(lines, pin, fixes),
   result,
-  off: new Set(result.outliers.flatMap((i) => lines[i]?.text ?? [])),
+  lines,
 });
+
+/**
+ * What the poem says of the line `text` at `at`: whether it is off the
+ * poem's metre or foot, and its reading as free verse. While a newer scan is
+ * on its way a moved line is found by its text. The same text can stand
+ * twice in free verse and fit only once, as a foot may run on from the line
+ * before, so the place comes first.
+ */
+export function lineInPoem(
+  scan: PoemScan | null,
+  at: number,
+  text: string,
+): { readonly off: boolean; readonly free: FreeLine | null } {
+  if (!scan) return { off: false, free: null };
+  const same = (l: PoemLine): boolean => l.text === text;
+  const here = scan.lines.findIndex((l) => l.at === at && same(l));
+  const i = here >= 0 ? here : scan.lines.findIndex(same);
+  return { off: scan.result.outliers.includes(i), free: scan.result.free?.lines[i] ?? null };
+}
 
 /** The summary for the poem on screen: none for one line, or while `scan` is of another poem. */
 export const summaryOf = (

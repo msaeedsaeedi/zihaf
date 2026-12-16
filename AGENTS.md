@@ -62,6 +62,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `apps/web/src/fonts/` | `bun run --cwd apps/web fonts` (not run in CI) |
    | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |
    | `data/corpus/pritchett-ghalib.tsv` | `bun run --cwd tools/corpus fetch:pritchett` |
+   | `docs/evidence/free-verse.md` | `bun run --cwd tools/corpus report:free-verse --report` (fetches pinned Wikisource pages once) |
    | `data/corpus/broken.tsv` (except its `checked` column) | `bun run --cwd tools/oracle broken-corpus` (oracle) |
    | `tools/review/batches/` | `bun run --cwd tools/review sheets` (needs Chrome); rebuild a batch's list only before it is sent, since returned answers are read against it |
 

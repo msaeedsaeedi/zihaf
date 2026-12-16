@@ -106,6 +106,30 @@ export const LineResult = named(
     work: Work,
   }),
 );
+export const FreeVerse = named(
+  "FreeVerse",
+  z.strictObject({
+    footId: text,
+    nameUr: text,
+    nameEn: text,
+    group: z.enum(METRE_GROUPS),
+    lines: z.array(
+      z
+        .strictObject({
+          level: z.enum(["fits", "notSure"]),
+          path: z.array(z.int().min(-1)),
+          weights,
+          read: weights,
+          feet: z.array(Foot),
+          spans: z.array(WordSpan),
+          startsInFoot: z.boolean(),
+          endsInFoot: z.boolean(),
+          cost: z.number().nonnegative(),
+        })
+        .nullable(),
+    ),
+  }),
+);
 export const PoemResult = named(
   "PoemResult",
   z.strictObject({
@@ -113,6 +137,7 @@ export const PoemResult = named(
     dominant: z
       .strictObject({ metreId: text, family: text, margin: z.enum(["clear", "close"]) })
       .nullable(),
+    free: FreeVerse.nullable(),
     outliers: z.array(count),
   }),
 );

@@ -16,7 +16,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-TAQ-07 | Mark words not in the lexicon and show guessed readings with confidence. | [Must]{.badge} | Guessed readings are flagged and visibly marked. |
 | FR-TAQ-08 | Recognise rubai metres, allowing different rubai metres across the four lines. | [Should]{.badge} | Golden rubai set passes. |
 | FR-TAQ-09 | Recognise Hindi and zamzama metres, using the handbook's model [@R1] as the specification. | [Must]{.badge} | Golden set passes, including Mir; prose and broken lines are rejected (negative tests); a single line gets a hedge. |
-| FR-TAQ-10 | Recognise free verse whose lines share a foot but not a length. | [Could]{.badge} | Legacy free-verse examples pass. |
+| FR-TAQ-10 | Recognise free verse whose lines share a foot but not a length. | [Could]{.badge} | No development poem in a metre is read as free verse; verse laid out again in lines of different lengths is read in its own foot. The share of real nazms read as free verse is reported (`docs/evidence/free-verse.md`). Legacy has no examples. |
 | FR-TAQ-11 | Accept Devanagari input via transliteration. | [Later]{.badge} | Devanagari subset reaches 95% of Urdu-script accuracy. |
 | **Islah (diagnosis and repair)** |  |  |  |
 | FR-ISL-01 | For a line that fits no metre, rank the nearest metres within an edit budget (default 3). | [Must]{.badge} | True metre in top 3 for ≥95% of corrupted lines (BM-ACC-05). |

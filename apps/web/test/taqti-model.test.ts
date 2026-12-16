@@ -20,7 +20,9 @@ import {
   grid,
   guessedWords,
   insertMark,
+  freeGrid,
   keepFixes,
+  lineInPoem,
   metreWeights,
   poemFirst,
   poemKey,
@@ -218,6 +220,7 @@ describe("WP-WEB-03: small parts", () => {
     const id = (line: string) => engine.scanLine(line).matches[0]?.metreId ?? "?";
     const nothing = {
       metreId: null,
+      foot: null,
       close: false,
       none: false,
       apart: false,
@@ -302,7 +305,12 @@ describe("WP-WEB-03: small parts", () => {
       const lines = poemLines([C02, "", C03, C02, PROSE, C02, C02]);
       const none: Fixes = new Map();
       const scan = poemScan(lines, null, none, engine.scanPoem(lines.map((l) => l.text)));
-      expect(scan.off).toEqual(new Set([C03, PROSE]));
+      const off = lines.filter((l) => lineInPoem(scan, l.at, l.text).off);
+      expect(off.map((l) => l.text)).toEqual([C03, PROSE]);
+      // A line moved since the scan is found by its text; one not scanned is not off.
+      expect(lineInPoem(scan, 9, PROSE)).toEqual({ off: true, free: null });
+      expect(lineInPoem(scan, 2, "نیا")).toEqual({ off: false, free: null });
+      expect(lineInPoem(null, 2, C03)).toEqual({ off: false, free: null });
       const s = summaryOf(scan, lines, null, none);
       expect(s).toEqual(summarise(scan.result, false));
       // Of the scanned lines, so the link skips the blank one.
@@ -316,6 +324,82 @@ describe("WP-WEB-03: small parts", () => {
       expect(
         summaryOf(poemScan(one, null, none, engine.scanPoem([PROSE])), one, null, none),
       ).toBeNull();
+    });
+
+    describe("R-POEM-030: free verse in the view", () => {
+      // Lines of Amir Minai's and Ghalib's in mutaqarib, cut and joined at
+      // their feet: two to six of fauulun. The last two break a foot.
+      const FREE = [
+        "ہوئے نامور بے نشاں کیسے کیسے",
+        "نکیلے سجیلے",
+        "جواں کیسے کیسے نہ گل ہیں نہ غنچے",
+        "نہ گل ہیں نہ غنچے نو بوٹے نہ پتے زمیں کھا",
+        "وہاں ان کو گزرے",
+        "گماں کیسے کیسے زمیں کھا",
+        "قیامت کے فتنے کو کم دیکھتے",
+        "ہیں تماشا",
+      ];
+
+      test("the foot is named, not a metre, and no line is off it", () => {
+        const s = say(FREE);
+        expect(s).toEqual({
+          ...nothing,
+          foot: { nameUr: "فعولن", nameEn: "fauulun" },
+          allFit: true,
+        });
+        // By the catalogue's metres alone some would be faults.
+        expect(FREE.filter((l) => engine.scanLine(l).level === "noFit").length).toBeGreaterThan(0);
+      });
+
+      test("guessed words: an unlikely one is not sure, and a line not checked is no evidence", () => {
+        // No such words; the model guesses them, and the second as nothing that fits.
+        const long = (w: string) => `نہ گل ہیں نہ ${w} نو بوٹے نہ پتے زمیں کھا وہاں ان کو گزرے`;
+        const unlikely = engine.scanPoem([...FREE.slice(0, 6), long("زڑڑے")]);
+        expect(unlikely.free?.lines.map((l) => l?.level)).toEqual([
+          ...Array(6).fill("fits"),
+          "notSure",
+        ]);
+        expect(summarise(unlikely, false)?.allFit).toBe(false);
+
+        const four = [0, 1, 3, 5].map((i) => FREE[i] ?? "");
+        const r = engine.scanPoem([...four, long("زسڑ")]);
+        expect(r.lines[4]?.level).toBe("notChecked");
+        // Four lines to none: the fifth is neither for nor against, and no outlier.
+        expect([r.free?.footId, r.free?.lines[4], r.outliers]).toEqual(["fauulun", null, []]);
+        expect(engine.scanPoem([...four, PROSE]).free).toBeNull();
+      });
+
+      test("a line off the foot is the break, and its mark goes by place", () => {
+        expect(say([...FREE, C02])).toMatchObject({ metreId: null, allFit: false, breakAt: 8 });
+        // The last line again: here no foot before it is left to finish.
+        const lines = poemLines([...FREE, "ہیں تماشا"]);
+        const texts = lines.map((l) => l.text);
+        const scan = poemScan(lines, null, new Map(), engine.scanPoem(texts));
+        const at = (i: number) => lineInPoem(scan, i, texts[i] ?? "");
+        expect([at(7).off, at(7).free?.startsInFoot]).toEqual([false, true]);
+        expect([at(8).off, at(8).free]).toEqual([true, null]);
+      });
+
+      test("the grid lays the feet over the words and marks a broken one", () => {
+        const r = engine.scanPoem(FREE);
+        r.lines.forEach((l, i) => {
+          const f = r.free?.lines[i];
+          const g = f && freeGrid(l, f);
+          if (!g) throw new Error(`no grid for line ${i}`);
+          const cells = g.words.flatMap((w) => w.cells);
+          const read = g.feet.map((x) =>
+            cells
+              .slice(x.first, x.last + 1)
+              .map((c) => c.weight)
+              .join(""),
+          );
+          const want = read.map(() => "-==");
+          if (i === 6) want[want.length - 1] = "-=";
+          if (i === 7) want[0] = "=";
+          expect(read).toEqual(want);
+          expect(g.feet.map((x) => x.broken)).toEqual(read.map((x) => x !== "-=="));
+        });
+      });
     });
 
     // Every mix of line kinds, so no poem out of one metre looks right.

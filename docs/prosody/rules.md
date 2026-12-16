@@ -157,7 +157,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-POEM-001 | Parity: list every metre that some line matches | legacy-only | `Scansion.cs:4238–4725` | – |
 | R-POEM-010 | Dominant metre with margin | proposed; built | §6 "Stage 8"; ADR-034 | – |
 | R-POEM-020 | Rubai mixing within the family | proposed; built | §6 "Stage 8"; ADR-034 | A8, OQ-04 |
-| R-POEM-030 | Free verse: all lines from one foot | legacy-only (foot scoring); rule proposed, not built (#31) | `Scansion.cs:4008–4135`, `:4727–4839`, `codeTree.cs:1026–1184` | – |
+| R-POEM-030 | Free verse: lines of one foot | proposed; built | ADR-035; [@R1]; legacy-only foot scoring: `Scansion.cs:4008–4135`, `:4727–4839`, `codeTree.cs:1026–1184` | – |
 | R-POEM-040 | Flexible syllables settled by column | proposed, not built (#174) | §6 "Stage 8" | – |
 
 ## Entries
@@ -1181,3 +1181,17 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | None. |
 | Examples | Lines in `==-/-==-/-==-/-=`{.wt} and `===/===/===/=`{.wt}. |
 | Tests | `packages/data/test/poem.test.ts`, on lines made in each rubai metre (names contain `R-POEM-020`). There is no golden rubai set yet (#116). |
+
+#### R-POEM-030 Free verse
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (WP-ENG-07, ADR-035) |
+| Profiles | improved. Legacy's foot scoring was never switched on by its site and is not ported. |
+| Source | FR-TAQ-10; [@R1] on *aazaad nazm*: lines use a traditional metre's feet, inner feet may be repeated, and a foot may run over the line break. ADR-035 narrows this to metres that repeat one inner foot. `packages/engine/src/catalogue/free-verse.ts`. |
+| Statement | The lines of free verse repeat one foot, each any number of times. |
+| Applies | A poem with no pin and at least four lines outside its metre (R-POEM-010). The feet are those that some metre of the selected groups has as its only inner foot (two or more of it, or a metre of that foot alone); the rubai gives none. The first and last feet of those metres may open and close a line, and the extra final short (R-MTR-002) may end it where one of them allows it. A foot may begin at the end of one line and end at the beginning of the next, when both are scanned. |
+| Effect | The foot is the one that the fewest lines miss, then the one with the lowest cost, then the earlier in the catalogue. If four more lines count for it than miss it, and four more than fit the poem's fixed metre, the poem is free verse: `free` names the foot and gives each line's reading in it, `dominant` is null, and `outliers` lists the checked lines that miss it. A line counts if it was checked, its text has not come before in the poem, and it has at least six syllables; a shorter one is read but proves nothing. Line results are not changed. |
+| Cost | The path's and the licences' own (R-RNK-010). A foot broken over two lines adds 1 to the poem's layout, so whole feet are preferred; it is not in the line's cost. |
+| Examples | Lines of two, three, four and five `-==`{.wt}: free verse in fauulun, whichever of those lengths are metres. A line ending `-=`{.wt} and the next beginning `= -==`{.wt}: one foot over the break. |
+| Tests | `packages/engine/test/free-verse.test.ts` (against an enumeration of the lines a foot allows), `packages/data/test/free-verse.test.ts` (classical verse laid out again in lines of different lengths), `apps/web/test/taqti-model.test.ts`; names contain `R-POEM-030`. Real nazms: `docs/evidence/free-verse.md`. |

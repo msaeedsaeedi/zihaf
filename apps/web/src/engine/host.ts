@@ -134,7 +134,7 @@ export function createHost(deps: HostDeps): Host {
     }
     // The poem's metre is chosen again from the kept lines (R-POEM-010). A
     // test keeps this equal to the engine's own scanPoem.
-    const result: PoemResult = e.poemOf(lines, overrides);
+    const result: PoemResult = e.poemOf(lines, overrides, input.fixed);
     return { result, computed };
   }
 
