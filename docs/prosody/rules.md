@@ -155,10 +155,10 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | ID | Title | Status | Source | Expert question |
 |---|---|---|---|---|
 | R-POEM-001 | Parity: list every metre that some line matches | legacy-only | `Scansion.cs:4238–4725` | – |
-| R-POEM-010 | Dominant metre with margin | proposed | §6 "Poem level" | – |
-| R-POEM-020 | Rubai mixing within the family | proposed | §6 "Poem level" | A8, OQ-04 |
-| R-POEM-030 | Free verse: all lines from one foot | legacy-only (foot scoring); rule proposed | `Scansion.cs:4008–4135`, `:4727–4839`, `codeTree.cs:1026–1184` | – |
-| R-POEM-040 | Flexible syllables settled by column | proposed | §6 "Poem level" | – |
+| R-POEM-010 | Dominant metre with margin | proposed; built | §6 "Stage 8"; ADR-034 | – |
+| R-POEM-020 | Rubai mixing within the family | proposed; built | §6 "Stage 8"; ADR-034 | A8, OQ-04 |
+| R-POEM-030 | Free verse: all lines from one foot | legacy-only (foot scoring); rule proposed, not built (#31) | `Scansion.cs:4008–4135`, `:4727–4839`, `codeTree.cs:1026–1184` | – |
+| R-POEM-040 | Flexible syllables settled by column | proposed, not built (#174) | §6 "Stage 8" | – |
 
 ## Entries
 
@@ -1103,7 +1103,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | FR-ISL-04 ("a metre the user pinned"); App. C (configuration `metre`); `only` in `packages/engine/src/api/engine.ts`. |
 | Statement | When the user pins a metre, the scan checks each line against that metre alone. |
 | Applies | Every scan with configuration `metre` set; the pin replaces `metreGroups`, which may then be empty. |
-| Effect | The line result lists that metre's match alone, the same match the unpinned scan gives for it, and its level is *fits*, or *does not fit* when it has none (R-RNK-040). A line that is *not checked* stays so. An ID not in the catalogue is an input error. |
+| Effect | The pin is the poem's metre (R-POEM-010), and the lines that do not fit it are the outliers. The line result lists that metre's match alone, the same match the unpinned scan gives for it, and its level is *fits*, or *does not fit* when it has none (R-RNK-040). A line that is *not checked* stays so. An ID not in the catalogue is an input error. |
 | Cost | None: the match keeps the cost it has unpinned. |
 | Examples | A line the unpinned scan matches to several metres, pinned to one of them: *fits*, with that match only; pinned to a metre it does not match: *does not fit*. |
 | Tests | `packages/data/test/metre-pin.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-RNK-060`. |
@@ -1128,15 +1128,15 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | proposed; built for a pinned metre. The poem's own metre waits for WP-ENG-07 (#31). The parity profile names the pin but has no diagnosis yet (R-ISL-001, #32). |
+| Status | proposed; built (WP-ENG-08, WP-ENG-07). The parity profile names the pin but has no diagnosis yet (R-ISL-001, #32). |
 | Profiles | both |
 | Source | FR-ISL-04; §6 "Target first". |
 | Statement | A line is diagnosed against the metre the user pinned, or else the poem's. With neither, the diagnosis is hedged. |
 | Applies | Every islah call. |
-| Effect | With a pin (R-RNK-060) the result names that metre alone as `poemMetre` and `hedged` is false. Without, `hedged` is true and the nearest metres are listed. |
+| Effect | With a pin (R-RNK-060) the result names that metre alone as `poemMetre` and `hedged` is false. Without one, if the poem has a metre by a clear margin (R-POEM-010), `poemMetre` is that metre, `hedged` is false, and the metres of its family are listed. Otherwise, a close margin included, `hedged` is true and the nearest metres are listed. The line in focus is by default the poem's first outlier, or without one the first line that does not fit. |
 | Cost | None. |
 | Examples | A metre guessed from one broken line is often wrong: see `docs/evidence/generated-corpora.md`, "Islah". |
-| Tests | `packages/data/test/islah.test.ts`; names contain `R-ISL-020`. |
+| Tests | `packages/data/test/islah.test.ts`, `packages/data/test/poem.test.ts`; names contain `R-ISL-020`. Measured with the poem as context in `docs/evidence/generated-corpora.md`. |
 
 #### R-ISL-030 Tied fixes
 
@@ -1151,3 +1151,33 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | None. |
 | Examples | A syllable missing between two words may be missing at the end of one or the start of the other: both are named. |
 | Tests | `packages/engine/test/align.test.ts`, `packages/data/test/islah.test.ts`; names contain `R-ISL-030`. |
+
+### Poem
+
+#### R-POEM-010 Dominant metre with margin
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (WP-ENG-07, ADR-034) |
+| Profiles | improved |
+| Source | FR-TAQ-02; §6 "Stage 8"; ADR-034. `packages/engine/src/api/poem.ts`. Families: the `family` column of `data/catalogue/metres.tsv`. |
+| Statement | A poem's metre is the metre family that the most of its checked lines fit. |
+| Applies | Every poem scan. The family must fit at least two lines, and more than half of those checked; otherwise the poem has no metre. Lines that are not checked do not count; a line that is *not sure* counts by its matches. |
+| Effect | `dominant` names the family, the metre of it that is the best match of the most lines (ties: the earlier in search order, R-MTR-050), and a margin. It is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. `outliers` lists the checked lines with no match in the family. Line results are not changed. With a pin (R-RNK-060) the pin is the poem's metre. |
+| Cost | None of its own. On equal lines, the family with the lowest sum of its lines' match costs comes first, then the earlier in search order. |
+| Examples | Five lines of khafif ending `--=`{.wt} and three ending `==`{.wt}: one poem, no outlier. Two lines in different metres: no metre. |
+| Tests | `packages/engine/test/poem.test.ts` (the choice, on results made by hand), `packages/data/test/poem.test.ts` (Ghalib's ghazals), `apps/web/test/engine-host.test.ts` (the worker); names contain `R-POEM-010`. Accuracy: BM-ACC-02, `docs/evidence/benchmark.md`. |
+
+#### R-POEM-020 Rubai mixing within the family
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (WP-ENG-07) |
+| Profiles | improved |
+| Source | FR-TAQ-08; §6 "Stage 8"; §2 "Rubai" (the four lines may use different rubai metres). |
+| Statement | The lines of a rubai may each be in a different rubai metre. |
+| Applies | R-POEM-010, as the catalogue's 12 rubai metres (R-MTR-030) are one family. |
+| Effect | Four lines in four rubai metres are one poem with no outlier. |
+| Cost | None. |
+| Examples | Lines in `==-/-==-/-==-/-=`{.wt} and `===/===/===/=`{.wt}. |
+| Tests | `packages/data/test/poem.test.ts`, on lines made in each rubai metre (names contain `R-POEM-020`). There is no golden rubai set yet (#116). |

@@ -16,7 +16,12 @@ import {
   type MetreMatch,
   matchImproved,
 } from "../catalogue/improved.ts";
-import { matchParityPaths, type ParityCatalogue, parityCatalogue } from "../catalogue/parity.ts";
+import {
+  matchParityPaths,
+  type ParityCatalogue,
+  parityCatalogue,
+  searchRank,
+} from "../catalogue/parity.ts";
 import type { Counters } from "../kernel/match.ts";
 import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
 import { type ImprovedEdge, improvedLattice, type PricedCode } from "../lattice/improved.ts";
@@ -34,6 +39,7 @@ import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } 
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
 import { nearestMetres } from "./islah.ts";
+import { poemResult } from "./poem.ts";
 import type {
   Confidence,
   DiagnosticResult,
@@ -96,8 +102,14 @@ export interface Engine {
     fixed?: readonly PoemFixedReading[],
   ): PoemResult;
   /**
+   * The poem of lines already scanned with `overrides` (R-POEM-010): what
+   * `scanPoem` gives, for a caller that keeps line results (FR-TAQ-04).
+   */
+  poemOf(lines: readonly LineResult[], overrides?: Partial<EngineConfig>): PoemResult;
+  /**
    * The metres nearest to one line and what keeps it out of each (R-ISL-010).
-   * `focus` is a line index; by default the first line that does not fit.
+   * `focus` is a line index; by default the first line off the poem's metre,
+   * or without one the first that does not fit.
    */
   islah(lines: readonly string[], focus?: number, overrides?: Partial<EngineConfig>): IslahResult;
   /** Catalogue entries in catalogue order, optionally by group and a text query. */
@@ -287,6 +299,13 @@ export function createEngine(
     config: configHash(c),
   });
 
+  // The matcher's search order, the last tie-break (R-MTR-050).
+  const searchOrder = new Map(
+    [...artefact.metres]
+      .sort((a, b) => searchRank(a) - searchRank(b))
+      .map((m, i) => [m.id, i] as const),
+  );
+
   // Catalogues per set of metre groups, built when first needed.
   const parityCats = new Map<string, ParityCatalogue>();
   const improvedCats = new Map<string, ImprovedCatalogue>();
@@ -304,9 +323,12 @@ export function createEngine(
     parityCats.set(k, cat);
     return cat;
   };
-  const improvedCat = (c: EngineConfig): ImprovedCatalogue => {
-    const k = `${selection(c)} ${JSON.stringify(c.costs.metre)}`;
-    const cat = improvedCats.get(k) ?? improvedCatalogue(only(c), c.costs.metre);
+  // `family` narrows the selection to one family, for a line held to its poem's metre.
+  const improvedCat = (c: EngineConfig, family?: string): ImprovedCatalogue => {
+    const k = `${selection(c)} ${family ?? ""} ${JSON.stringify(c.costs.metre)}`;
+    const of = (a: CatalogueArtefact): CatalogueArtefact =>
+      family === undefined ? a : { ...a, metres: a.metres.filter((m) => m.family === family) };
+    const cat = improvedCats.get(k) ?? improvedCatalogue(of(only(c)), c.costs.metre);
     improvedCats.set(k, cat);
     return cat;
   };
@@ -365,7 +387,7 @@ export function createEngine(
       const matches = matchParityPaths(parityCat(c), lattice, counters).map(
         (m): MetreMatchResult => ({
           metreId: m.metre.id,
-          family: null,
+          family: m.metre.family,
           frequency: m.metre.frequency,
           variant: VARIANT[m.form] ?? "base",
           // A fixed reading that shares its code with the first has no edge
@@ -412,6 +434,7 @@ export function createEngine(
     counters: Counters,
     fixed: readonly FixedReading[] = [],
     trace?: (t: ImprovedTrace) => void,
+    family?: string,
   ): Partial<LineResult> {
     const line = tokenise(text);
     const diagnostics: DiagnosticResult[] = line.diagnostics.map((d: Diagnostic) =>
@@ -492,7 +515,7 @@ export function createEngine(
     }
     // An unknown word, or no metre in the groups asked for (an artefact
     // without them): nothing was checked (R-RNK-040).
-    const cat = improvedCat(c);
+    const cat = improvedCat(c, family);
     if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
     const built = improvedLattice(
@@ -535,7 +558,7 @@ export function createEngine(
     trace?.({ lattice, catalogue: cat, matches: ranked, words: scanned });
     const matches = ranked.map((m): MetreMatchResult => ({
       metreId: m.metre.id,
-      family: null,
+      family: m.metre.family,
       frequency: m.metre.frequency,
       variant: VARIANT[m.form] ?? "base",
       path: widen(readingPath(lattice, m.path)),
@@ -587,11 +610,12 @@ export function createEngine(
     };
   }
 
-  function traceLine(text: string, c: EngineConfig): ImprovedTrace | undefined {
+  function traceLine(text: string, c: EngineConfig, family?: string): ImprovedTrace | undefined {
     let t: ImprovedTrace | undefined;
-    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, [], (x) => {
+    const keep = (x: ImprovedTrace): void => {
       t = x;
-    });
+    };
+    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, [], keep, family);
     return t;
   }
 
@@ -600,17 +624,21 @@ export function createEngine(
     overrides?: Partial<EngineConfig>,
     fixed: readonly PoemFixedReading[] = [],
   ): PoemResult {
-    return {
-      lines: lines.map((l, i) =>
-        scanLine(
-          l,
-          overrides,
-          fixed.filter((f) => f.line === i),
-        ),
+    const results = lines.map((l, i) =>
+      scanLine(
+        l,
+        overrides,
+        fixed.filter((f) => f.line === i),
       ),
-      dominant: null,
-      outliers: [],
-    };
+    );
+    return poemOf(results, overrides);
+  }
+
+  function poemOf(lines: readonly LineResult[], overrides?: Partial<EngineConfig>): PoemResult {
+    const c = resolve(base, overrides);
+    // Legacy chooses no metre for a poem (R-POEM-001).
+    if (c.profile === "parity") return { lines: [...lines], dominant: null, outliers: [] };
+    return poemResult(lines, searchOrder, artefact.metres.find((m) => m.id === c.metre) ?? null);
   }
 
   function islah(
@@ -619,18 +647,22 @@ export function createEngine(
     overrides?: Partial<EngineConfig>,
   ): IslahResult {
     const c = resolve(base, overrides);
-    const results = lines.map((l) => scanLine(l, overrides));
+    const poem = scanPoem(lines, overrides);
+    const results = poem.lines;
     const at =
       focus !== undefined && Number.isInteger(focus) && focus >= 0 && focus < results.length
         ? focus
-        : Math.max(
+        : (poem.outliers[0] ??
+          Math.max(
             0,
             results.findIndex((r) => r.level !== "fits"),
-          );
+          ));
     const line = results[at] ?? scanLine("", overrides);
-    // The pinned metre is the only target so far (R-ISL-020): the poem's own
-    // metre waits for WP-ENG-07 (#31).
-    const context = { poemMetre: c.metre, hedged: c.metre === null };
+    // R-ISL-020: the poem's metre when no other comes close to it; a pin is
+    // the poem's (poemResult), and is named in the parity profile too.
+    const target = poem.dominant?.margin === "clear" ? poem.dominant : null;
+    const poemMetre = c.metre ?? target?.metreId ?? null;
+    const context = { poemMetre, hedged: poemMetre === null };
     if (c.profile === "parity")
       return {
         line: { ...line, diagnostics: [...line.diagnostics, notBuilt("islah")] },
@@ -638,7 +670,7 @@ export function createEngine(
         candidates: [],
       };
     // Nothing is said of a line that was not checked (R-RNK-040).
-    const t = line.level === "notChecked" ? undefined : traceLine(line.input, c);
+    const t = line.level === "notChecked" ? undefined : traceLine(line.input, c, target?.family);
     return {
       line,
       ...context,
@@ -648,6 +680,7 @@ export function createEngine(
 
   const all = artefact.metres;
   return {
+    poemOf,
     config: base,
     versions: versionsFor(base),
     scanLine,

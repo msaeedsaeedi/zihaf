@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The poem's metre (WP-ENG-07; §6 "Stage 8"; R-POEM-010, R-POEM-020;
+// ADR-034), chosen from line results alone, so a caller that keeps them can
+// choose again after an edit without scanning the other lines (FR-TAQ-04).
+
+import type { Dominant, LineResult, Margin, MetreMatchResult, PoemResult } from "./result.ts";
+
+/** Fewest lines that must fit a family before it can be the poem's (R-POEM-010). */
+export const MIN_POEM_LINES = 2;
+
+/**
+ * Most a second family that fits as many lines may cost over the first, in
+ * total, for the choice to be *close*. Set on excerpts of the labelled
+ * development ghazals (ADR-034).
+ */
+export const CLOSE_COST = 3;
+
+interface Vote {
+  readonly family: string;
+  lines: number;
+  cost: number;
+  /** How many lines each of its metres is the best match of. */
+  readonly metres: Map<string, number>;
+}
+
+/** Each family's cheapest match of a line; `matches` come cheapest first. */
+function bestPerFamily(line: LineResult): Map<string, MetreMatchResult> {
+  const best = new Map<string, MetreMatchResult>();
+  for (const m of line.matches) if (!best.has(m.family)) best.set(m.family, m);
+  return best;
+}
+
+/**
+ * The family that the most checked lines fit, if that is more than half of
+ * them and at least MIN_POEM_LINES; on equal lines the one with the lowest
+ * total cost, then the earlier in `order`, the matcher's search order.
+ */
+export function dominantMetre(
+  lines: readonly LineResult[],
+  order: ReadonlyMap<string, number>,
+): Dominant | null {
+  const checked = lines.filter((l) => l.level !== "notChecked");
+  const votes = new Map<string, Vote>();
+  for (const l of checked)
+    for (const [family, m] of bestPerFamily(l)) {
+      const v = votes.get(family) ?? { family, lines: 0, cost: 0, metres: new Map() };
+      v.lines++;
+      v.cost += m.cost;
+      v.metres.set(m.metreId, (v.metres.get(m.metreId) ?? 0) + 1);
+      votes.set(family, v);
+    }
+  const at = (id: string): number => order.get(id) ?? Number.POSITIVE_INFINITY;
+  const [top, next] = [...votes.values()].sort(
+    (a, b) => b.lines - a.lines || a.cost - b.cost || at(a.family) - at(b.family),
+  );
+  if (!top || top.lines < MIN_POEM_LINES || 2 * top.lines <= checked.length) return null;
+  const [metreId] = [...top.metres].sort(([a, n], [b, m]) => m - n || at(a) - at(b))[0] ?? [
+    top.family,
+  ];
+  const margin: Margin =
+    next && next.lines === top.lines && next.cost - top.cost <= CLOSE_COST ? "close" : "clear";
+  return { metreId, family: top.family, margin };
+}
+
+/** The poem of scanned lines; a pinned metre is the poem's whatever the lines say (R-RNK-060). */
+export function poemResult(
+  lines: readonly LineResult[],
+  order: ReadonlyMap<string, number>,
+  pin: { readonly id: string; readonly family: string } | null,
+): PoemResult {
+  const dominant: Dominant | null = pin
+    ? { metreId: pin.id, family: pin.family, margin: "clear" }
+    : dominantMetre(lines, order);
+  return {
+    lines: [...lines],
+    dominant,
+    outliers: dominant
+      ? lines.flatMap((l, i) =>
+          l.level !== "notChecked" && !l.matches.some((m) => m.family === dominant.family)
+            ? [i]
+            : [],
+        )
+      : [],
+  };
+}

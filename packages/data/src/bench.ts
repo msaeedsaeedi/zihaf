@@ -6,6 +6,7 @@
 // label (ADR-033). What needs labels the repository does not have yet (golden
 // lines, prose) is reported as not measured, never estimated.
 
+import type { LineResult, PoemResult } from "@zihaf/engine";
 import type { CorpusLine, Work } from "./behaviour.ts";
 import {
   fromLineResult,
@@ -13,21 +14,23 @@ import {
   type MetreAccuracy,
   type MetreTally,
   type Output,
+  poemAccuracy,
+  type PoemTally,
   type Truth,
 } from "./eval/index.ts";
 import { G2P_BUDGET } from "./g2p/train.ts";
 import { LEXICON_BUDGET } from "./lexicon/build.ts";
 
 /** The part of the engine the suite uses, with whatever overrides a variant sets. */
-export interface BenchEngine<C> {
-  scanLine(
-    text: string,
-    overrides?: C,
-  ): {
-    readonly level: string;
-    readonly matches: readonly { readonly metreId: string; readonly cost: number }[];
-    readonly work: Work;
-  };
+export interface BenchEngine<C, R extends BenchLine = LineResult> {
+  scanLine(text: string, overrides?: C): R;
+  poemOf(lines: readonly R[], overrides?: C): Pick<PoemResult, "dominant">;
+}
+/** The part of a line result the suite reads. */
+export interface BenchLine {
+  readonly level: string;
+  readonly matches: readonly { readonly metreId: string; readonly cost: number }[];
+  readonly work: Work;
 }
 
 export interface Variant<C> {
@@ -97,6 +100,8 @@ export interface VariantResult {
   readonly medianUs: number;
   /** BM-ACC-01 on the labelled development lines, when the run was given labels. */
   readonly metre?: MetreAccuracy;
+  /** BM-ACC-02 on the same poems, whole and in excerpts (R-POEM-010). */
+  readonly poems?: readonly PoemTally[];
 }
 
 const median = (xs: readonly number[]): number => {
@@ -116,8 +121,8 @@ const sameSet = (a: readonly string[], b: readonly string[]): boolean => {
  * names the corpus whose lines are timed one by one (BM-SPD-02 uses the
  * differential sample); `now` is the clock, injected so tests can fix it.
  */
-export function benchmark<C>(
-  engine: BenchEngine<C>,
+export function benchmark<C, R extends BenchLine>(
+  engine: BenchEngine<C, R>,
   variants: readonly Variant<C>[],
   input: {
     readonly lines: readonly CorpusLine[];
@@ -144,12 +149,16 @@ export function benchmark<C>(
     const fits = new Map<string, number>();
     const us: number[] = [];
     const outputs: Output[] = [];
+    const scans = new Map<string, R>();
     for (const l of input.lines) {
       const t = now();
       const r = engine.scanLine(l.text, v.overrides);
       if (l.corpus === input.timed) us.push((now() - t) * 1000);
       add(r.work);
-      if (labelledIds.has(l.id)) outputs.push(fromLineResult(l.id, r));
+      if (labelledIds.has(l.id)) {
+        outputs.push(fromLineResult(l.id, r));
+        scans.set(l.id, r);
+      }
       if (r.level === "fits") fits.set(l.corpus, (fits.get(l.corpus) ?? 0) + 1);
     }
     let agree = 0;
@@ -179,7 +188,15 @@ export function benchmark<C>(
       oracle: { lines: scanned, agree },
       work,
       medianUs: median(us),
-      ...(labelled ? { metre: metreAccuracy(labelled.truth, outputs, labelled.families) } : {}),
+      ...(labelled && {
+        metre: metreAccuracy(labelled.truth, outputs, labelled.families),
+        poems: poemAccuracy(
+          labelled.truth,
+          scans,
+          (lines) => engine.poemOf(lines, v.overrides).dominant,
+          labelled.families,
+        ),
+      }),
     };
   });
 }
@@ -241,7 +258,7 @@ function metreSection(results: readonly VariantResult[], header: readonly string
     "",
     `The ${num(lines)} lines of the ${num(poems)} development ghazals matched to one of Pritchett's, each with her metre for its ghazal as the label (\`data/corpus/pritchett-ghalib.tsv\`, ADR-033). **Development data, not a held-out result**: the engine was built and debugged on these lines, and cost learning reads them too (\`packages/data/scripts/learn-costs.ts\`). So far it reads them only to check the costs, which are learned without Ghalib; learning from their labels is #33. The held-out result is hypothesis H1's (\`docs/evidence/eval-protocol.md\`, #47), and QR-01's target is for the golden lines.`,
     "",
-    "A metre is right if it is in the label's family (the `family` column of `data/catalogue/metres.tsv`), whatever its name. *Any match* counts a line if any metre the engine lists is right; *first match*, if the first listed is. *No match* includes lines the engine declines to check. Each line is scanned alone: the poem's metre is not used to choose among matches (#31). BM-ACC-01 shares a line's credit among the matches tied at the lowest cost. The parity profile gives every match cost 0, so there its whole list is one tie, and its first match is only legacy's search order.",
+    "A metre is right if it is in the label's family (the `family` column of `data/catalogue/metres.tsv`), whatever its name. *Any match* counts a line if any metre the engine lists is right; *first match*, if the first listed is. *No match* includes lines the engine declines to check. Each line is scored alone: the poem's metre, below, is not used to choose among its matches. BM-ACC-01 shares a line's credit among the matches tied at the lowest cost. The parity profile gives every match cost 0, so there its whole list is one tie, and its first match is only legacy's search order.",
     "",
     ...header,
     row("right family, any match", (t) => t.any),
@@ -252,6 +269,7 @@ function metreSection(results: readonly VariantResult[], header: readonly string
     "",
     "Every wrong or unmatched line is in `docs/evidence/benchmark-ghalib-misses.tsv`, with its text, her metre and page, and what each variant found. The label stands where a line does not fit it (ADR-033), so a miss can be the engine's, the lexicon's or a typing error in the text.",
     "",
+    ...poemSection(results),
     ...scored.flatMap(({ name, metre }) => [
       `### ${name}, by labelled metre`,
       "",
@@ -263,6 +281,27 @@ function metreSection(results: readonly VariantResult[], header: readonly string
       ),
       "",
     ]),
+  ];
+}
+
+/** BM-ACC-02: the poem's metre, for the variants that choose one. */
+function poemSection(results: readonly VariantResult[]): string[] {
+  const chosen = results.filter((r) => r.poems?.some((t) => t.right + t.wrong > 0));
+  if (chosen.length === 0) return [];
+  return [
+    "### The poem's metre (BM-ACC-02, R-POEM-010)",
+    "",
+    "The metre chosen for each ghazal as a whole, and for the same ghazals cut into runs of two to eight lines, as a shorter text would be; a last run that is too short is left out. *Right* is by family. *Close* counts the choices, right or wrong, that the engine marks as close. *None*: no family fits most of the lines. The parity profile chooses no metre (R-POEM-001).",
+    "",
+    "| Variant | Text | Count | Right | Right, when clear | Close | Wrong | None |",
+    "|---|---|--:|--:|--:|--:|--:|--:|",
+    ...chosen.flatMap((r) =>
+      (r.poems ?? []).map((t) => {
+        const clear = t.right + t.wrong - t.close;
+        return `| ${r.name} | ${t.size === null ? "whole ghazal" : `${t.size} lines`} | ${num(t.poems)} | ${share(t.right, t.poems)} (${num(t.right)}) | ${share(t.clearRight, clear)} of ${num(clear)} | ${num(t.close)} | ${num(t.wrong)} | ${num(t.none)} |`;
+      }),
+    ),
+    "",
   ];
 }
 
@@ -320,7 +359,7 @@ export function benchReport(
       ),
     ),
     "",
-    "Not measured yet, for want of labels: metre accuracy on golden lines (BM-ACC-01, #116), weight and full-line accuracy (BM-ACC-03/09/10), prose acceptance (QR-16's third set). Ghazal metre accuracy (BM-ACC-02) waits for the poem level (#31). BM-ACC-06 is scored on the oracle's scan fixture, lines legacy scans without throwing; the parity profile is built to agree with it, the improved profile is not.",
+    "Not measured yet, for want of labels: metre accuracy on golden lines (BM-ACC-01, #116), weight and full-line accuracy (BM-ACC-03/09/10), prose acceptance (QR-16's third set). BM-ACC-06 is scored on the oracle's scan fixture, lines legacy scans without throwing; the parity profile is built to agree with it, the improved profile is not.",
     "",
     ...metreSection(results, header),
     "## Work and speed",

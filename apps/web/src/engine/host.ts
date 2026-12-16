@@ -132,9 +132,9 @@ export function createHost(deps: HostDeps): Host {
         since = now();
       }
     }
-    // The poem-level choice (WP-ENG-07, #31) is not built: scanPoem is its
-    // lines. A test keeps this equal to the engine's own scanPoem.
-    const result: PoemResult = { lines, dominant: null, outliers: [] };
+    // The poem's metre is chosen again from the kept lines (R-POEM-010). A
+    // test keeps this equal to the engine's own scanPoem.
+    const result: PoemResult = e.poemOf(lines, overrides);
     return { result, computed };
   }
 

@@ -73,7 +73,7 @@ export const MetreMatch = named(
   "MetreMatch",
   z.strictObject({
     metreId: text,
-    family: text.nullable(),
+    family: text,
     frequency: z.enum(METRE_FREQUENCIES),
     variant: z.enum(["base", "finalShort", "caesuraShort", "both"]),
     path: z.array(z.int().min(-1)).nullable(),
@@ -110,7 +110,9 @@ export const PoemResult = named(
   "PoemResult",
   z.strictObject({
     lines: z.array(LineResult),
-    dominant: z.strictObject({ metreId: text, margin: z.enum(["clear", "close"]) }).nullable(),
+    dominant: z
+      .strictObject({ metreId: text, family: text, margin: z.enum(["clear", "close"]) })
+      .nullable(),
     outliers: z.array(count),
   }),
 );

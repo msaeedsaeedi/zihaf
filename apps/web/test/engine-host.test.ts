@@ -4,7 +4,7 @@
 // lines are scanned again; the latest request wins; requests sent while the
 // engine loads wait for it.
 import { beforeAll, describe, expect, test } from "bun:test";
-import { createEngine, type Engine, OPERATIONS } from "@zihaf/engine";
+import { createEngine, type Engine, OPERATIONS, type PoemResult } from "@zihaf/engine";
 import { createHost, type HostDeps } from "../src/engine/host.ts";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import type { Reply } from "../src/engine/protocol.ts";
@@ -72,6 +72,31 @@ describe("engine host", () => {
     expect(r?.type === "result" && r.result).toEqual(
       OPERATIONS.scanPoem.run(engine, { lines: edited }),
     );
+  });
+
+  test("R-POEM-010: the poem's metre is chosen again after an edit, from the kept lines", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    const text = "دلِ ناداں تجھے ہوا کیا ہے";
+    const poem = (i: number) => {
+      const r = results()[i];
+      if (r?.type !== "result" || r.op !== "scanPoem") throw new Error(`no result ${i}`);
+      return { ...(r.result as PoemResult), computed: r.computed };
+    };
+    host.handle(scan(1, [text, text, text]));
+    await host.idle();
+    const family = poem(0).dominant?.family;
+    expect(family).toBe(engine.scanLine(text).matches[0]?.family ?? "?");
+    expect(poem(0).outliers).toEqual([]);
+    // Two words short, the second line is in no metre of the family.
+    host.handle(scan(2, [text, text.split(" ").slice(2).join(" "), text]));
+    await host.idle();
+    expect([poem(1).dominant?.family, poem(1).outliers, poem(1).computed]).toEqual([
+      family,
+      [1],
+      1,
+    ]);
   });
 
   test("another profile is not served from the cache", async () => {

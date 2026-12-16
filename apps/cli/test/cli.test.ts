@@ -148,6 +148,19 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect(unknown.out).toContain("1: not checked  ززکیٔ");
   });
 
+  test("R-POEM-010: the poem's metre ends the output, with the input numbers of the lines off it", async () => {
+    const id = engine.scanLine(C02).matches[0]?.metreId ?? "";
+    const r = await zihaf(["scan"], `${C02}\n\n${C02}\n${C03}\n${C02}`);
+    expect(r.out.trimEnd().split("\n").slice(-2)).toEqual([
+      `poem: ${engine.metre(id)?.nameEn} (${id})`,
+      "   not in it: 4",
+    ]);
+    expect((await zihaf(["scan"], C02)).out).not.toContain("poem:");
+    const held = await zihaf(["islah"], `${C02}\n\n${C02}\n${C03}\n${C02}`);
+    expect(held.out.split("\n")[0]).toMatch(/^4: /);
+    expect(held.out).toContain(`Held to ${engine.metre(id)?.nameEn} (${id}).`);
+  });
+
   test("a file is read; - and no file read standard input", async () => {
     const f = await zihaf(["scan", "--format", "json", "poem.txt"], "", { "poem.txt": C03 });
     expect((JSON.parse(f.out) as PoemResult).lines[0]?.input).toBe(C03);
@@ -229,7 +242,9 @@ describe("WP-ENG-12 INT-08: zihaf islah", () => {
   test("R-ISL-020: --metre holds the line to one metre; an unknown one is refused", async () => {
     const id = engine.scanLine(C02).matches[0]?.metreId ?? "";
     const free = await zihaf(["islah"], C02.split(" ").slice(1).join(" "));
-    expect(free.out).toContain("No metre was given, so these are guesses.");
+    expect(free.out).toContain(
+      "No metre was given and the lines do not settle one, so these are guesses.",
+    );
     const r = await zihaf(["islah", "--metre", id], C02.split(" ").slice(1).join(" "));
     expect(r.code).toBe(EXIT.ok);
     expect(r.out).toContain(`1. ${engine.metre(id)?.nameEn} (${id}): `);

@@ -13,6 +13,7 @@ import {
   breakVerse,
   isBroken,
   namedWords,
+  scoreInPoem,
   scoreIslah,
   wordBound,
 } from "../src/generated/islah.ts";
@@ -45,7 +46,10 @@ const vocab = vocabulary(
   "improved",
 );
 const regular = metres.filter((m) => m.group === "regular").slice(0, 25);
-const generated = generate(engine, vocab, regular, "improved", 2, "islah-test").corrupted;
+const made = generate(engine, vocab, regular, "improved", 2, "islah-test");
+const generated = made.corrupted;
+const tiledIn = (metre: string): string | undefined =>
+  made.tiled.find((t) => t.metre === metre && t.form === "base")?.text;
 
 describe("R-ISL-010: the nearest metres", () => {
   test("with no edits they are the scan's matches, at the scan's costs", () => {
@@ -166,6 +170,29 @@ describe("BM-ACC-05: lines broken on purpose", () => {
       expect(r.line.level).toBe("noFit");
       for (const c of r.candidates) expect(namedWords(c).size).toBeGreaterThan(0);
     }
+  });
+
+  test("in a poem, only a line the poem settles a metre for is scored", () => {
+    const line = generated.find((l) => engine.islah([l.text], 0, { metre: l.metre }).candidates[0]);
+    const text = line && engine.metre(line.metre) && tiledIn(line.metre);
+    if (!line || !text) throw new Error("no line to place");
+    const s = scoreInPoem(
+      engine,
+      [
+        // Its metre's own lines around it, then alone.
+        { line, lines: [text, text, text, ""], at: 3 },
+        { line, lines: [""], at: 0 },
+      ],
+      metres,
+    );
+    expect([s.lines, s.hedged, s.right]).toEqual([2, 1, 1]);
+    expect(s.named).toBe(
+      namedWords(
+        engine.islah([text, text, text, line.text], 3).candidates[0] as Parameters<
+          typeof namedWords
+        >[0],
+      ).size,
+    );
   });
 
   test("the bound on naming the word, worked out by hand", () => {

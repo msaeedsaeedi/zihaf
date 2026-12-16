@@ -3,7 +3,14 @@
 // result itself (docs/reference/a-result-schema.md); this view leaves out
 // words, readings and versions and is not meant to be parsed.
 
-import type { Engine, IslahResult, LineResult, MetreEntry, Versions } from "@zihaf/engine";
+import type {
+  Engine,
+  IslahResult,
+  LineResult,
+  MetreEntry,
+  PoemResult,
+  Versions,
+} from "@zihaf/engine";
 
 const LEVEL = {
   fits: "fits",
@@ -24,9 +31,21 @@ export function lineText(engine: Engine, r: LineResult, n: number): string {
   return out.join("\n");
 }
 
+/** The lines, then the poem's metre and the lines off it (R-POEM-010); `at` gives a line's number. */
+export function poemText(engine: Engine, r: PoemResult, at: (i: number) => number): string {
+  const out = r.lines.map((l, i) => lineText(engine, l, at(i)));
+  if (r.dominant) {
+    const { metreId, margin } = r.dominant;
+    const name = engine.metre(metreId)?.nameEn ?? metreId;
+    const close = margin === "close" ? "; another metre fits nearly as well" : "";
+    out.push(`poem: ${name} (${metreId})${close}`);
+    if (r.outliers.length > 0) out.push(`   not in it: ${r.outliers.map(at).join(", ")}`);
+  }
+  return out.join("\n");
+}
+
 export function islahText(engine: Engine, r: IslahResult, n: number): string {
   const head = lineText(engine, r.line, n);
-  if (r.candidates.length === 0) return `${head}\n   no candidates`;
   const word = (w: number): string => r.line.words[w]?.surface ?? "?";
   const rows = r.candidates.flatMap((c, i) => {
     const name = engine.metre(c.metreId)?.nameEn ?? c.metreId;
@@ -37,8 +56,13 @@ export function islahText(engine: Engine, r: IslahResult, n: number): string {
       ...(ties.length === 0 ? [] : [`      or the same in: ${ties.join(", ")}`]),
     ];
   });
-  const hedge = r.hedged ? ["   No metre was given, so these are guesses."] : [];
-  return [head, ...hedge, ...rows].join("\n");
+  const held = engine.metre(r.poemMetre ?? "");
+  const context = held
+    ? `   Held to ${held.nameEn} (${held.id}).`
+    : "   No metre was given and the lines do not settle one, so these are guesses.";
+  // A guess is only hedged when there is one.
+  if (rows.length === 0) return [head, ...(held ? [context] : []), "   no candidates"].join("\n");
+  return [head, context, ...rows].join("\n");
 }
 
 export function metreRow(m: MetreEntry): string {

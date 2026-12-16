@@ -33,6 +33,7 @@ const metre = (over: Partial<CatalogueMetre> = {}): CatalogueMetre => {
     group: "regular",
     nameUr: "بحر",
     nameEn: "Bahr",
+    family: over.id ?? "m",
     frequency: "common",
     usage: 1,
     pattern,
@@ -68,7 +69,7 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
 
   test("a valid artefact is accepted unchanged", () => {
     const m = metre();
-    expect(decodeCatalogue(artefact(m))).toEqual({ format: 2, feet: feetOf([m]), metres: [m] });
+    expect(decodeCatalogue(artefact(m))).toEqual({ format: 3, feet: feetOf([m]), metres: [m] });
     expect(err(artefact(metre({ group: "hindi", pattern: "=(=)/=(=)/=", usage: null })))).toBe(
       "accepted",
     );
@@ -81,15 +82,29 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
     expect(err(null)).toBe("catalogue: artefact: expected an object");
     expect(err([])).toBe("catalogue: artefact: expected an object");
     expect(err({ format: 1, feet: [], metres: [metre()] })).toBe(
-      "catalogue: artefact: format 1, expected 2",
+      "catalogue: artefact: format 1, expected 3",
     );
-    expect(err({ format: 2, feet: [], metres: [] })).toBe(
+    expect(err({ format: 3, feet: [], metres: [] })).toBe(
       "catalogue: artefact: expected a list of metres",
     );
-    expect(err({ format: 2 })).toBe("catalogue: artefact: expected a list of metres");
-    expect(err({ format: 2, metres: [metre()] })).toBe(
+    expect(err({ format: 3 })).toBe("catalogue: artefact: expected a list of metres");
+    expect(err({ format: 3, metres: [metre()] })).toBe(
       "catalogue: artefact: expected a list of feet",
     );
+  });
+
+  test("R-POEM-010: a family is named by its first metre", () => {
+    const a = metre({ id: "a" });
+    const b = metre({ id: "b", legacyIndex: 1, family: "a" });
+    expect(err(artefact(a, b))).toBe("accepted");
+    expect(err(artefact(metre({ family: "none" })))).toBe(
+      "catalogue: metre 0 family: none is not the first metre of a family",
+    );
+    // c names b, which is itself in a's family.
+    expect(err(artefact(a, b, metre({ id: "c", legacyIndex: 2, family: "b" })))).toBe(
+      "catalogue: metre 2 family: b is not the first metre of a family",
+    );
+    expect(err(artefact({ ...a, family: undefined }))).toContain("metre 0 family: expected");
   });
 
   test("fields of a metre", () => {

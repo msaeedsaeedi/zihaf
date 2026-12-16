@@ -109,8 +109,8 @@ export interface WordSpan {
 
 export interface MetreMatchResult {
   readonly metreId: string;
-  /** Null until the catalogue artefact carries families. */
-  readonly family: string | null;
+  /** The metre's family, as its first metre's ID; a poem's metre is a family (R-POEM-010). */
+  readonly family: string;
   readonly frequency: MetreFrequency;
   readonly variant: Variant;
   /**
@@ -153,16 +153,21 @@ export interface LineResult {
   readonly work: Work;
 }
 
+/** The poem's metre (R-POEM-010). */
 export interface Dominant {
+  /** The metre of the family that is the best match of the most lines; the pin, when there is one. */
   readonly metreId: string;
+  /** A line is in the poem's metre when one of its matches has this family. */
+  readonly family: string;
+  /** `close`: another family fits as many lines at nearly the same cost. */
   readonly margin: Margin;
 }
 
 export interface PoemResult {
   readonly lines: LineResult[];
-  /** Null until WP-ENG-07. */
+  /** Null when no family fits most of the lines, and in the parity profile (R-POEM-001). */
   readonly dominant: Dominant | null;
-  /** Lines off the dominant metre; empty while there is none. */
+  /** Checked lines not in the poem's metre, as indices into `lines`; empty while there is none. */
   readonly outliers: number[];
 }
 
@@ -205,7 +210,9 @@ export interface Candidate {
 
 export interface IslahResult {
   readonly line: LineResult;
+  /** The metre the line is held to: the pin, or the poem's when its margin is clear (R-ISL-020). */
   readonly poemMetre: string | null;
+  /** No metre to hold the line to: the candidates are guesses from the line alone. */
   readonly hedged: boolean;
   /** The nearest metres, cheapest first (R-ISL-010). */
   readonly candidates: Candidate[];
