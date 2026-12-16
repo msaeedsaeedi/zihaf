@@ -22,7 +22,7 @@ Measured in public
 : Engine, data and benchmark are open. Accuracy is a published number on a published dataset. Other open engines exist (Aruuz Nigar); for the closed tools read, we found no published method or data.
 
 Honest when unsure
-: A line that fits only a rare metre, or two close readings, is reported as *not sure*, not as a fit. Accepting broken lines is the most common failure in the tools tested ([§@sec-ev-tools]); taqti.org has not been tested.
+: A line that fits only a rare metre, or two close readings, is reported as *not sure*, not as a fit. Accepting broken lines is the most common failure in the tools tested ([§@sec-ev-tools]); the survey has not tested taqti.org.
 
 ## Scope
 
