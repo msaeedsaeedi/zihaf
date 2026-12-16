@@ -1,6 +1,6 @@
 # Domain primer {#sec-primer}
 
-Enough Urdu prosody (*aruuz*, [عروض]{.ur}) to read the rest of the document. The model is the quantitative syllable model of the legacy engine and of Pritchett and Khan [@R1]. This chapter is a summary; the rule specification, once signed off by the expert, is authoritative.
+Enough Urdu prosody (*aruuz*, [عروض]{.ur}) to read the rest of the document. The model is the quantitative syllable model of the legacy engine and of Pritchett and Khan [@R1]. This chapter is a summary; the rule specification, with its cited sources, is authoritative.
 
 ## Syllables and weight
 

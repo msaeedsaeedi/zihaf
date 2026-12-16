@@ -86,6 +86,7 @@
 | 1.0.70 | 16 Dec 2026 | The poem's metre in the taqti view (#173): named over the lines with a link to the first line off it; each line is read in the poem's family first, and one outside it is marked. §8. |
 | 1.0.71 | 16 Dec 2026 | A sher in two metres (#173): two lines are given no metre that they only fit at a strain (R-POEM-010, ADR-034 amended), and the taqti view and the CLI say when lines share no metre. §6, §8, §11, rules, evidence. |
 | 1.0.72 | 16 Dec 2026 | Free verse (WP-ENG-07, #31, ADR-035), improved profile: a poem whose lines repeat one foot any number of times is named by that foot, a foot may run over a line break, and the taqti view and the CLI show it (R-POEM-030). FR-TAQ-10 has a new acceptance test, as legacy has no examples. §4, §6, §8, App. A and D, rules, evidence. |
+| 1.0.74 | 17 Dec 2026 | Published, cited work takes the expert's place (ADR-036): OQ-03 closed; rule status, golden lines, metre-page examples, QR-12 and the launch gate no longer need an expert; WP-QA-06 changed and WP-QA-07 added (#183). §1, §2, §4, §6–§9, §11, §12, §14–§17, rules, evaluation protocol. |
 
 ## Status {.unnumbered}
 
@@ -103,7 +104,7 @@ This document is the project's source of truth, so every factual statement has a
 | Peer projects and competitors | Public pages as of 2 Dec 2026; four tools spot-checked by hand on ≤50 lines on 4 Dec 2026 ([App. @sec-evidence]). Small samples: indications, not rankings. | [Unverified]{.badge} |
 | Research findings | Primary sources read in full; one run of Aruuz-Nigar over Ghalib's diwan; method and scripts in [App. @sec-evidence] and `docs/evidence/`. | [Verified]{.badge} for what was measured |
 | Performance, size, accuracy | Design estimates. Only a correctness prototype of the matcher exists; nothing has been measured yet. | [Target]{.badge} |
-| Prosody rules and examples | Follow the legacy engine and Pritchett [@R1]; authoritative only after expert sign-off. | [Unverified]{.badge} |
+| Prosody rules and examples | Follow the legacy engine and Pritchett [@R1]; each is settled by a cited source (ADR-036). | [Unverified]{.badge} |
 | Research venue dates | Reported by the maintainer on 6 Dec 2026 ([§@sec-research-venues]). | [Unverified]{.badge} |
 
 ## Reviewers {.unnumbered}
@@ -111,7 +112,6 @@ This document is the project's source of truth, so every factual statement has a
 | Role | Reviews | State |
 |------------------------------------------------|--------------------------------------------------|----------------------------------------------------------|
 | Maintainer | Whole document | Author |
-| Prosody expert | [Ch. @sec-primer], -@sec-engine; rules; golden corpus | [Not named]{.badge} |
 | Original author (S. Z. Asghar) | [Ch. @sec-intro], -@sec-legacy; licence | Contacted 2 Dec 2026 |
 
 ## Identifiers {.unnumbered}

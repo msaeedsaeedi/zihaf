@@ -41,7 +41,7 @@ Without accounts or share links, the only user content the system ever stores is
 |----------------------------------------|----------------------------------------------------------|-----------------------------------------------------------|
 | Poets and learners | Correct verdicts, clear explanations, speed on a phone | Use the site; send reports |
 | Maintainer | A correct, maintainable, zero-cost system | Owns architecture and reviews |
-| Prosody expert | Rules that match established aruuz | Signs off rules and golden corpus |
+| Prosody scholars | Rules that match established aruuz | Their published work settles the rules and the golden corpus (ADR-036) |
 | Original author | Credit, licence respected | Consulted on licence and data provenance (OQ-01) |
 | Contributors | Clear standards, approachable tasks | Data, rules, engine, UI |
 | AI agents | Accurate, versioned answers | MCP server, npm package |

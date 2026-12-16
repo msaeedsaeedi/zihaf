@@ -30,8 +30,8 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 | Change | Evidence required | Reviewers |
 |----------------------------|----------------------------------------------------------------------------------------------|----------------------------------|
 | Lexicon entry | Lint; behaviour diff; source or example line | maintainer or data owner |
-| Metre catalogue | Lint; round-trip test; ≥2 golden examples per new metre | maintainer and expert |
-| Rule | Specification entry; tests; behaviour diff | maintainer and expert |
+| Metre catalogue | Lint; round-trip test; ≥2 golden examples per new metre | maintainer, against the cited source |
+| Rule | Specification entry; tests; behaviour diff | maintainer, against the cited source |
 | Engine shell | Tests; behaviour diff empty or acknowledged | maintainer |
 | Engine kernel | Tests; benchmark and work-counter deltas | maintainer (+ second reviewer) |
 | Web or API | Tests; accessibility check; size budget | maintainer |
@@ -56,7 +56,7 @@ Merged through a PR with all gates green; behaviour changes acknowledged and lis
 | Path | Level | Involves |
 |--------------------------------------------|----------------|------------------------------------------------------------------------------------------------|
 | Fix a lexicon entry | easy | One row; lint and behaviour diff do the rest |
-| Add a golden line | easy | One entry with citation; expert verifies in a batch |
+| Add a golden line | easy | One entry with citation; checked against the page |
 | Improve an explanation | easy | One message template |
 | UI and accessibility | medium | Astro pages and Preact islands with tests |
 | Extract a rule from legacy | medium | Read `Scansion.cs`; write specification and parity tests |
@@ -64,8 +64,8 @@ Merged through a PR with all gates green; behaviour changes acknowledged and lis
 
 ## AI-assisted contributions
 
-Welcome under the same gates. `AGENTS.md` at the repository root (WP-DOC-01) states the non-negotiables: cite or add a rule for any behaviour change; write the failing test first; never edit built artefacts or oracle caches; run lint and the behaviour diff before opening a PR. A human is the author of record. Model output is never accepted as a prosody fact: it does not become a rule, lexicon entry, golden line or expert answer without a cited source or the expert's review (C-08).
+Welcome under the same gates. `AGENTS.md` at the repository root (WP-DOC-01) states the non-negotiables: cite or add a rule for any behaviour change; write the failing test first; never edit built artefacts or oracle caches; run lint and the behaviour diff before opening a PR. A human is the author of record. Model output is never accepted as a prosody fact: it does not become a rule, lexicon entry, golden line or answer to a prosody question without a cited published source (C-08, ADR-036).
 
 ## Governance
 
-The maintainer has the final say on architecture and merges and owns this document. The prosody expert has the final say on rule status and golden truth. Code owners guard `data/` and `docs/prosody/`. Significant choices get an ADR before implementation.
+The maintainer has the final say on architecture and merges and owns this document. Published sources settle rule status and golden truth; where they disagree the maintainer chooses and says why (ADR-036). Code owners guard `data/` and `docs/prosody/`. Significant choices get an ADR before implementation.

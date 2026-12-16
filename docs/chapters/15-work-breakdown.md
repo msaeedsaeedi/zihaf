@@ -21,7 +21,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-DAT-04 | Rule specification | Template; rules extracted per module | ORC-01 | QR-02 |
 | WP-DAT-05 | Corpora | Ghalib text, differential set, spot-check and broken sets; development and held-out split with the hash list. Metre labels are Pritchett's (ADR-033); golden v0 and the broken-set check come through WP-QA-06 (ADR-029) | DAT-03 | QR-01, QR-16 |
 | WP-DAT-07 | Lexicon coverage pack | Cited rows for the spellings Ghalib's diwan sends to heuristics, marked unreviewed; noon-ghunna rule. The maintainer's check of the rows went through WP-QA-06 (ADR-029) | DAT-01 | FR-TAQ-07 |
-| WP-DAT-06 | Catalogue expansion | Expert-reviewed additional metres | DAT-03, MS-4 | FR-TAQ-01 |
+| WP-DAT-06 | Catalogue expansion | Additional metres, each with a cited source | DAT-03, MS-4 | FR-TAQ-01 |
 | **Engine** |  |  |  |  |
 | WP-ENG-01 | Normaliser, tokeniser | Rules and property tests | DAT-04 | FR-TAQ-05 |
 | WP-ENG-02 | Lexicon build and read | Trie artefact; size measured | DAT-01, ENG-01 | QR-06 |
@@ -32,7 +32,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-06 | Hindi and zamzama | Automaton track; Mir lines pass, prose and broken lines fail | ENG-05 | FR-TAQ-09 |
 | WP-ENG-07 | Poem level | Dominant metre, outliers, rubai, free verse | ENG-05 | FR-TAQ-02/08/10 |
 | WP-ENG-08 | Islah | Error layers, alignment, deviations, ties, typo check | ENG-05 | FR-ISL-01..04, FR-ISL-07 |
-| WP-ENG-09 | Cost learning | EM job for licence costs, reading priors and metre prior; improved profile | ENG-05, DAT-05, QA-06 (labelled Ghalib) | ADR-008 |
+| WP-ENG-09 | Cost learning | EM job for licence costs, reading priors and metre prior; improved profile | ENG-05, DAT-05 | ADR-008 |
 | WP-ENG-10 | Unknown-word model | Training; model artefact; BM-ACC-04; R-WGT-070 and R-WGT-080 in guessed words; guessed words marked in the result and the taqti view | ENG-02 | FR-TAQ-07 |
 | WP-ENG-11 | Explanations | Templates; bilingual output | ENG-08 | QR-12 |
 | WP-ENG-12 | Public API and CLI | Engine API; operation registry; JSON Schema; CLI | ENG-05 | FR-DEV-01 |
@@ -44,7 +44,8 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR; built with the first matcher so each later improvement is measured on and off | ENG-05 | QR-03..06, QR-16 |
 | WP-QA-03 | Generated corpora | Tiling and corruption generators | ENG-05 | FR-ISL-01/04 |
 | WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
-| WP-QA-06 | Expert review sheets | A PDF per batch that explains the project and shows each review item with the engine's candidate, answerable in its form fields, on paper or by message (ADR-029); batches for the question sheet, the coverage rows, a broken-set sample and golden candidates towards golden v0 (≥400 lines, 2–3 per metre, every rule twice, §7); decisions exported and imported into the data by script (ADR-029) | ENG-12 | QR-01, QR-16 |
+| WP-QA-06 | Golden lines from published scansions | Golden v0: ≥400 lines, 2–3 per metre, every rule twice (§7), copied from published worked scansions with their pages and checked a second time, after a 20-line pilot; a sample of the broken set checked by the maintainer (ADR-036). The review sheets of ADR-029 are built and not sent | ENG-12 |
+| WP-QA-07 | Prosody questions answered from sources | Each question of `docs/evidence/expert-questions.md` answered, disputed or without a published answer, with citations (ADR-036, #183) | – | QR-01, QR-16 |
 | WP-QA-05 | Public benchmark | After v1 (ADR-023): datasets, scoring script, docs | QA-03, DAT-05 | – |
 | **Research** |  |  |  |  |
 | WP-RES-01 | Evaluation protocol | Research questions, hypotheses, metrics, baselines, cutoffs, statistics and the development/test split, fixed before the matcher is tuned; the tested scoring script ([Ch. @sec-research], ADR-027) | DAT-05 | – |
@@ -56,20 +57,20 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
 | WP-WEB-03 | Taqti view | Result levels, syllable grid with per-cell explanations, feet, reading picker, diacritics bar ([§@sec-web-views]) | WEB-02 | FR-TAQ-01..07 |
 | WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |
-| WP-WEB-05 | Metre pages | Generated pages; examples from the expert (#148) | DAT-03, WEB-01 | FR-MTR-01 |
+| WP-WEB-05 | Metre pages | Generated pages; examples from published sources (#148) | DAT-03, WEB-01 | FR-MTR-01 |
 | WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
 | WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
 | WP-WEB-08 | Report flow | Form, consent, bot check | API-01 | FR-REP-01/02 |
 | **API and agents** |  |  |  |  |
 | WP-API-01 | Worker and reports | Static assets routing, router, migrations, bot check, limits, hourly triage job | ENG-12 | FR-REP-01/02 |
 | WP-API-02 | Public API | Endpoints, OpenAPI, CPU measurements | API-01 | FR-DEV-02 |
-| WP-AGT-01 | Static agent files | llms.txt, llms-full.txt, metres.json | WEB-05 | FR-AGT-01 |
+| WP-AGT-01 | Static agent files | llms.txt, llms-full.txt, metres.json | DAT-03 | FR-AGT-01 |
 | WP-AGT-02 | Remote MCP | Tools, contract tests | API-01 | FR-AGT-02 |
 | WP-AGT-03 | WebMCP adapter | After v1 (ADR-023): feature-detected tools | WEB-02 | FR-AGT-03 |
 | WP-AGT-04 | Code Mode evaluation | After v1 (ADR-023): report and ADR | AGT-02 | ADR-013 |
 | **Operations** |  |  |  |  |
 | WP-OPS-02 | Observability | Logs, alerts, synthetic check | API-01 | QR-13 |
-| WP-OPS-03 | Launch readiness | Privacy policy, attribution page, checklist | MS-4 | C-06 |
+| WP-OPS-03 | Launch readiness | Privacy policy, attribution page, checklist | the rest of MS-4 | C-06 |
 
 ## Milestones
 
@@ -82,10 +83,10 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 | ID | Capability | Exit criteria |
 |------------|------------------------------|------------------------------------------------------------------------------------------------------------------|
 | MS-0 | Architecture baseline | (1) Rule specification v1: every rule family has entries, each with a status; disputed rules are marked provisional, not blocking. (2) Data provenance: decided by ADR-025 (inherited data under the upstream GPL-2.0, origin IDs kept). (3) Exact matching proven: the reference matcher and the bit-parallel prototype agree under property tests (WP-ENG-14). (4) Toolchain spike passes (WP-OPS-04, OQ-11). (5) This document has no known inconsistency and is released as version 1.0; later changes go through ADRs. |
-| MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; cleaning report reviewed. Golden v0 moved to WP-QA-06 (ADR-029): its labels come from the expert. |
+| MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; cleaning report reviewed. Golden v0 moved to WP-QA-06 (ADR-029): its labels come from published scansions (ADR-036). |
 | MS-2 | Exact parity | Parity-profile matcher agrees with the oracle on the differential corpus or every difference is classified; CLI scan works. |
-| MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured; the expert approached with the preview and the first batch (ADR-026). |
-| MS-4 | Islah and v1 launch | Islah, poem-level diagnosis, expert-reviewed explanations; no disputed rule; static agent files and remote MCP (ADR-023); npm packages at 1.0; public launch. |
+| MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured; the prosody questions answered from published sources (ADR-036, #183). |
+| MS-4 | Islah and v1 launch | Islah, poem-level diagnosis, explanations checked against their sources; no disputed rule; static agent files and remote MCP (ADR-023); npm packages at 1.0; public launch. |
 | MS-5 | Coverage | Catalogue expansion, qafiya and radif, Devanagari input. |
 | MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation (ADR-023). Static agent files and remote MCP moved into MS-4 on 6 December 2026, because they are in v1 scope. |
 
@@ -100,4 +101,4 @@ The package names are reserved on npm early, with an empty placeholder, so the s
 
 ## Parallel streams
 
-MS-0 needs no code beyond the spike and the reference matcher, and runs alongside WP-ORC-01, WP-ORC-02 and WP-DAT-01 (local only). After MS-1, four streams run with little coordination: engine (WP-ENG-01..08); data and rules (WP-DAT-04/05 and expert batches); web skeleton and metre pages (WP-WEB-01, WP-WEB-05, WP-AGT-01); research (WP-RES-01..04). Good first issues come mostly from the second stream.
+MS-0 needs no code beyond the spike and the reference matcher, and runs alongside WP-ORC-01, WP-ORC-02 and WP-DAT-01 (local only). After MS-1, four streams run with little coordination: engine (WP-ENG-01..08); data and rules (WP-DAT-04/05, WP-QA-06/07); web skeleton and metre pages (WP-WEB-01, WP-WEB-05, WP-AGT-01); research (WP-RES-01..04). Good first issues come mostly from the second stream.

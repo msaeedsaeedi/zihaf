@@ -1,6 +1,6 @@
 # Zihaf rule specification
 
-Status: v0.5, 7 December 2026 (WP-DAT-04; WP-ENG-01, WP-DAT-03 and WP-ENG-03 tests linked). **Nothing here has been signed off by an expert.** Every rule is *legacy-only* or *proposed* until the prosody expert (OQ-03) reviews it.
+Status: v0.5, 7 December 2026 (WP-DAT-04; WP-ENG-01, WP-DAT-03 and WP-ENG-03 tests linked). **No rule is confirmed yet.** Every rule is *legacy-only* or *proposed* until a cited published source settles it (ADR-036, #183). Where an entry leaves something to "the expert", it means those sources.
 
 This file is the normative source for engine behaviour (architecture document §6, "Rule families"). Every behaviour of the engine belongs to one rule here, and every rule has tests whose names contain its ID. If the engine and this file disagree, one of them is fixed in the same pull request.
 
@@ -12,9 +12,9 @@ This file is the normative source for engine behaviour (architecture document §
 |---|---|---|
 | proposed | New in Zihaf (not in legacy), not yet reviewed | Any contributor, in a PR |
 | legacy-only | Taken from the 2015 code and not yet checked against sources | Any contributor, with the legacy file and line |
-| confirmed | Agrees with published sources and with the expert | Expert |
-| disputed | The expert disagrees with legacy or with the proposal | Expert |
-| decided | A dispute resolved, with a test that pins the decision | Expert and maintainer |
+| confirmed | A cited published source agrees (ADR-036) | Maintainer, in a PR with the citation |
+| disputed | Cited sources disagree with each other, with legacy or with the proposal | Maintainer, in a PR with the citations |
+| decided | A dispute resolved, with the reason and a test that pins the decision | Maintainer |
 
 The public launch (MS-4) needs no rule *disputed*. Engine code may be built against *proposed* and *legacy-only* rules. Those rules are provisional: the code must not depend on them in a way that a status change cannot reverse.
 
@@ -24,7 +24,7 @@ The public launch (MS-4) needs no rule *disputed*. Engine code may be built agai
 
 **Examples.** Examples marked *(oracle)* were run through `bun run --cwd tools/oracle run fuzzy 8` (`aruuz@058fcd6+driver@2`) on 6 December 2026. That mode prints the reading chosen for the nearest metre, so a flexible `x` shows as the `=` or `-` it was resolved to. Other examples follow from the cited code.
 
-**Changing a rule.** You need a PR that changes the entry, its tests and its examples together. The behaviour diff lists every result that changes. Status changes need the expert.
+**Changing a rule.** You need a PR that changes the entry, its tests and its examples together. The behaviour diff lists every result that changes. Status changes need a cited source.
 
 **Notation.** `=` long, `-` short, `x` either. "Handbook" means Pritchett & Khaliq, *Urdu Meter: A Practical Handbook* (reference R1). Question IDs (A4, B1, …) refer to `docs/evidence/expert-questions.md`. "Parity" and "improved" are the two engine profiles (ADR-008).
 

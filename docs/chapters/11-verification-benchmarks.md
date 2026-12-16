@@ -9,7 +9,7 @@ People trust the verdict on their poetry, so verification is part of the archite
 | Rule tests | One table-driven test per rule ID, examples from the specification | blocking |
 | Property tests | Normalisation idempotent; diacritics only remove readings; poem result consistent with line results; no input crashes | blocking |
 | Data lint | L-01–L-35 | blocking |
-| Golden corpus | Expert-verified metre and per-word weights | 100% or approved deviation |
+| Golden corpus | Metre and per-word weights from published scansions | 100% or approved deviation |
 | Labelled corpus | Metre per ghazal on whole divans | QR-01 threshold |
 | Oracle comparison | Legacy versus new engine on 10–20k lines | none unclassified at launch |
 | Behaviour diff | The PR's base versus its head on every development corpus line, both profiles; the held-out part is never scanned | must be acknowledged |
@@ -27,17 +27,17 @@ The 2015 engine is the executable definition of "parity".
 
 1. **Harness.** The engine classes (`Scansion.cs`, `codeTree.cs`, `patternTree.cs`, `Meters.cs`, `StateMachine.cs`, `HelperClasses.cs`) compiled with Mono 6.12 into a console program; the only shim is the connection string. No logic changes. Lines in, JSON out, in three modes: exact per line, islah per line, whole poem (`tools/oracle/`, `bun run --cwd tools/oracle run`). Sources and dump are fetched at the pinned commit and checked by hash. About 0.2 s per line, deterministic.
 2. **Database.** MySQL 5.6 loaded from the dump with the default `utf8_general_ci` collation, because lookup folding depends on it ([§@sec-legacy-data]), and with case-insensitive table names as on the original Windows server.
-3. **Validation.** The four Ghalib ghazals stored with metre names in the legacy `poetry` table, plus about 50 lines chosen with the expert, must reproduce, or each difference is explained. First run on 6 December 2026 (`tools/oracle/scripts/validate.ts`, report in `docs/evidence/oracle-validation.md`): 35 of 37 stored lines reproduce; both misses are lexicon gaps. Until the expert chooses the 50 lines (ADR-026), the spot-check set stands in.
+3. **Validation.** The four Ghalib ghazals stored with metre names in the legacy `poetry` table, plus about 50 lines chosen from published sources, must reproduce, or each difference is explained. First run on 6 December 2026 (`tools/oracle/scripts/validate.ts`, report in `docs/evidence/oracle-validation.md`): 35 of 37 stored lines reproduce; both misses are lexicon gaps. Until the 50 lines are chosen from published sources (ADR-036), the spot-check set stands in.
 4. **Fallback.** Not needed: the classes compile and run unchanged under Mono on Linux (6 December 2026).
 5. **Caching.** Outputs are stored per corpus line with the oracle build hash, so CI does not need MySQL on every run.
 
-Every disagreement is classified as a *legacy bug* (new behaviour kept, rule decided), a *new bug* (fixed) or an *expert decision*.
+Every disagreement is classified as a *legacy bug* (new behaviour kept, rule decided), a *new bug* (fixed) or a *question for the sources* (#183).
 
 **A second reference.** Aruuz-Nigar [@R23] is run locally as a black box on the same corpora and its disagreements are classified the same way. Its code is GPL-3.0 and is never imported or read into Zihaf. Web tools are never part of CI (C-07); they are compared only by hand on small samples, as in [§@sec-ev-tools].
 
-## Expert workflow {#sec-expert-workflow}
+## Published sources {#sec-expert-workflow}
 
-Expert time is the scarcest resource (RSK-01), so review is by exception. The expert never reviews code or data files. The maintainer builds a review sheet per batch of a few dozen items (`bun run --cwd tools/review sheets`): oracle disagreements, disputed rules, golden candidates and sampled explanations, each with old and new verdicts and the rules involved. The maintainer pre-triages obvious cases. Decisions are imported back into the rule specification, golden corpus and defect log by script. The expert is approached with a working preview (ADR-026); the first batch is the question sheet in `docs/evidence/expert-questions.md`: licence costs, word weights, metre classes, the Hindi metre boundary and the broken test lines. Until it is answered, the handbook's answers are provisional defaults. The review sheets are PDF files, one per batch (WP-QA-06, ADR-029, `tools/review`): each opens with a page on the project and how to answer, then numbers its questions, each with the engine's candidate and confirm, correct or unsure. They are written in Urdu and give only what an answer needs, without rule IDs or data names. The expert answers in the form fields, on paper or in a message; `bun run --cwd tools/review fields` reads a filled PDF, and the batch's list maps each answer to its data row. The sheets are also where golden lines come from. Ghalib's metre labels do not: they are Pritchett's (ADR-033).
+Published, cited work settles prosody questions; no expert is asked (ADR-036). The questions are in `docs/evidence/expert-questions.md`: licence costs, word weights, metre classes, the Hindi metre boundary and the broken test lines. Each gets one of three outcomes (#183): answered, with the author, the page and why the author is an authority; sources disagree, with the maintainer's choice and reason; or no published answer found, with where was searched. Until then, and in the last case, the handbook's answer or the engine's default stays and is marked provisional. Golden lines are copied from published worked scansions, page by page, without looking at the engine's output, and checked against the page a second time (#116). Ghalib's metre labels are Pritchett's (ADR-033). The review sheets built for an expert (`tools/review`, ADR-029) are not sent; the tool stays.
 
 ## Generated corpora {#sec-generated}
 
@@ -107,4 +107,4 @@ After v1 (ADR-023), the golden lines, labelled divans, corruption generator and 
 
 ## Release readiness
 
-A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog, and benchmark results are attached. The first public release also needs the expert's sign-off on the rules (none disputed), the golden corpus and the explanation sample (QR-12).
+A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog, and benchmark results are attached. The first public release also needs no disputed rule, every provisional default marked, the golden corpus, and the maintainer's check of the explanation sample (QR-12, ADR-036).

@@ -26,7 +26,7 @@ export interface MetrePage extends Named {
   /** Legacy notation: feet separated by `/`, `+` at a caesura. */
   readonly pattern: string;
   readonly variants: Metre["variants"];
-  /** Example lines; none until the expert gives them (C-08, #148). */
+  /** Example lines; none until a published source gives them (C-08, #148). */
   readonly examples: readonly string[];
 }
 

@@ -1,5 +1,7 @@
 # Questions for the prosody expert
 
+**Since 17 December 2026 (ADR-036)** these questions are answered from published, cited work, not by an expert (#183). The sheet stays as it was written; read "the expert" as those sources.
+
 Status: draft, 2026-12-04; provisional answers added 2026-12-04. The questions a prosody expert must settle before the engine rules are signed off. Each says why we ask and what the answer changes in the engine. The evidence behind each question is in the Evidence appendix of the architecture document (`docs/appendices/f-evidence.md`). The expert is not yet named (OQ-03).
 
 **How to use this sheet.** Part 1 is needed before the engine rules are signed off (about an hour). Part 2 is for the qafiya work, which is not in v1, and can wait. Short answers are fine. Examples from your own reading are worth more than a yes or no. Where you disagree with the framing of a question, say so.
