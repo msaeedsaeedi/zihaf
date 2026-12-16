@@ -178,6 +178,20 @@ const summary = (poet: string): string => {
   const fit = free.reduce((n, x) => n + (x.r.free?.lines.filter((l) => l).length ?? 0), 0);
   return `| ${poet} | ${mine.length} | ${free.length} | ${fixed.length} | ${mine.length - free.length - fixed.length} | ${count(fit)} of ${count(lines)} (${((100 * fit) / lines).toFixed(1)}%) |`;
 };
+/** A poem with one word, at random, gone from each of `n` lines at random. */
+const damaged = (lines: readonly string[], n: number): string[] => {
+  const hit = new Set<number>();
+  while (hit.size < n) hit.add(below(lines.length));
+  return lines.map((l, i) => {
+    const w = l.split(" ");
+    return hit.has(i) ? w.toSpliced(below(w.length), 1).join(" ") : l;
+  });
+};
+const DAMAGE = [2, 4, 5, 6, 8];
+const damage = (size: number): string => {
+  const sets = poems.filter((p) => p.length >= size).map((p) => p.slice(0, size));
+  return `| ${size} lines | ${DAMAGE.map((n) => (n > size ? "–" : share(sets.map((p) => damaged(p, n))))).join(" | ")} |`;
+};
 const git = (...a: string[]): string =>
   Bun.spawnSync(["git", ...a], { cwd: ROOT })
     .stdout.toString()
@@ -192,7 +206,7 @@ Commit \`${git("rev-parse", "--short", "HEAD")}\`${dirty}.
 
 ## Nazms
 
-${nazms.length} nazms of Miraji (d. 1949) and Tasadduq Husain Khalid (d. 1971), every nazm that Urdu Wikisource's pages on the two list, at the revisions pinned in \`tools/corpus/free-verse-pages.tsv\`. Their text is not committed (C-05). **They carry no labels**: no source names each poem's foot, and some of them are in a fixed metre, so the table shows how often the engine finds one foot or metre, not how often it is right. The rule was set on these poems, so this is not a held-out result.
+${nazms.length} nazms of Miraji (d. 1949) and Tasadduq Husain Khalid (d. 1971), every nazm that Urdu Wikisource's pages on the two list, at the revisions pinned in \`tools/corpus/free-verse-pages.tsv\`. Their text is not committed (C-05). **They carry no labels**: no source names each poem's foot, and some of them are in a fixed metre, so the table shows how often the engine finds one foot or metre, not how often it is right. A line that fits may rest on a guess for a word the lexicon does not have. The rule was set on these poems, so this is not a held-out result.
 
 | Poet | Nazms | Free verse | One metre | Neither | Lines that fit, in the free verse |
 |---|--:|--:|--:|--:|--:|
@@ -229,6 +243,12 @@ ${[
 ].join("\n")}
 
 Whole poems in a metre: ${share(poems)} of the classical poems and ${share(of("ghazal").map(verse))} of Miraji's ghazals are called free verse.
+
+Classical poems with faults, where free verse would hide them: the first lines of each poem long enough, with one word gone at random from some of the lines.
+
+| Poem | ${DAMAGE.map((n) => `${n} lines damaged`).join(" | ")} |
+|---|${DAMAGE.map(() => "--:").join("|")}|
+${[8, 10, 14, 20].map(damage).join("\n")}
 `;
 if (args.includes("--report"))
   await writeAll(join(ROOT, "docs", "evidence"), new Map([["free-verse.md", report]]));

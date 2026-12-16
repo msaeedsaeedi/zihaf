@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, type Engine, type LineResult } from "@zihaf/engine";
+import { createEngine, type Engine, type LineResult, mostInOneFamily } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
@@ -111,6 +111,27 @@ describe("R-POEM-030: free verse made from classical verse", () => {
       const r = engine.scanPoem(cut);
       expect([r.free, r.dominant?.metreId]).toEqual([null, SALIM]);
     }
+  });
+
+  test("half the lines at fault do not make a ghazal free verse", () => {
+    // Ghalib's, in ramal makhbun: with a word gone from five of ten lines no
+    // metre has most of them, but the other five still share one.
+    const half = scans
+      .filter((r) => r.lines.length >= 10 && r.dominant?.family.startsWith("ramal-"))
+      .map((r) => {
+        const ten = r.lines.slice(0, 10).map((l) => l.input);
+        return engine.scanPoem(
+          ten.map((l, i) => (i % 2 === 0 ? l.split(" ").toSpliced(1, 1).join(" ") : l)),
+        );
+      });
+    expect(half.length).toBeGreaterThan(20);
+    expect(half.filter((r) => r.dominant === null).length).toBeGreaterThan(5);
+    for (const r of half.filter((x) => x.free)) {
+      const best = mostInOneFamily(r.lines);
+      const fits = r.free?.lines.filter((l) => l !== null).length ?? 0;
+      expect(fits - best).toBeGreaterThanOrEqual(4);
+    }
+    expect(half.filter((r) => r.free !== null).length).toBeLessThanOrEqual(half.length / 20);
   });
 
   const free = relaid(salim.flatMap((r) => runs(r.lines, SALIM)))[0] ?? [];

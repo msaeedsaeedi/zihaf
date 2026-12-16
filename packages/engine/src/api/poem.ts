@@ -41,6 +41,14 @@ function bestPerFamily(line: LineResult): Map<string, MetreMatchResult> {
   return best;
 }
 
+/** How many lines the family that fits the most of them fits, a majority or not. */
+export function mostInOneFamily(lines: readonly LineResult[]): number {
+  const fit = new Map<string, number>();
+  for (const l of lines)
+    for (const family of bestPerFamily(l).keys()) fit.set(family, (fit.get(family) ?? 0) + 1);
+  return Math.max(0, ...fit.values());
+}
+
 /**
  * The family that the most checked lines fit, if that is more than half of
  * them and at least MIN_POEM_LINES, and two lines are not strained to fit it; on equal lines the one with the lowest

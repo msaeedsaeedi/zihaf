@@ -40,7 +40,7 @@ import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } 
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
 import { nearestMetres } from "./islah.ts";
-import { poemResult } from "./poem.ts";
+import { mostInOneFamily, poemResult } from "./poem.ts";
 import type {
   Confidence,
   DiagnosticResult,
@@ -697,17 +697,16 @@ export function createEngine(
   /**
    * The poem as free verse (R-POEM-030), or null. The lines' lattices are
    * built again, as results do not carry them, so it is tried only where
-   * enough lines are left over by the poem's fixed metre.
+   * enough lines are outside every one metre. The rival is the metre the most
+   * lines fit even without a majority: the sound lines of a faulty ghazal.
    */
   function freeVerse(
     poem: PoemResult,
     c: EngineConfig,
     fixed: readonly PoemFixedReading[],
   ): FreeVerse | null {
-    const { dominant, lines } = poem;
-    const inMetre = dominant
-      ? lines.filter((l) => l.matches.some((m) => m.family === dominant.family)).length
-      : 0;
+    const { lines } = poem;
+    const inMetre = mostInOneFamily(lines);
     if (lines.length - inMetre < FREE_LEAD) return null;
     const traces = lines.map((l, i) =>
       traceLine(

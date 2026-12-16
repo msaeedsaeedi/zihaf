@@ -252,21 +252,25 @@ const BROKEN_FOOT = 1;
 /** A way to lay the foot over the poem so far. */
 interface Layout {
   readonly before: Layout | null;
+  /** Lines that count and miss the foot, then the others that miss it. */
   readonly misses: number;
+  readonly others: number;
   readonly cost: number;
   /** The line's trail, or null when it does not fit. */
   readonly line: Trail | null;
 }
 
 const better = (a: Layout, b: Layout | undefined): boolean =>
-  !b || a.misses < b.misses || (a.misses === b.misses && a.cost < b.cost);
+  !b || (a.misses - b.misses || a.others - b.others || a.cost - b.cost) < 0;
 
-/** The layout with the fewest lines that miss the foot, then the cheapest. */
-function layOut(lattices: readonly (Lattice | null)[], a: Automaton): Layout {
+/** The layout with the fewest lines that miss the foot, those that count first, then the cheapest. */
+function layOut(inputs: readonly FreeInput[], a: Automaton): Layout {
   // Keyed by the state inside a foot the line ended in, or WHOLE.
   const WHOLE = -1;
-  let now = new Map<number, Layout>([[WHOLE, { before: null, misses: 0, cost: 0, line: null }]]);
-  for (const lattice of lattices) {
+  let now = new Map<number, Layout>([
+    [WHOLE, { before: null, misses: 0, others: 0, cost: 0, line: null }],
+  ]);
+  for (const { lattice, counts } of inputs) {
     const next = new Map<number, Layout>();
     const put = (k: number, l: Layout): void => {
       if (better(l, next.get(k))) next.set(k, l);
@@ -274,14 +278,20 @@ function layOut(lattices: readonly (Lattice | null)[], a: Automaton): Layout {
     for (const [s, before] of now) {
       // A foot left open must be finished: only whole feet may precede a miss.
       if (s === WHOLE)
-        put(WHOLE, { ...before, before, misses: before.misses + (lattice ? 1 : 0), line: null });
+        put(WHOLE, {
+          before,
+          misses: before.misses + (lattice && counts ? 1 : 0),
+          others: before.others + (lattice && !counts ? 1 : 0),
+          cost: before.cost,
+          line: null,
+        });
       if (!lattice) continue;
       for (const t of lay(lattice, a, s === WHOLE ? a.starts : [s])) {
         if (!t) continue;
         const cost = before.cost + t.cost;
-        if (a.whole[t.state]) put(WHOLE, { before, misses: before.misses, cost, line: t });
+        if (a.whole[t.state]) put(WHOLE, { ...before, before, cost, line: t });
         else if (a.inside[t.state])
-          put(t.state, { before, misses: before.misses, cost: cost + BROKEN_FOOT, line: t });
+          put(t.state, { ...before, before, cost: cost + BROKEN_FOOT, line: t });
       }
     }
     now = next;
@@ -290,8 +300,8 @@ function layOut(lattices: readonly (Lattice | null)[], a: Automaton): Layout {
 }
 
 /**
- * How many more lines must fit the foot than miss it, and than fit the
- * poem's fixed metre. Set on Miraji's and Khalid's nazms against prose,
+ * How many more lines must fit the foot than miss it, and than fit any
+ * one metre. Set on Miraji's and Khalid's nazms against prose,
  * lines of mixed ghazals and whole classical poems (ADR-035).
  */
 export const FREE_LEAD = 4;
@@ -319,7 +329,8 @@ export interface FreeChoice {
 }
 
 /**
- * The foot that the most lines fit, then the cheapest, then the earliest in
+ * The foot that the fewest lines that count miss, then the fewest others,
+ * then the cheapest, then the earliest in
  * the catalogue; null unless `lead` more lines count for it than miss it.
  */
 export function chooseFree(
@@ -329,11 +340,10 @@ export function chooseFree(
   lead: number = FREE_LEAD,
 ): FreeChoice | null {
   if (inputs.filter((l) => l.lattice && l.counts).length < lead) return null;
-  const lattices = inputs.map((l) => l.lattice);
   let best: { foot: FreeFoot; a: Automaton; end: Layout } | undefined;
   for (const foot of feet) {
     const a = automaton(foot, costs);
-    const end = layOut(lattices, a);
+    const end = layOut(inputs, a);
     if (better(end, best?.end)) best = { foot, a, end };
   }
   if (!best) return null;

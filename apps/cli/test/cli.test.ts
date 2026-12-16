@@ -167,14 +167,14 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
   });
 
   test("R-POEM-030: free verse names its foot and gives each line's feet", async () => {
-    // Amir Minai's and Ghalib's mutaqarib, laid out again in lines of two to five feet.
+    // Amir Minai's and Ghalib's mutaqarib, laid out again in lines of two to six feet.
     const lines = [
       "ہوئے نامور بے نشاں کیسے کیسے",
       "نکیلے سجیلے",
-      "جواں کیسے کیسے نہ گل ہیں نہ غنچے",
-      "وہاں ان کو گزرے",
+      "نہ گل ہیں نہ غنچے نو بوٹے نہ پتے زمیں کھا",
+      "گماں کیسے کیسے زمیں کھا",
       "قیامت کے فتنے کو کم دیکھتے",
-      "ہیں تماشا نکیلے سجیلے",
+      "ہیں تماشا نکیلے سجیلے وہاں ان کو گزرے",
     ];
     const r = await zihaf(["scan"], [...lines.slice(0, 2), "", ...lines.slice(2), C02].join("\n"));
     const out = r.out.slice(r.out.indexOf("poem:")).trimEnd().split("\n");
@@ -183,10 +183,10 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect(feet).toEqual([
       "1: fauulun fauulun fauulun fauulun",
       "2: fauulun fauulun",
-      "4: fauulun fauulun fauulun fauulun",
-      "5: fauulun fauulun",
+      "4: fauulun fauulun fauulun fauulun fauulun",
+      "5: fauulun fauulun fauulun",
       "6: fauulun fauulun fauulun fauulun…",
-      "7: …fauulun fauulun fauulun fauulun",
+      "7: …fauulun fauulun fauulun fauulun fauulun fauulun",
     ]);
     expect(out.at(-1)).toBe("   not in it: 8");
   });

@@ -361,12 +361,17 @@ describe("WP-WEB-03: small parts", () => {
         ]);
         expect(summarise(unlikely, false)?.allFit).toBe(false);
 
-        const four = [0, 1, 3, 5].map((i) => FREE[i] ?? "");
-        const r = engine.scanPoem([...four, long("زسڑ")]);
-        expect(r.lines[4]?.level).toBe("notChecked");
-        // Four lines to none: the fifth is neither for nor against, and no outlier.
-        expect([r.free?.footId, r.free?.lines[4], r.outliers]).toEqual(["fauulun", null, []]);
-        expect(engine.scanPoem([...four, PROSE]).free).toBeNull();
+        // Seven lines of six syllables or more fit, and three of prose do not: four to spare.
+        const prose = [PROSE, "ہم نے آج دفتر میں بہت کام کیا", "میں نے کتاب پڑھی اور سو گیا"];
+        const r = engine.scanPoem([...FREE, ...prose, long("زسڑ")]);
+        expect(r.lines[11]?.level).toBe("notChecked");
+        // The last line is neither for nor against, and no outlier.
+        expect([r.free?.footId, r.free?.lines[11], r.outliers]).toEqual([
+          "fauulun",
+          null,
+          [8, 9, 10],
+        ]);
+        expect(engine.scanPoem([...FREE, ...prose, `${PROSE} تھی`]).free).toBeNull();
       });
 
       test("a line off the foot is the break, and its mark goes by place", () => {

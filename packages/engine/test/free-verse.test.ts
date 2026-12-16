@@ -314,6 +314,24 @@ describe("R-POEM-030: when a poem is free verse", () => {
     ]);
   });
 
+  test("lines that do not count have no say in the foot, beyond a tie", () => {
+    const feet = freeFeet(catalogue(metre("salim", "AAAA"), metre("r", "IIII")), GROUPS);
+    const I = "--== --==";
+    const of = (...ls: [string, boolean][]) =>
+      chooseFree(
+        ls.map(([l, counts]) => ({ lattice: lattice(l), counts })),
+        feet,
+        COSTS,
+      )?.foot.foot.id;
+    const many = (n: number, l: string, counts: boolean) =>
+      Array.from({ length: n }, (): [string, boolean] => [l, counts]);
+    expect(of(...many(4, W, true), ...many(6, I, false))).toBe("A");
+    // Both feet fit the lines that count: the others settle it, before the cost.
+    const either = "-==-==:1|--==--==:0";
+    expect(of(...many(4, either, true))).toBe("I");
+    expect(of(...many(4, either, true), [W, false])).toBe("A");
+  });
+
   test("the foot most lines fit, then the cheaper, then the earlier", () => {
     const both = catalogue(metre("salim", "AAAA"), metre("r", "IIII"));
     const feet = freeFeet(both, GROUPS);
