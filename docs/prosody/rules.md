@@ -145,9 +145,9 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 |---|---|---|---|---|
 | R-ISL-001 | Parity: unit-cost Levenshtein and legacy thresholds | legacy-only | `codeTree.cs:475–523`, `:916–963`; `Scansion.cs:18`; `CreateController.cs:272–280` | OQ-05 |
 | R-ISL-002 | Parity: second pass against the poem's best metre | legacy-only | `Scansion.cs:4136–4231`, `:4956–4976` | – |
-| R-ISL-010 | Edit operations and prosodic costs | proposed | §6 "Islah" | C3 |
-| R-ISL-020 | Target from the poem or a pinned metre; hedge a lone line | proposed | §6 "Islah" | – |
-| R-ISL-030 | Report every tied minimal fix | proposed | §6 "Islah" | – |
+| R-ISL-010 | Edit operations and costs | proposed; built | §6 "Islah" | C3 |
+| R-ISL-020 | Target from the poem or a pinned metre; hedge a lone line | proposed; built (pinned metre) | §6 "Islah" | – |
+| R-ISL-030 | Report every tied minimal fix | proposed; built | §6 "Islah" | – |
 | R-ISL-040 | Typo or metre error | proposed | §6 "Islah" | C2 |
 
 ### R-POEM: poem
@@ -1098,7 +1098,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | proposed; built for scan (#135). Islah against a pinned metre waits for WP-ENG-08 (R-ISL-020). |
+| Status | proposed; built for scan (#135) and islah (R-ISL-020). |
 | Profiles | both |
 | Source | FR-ISL-04 ("a metre the user pinned"); App. C (configuration `metre`); `only` in `packages/engine/src/api/engine.ts`. |
 | Statement | When the user pins a metre, the scan checks each line against that metre alone. |
@@ -1107,3 +1107,47 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | None: the match keeps the cost it has unpinned. |
 | Examples | A line the unpinned scan matches to several metres, pinned to one of them: *fits*, with that match only; pinned to a metre it does not match: *does not fit*. |
 | Tests | `packages/data/test/metre-pin.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-RNK-060`. |
+
+### Islah
+
+#### R-ISL-010 Edit operations and costs
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (WP-ENG-08). The costs are provisional; which fixes may be *suggested* is the expert's (C3). |
+| Profiles | improved |
+| Source | §6 "Stage 7"; [@R5] for the layers. Costs: `EDIT_COSTS` in `packages/engine/src/api/islah.ts`. |
+| Statement | A line is brought into a metre by three edits: a syllable of the other weight (`sub`), a syllable the line lacks (`ins`), a syllable the metre has no place for (`del`). |
+| Applies | Islah, at most `islahBudget` edits (default 3), in any reading and any form of the metre the scan accepts (R-MTR-002..004, R-MTR-020). A caesura still needs a plain word boundary once the edits are made (R-MTR-010). A flexible syllable fits either weight and is never an edit. |
+| Effect | Each metre gets its cheapest alignment. The metres are listed by cost, then in the matcher's search order (R-MTR-050), at most ten. A metre the line fits is listed with no edits, at the scan's cost. |
+| Cost | Each edit 8, and 8 for each word with an edit, added to the path's, the form's and the metre's own costs. 8 is the most any licence may cost, so no licence is passed over for an edit. The costs are fixed, not learned (§6 "Learning protocol"). |
+| Examples | `-=`{.wt} `==`{.wt} `-=`{.wt} against `-=-=-=`{.wt}: the second word's first syllable should be short. |
+| Tests | `packages/engine/test/align.test.ts` (against an enumerated definition), `packages/data/test/islah.test.ts`; names contain `R-ISL-010`. |
+
+#### R-ISL-020 The metre a line is held to
+
+| Field | Content |
+|---|---|
+| Status | proposed; built for a pinned metre. The poem's own metre waits for WP-ENG-07 (#31). The parity profile names the pin but has no diagnosis yet (R-ISL-001, #32). |
+| Profiles | both |
+| Source | FR-ISL-04; §6 "Target first". |
+| Statement | A line is diagnosed against the metre the user pinned, or else the poem's. With neither, the diagnosis is hedged. |
+| Applies | Every islah call. |
+| Effect | With a pin (R-RNK-060) the result names that metre alone as `poemMetre` and `hedged` is false. Without, `hedged` is true and the nearest metres are listed. |
+| Cost | None. |
+| Examples | A metre guessed from one broken line is often wrong: see `docs/evidence/generated-corpora.md`, "Islah". |
+| Tests | `packages/data/test/islah.test.ts`; names contain `R-ISL-020`. |
+
+#### R-ISL-030 Tied fixes
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (WP-ENG-08) |
+| Profiles | improved |
+| Source | §6 "Stage 7", step 4; [§@sec-ev-tools]. |
+| Statement | When fixes in different words cost the same, all are reported. |
+| Applies | Each metre listed. |
+| Effect | The first fix gives `deviations`; each other set of words gives one entry of `ties`. Order: fewer edits, then the earlier word. Two fixes in the same words are one: the earlier reading, then a wrong weight before an extra or a missing syllable. The first is not more likely than the others. A word read with no syllable of its own (the joined و, R-CRW-020) is never named: the gap is its neighbours'. |
+| Cost | None. |
+| Examples | A syllable missing between two words may be missing at the end of one or the start of the other: both are named. |
+| Tests | `packages/engine/test/align.test.ts`, `packages/data/test/islah.test.ts`; names contain `R-ISL-030`. |

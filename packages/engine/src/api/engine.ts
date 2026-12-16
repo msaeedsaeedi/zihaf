@@ -33,6 +33,7 @@ import { LegacyFault } from "../weights/legacy.ts";
 import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } from "./config.ts";
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
+import { nearestMetres } from "./islah.ts";
 import type {
   Confidence,
   DiagnosticResult,
@@ -94,7 +95,10 @@ export interface Engine {
     overrides?: Partial<EngineConfig>,
     fixed?: readonly PoemFixedReading[],
   ): PoemResult;
-  /** `focus` is a line index; by default the first line that does not fit. */
+  /**
+   * The metres nearest to one line and what keeps it out of each (R-ISL-010).
+   * `focus` is a line index; by default the first line that does not fit.
+   */
   islah(lines: readonly string[], focus?: number, overrides?: Partial<EngineConfig>): IslahResult;
   /** Catalogue entries in catalogue order, optionally by group and a text query. */
   metres(group?: MetreGroup, query?: string): MetreEntry[];
@@ -113,6 +117,8 @@ export interface ImprovedTrace {
   readonly catalogue: ImprovedCatalogue;
   /** By cost, the metre prior included; `cost` minus `prior` is the matcher's. */
   readonly matches: readonly (MetreMatch & { readonly prior: number })[];
+  /** The word of the line each lattice column is: words not scanned have none. */
+  readonly words: readonly number[];
 }
 
 /**
@@ -526,7 +532,7 @@ export function createEngine(
         return { ...m, cost: m.cost + prior, prior, order: cat.metres.indexOf(m.metre) };
       })
       .sort((a, b) => a.cost - b.cost || a.order - b.order);
-    trace?.({ lattice, catalogue: cat, matches: ranked });
+    trace?.({ lattice, catalogue: cat, matches: ranked, words: scanned });
     const matches = ranked.map((m): MetreMatchResult => ({
       metreId: m.metre.id,
       family: null,
@@ -581,6 +587,14 @@ export function createEngine(
     };
   }
 
+  function traceLine(text: string, c: EngineConfig): ImprovedTrace | undefined {
+    let t: ImprovedTrace | undefined;
+    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, [], (x) => {
+      t = x;
+    });
+    return t;
+  }
+
   function scanPoem(
     lines: readonly string[],
     overrides?: Partial<EngineConfig>,
@@ -604,6 +618,7 @@ export function createEngine(
     focus?: number,
     overrides?: Partial<EngineConfig>,
   ): IslahResult {
+    const c = resolve(base, overrides);
     const results = lines.map((l) => scanLine(l, overrides));
     const at =
       focus !== undefined && Number.isInteger(focus) && focus >= 0 && focus < results.length
@@ -613,11 +628,21 @@ export function createEngine(
             results.findIndex((r) => r.level !== "fits"),
           );
     const line = results[at] ?? scanLine("", overrides);
+    // The pinned metre is the only target so far (R-ISL-020): the poem's own
+    // metre waits for WP-ENG-07 (#31).
+    const context = { poemMetre: c.metre, hedged: c.metre === null };
+    if (c.profile === "parity")
+      return {
+        line: { ...line, diagnostics: [...line.diagnostics, notBuilt("islah")] },
+        ...context,
+        candidates: [],
+      };
+    // Nothing is said of a line that was not checked (R-RNK-040).
+    const t = line.level === "notChecked" ? undefined : traceLine(line.input, c);
     return {
-      line: { ...line, diagnostics: [...line.diagnostics, notBuilt("islah")] },
-      poemMetre: null,
-      hedged: true,
-      candidates: [],
+      line,
+      ...context,
+      candidates: t ? nearestMetres({ ...t, costs: c.costs, budget: c.islahBudget }) : [],
     };
   }
 
@@ -628,14 +653,8 @@ export function createEngine(
     scanLine,
     scanPoem,
     islah,
-    traceImproved: (text, overrides) => {
-      let t: ImprovedTrace | undefined;
-      const c = resolve(base, { ...overrides, profile: "improved" });
-      scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, [], (x) => {
-        t = x;
-      });
-      return t;
-    },
+    traceImproved: (text, overrides) =>
+      traceLine(text, resolve(base, { ...overrides, profile: "improved" })),
     metres: (group, query) => {
       const q = query?.trim().toLowerCase() ?? "";
       return all

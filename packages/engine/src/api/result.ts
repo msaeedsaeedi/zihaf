@@ -197,7 +197,7 @@ export interface Candidate {
   readonly edits: number;
   readonly alignment: AlignmentOp[];
   readonly deviations: Deviation[];
-  /** Other minimal fixes with the same cost, each as its places. */
+  /** Other fixes of the same cost in other words, each as its places (R-ISL-030). */
   readonly ties: Place[][];
   readonly typo: Typo | null;
   readonly suggestions: Suggestion[];
@@ -207,7 +207,7 @@ export interface IslahResult {
   readonly line: LineResult;
   readonly poemMetre: string | null;
   readonly hedged: boolean;
-  /** Empty until WP-ENG-08. */
+  /** The nearest metres, cheapest first (R-ISL-010). */
   readonly candidates: Candidate[];
 }
 

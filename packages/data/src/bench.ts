@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The benchmark suite (WP-QA-02, §11 "Benchmark suite"). Each named variant
 // is an engine configuration; an improvement is measured on and off by
-// running it as two variants (§11 "Measuring improvements", ADR-028). What
-// needs labels the repository does not have yet (golden lines, labelled
-// divans, prose) is reported as not measured, never estimated.
+// running it as two variants (§11 "Measuring improvements", ADR-028). Metre
+// accuracy is scored on Ghalib's development lines that have Pritchett's
+// label (ADR-033). What needs labels the repository does not have yet (golden
+// lines, prose) is reported as not measured, never estimated.
 
 import type { CorpusLine, Work } from "./behaviour.ts";
+import {
+  fromLineResult,
+  metreAccuracy,
+  type MetreAccuracy,
+  type MetreTally,
+  type Output,
+  type Truth,
+} from "./eval/index.ts";
 import { G2P_BUDGET } from "./g2p/train.ts";
 import { LEXICON_BUDGET } from "./lexicon/build.ts";
 
@@ -16,7 +25,7 @@ export interface BenchEngine<C> {
     overrides?: C,
   ): {
     readonly level: string;
-    readonly matches: readonly { readonly metreId: string }[];
+    readonly matches: readonly { readonly metreId: string; readonly cost: number }[];
     readonly work: Work;
   };
 }
@@ -86,6 +95,8 @@ export interface VariantResult {
   readonly work: Work;
   /** BM-SPD-02: median microseconds per line over the timed sample. */
   readonly medianUs: number;
+  /** BM-ACC-01 on the labelled development lines, when the run was given labels. */
+  readonly metre?: MetreAccuracy;
 }
 
 const median = (xs: readonly number[]): number => {
@@ -112,9 +123,16 @@ export function benchmark<C>(
     readonly lines: readonly CorpusLine[];
     readonly oracle: readonly OracleLine[];
     readonly timed: string;
+    /** Labelled lines, all of them among `lines`, and the catalogue's metre families. */
+    readonly labelled?: {
+      readonly truth: readonly Truth[];
+      readonly families: ReadonlyMap<string, string>;
+    };
   },
   now: () => number = () => performance.now(),
 ): VariantResult[] {
+  const { labelled } = input;
+  const labelledIds = new Set(labelled?.truth.map((t) => t.id));
   const corpora = [...new Set(input.lines.map((l) => l.corpus))];
   return variants.map((v) => {
     const work = { states: 0, edges: 0, ops: 0 };
@@ -125,11 +143,13 @@ export function benchmark<C>(
     };
     const fits = new Map<string, number>();
     const us: number[] = [];
+    const outputs: Output[] = [];
     for (const l of input.lines) {
       const t = now();
       const r = engine.scanLine(l.text, v.overrides);
       if (l.corpus === input.timed) us.push((now() - t) * 1000);
       add(r.work);
+      if (labelledIds.has(l.id)) outputs.push(fromLineResult(l.id, r));
       if (r.level === "fits") fits.set(l.corpus, (fits.get(l.corpus) ?? 0) + 1);
     }
     let agree = 0;
@@ -147,6 +167,8 @@ export function benchmark<C>(
       )
         agree++;
     }
+    if (labelled && outputs.length !== labelled.truth.length)
+      throw new Error(`${outputs.length} of ${labelled.truth.length} labelled lines scanned`);
     return {
       name: v.name,
       acceptance: corpora.map((corpus) => ({
@@ -157,6 +179,7 @@ export function benchmark<C>(
       oracle: { lines: scanned, agree },
       work,
       medianUs: median(us),
+      ...(labelled ? { metre: metreAccuracy(labelled.truth, outputs, labelled.families) } : {}),
     };
   });
 }
@@ -204,6 +227,55 @@ export const SIZE_BUDGET = {
 const share = (n: number, d: number): string => (d === 0 ? "–" : `${((100 * n) / d).toFixed(1)}%`);
 const num = (n: number): string => n.toLocaleString("en");
 
+/** The evidence page's section on labelled lines; nothing when no variant was scored. */
+function metreSection(results: readonly VariantResult[], header: readonly string[]): string[] {
+  const scored = results.flatMap((r) => (r.metre ? [{ name: r.name, metre: r.metre }] : []));
+  const [one] = scored;
+  if (one === undefined) return [];
+  const { lines } = one.metre.all;
+  const poems = one.metre.byMetre.reduce((n, m) => n + m.poems, 0);
+  const row = (label: string, of: (t: MetreTally) => number): string =>
+    `| ${label} | ${scored.map(({ metre: { all: a } }) => `${share(of(a), a.lines)} (${num(of(a))} of ${num(a.lines)})`).join(" | ")} |`;
+  return [
+    "## Metre accuracy on Ghalib's labelled development lines",
+    "",
+    `The ${num(lines)} lines of the ${num(poems)} development ghazals matched to one of Pritchett's, each with her metre for its ghazal as the label (\`data/corpus/pritchett-ghalib.tsv\`, ADR-033). **Development data, not a held-out result**: the engine was built and debugged on these lines, and cost learning reads them too (\`packages/data/scripts/learn-costs.ts\`). So far it reads them only to check the costs, which are learned without Ghalib; learning from their labels is #33. The held-out result is hypothesis H1's (\`docs/evidence/eval-protocol.md\`, #47), and QR-01's target is for the golden lines.`,
+    "",
+    "A metre is right if it is in the label's family (the `family` column of `data/catalogue/metres.tsv`), whatever its name. *Any match* counts a line if any metre the engine lists is right; *first match*, if the first listed is. *No match* includes lines the engine declines to check. Each line is scanned alone: the poem's metre is not used to choose among matches (#31). BM-ACC-01 shares a line's credit among the matches tied at the lowest cost. The parity profile gives every match cost 0, so there its whole list is one tie, and its first match is only legacy's search order.",
+    "",
+    ...header,
+    row("right family, any match", (t) => t.any),
+    row("right family, first match", (t) => t.first),
+    `| BM-ACC-01, ties shared | ${scored.map(({ metre: m }) => `${share(m.top1, m.all.lines)} (${m.top1.toLocaleString("en", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} of ${num(m.all.lines)})`).join(" | ")} |`,
+    row("wrong metre", (t) => t.wrong),
+    row("no match", (t) => t.none),
+    "",
+    "Every wrong or unmatched line is in `docs/evidence/benchmark-ghalib-misses.tsv`, with its text, her metre and page, and what each variant found. The label stands where a line does not fit it (ADR-033), so a miss can be the engine's, the lexicon's or a typing error in the text.",
+    "",
+    ...scored.flatMap(({ name, metre }) => [
+      `### ${name}, by labelled metre`,
+      "",
+      "| Labelled metre | Poems | Lines | First match | Any match | Wrong | No match |",
+      "|---|--:|--:|--:|--:|--:|--:|",
+      ...metre.byMetre.map(
+        (m) =>
+          `| \`${m.metre}\` | ${m.poems} | ${num(m.lines)} | ${num(m.first)} | ${num(m.any)} (${share(m.any, m.lines)}) | ${num(m.wrong)} | ${num(m.none)} |`,
+      ),
+      "",
+    ]),
+  ];
+}
+
+/** The --json output. Maps (the missed lines) are written as objects; JSON alone writes them as {}. */
+export function benchJson(value: {
+  readonly commit: string;
+  readonly results: readonly VariantResult[];
+  readonly [key: string]: unknown;
+}): string {
+  const plain = (_: string, x: unknown): unknown => (x instanceof Map ? Object.fromEntries(x) : x);
+  return `${JSON.stringify(value, plain, 1)}\n`;
+}
+
 /** The evidence page, docs/evidence/benchmark.md (generated by scripts/bench.ts). */
 export function benchReport(
   results: readonly VariantResult[],
@@ -248,8 +320,9 @@ export function benchReport(
       ),
     ),
     "",
-    "Not measured yet, for want of labels: metre accuracy (BM-ACC-01/02, golden lines and labelled divans), weight and full-line accuracy (BM-ACC-03/09/10), prose acceptance (QR-16's third set). BM-ACC-06 is scored on the oracle's scan fixture, lines legacy scans without throwing; the parity profile is built to agree with it, the improved profile is not.",
+    "Not measured yet, for want of labels: metre accuracy on golden lines (BM-ACC-01, #116), weight and full-line accuracy (BM-ACC-03/09/10), prose acceptance (QR-16's third set). Ghazal metre accuracy (BM-ACC-02) waits for the poem level (#31). BM-ACC-06 is scored on the oracle's scan fixture, lines legacy scans without throwing; the parity profile is built to agree with it, the improved profile is not.",
     "",
+    ...metreSection(results, header),
     "## Work and speed",
     "",
     ...header,

@@ -27,10 +27,18 @@ export function lineText(engine: Engine, r: LineResult, n: number): string {
 export function islahText(engine: Engine, r: IslahResult, n: number): string {
   const head = lineText(engine, r.line, n);
   if (r.candidates.length === 0) return `${head}\n   no candidates`;
-  const rows = r.candidates.map(
-    (c, i) => `   ${i + 1}. ${engine.metre(c.metreId)?.nameEn ?? c.metreId}: ${c.edits} edit(s)`,
-  );
-  return [head, ...rows].join("\n");
+  const word = (w: number): string => r.line.words[w]?.surface ?? "?";
+  const rows = r.candidates.flatMap((c, i) => {
+    const name = engine.metre(c.metreId)?.nameEn ?? c.metreId;
+    const ties = c.ties.map((t) => [...new Set(t.map((p) => word(p.word)))].join(" + "));
+    return [
+      `   ${i + 1}. ${name} (${c.metreId}): ${c.edits === 0 ? "fits" : `${c.edits} edit(s)`}`,
+      ...c.deviations.map((d) => `      ${word(d.word)}: ${d.message.en}`),
+      ...(ties.length === 0 ? [] : [`      or the same in: ${ties.join(", ")}`]),
+    ];
+  });
+  const hedge = r.hedged ? ["   No metre was given, so these are guesses."] : [];
+  return [head, ...hedge, ...rows].join("\n");
 }
 
 export function metreRow(m: MetreEntry): string {

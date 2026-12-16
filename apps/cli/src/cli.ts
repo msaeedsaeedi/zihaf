@@ -57,7 +57,8 @@ export const USAGE = `usage: zihaf <command> [options]
   diff [args]      behaviour diff against a git ref: --base ref (default main),
                    --out report.md, --json changes.json
   bench [args]     benchmark suite: --variant name={json}, --json out.json,
-                   --report (writes docs/evidence/benchmark.md)
+                   --report (writes docs/evidence/benchmark.md and
+                   benchmark-ghalib-misses.tsv)
   mcp              not built yet
 
 options for scan and islah:
@@ -68,6 +69,7 @@ options for scan and islah:
   --max-readings n            scan: readings kept per word (default 8)
   --focus n                   islah: the line to diagnose, by line number
   --budget n                  islah: edit budget, at most 3
+  --metre id                  islah: the metre the line should be in
 
 options for metres: --group g, --query text, --format text|json, --data dir
 
@@ -118,13 +120,14 @@ const OPTIONS = {
   "max-readings": { type: "string" },
   focus: { type: "string" },
   budget: { type: "string" },
+  metre: { type: "string" },
   help: { type: "boolean", short: "h" },
 } as const;
 
 /** Which options each command takes; any other is a usage error. */
 const ALLOWED: Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>> = {
   scan: ["profile", "groups", "format", "data", "max-readings", "help"],
-  islah: ["profile", "groups", "format", "data", "focus", "budget", "help"],
+  islah: ["profile", "groups", "format", "data", "focus", "budget", "metre", "help"],
   metres: ["group", "query", "format", "data", "help"],
   version: ["profile", "groups", "format", "data", "help"],
 };
@@ -267,6 +270,8 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
     );
   }
 
+  if (v.metre !== undefined && OPERATIONS.getMetre.run(engine, { id: v.metre }) === null)
+    usage(`no metre "${v.metre}"`);
   let focus: number | undefined;
   if (focusLine !== undefined) {
     focus = input.findIndex((l) => l.n === focusLine);
@@ -277,6 +282,7 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
     ...(focus !== undefined && { focus }),
     ...(islahBudget !== undefined && { islahBudget }),
     ...(profile !== undefined && { profile }),
+    ...(v.metre !== undefined && { metre: v.metre }),
   });
   // Without --focus the engine takes the first line that does not fit;
   // identical lines scan alike, so the first copy of its text is that line.

@@ -301,6 +301,20 @@ export function compareText(
   });
 }
 
+/** Her page for each matched development poem, by poem ID: the source a label is cited to (ADR-033). */
+export function readLabelPages(tsv: string): Map<string, string> {
+  const [head = "", ...rows] = tsv.split("\n").filter(Boolean);
+  const columns = head.split("\t");
+  const [poemAt, urlAt] = [columns.indexOf("poem"), columns.indexOf("url")];
+  if (poemAt < 0 || urlAt < 0) throw new Error("label pages: no poem or url column");
+  return new Map(
+    rows
+      .map((r) => r.split("\t"))
+      .filter((c) => (c[poemAt] ?? "") !== "")
+      .map((c) => [c[poemAt] ?? "", c[urlAt] ?? ""]),
+  );
+}
+
 /**
  * The metre label of each development poem (ADR-033), by poem ID, from
  * data/corpus/pritchett-ghalib.tsv. A poem matched to none of her ghazals

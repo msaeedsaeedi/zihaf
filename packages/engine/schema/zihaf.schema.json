@@ -265,6 +265,9 @@
         "profile": {
           "type": "string",
           "enum": ["parity", "improved"]
+        },
+        "metre": {
+          "type": "string"
         }
       },
       "required": ["lines"],

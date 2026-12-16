@@ -226,6 +226,22 @@ describe("WP-ENG-12 INT-08: zihaf islah", () => {
     expect(d.out.split("\n")[0]).toBe(`2: does not fit  ${prose}`);
   });
 
+  test("R-ISL-020: --metre holds the line to one metre; an unknown one is refused", async () => {
+    const id = engine.scanLine(C02).matches[0]?.metreId ?? "";
+    const free = await zihaf(["islah"], C02.split(" ").slice(1).join(" "));
+    expect(free.out).toContain("No metre was given, so these are guesses.");
+    const r = await zihaf(["islah", "--metre", id], C02.split(" ").slice(1).join(" "));
+    expect(r.code).toBe(EXIT.ok);
+    expect(r.out).toContain(`1. ${engine.metre(id)?.nameEn} (${id}): `);
+    expect(r.out).not.toContain("   2. ");
+    expect(r.out).not.toContain("guesses");
+    const bad = await zihaf(["islah", "--metre", "none"], C02);
+    expect([bad.code, bad.err]).toEqual([
+      EXIT.usage,
+      'zihaf: no metre "none"\n(zihaf --help for usage)\n',
+    ]);
+  });
+
   test("a focus on a blank or missing line is refused", async () => {
     for (const f of ["2", "5", "0"]) {
       const r = await zihaf(["islah", "--focus", f], poem);

@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Islah, improved profile (WP-ENG-08; §6 "Stage 7"; R-ISL-010..030): the
+// metres nearest to a line and, for each, the syllables that keep the line
+// out of it. A cascade: the approximate pass counts the edits to every
+// pattern, and only those that can still make the list are aligned.
+
+import type { ImprovedCatalogue } from "../catalogue/improved.ts";
+import {
+  type AlignedSyllable,
+  type Alignment,
+  cheapestAlignment,
+  type EditCosts,
+  type Fix,
+} from "../kernel/align.ts";
+import { fewestEdits } from "../kernel/errors.ts";
+import type { ImprovedEdge } from "../lattice/improved.ts";
+import type { Costs } from "./costs.ts";
+import type { Candidate, Deviation, Place } from "./result.ts";
+
+/**
+ * Edit costs (R-ISL-010). An edit costs the most any licence may
+ * (COST_CEILING), so no licence the line could use is passed over for an
+ * edit, and a second broken word costs as much again. Fixed, never learned:
+ * learned with the licences they would absorb them (§6 "Learning protocol").
+ */
+export const EDIT_COSTS: EditCosts = { word: 8, sub: 8, ins: 8, del: 8 };
+
+/** How far over its least cost an alignment is looked for first; speed only. */
+const NEAR = 2;
+
+/** Most metres listed. */
+export const MAX_CANDIDATES = 10;
+
+export interface IslahInputs {
+  readonly lattice: readonly (readonly ImprovedEdge[])[];
+  readonly catalogue: ImprovedCatalogue;
+  /** The word of the line each lattice column is. */
+  readonly words: readonly number[];
+  readonly costs: Costs;
+  readonly budget: number;
+}
+
+const NEED = { "=": "a long syllable", "-": "a short syllable" } as const;
+
+function message(s: AlignedSyllable): string {
+  const need = s.expected === null ? "" : NEED[s.expected];
+  if (s.op === "sub")
+    return `The metre needs ${need} here; the word has ${NEED[s.expected === "=" ? "-" : "="]}.`;
+  if (s.op === "ins") return `The metre needs ${need} here that the line does not have.`;
+  return "The metre has no place for this syllable.";
+}
+
+/** The nearest metres, cheapest first; equal costs in search order (R-MTR-050). */
+export function nearestMetres(x: IslahInputs): Candidate[] {
+  const { lattice, catalogue: cat, costs } = x;
+  const edits = fewestEdits(lattice, cat.compiled, x.budget);
+  // The least each pattern can cost: its edits, all in one word, its form and its metre.
+  const least = cat.patterns
+    .flatMap((p, i) => {
+      const n = edits[i];
+      const f = cat.forms[i];
+      const metre = f && cat.metres[f.metre];
+      if (n === undefined || !f || !metre) return [];
+      const cheapest = Math.min(EDIT_COSTS.sub, EDIT_COSTS.ins, EDIT_COSTS.del);
+      const fixed = costs.metrePrior[metre.frequency];
+      const bound = n * cheapest + (n > 0 ? EDIT_COSTS.word : 0) + (p.cost ?? 0) + fixed;
+      return [{ p, metre: f.metre, prior: fixed, bound }];
+    })
+    .sort((a, b) => a.bound - b.bound);
+
+  const best = new Map<number, Alignment>();
+  for (const c of least) {
+    // What the pattern must not cost more than: its metre's cost by another
+    // form, or the last on a full list. One that ties the last may come
+    // before it in search order, so it is kept. Past the bound, so is all that follows.
+    const full = [...best.values()].map((a) => a.cost).sort((a, b) => a - b)[MAX_CANDIDATES - 1];
+    if (full !== undefined && c.bound > full) break;
+    const most = Math.min(
+      full ?? Number.POSITIVE_INFINITY,
+      best.get(c.metre)?.cost ?? Number.POSITIVE_INFINITY,
+    );
+    const align = (ceiling: number): Alignment | undefined =>
+      cheapestAlignment(lattice, c.p, x.budget, EDIT_COSTS, Math.min(ceiling, most) - c.prior);
+    // Most alignments cost little over the least they can, and a low ceiling
+    // is quick to search; only one that is dearer is searched again.
+    const a = align(c.bound + NEAR) ?? (c.bound + NEAR < most ? align(most) : undefined);
+    if (!a) continue;
+    const cost = a.cost + c.prior;
+    const prev = best.get(c.metre);
+    if (!prev || cost < prev.cost) best.set(c.metre, { ...a, cost });
+  }
+  return [...best.entries()]
+    .sort(([m, a], [n, b]) => a.cost - b.cost || m - n)
+    .slice(0, MAX_CANDIDATES)
+    .map(([m, a]) => candidate(x, cat.metres[m]?.id ?? "", a));
+}
+
+function candidate(x: IslahInputs, metreId: string, a: Alignment): Candidate {
+  const place = (s: AlignedSyllable): Place => ({
+    word: x.words[s.word] ?? -1,
+    syllable: s.syllable,
+  });
+  const edited = (f: Fix): AlignedSyllable[] => f.syllables.filter((s) => s.op !== "match");
+  const [first, ...others] = a.fixes;
+  return {
+    metreId,
+    cost: a.cost,
+    edits: first?.edits ?? 0,
+    alignment: first?.syllables.map((s) => s.op) ?? [],
+    deviations: (first ? edited(first) : []).map((s): Deviation => ({
+      ...place(s),
+      operation: s.op as Deviation["operation"],
+      expected: s.expected,
+      // FR-ISL-03: the edit's rule, then those behind the word's weights.
+      rules: [
+        ...new Set(["R-ISL-010", ...(x.lattice[s.word]?.[first?.path[s.word] ?? -1]?.rules ?? [])]),
+      ],
+      message: { ur: null, en: message(s) },
+    })),
+    ties: others.map((f) => edited(f).map(place)),
+    typo: null,
+    suggestions: [],
+  };
+}

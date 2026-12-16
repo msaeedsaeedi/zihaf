@@ -234,7 +234,7 @@ Islah is a cascade, so the expensive step sees only a few candidates.
 
 1. **Length filter.** Drop patterns whose length differs from every lattice path by more than the edit budget (default 3).
 2. **Approximate pass.** The matcher is extended with one bitset layer per error count, in the style of Wu and Manber [@R5]: from layer $j$, a substitution, an extra syllable or a missing syllable moves to layer $j{+}1$. One traversal gives each pattern's minimum error count.
-3. **Weighted alignment.** For each surviving pattern, a dynamic program finds the cheapest alignment with prosodic costs: a mismatch on a flexible syllable is cheap, one a licence could explain is cheaper than one nothing explains, insertions and deletions are expensive. Each operation records its word, syllable and rule IDs.
+3. **Weighted alignment.** For each surviving pattern, a dynamic program finds the cheapest alignment. A flexible syllable fits either weight, and a licence is a path of the lattice, so neither needs an edit; an edit costs at least as much as any licence, and a second broken word costs more than a second edit in the first (R-ISL-010). Each operation records its word, syllable and rule IDs.
 4. **Diagnosis.** Operations are grouped by word and turned into messages (@sec-explanations). When several minimal fixes tie, all of them and their places are reported; a tie is never reduced to one "broken word". Unit-cost edit distance produced 2–8-way ties in the spot checks ([§@sec-ev-tools]).
 
 **Target first.** The pattern a line is diagnosed against comes from the poem (Stage 8) or from a metre the user pinned. A single line with no context gets a hedged diagnosis: a metre guessed from one broken line was usually wrong in the spot checks.
@@ -242,6 +242,8 @@ Islah is a cascade, so the expensive step sees only a few candidates.
 **Typo or metre error** (FR-ISL-07). An unknown word whose close spelling (a dot-group confusion, a joined or split word, a missing madd or hamza) is in the lexicon and scans is reported as "probably a typo of X"; a rare valid word with a common neighbour gets both explanations. Nothing is corrected automatically. The user may say whether the text is *a classical poem* (prefer the typo explanation: a copying error is more likely than a line out of metre [@R1]) or *my own verse* (prefer the metre explanation).
 
 The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, so oracle comparisons are like for like.
+
+**Implementation.** WP-ENG-08 (#32). The approximate pass is `packages/engine/src/kernel/errors.ts`: a state is keyed by the pattern position, because with edits it parts from the syllable offset, and the length filter falls out of it. The alignment is `kernel/align.ts`, and `api/islah.ts` runs the cascade: patterns in order of the least they can cost, until none left can enter the list. Both passes are tested against an enumerated definition of an edit on random lattices. One line takes about 8 ms in Bun on the development machine (median, the generated broken lines), against a target of 1 ms; most of it is the alignment of the nearest patterns. Not built yet (#32): the typo check (R-ISL-040), the parity profile's islah (R-ISL-001, R-ISL-002), and the poem's metre as the target, which needs WP-ENG-07 (#31).
 
 ## Stage 8: the poem {#sec-poem-decoding}
 
