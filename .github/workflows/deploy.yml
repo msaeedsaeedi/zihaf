@@ -71,6 +71,12 @@ jobs:
           bun install --frozen-lockfile
           bun run build
 
+      # For a minute or two the edge may still serve the old page or manifest
+      # (#166): the files they name stay. No token; a failure is a warning.
+      - name: Keep the live version's files
+        continue-on-error: true
+        run: bun run --cwd apps/web keep-previous "$SITE"
+
       # Forward only: a migration is never edited once applied (rollback: ch. 9).
       - name: Migrate D1
         working-directory: apps/worker
