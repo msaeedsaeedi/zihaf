@@ -6,7 +6,7 @@
 // Turborepo does, since the site's build depends on the data package's.
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DIST, readManifest } from "@zihaf/data/version";
 import type { AstroIntegration } from "astro";
@@ -60,7 +60,7 @@ async function siteFiles(dir: string, root: string = dir): Promise<SiteFile[]> {
     else {
       const textual = /\.(html|css|js)$/.test(entry.name);
       out.push({
-        path: relative(root, full),
+        path: relative(root, full).split(sep).join("/"),
         text: textual ? await readFile(full, "utf8") : "",
         bytes: (await stat(full)).size,
       });

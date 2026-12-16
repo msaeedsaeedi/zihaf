@@ -120,14 +120,21 @@ export async function loadArtefacts(
   progress: Progress = () => {},
 ): Promise<Loaded> {
   const wait = deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  // A new try counts from zero again; what is shown never goes back.
+  let shown = 0;
+  const forward: Progress = (loaded, total) => {
+    if (loaded < shown) return;
+    shown = loaded;
+    progress(loaded, total);
+  };
   for (const ms of WAITS)
     try {
-      return await loadOnce(base, deps, progress);
+      return await loadOnce(base, deps, forward);
     } catch (e) {
       if (!(e instanceof ChangeoverError)) throw e;
       await wait(ms);
     }
-  return loadOnce(base, deps, progress);
+  return loadOnce(base, deps, forward);
 }
 
 async function loadOnce(base: string, deps: LoadDeps, progress: Progress): Promise<Loaded> {

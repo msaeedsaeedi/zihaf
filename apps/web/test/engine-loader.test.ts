@@ -238,7 +238,11 @@ describe("#166: the minutes after a deploy, when either version may answer", () 
   test("an old manifest whose file is gone is read again until the new one answers", async () => {
     const site = await changeover(3, gone);
     const { wait, waited } = waits();
-    const r = await loadArtefacts(BASE, { fetch: site.fetch, wait });
+    const shown: number[] = [];
+    const r = await loadArtefacts(BASE, { fetch: site.fetch, wait }, (n) => shown.push(n));
+    // The catalogue was counted before the first try failed.
+    expect(shown.some((n) => n > 0)).toBe(true);
+    expect(shown).toEqual([...shown].sort((a, b) => a - b));
     expect(createEngine(r.artefacts).scanPoem(LINES).lines.length).toBe(LINES.length);
     expect(site.reads()).toBe(3);
     expect(waited).toEqual([1000, 2000]);

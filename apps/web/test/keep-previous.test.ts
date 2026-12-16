@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hashedFiles } from "../integrations/data-artefacts.ts";
-import { keepPrevious } from "../scripts/keep-previous.ts";
+import { keepPrevious, warning } from "../scripts/keep-previous.ts";
 
 const SITE = "https://zihaf.test";
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -89,6 +89,13 @@ describe("keepPrevious", () => {
     }
     const down = (): Promise<Response> => Promise.reject(new TypeError("no route"));
     expect((await keepPrevious(SITE, dist, down)).problems[0]).toContain("no route");
+  });
+
+  test("a name from the live site cannot start a workflow command of its own", async () => {
+    const r = await keepPrevious(SITE, dist, live({ "_astro/x\r\n::error::100%": sha("x") }, {}));
+    expect(r.problems.map(warning)).toEqual([
+      "::warning::not kept for the changeover: _astro/x%0D%0A::error::100%25: not a hashed file",
+    ]);
   });
 
   test("the list names this build's hashed files only, so files are kept for one deploy", async () => {

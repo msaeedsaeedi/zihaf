@@ -20,6 +20,16 @@ export interface Kept {
   readonly problems: string[];
 }
 
+/**
+ * A problem as a warning GitHub shows on the run. Its text can come from the
+ * live site, so a line break in it must not start a command of its own.
+ */
+export const warning = (problem: string): string =>
+  `::warning::not kept for the changeover: ${problem
+    .replaceAll("%", "%25")
+    .replaceAll("\r", "%0D")
+    .replaceAll("\n", "%0A")}`;
+
 const reason = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 async function get(url: string, fetcher: (url: string) => Promise<Response>): Promise<Uint8Array> {
@@ -79,6 +89,5 @@ if (import.meta.main) {
     fetch(url, { signal: AbortSignal.timeout(30_000) }),
   );
   console.log(`kept ${kept.length} files of the live version`);
-  // GitHub shows these on the run.
-  for (const p of problems) console.log(`::warning::not kept for the changeover: ${p}`);
+  for (const p of problems) console.log(warning(p));
 }
