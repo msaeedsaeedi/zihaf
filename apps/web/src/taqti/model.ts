@@ -247,10 +247,15 @@ export interface PoemSummary {
   /** Another metre fits nearly as well. */
   readonly close: boolean;
   /**
-   * Three lines or more were checked and most of them share no metre. Not
-   * said of two, or it would show all the while the second is being typed.
+   * Three lines or more were checked and most of them share no metre.
    */
   readonly none: boolean;
+  /**
+   * The only two lines checked both fit, but no metre in common: a sher in
+   * two metres. A half-typed second line often fits some metre too, so the
+   * view waits for a pause before it says this.
+   */
+  readonly apart: boolean;
   /** Every line fits, in the poem's metre. */
   readonly allFit: boolean;
   /** The first line off the poem's metre, or without one the first that fits none; -1 for no such line. */
@@ -260,14 +265,18 @@ export interface PoemSummary {
 /** The summary of a scanned poem, or null when there is nothing to say. */
 export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null {
   const { dominant, outliers, lines } = poem;
+  const checked = lines.filter((l) => l.level !== "notChecked");
   const s: PoemSummary = {
     metreId: pinned ? null : (dominant?.metreId ?? null),
     close: !pinned && dominant?.margin === "close",
-    none: dominant === null && lines.filter((l) => l.level !== "notChecked").length > 2,
+    none: dominant === null && checked.length > 2,
+    apart: dominant === null && checked.length === 2 && checked.every((l) => l.level === "fits"),
     allFit: dominant !== null && outliers.length === 0 && lines.every((l) => l.level === "fits"),
     breakAt: dominant ? (outliers[0] ?? -1) : lines.findIndex((l) => l.level === "noFit"),
   };
-  return s.metreId !== null || s.close || s.none || s.allFit || s.breakAt >= 0 ? s : null;
+  return s.metreId !== null || s.close || s.none || s.apart || s.allFit || s.breakAt >= 0
+    ? s
+    : null;
 }
 
 /** A scan of the whole poem, as the view keeps it. */

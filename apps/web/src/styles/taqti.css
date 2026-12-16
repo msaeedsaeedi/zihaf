@@ -86,6 +86,21 @@
 .summary {
   margin: var(--space-3) 0 0;
 }
+/* Shown once the poem has been left alone for a moment: a half-typed second
+   line fits another metre than the first about half the time. Its place is
+   kept, so nothing moves when it shows. */
+.summary.after-pause {
+  color: var(--weight-break);
+  animation: after-pause 1ms 1.5s both;
+}
+@keyframes after-pause {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
 
 .lines {
   list-style: none;

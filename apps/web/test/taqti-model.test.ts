@@ -216,7 +216,14 @@ describe("WP-WEB-03: small parts", () => {
     const say = (lines: string[], pin?: string) =>
       summarise(engine.scanPoem(lines, pin === undefined ? {} : { metre: pin }), pin !== undefined);
     const id = (line: string) => engine.scanLine(line).matches[0]?.metreId ?? "?";
-    const nothing = { metreId: null, close: false, none: false, allFit: false, breakAt: -1 };
+    const nothing = {
+      metreId: null,
+      close: false,
+      none: false,
+      apart: false,
+      allFit: false,
+      breakAt: -1,
+    };
 
     test("it is named, and the break is the first line off it, even one that fits another metre", () => {
       expect(say([C02, C02])).toEqual({ ...nothing, metreId: id(C02), allFit: true });
@@ -244,8 +251,11 @@ describe("WP-WEB-03: small parts", () => {
     });
 
     test("without a metre the break is the first line that fits none", () => {
-      // Two lines in two metres: each says its own, and there is no more to say.
-      expect(say([C02, C03])).toBeNull();
+      // A sher in two metres, also with a third line that was not checked.
+      expect(say([C02, C03])).toEqual({ ...nothing, apart: true });
+      expect(say([C02, UNKNOWN, C03])).toEqual({ ...nothing, apart: true });
+      // One of the two fits nothing: the link to it says what is wrong.
+      expect(say([C03, PROSE])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, PROSE])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, PROSE, UNKNOWN])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, C03, PROSE])).toEqual({ ...nothing, none: true, breakAt: 2 });
