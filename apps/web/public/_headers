@@ -1,6 +1,10 @@
 # Cache rules for Workers static assets (§7 "Versioning", §10): the manifest
-# and the service worker are never cached; content-hashed artefacts, scripts,
-# styles and fonts never change.
+# and the service worker are never cached. Content-hashed files never change,
+# but the host sends these headers with a 404 too, and right after a deploy a
+# file can be missing for a moment (#166). So scripts, styles and fonts are
+# kept five minutes here, and for good by the service worker, which stores
+# only what it got; the engine's loader asks again for every artefact it does
+# not have.
 /version.json
   Cache-Control: no-cache
 /sw.js
@@ -8,4 +12,4 @@
 /artefacts/*
   Cache-Control: public, max-age=31536000, immutable
 /_astro/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=300

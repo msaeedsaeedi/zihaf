@@ -212,3 +212,91 @@ describe("loadArtefacts", () => {
     expect(loadArtefacts(BASE, { fetch: offline, caches })).rejects.toThrow("version.json");
   });
 });
+
+describe("#166: the minutes after a deploy, when either version may answer", () => {
+  const waits = (): { wait: (ms: number) => Promise<void>; waited: number[] } => {
+    const waited: number[] = [];
+    return { waited, wait: async (ms) => void waited.push(ms) };
+  };
+  /** The site, with a manifest that names another lexicon until `turn` reads of it. */
+  async function changeover(turn: number, change: (lexicon: Record<string, unknown>) => void) {
+    const site = await fakeSite();
+    const manifest = await (await site.fetch(`${BASE}version.json`)).text();
+    const old = JSON.parse(manifest) as { lexicon: Record<string, unknown> };
+    change(old.lexicon);
+    let reads = 0;
+    const asked: (RequestInit | undefined)[] = [];
+    const fetch = async (url: string, init?: RequestInit): Promise<Response> => {
+      asked.push(init);
+      if (url === `${BASE}version.json` && ++reads < turn) return new Response(JSON.stringify(old));
+      return site.fetch(url);
+    };
+    return { fetch, asked, reads: () => reads };
+  }
+  const gone = (l: Record<string, unknown>): void => void (l.file = "artefacts/lexicon.old.bin");
+
+  test("an old manifest whose file is gone is read again until the new one answers", async () => {
+    const site = await changeover(3, gone);
+    const { wait, waited } = waits();
+    const r = await loadArtefacts(BASE, { fetch: site.fetch, wait });
+    expect(createEngine(r.artefacts).scanPoem(LINES).lines.length).toBe(LINES.length);
+    expect(site.reads()).toBe(3);
+    expect(waited).toEqual([1000, 2000]);
+  });
+
+  test("so is one whose artefact has a format this script cannot read, before downloading it", async () => {
+    const site = await changeover(2, (l) => {
+      l.format = 2;
+      l.file = "artefacts/lexicon.never-asked-for.bin";
+      l.sha256 = "0".repeat(64);
+    });
+    const { wait, waited } = waits();
+    const asked: string[] = [];
+    const fetch = (url: string, init?: RequestInit): Promise<Response> => {
+      asked.push(url);
+      return site.fetch(url, init);
+    };
+    await loadArtefacts(BASE, { fetch, wait });
+    expect(waited).toEqual([1000]);
+    expect(asked.some((u) => u.includes("never-asked-for"))).toBe(false);
+  });
+
+  test("a file that stays missing is an error after the last wait, and the store is kept", async () => {
+    const site = await changeover(Infinity, gone);
+    const { caches, store } = fakeCaches();
+    await loadArtefacts(BASE, { fetch: (await fakeSite()).fetch, caches });
+    const before = [...store.keys()].sort();
+    const { wait, waited } = waits();
+    expect(loadArtefacts(BASE, { fetch: site.fetch, caches, wait })).rejects.toThrow(
+      "artefacts/lexicon.old.bin: HTTP 404",
+    );
+    await Bun.sleep(50);
+    expect(waited).toEqual([1000, 2000, 4000, 8000, 15000, 30000]);
+    expect([...store.keys()].sort()).toEqual(before);
+  });
+
+  test("other failures, and an offline start, are not tried again", async () => {
+    const { wait, waited } = waits();
+    const site = await fakeSite();
+    const broken = async (url: string): Promise<Response> =>
+      url.includes("lexicon") ? new Response("", { status: 500 }) : site.fetch(url);
+    expect(loadArtefacts(BASE, { fetch: broken, wait })).rejects.toThrow("HTTP 500");
+    // The stored manifest is of another format, and there is no network.
+    const { caches, store } = fakeCaches();
+    const { fetch } = await changeover(Infinity, (l) => void (l.format = 2));
+    const text = await (await fetch(`${BASE}version.json`)).text();
+    store.set(`${BASE}version.json`, new TextEncoder().encode(text));
+    const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
+    expect(loadArtefacts(BASE, { fetch: offline, caches, wait })).rejects.toThrow("format 2");
+    await Bun.sleep(50);
+    expect(waited).toEqual([]);
+  });
+
+  test("a 404 the browser kept is never trusted: artefacts are asked for again", async () => {
+    // The host marks /artefacts/* immutable for a year, its 404s included.
+    const site = await changeover(1, () => {});
+    await loadArtefacts(BASE, { fetch: site.fetch });
+    expect(site.asked.length).toBe(4);
+    for (const init of site.asked) expect(init?.cache).toBe("no-cache");
+  });
+});

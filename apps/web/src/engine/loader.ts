@@ -5,6 +5,12 @@
 // as is, and only files the manifest names are kept there. Every file is
 // checked against the manifest's SHA-256 before the engine sees it, so a
 // truncated download or a damaged cache entry is fetched again, never used.
+//
+// For a minute or two after a deploy the edge can answer with either version
+// (#166), so a manifest may name a file that is gone or not there yet, or an
+// artefact of another format. Then the manifest is read again, with growing
+// waits, before the load fails.
+import { CATALOGUE_FORMAT, G2P_FORMAT, LEXICON_FORMAT } from "@zihaf/engine";
 import type { EngineArtefacts } from "@zihaf/engine";
 
 /** Cache Storage bucket for artefacts. */
@@ -19,6 +25,19 @@ const NEEDED = ["catalogue", "lexicon"] as const;
 const MODEL = "g2p";
 type Key = (typeof NEEDED)[number] | typeof MODEL;
 
+/** The artefact formats this script's engine reads. */
+const FORMAT: Readonly<Record<Key, number>> = {
+  catalogue: CATALOGUE_FORMAT,
+  lexicon: LEXICON_FORMAT,
+  g2p: G2P_FORMAT,
+};
+
+/** Waits before each new try, in ms: a minute in all. */
+const WAITS = [1000, 2000, 4000, 8000, 15_000, 30_000];
+
+/** The manifest and the rest of the site are of different versions. */
+class ChangeoverError extends Error {}
+
 export interface ManifestEntry {
   readonly file: string;
   readonly sha256: string;
@@ -29,6 +48,8 @@ export interface LoadDeps {
   readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** Absent where Cache Storage is (private windows, some embedded views). */
   readonly caches?: Pick<CacheStorage, "open"> | undefined;
+  /** Waits between tries; a timer unless a test replaces it. */
+  readonly wait?: (ms: number) => Promise<void>;
 }
 
 export interface Loaded {
@@ -98,6 +119,18 @@ export async function loadArtefacts(
   deps: LoadDeps,
   progress: Progress = () => {},
 ): Promise<Loaded> {
+  const wait = deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (const ms of WAITS)
+    try {
+      return await loadOnce(base, deps, progress);
+    } catch (e) {
+      if (!(e instanceof ChangeoverError)) throw e;
+      await wait(ms);
+    }
+  return loadOnce(base, deps, progress);
+}
+
+async function loadOnce(base: string, deps: LoadDeps, progress: Progress): Promise<Loaded> {
   const url = (path: string): string => new URL(path, base).href;
   const cache = await deps.caches?.open(ARTEFACT_CACHE).catch(() => undefined);
   // The manifest is never cached by HTTP (§10); the loader keeps a copy of
@@ -135,6 +168,16 @@ export async function loadArtefacts(
     ["lexicon", manifest.lexicon],
   ];
 
+  // Before any download. A manifest kept for offline use will not change by
+  // waiting, so there it is an error at once. One without a format is left
+  // for the engine to check.
+  for (const [key] of entries) {
+    const { format } = named[key] as { format?: unknown };
+    if (format === undefined || format === FORMAT[key]) continue;
+    const problem = `version.json: ${key} has format ${JSON.stringify(format)}, expected ${FORMAT[key]}`;
+    throw manifestFrom === "network" ? new ChangeoverError(problem) : new Error(problem);
+  }
+
   // A failure to open the cache only costs the download.
   const total = entries.reduce((n, [, e]) => n + e.bytes, 0);
   let loaded = 0;
@@ -157,8 +200,15 @@ export async function loadArtefacts(
       progress(loaded, total);
     } else {
       const start = loaded;
-      const r = await deps.fetch(at);
-      if (!r.ok) throw new Error(`${entry.file}: HTTP ${r.status}`);
+      // Asked of the server even if the browser has an answer: the host marks
+      // these immutable for a year, its 404s included.
+      const r = await deps.fetch(at, { cache: "no-cache" });
+      if (!r.ok) {
+        const problem = `${entry.file}: HTTP ${r.status}`;
+        throw r.status === 404 && manifestFrom === "network"
+          ? new ChangeoverError(problem)
+          : new Error(problem);
+      }
       b = await readBody(r, (n) => {
         loaded = Math.min(start + entry.bytes, loaded + n);
         progress(loaded, total);

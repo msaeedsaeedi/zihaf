@@ -87,7 +87,9 @@ export async function serve(dist: string, port = 0): Promise<Served> {
       const ext = path.slice(path.lastIndexOf(".") + 1);
       const headers = new Headers({ "content-type": TYPES[ext] ?? "application/octet-stream" });
       if (path === "/version.json" || path === "/sw.js") headers.set("cache-control", "no-cache");
-      else if (path.startsWith("/_astro/") || path.startsWith("/artefacts/"))
+      // As public/_headers has them.
+      else if (path.startsWith("/_astro/")) headers.set("cache-control", "public, max-age=300");
+      else if (path.startsWith("/artefacts/"))
         headers.set("cache-control", "public, max-age=31536000, immutable");
       if (COMPRESS.test(path) && (req.headers.get("accept-encoding") ?? "").includes("br")) {
         let br = compressed.get(file);

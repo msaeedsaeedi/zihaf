@@ -16,7 +16,8 @@
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
     "fonts": "bun scripts/fonts.ts",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
-    "perf": "bun scripts/perf.ts"
+    "perf": "bun scripts/perf.ts",
+    "keep-previous": "bun scripts/keep-previous.ts"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.7",

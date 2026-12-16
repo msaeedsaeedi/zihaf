@@ -4,6 +4,7 @@
 // from packages/data/dist; after `astro build` it copies them into the
 // output and checks the result (check-site.ts). Build the data first:
 // Turborepo does, since the site's build depends on the data package's.
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +31,25 @@ export async function siteManifest(
   const named =
     commit !== null && /^[0-9a-f]{40}$/.test(commit) ? { ...manifest, commit } : manifest;
   return `${JSON.stringify(named, null, 2)}\n`;
+}
+
+/** The files with content-hashed names: the same name is always the same content. */
+export const HASHED_FILE = /^(?:_astro|artefacts)\/(?!\.+$)[\w.-]+$/;
+
+/**
+ * The build's content-hashed files with their SHA-256, for /files.json: the
+ * next deploy keeps them through its changeover (scripts/keep-previous.ts,
+ * #166). No page reads it.
+ */
+export async function hashedFiles(out: string): Promise<Record<string, string>> {
+  const paths = (await siteFiles(out)).map((f) => f.path).filter((p) => HASHED_FILE.test(p));
+  const hash = async (p: string): Promise<string> =>
+    createHash("sha256")
+      .update(await readFile(join(out, p)))
+      .digest("hex");
+  return Object.fromEntries(
+    await Promise.all(paths.sort().map(async (p) => [p, await hash(p)] as const)),
+  );
 }
 
 async function siteFiles(dir: string, root: string = dir): Promise<SiteFile[]> {
@@ -105,6 +125,10 @@ export function dataArtefacts(): AstroIntegration {
         for (const { file } of Object.values(manifest))
           await copyFile(join(DIST, file), join(out, "artefacts", file));
         await writeFile(join(out, "version.json"), await siteManifest());
+        await writeFile(
+          join(out, "files.json"),
+          `${JSON.stringify(await hashedFiles(out), null, 2)}\n`,
+        );
         const { files, problems } = await siteProblems(
           out,
           loadMetrePages().map((p) => p.id),
