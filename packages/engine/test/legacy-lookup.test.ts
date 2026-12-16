@@ -43,6 +43,7 @@ describe("R-G2P-900 R-G2P-910 R-LEX-030: lookupParity's length", () => {
       sense: 0,
       viaParent: false,
       shadowed: false,
+      syllables: null,
     });
     const words = new Map([
       ["ززز", [base("m:1", "==")]],
@@ -64,8 +65,8 @@ describe("R-G2P-900 R-G2P-910 R-LEX-030: lookupParity's length", () => {
       readings: [{ code: "===-", rules: ["R-LEX-030"] }],
       from: [
         [
-          { id: "m:1", source: "base" },
-          { id: "m:2", source: "base" },
+          { id: "m:1", source: "base", syllables: null },
+          { id: "m:2", source: "base", syllables: null },
         ],
       ],
     });
@@ -86,6 +87,7 @@ describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
     sense: 0,
     viaParent: false,
     shadowed,
+    syllables: null,
   });
   const lexicon = (words: Map<string, Reading[]>): Lexicon => {
     const keys = [...words.keys()].sort();
@@ -115,9 +117,9 @@ describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
     const l = lookupParity(lex, "سسس");
     expect(l.readings.map((r) => r.code)).toEqual(["=-", "-=", "=="]);
     expect(l.from).toEqual([
-      [{ id: "e:5", source: "exception" }],
-      [{ id: "e:5", source: "exception" }],
-      [{ id: "m:3", source: "base" }],
+      [{ id: "e:5", source: "exception", syllables: null }],
+      [{ id: "e:5", source: "exception", syllables: null }],
+      [{ id: "m:3", source: "base", syllables: null }],
     ]);
   });
 
@@ -126,7 +128,7 @@ describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
     const lex = lexicon(new Map([["سسسن", [row("m:4", "=-", "base")]]]));
     const l = lookupParity(lex, "سسسں");
     expect(l.readings).toEqual([{ code: "=", rules: ["R-LEX-020"] }]);
-    expect(l.from).toEqual([[{ id: "m:4", source: "base" }]]);
+    expect(l.from).toEqual([[{ id: "m:4", source: "base", syllables: null }]]);
     expect(lookupParity(EMPTY, "دل").from).toEqual([[]]);
   });
 });

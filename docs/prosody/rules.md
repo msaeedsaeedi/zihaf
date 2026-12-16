@@ -90,6 +90,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-WGT-060 | Do-chashmi he adds no weight | legacy-only | `Scansion.cs:413–414`, `:3647` | – |
 | R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional proposed; built for guessed words | `Scansion.cs:3261–3305`, `:3647` | C1 |
 | R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | proposed; built for guessed words | Handbook §2; §6 "Weights" | A9 |
+| R-WGT-090 | The letters under each weight | proposed; built | The lexicon's `syllables` column; R-WGT-010 | – |
 
 ### R-G2P: unknown words
 
@@ -687,7 +688,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | One more closed syllable. |
 | Cost | Parity: 0. Improved: `licence.tashdid_dropped` for the undoubled reading. |
 | Examples | محبّت with shadda: مح-بت. |
-| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved, two parts. (1) A known word with typed shadda keeps its lexicon reading (doubled) and should also get the undoubled reading at `licence.tashdid_dropped`, not built (#110). The improved lookup ignores typed marks, and the artefact keeps weights, not syllables, so the undoubled reading cannot be made at lookup time. It waits for the artefact to keep vowelled forms or syllables, as R-LEX-010 does (#110). (2) Built (WP-ENG-10): in a guessed word the model reads the letter twice, the first copy ending a long syllable, and the readings without the doubling are added at `licence.tashdid_dropped`; `packages/data/test/g2p.test.ts`. |
+| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved, two parts. (1) A known word with typed shadda keeps its lexicon reading (doubled) and should also get the undoubled reading at `licence.tashdid_dropped`, not built (#110). The improved lookup ignores typed marks, so the undoubled reading is not made (#110). The artefact has kept syllables since format 3 (R-WGT-090), which show where a letter is doubled. (2) Built (WP-ENG-10): in a guessed word the model reads the letter twice, the first copy ending a long syllable, and the readings without the doubling are added at `licence.tashdid_dropped`; `packages/data/test/g2p.test.ts`. |
 
 #### R-WGT-080 Glides and silent و
 
@@ -702,6 +703,20 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Cost | The guess's own (R-G2P-001); the rule adds none. Earlier drafts named a cost for each half, but the model already prices the reading from words like it. |
 | Examples | ہوئی `-x` (the proposed rule, for an unknown or derived word). The و is not always silent (خواتین `-==`), so the rule offers a reading and removes none. Legacy differs: lookup gives `-x` and `=x`, from its exceptions table; guesswork gives `=x` *(oracle, `words` and `guess`)*. |
 | Tests | `packages/data/test/g2p.test.ts`; names contain `R-WGT-080`. Built in `packages/engine/src/g2p/guess.ts` (WP-ENG-10): where the letters allow it, the best reading with the و quiet is always among the guesses and names the rule, even if the model alone ranks it below the fifth. Derived forms (R-LEX-020) take their weights from the stem's lexicon reading and its suffix rules, not from letter counts (ہوائے `-=x`, فرمائیں `==x`; the split کمخواب `==-` from خواب `=-`), so only guessed words need the rule. |
+
+#### R-WGT-090 The letters under each weight
+
+| Field | Content |
+|---|---|
+| Status | proposed; built |
+| Profiles | both |
+| Source | The lexicon's `syllables` column (L-04), cut by the weights of R-WGT-010; serves the taqti grid (§8 "Web app views"). |
+| Statement | A lexicon reading gives the letters of each of its weights. A short has one letter and a long has two. |
+| Applies | Readings from base, plural and variation rows, and the ں variant of a ن entry (R-WGT-050). Not exceptions and the extra reading of R-LEX-060, whose rows have no split, nor derived, compound and guessed readings. |
+| Effect | The lexicon's units may hold several weights (مُکا `-=`), so each unit is cut by the weight its own scan gives it. آ is a long by itself; ھ, ں and a nasal ن (with jazm after a vowel, R-WGT-050) stay with the letter before them. There is no split where the units do not spell the key (a variation read through its parent is another spelling), do not weigh what the reading does, or do not have the letters the weights need. In the improved profile rows of one weight share a reading: a syllable they spell with different marks is given without marks (گِلا, گَلا: گ, لا), and there is no split if the letters differ. In the parity profile a reading changed by a cross-word rule has none. No weight, match or cost depends on it. |
+| Cost | None. |
+| Examples | کتاب `-=-`: کِ, تا, ب. باندھ `=-`: بانْ, دھ. زمیں `-=`: زَ, مِیں. None: دوست `=-`, from the exceptions table. |
+| Tests | `packages/data/test/syllables.test.ts`: every split in the built lexicon put together is its row's column. Names contain `R-WGT-090`. |
 
 ### Unknown words
 
@@ -988,7 +1003,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | The lattice edge each word takes on the match's path; serves the taqti grid (FR-TAQ-02, §8 "Web app views"). |
 | Statement | A match says which of its weights each word gives, and the rules behind them, so words can stand over their own syllables. |
 | Applies | Every match that has a reading path. |
-| Effect | `spans` on the match: one span per word, in order, tiling `weights` (`start` inclusive, `end` exclusive), with the rules of the word's edge: the reading's own rules (R-WGT, R-LEX) and the cross-word rules that changed it. A word that adds no syllable (not scanned, or a و joined to the word before it, R-CRW-020) has an empty span. A word no cross-word rule touched gives its chosen reading's weights; izafat, ataf, alif-wasl and the article change them (R-CRW-010..040). Null with `path`, so for Hindi and zamzama matches in the parity profile (R-MTR-020). |
+| Effect | `spans` on the match: one span per word, in order, tiling `weights` (`start` inclusive, `end` exclusive), with the rules of the word's edge: the reading's own rules (R-WGT, R-LEX) and the cross-word rules that changed it. A word that adds no syllable (not scanned, or a و joined to the word before it, R-CRW-020) has an empty span. A word no cross-word rule touched gives its chosen reading's weights; izafat, ataf, alif-wasl and the article change them (R-CRW-010..040). Null with `path`, so for Hindi and zamzama matches in the parity profile (R-MTR-020). The taqti grid puts the reading's letters (R-WGT-090) in the cells the word gave unchanged. Where two words join, the rule's weights say which letter moves: after izafat and ataf the last letter opens the added vowel's syllable (دلِ: دِ, لِ; سنگ و: سَن, گو), after alif-wasl it opens the next word's first syllable in place of the alif, and the article's consonant closes the word before it (دارُ السلام: دا, رُس). Such a cell says that two words meet in it. A shape these do not account for shows its weights without letters. |
 | Cost | None to the ranking. Each match carries one small object per word; not measured separately (the behaviour diff keeps work within its 10% bound). |
 | Examples | Izafat keeps a reading up to its last weight and ends it flexible: دنیِ in دنیِ فانی کا غم ہے (improved) reads `-=` and spans `--x`, one weight longer, listing R-CRW-011 (a vowel-final word); نگاہِ in کہ نگاہِ ناز تھی reads `-=-` and spans `-=x`, the same length, its last short made flexible. |
 | Tests | `packages/data/test/word-spans.test.ts` (2,000 differential lines, both profiles); names contain `R-MTR-070`. |

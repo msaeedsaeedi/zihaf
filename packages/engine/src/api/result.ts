@@ -63,7 +63,12 @@ export type Variant = "base" | "finalShort" | "caesuraShort" | "both";
 
 export interface ReadingResult {
   readonly weights: Weights;
-  /** Syllable split; null until the lexicon carries it. */
+  /**
+   * The letters under each weight, one text each (R-WGT-090): کِ, تا, ب for
+   * `-=-`. Null where no lexicon row settles them: exceptions, derived,
+   * compound and guessed readings, and, in the parity profile, a reading a
+   * cross-word rule changed.
+   */
   readonly syllables: string[] | null;
   /** 0 in the parity profile. */
   readonly cost: number;

@@ -28,6 +28,7 @@
 import { guess } from "../g2p/guess.ts";
 import type { G2pModel } from "../g2p/model.ts";
 import { derivedReadings } from "./legacy-lookup.ts";
+import { removeAraab } from "../weights/legacy.ts";
 import type { Source } from "./format.ts";
 import type { Lexicon } from "./read.ts";
 
@@ -79,6 +80,32 @@ export interface LookupReading {
   /** Rules that made the reading (R-LEX-060, R-WGT-050, R-LEX-020, R-LEX-030). */
   readonly rules: readonly string[];
   readonly cost: number;
+  /** The letters under each weight (R-WGT-090); null for a reading no row gives. */
+  readonly syllables: readonly string[] | null;
+}
+
+/**
+ * The split two rows of one weight share (R-WGT-090). Where they differ
+ * only in marks (گِلا, گَلا) the syllable is shown without them, since the
+ * reading does not say which row it is; where the letters differ there is
+ * none.
+ */
+function sharedSyllables(
+  a: readonly string[] | null,
+  b: readonly string[] | null,
+): readonly string[] | null {
+  if (a === null || b === null) return a ?? b;
+  let out: string[] | null = null;
+  for (let i = 0; i < a.length; i++) {
+    const s = a[i] ?? "";
+    const t = b[i] ?? "";
+    if (s === t) continue;
+    const bare = removeAraab(s);
+    if (bare !== t && bare !== removeAraab(t)) return null;
+    out ??= [...a];
+    out[i] = bare;
+  }
+  return out ?? a;
 }
 
 const SOURCE_RULE: Partial<Record<Source, string>> = {
@@ -102,12 +129,25 @@ function fromLexicon(
   sw: LookupSwitches,
   costs: LookupCosts,
 ): LookupReading[] {
-  const out: { weight: string; source: Source; ids: string[]; rules: string[]; cost: number }[] =
-    [];
+  const out: {
+    weight: string;
+    source: Source;
+    ids: string[];
+    rules: string[];
+    cost: number;
+    syllables: readonly string[] | null;
+  }[] = [];
+  // Weights whose rows disagree on the letters: a later row does not settle it.
+  const unsettled = new Set<string>();
   for (const r of rows(lex, key, sw)) {
     const same = out.find((x) => x.weight === r.weight);
     if (same) {
       same.ids.push(r.id);
+      if (!unsettled.has(r.weight)) {
+        const shared = sharedSyllables(same.syllables, r.syllables);
+        if (shared === null && same.syllables !== null) unsettled.add(r.weight);
+        same.syllables = shared;
+      }
       continue;
     }
     const rule = SOURCE_RULE[r.source];
@@ -117,6 +157,7 @@ function fromLexicon(
       ids: [r.id],
       rules: rule ? [rule] : [],
       cost: r.source === "noon-ghunna" ? costs.noonVariant : 0,
+      syllables: r.syllables,
     });
   }
   return out;
@@ -131,7 +172,23 @@ function improvedView(lex: Lexicon, sw: LookupSwitches): Lexicon {
     keys: lex.keys,
     records: lex.records,
     find: (key) => lex.find(key),
-    readings: (key) => rows(lex, key, sw).map((r) => (r.shadowed ? { ...r, shadowed: false } : r)),
+    // Field by field: a spread would decode the syllables, which a derived
+    // reading does not use.
+    readings: (key) =>
+      rows(lex, key, sw).map((r) =>
+        r.shadowed
+          ? {
+              weight: r.weight,
+              id: r.id,
+              source: r.source,
+              languages: r.languages,
+              sense: r.sense,
+              viaParent: r.viaParent,
+              shadowed: false,
+              syllables: null,
+            }
+          : r,
+      ),
     keyList: () => lex.keyList(),
   };
 }
@@ -142,13 +199,20 @@ function fromDerivation(view: Lexicon, key: string, costs: LookupCosts): LookupR
   if (!d) return [];
   // One reading per weight, as for the lexicon's rows: a stem with several
   // rows of one weight derives that weight once.
-  const out: { weight: string; source: "derived"; ids: string[]; rules: string[]; cost: number }[] =
-    [];
+  const out: (LookupReading & { readonly ids: string[] })[] = [];
   d.codes.forEach((weight, k) => {
     const ids = (d.from[k] ?? []).map((e) => e.id);
     const same = out.find((x) => x.weight === weight);
     if (same) same.ids.push(...ids);
-    else out.push({ weight, source: "derived", ids, rules: ["R-LEX-020"], cost: costs.derived });
+    else
+      out.push({
+        weight,
+        source: "derived",
+        ids,
+        rules: ["R-LEX-020"],
+        cost: costs.derived,
+        syllables: null,
+      });
   });
   return out;
 }
@@ -186,6 +250,7 @@ function fromSplit(
           ids: [...a.ids, ...b.ids],
           rules: [...new Set([...a.rules, ...b.rules]), "R-LEX-030"],
           cost: a.cost + b.cost + costs.compound,
+          syllables: null,
         };
         const k = out.findIndex((x) => x.weight === r.weight);
         if (k < 0) out.push(r);
@@ -232,6 +297,7 @@ const fromModel = (
     ids: [],
     rules: g.rules,
     cost: g.cost + costs.model,
+    syllables: null,
   }));
 
 /** A word's readings, and the word as the cross-word rules should see it. */

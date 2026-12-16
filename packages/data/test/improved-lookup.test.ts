@@ -10,15 +10,19 @@ import { join } from "node:path";
 import {
   createEngine,
   DEFAULT_CONFIG,
+  LegacyFault,
   type LookupSwitches,
   lookupImproved,
   lookupParity,
   PROVISIONAL_LOOKUP_COSTS,
   resolveConfig,
+  tokenise,
+  tokeniseParity,
 } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
-import { built, ROOT, rows } from "./dictionaries.ts";
+import { readTable } from "../src/corpus/model.ts";
+import { built, recording, ROOT, rows } from "./dictionaries.ts";
 
 const ALL: LookupSwitches = {
   derived: true,
@@ -227,5 +231,28 @@ describe("WP-ENG-15: the switches are engine configuration", () => {
     expect(off.diagnostics.map((d) => d.code)).toContain("lex.unknown_word");
     // Each switch changes the configuration hash.
     expect(on.versions.config).not.toBe(off.versions.config);
+  });
+});
+
+describe("R-LEX-001: what a line can look up (#146)", () => {
+  // The artefact leaves out keys with a space. That is safe only while no
+  // profile looks one up, so this fails if a lookup ever joins two words.
+  test("no lookup in development verse has a space, in either profile", () => {
+    const seen = new Set<string>();
+    const lex = recording(built, seen);
+    const on = { derived: true, compound: true, noonVariant: true, model: false };
+    const text = readFileSync(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8");
+    for (const { text: line } of readTable("ghalib", text, "ghalib.tsv")) {
+      for (const t of tokenise(line).tokens)
+        lookupImproved(lex, { key: t.key, joins: t.joins, followed: true }, on);
+      for (const t of tokeniseParity(line))
+        try {
+          lookupParity(lex, t.text);
+        } catch (e) {
+          if (!(e instanceof LegacyFault)) throw e;
+        }
+    }
+    expect(seen.size).toBeGreaterThan(5_000);
+    expect([...seen].filter((k) => /\s/u.test(k))).toEqual([]);
   });
 });

@@ -49,6 +49,8 @@ export interface LookedUp {
 export interface Entry {
   readonly id: string;
   readonly source: Source;
+  /** The row's letters under each weight (R-WGT-090), or null. */
+  readonly syllables: readonly string[] | null;
 }
 
 const DERIVED = ["R-LEX-020"];
@@ -86,7 +88,15 @@ function findWord(lex: Lexicon, word: string, withAlif = false): Words {
     if (r.shadowed || (r.source === "alif-final" && !withAlif)) continue;
     out.codes.push(r.weight);
     out.rules.push(r.source === "alif-final" ? ["R-LEX-060"] : []);
-    out.from.push([{ id: r.id, source: r.source }]);
+    out.from.push([
+      {
+        id: r.id,
+        source: r.source,
+        get syllables() {
+          return r.syllables;
+        },
+      },
+    ]);
     // An exception row's id once for all its codes (:1683–1701).
     const id = r.source === "alif-final" ? "" : r.id;
     if (!(r.source === "exception" && id === prev)) out.ids.push(id);

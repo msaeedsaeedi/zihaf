@@ -3,7 +3,14 @@
 // checked against the catalogue's metre patterns and the words' own
 // readings, not against the view's arithmetic.
 import { beforeAll, describe, expect, test } from "bun:test";
-import { createEngine, type Engine, type MetreEntry } from "@zihaf/engine";
+import {
+  createEngine,
+  type Engine,
+  type LineResult,
+  type MetreEntry,
+  type MetreMatchResult,
+} from "@zihaf/engine";
+import { lineLetters } from "../src/taqti/letters.ts";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import {
   distinctMatches,
@@ -210,5 +217,125 @@ describe("WP-WEB-03: small parts", () => {
   test("a mark goes in at the caret, replacing a selection", () => {
     expect(insertMark("دل ناداں", 2, 2, "ِ")).toEqual({ text: "دلِ ناداں", caret: 3 });
     expect(insertMark("abc", 1, 2, "x")).toEqual({ text: "axc", caret: 2 });
+  });
+});
+
+describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
+  /** Each word's cells in the first match, `+` after a cell where words join, `?` for no letters. */
+  const cells = (line: string): string[] => {
+    const r = engine.scanLine(line);
+    const m = r.matches[0];
+    if (!m) throw new Error(`no match: ${line}`);
+    return (grid(r, m, metres.get(m.metreId))?.words ?? []).map((w) =>
+      w.cells.map((c) => `${c.letters ?? "?"}${c.joined ? "+" : ""}`).join(" "),
+    );
+  };
+
+  test("a word that keeps its reading shows its syllables", () => {
+    const got = cells("کوئی امید بر نہیں آتی");
+    // اُمّید here, `==-`: khafif opens `=-==`.
+    expect(got[1]).toBe("اُم مِی د");
+    // بَر, بِر and بُر weigh the same, so no vowel is claimed.
+    expect(got[2]).toBe("بر");
+    // Two syllables and no split in the lexicon (#164).
+    expect(got[4]).toBe("? ?");
+  });
+
+  test("R-CRW-010 R-CRW-011: izafat moves the last letter to the added vowel", () => {
+    expect(cells("نقش فریادی ہے کس کی شوخئ تحریر کا")[5]).toBe("شو خ+ ئ+");
+    expect(cells("یہ نہ تھی ہماری قسمت کہ وصالِ یار ہوتا")[6]).toBe("وِ صا لِ+");
+    expect(cells("ہلاکِ بے خبری نغمۂ وجود و عدم")[3]).toBe("نَغ مَ+ ۂ+");
+  });
+
+  test("R-CRW-020 R-CRW-030: و and alif-wasl, in real lines", () => {
+    expect(cells("ہلاکِ بے خبری نغمۂ وجود و عدم").slice(4)).toEqual(["وُ جُو دو+", "", "عَ دَم"]);
+    expect(cells("ہے اب اس معمورے میں قحطِ غمِ الفت اسدؔ").slice(1, 3)).toEqual(["اَ+", "بس+"]);
+    expect(cells("ظلم کر ظلم! اگر لطف دریغ آتا ہو").slice(5, 7)).toEqual(["دَ ری", "غا+ تا"]);
+  });
+
+  interface W {
+    surface: string;
+    weights: string;
+    syllables: string[] | null;
+    got: string;
+    rules?: string[];
+    own?: string[];
+  }
+  /** A made-up result, so each shape the rules give is checked by itself. */
+  const by = (...ws: W[]): string[] => {
+    let at = 0;
+    const line = {
+      words: ws.map((w) => ({
+        surface: w.surface,
+        readings: [{ weights: w.weights, syllables: w.syllables, rules: w.own ?? [] }],
+      })),
+    } as unknown as LineResult;
+    const match = {
+      path: ws.map(() => 0),
+      weights: ws.map((w) => w.got).join(""),
+      spans: ws.map((w) => {
+        const start = at;
+        at += w.got.length;
+        return { start, end: at, rules: w.rules ?? [] };
+      }),
+    } as unknown as MetreMatchResult;
+    return lineLetters(line, match).map((cs) =>
+      cs.map((c) => `${c.letters ?? "?"}${c.joined ? "+" : ""}`).join(" "),
+    );
+  };
+  const word = (
+    surface: string,
+    weights: string,
+    parts: string | null,
+    got: string,
+    ...r: string[]
+  ) => ({
+    surface,
+    weights,
+    syllables: parts === null ? null : parts.split(" "),
+    got,
+    rules: r,
+  });
+
+  test("each shape of izafat, by hand", () => {
+    expect(by(word("نگاہِ", "-=-", "نِ گا ہ", "-=x", "R-CRW-010"))).toEqual(["نِ گا ہِ+"]);
+    expect(by(word("دلِ", "=", "دِل", "xx", "R-CRW-010"))).toEqual(["دِ+ لِ+"]);
+    // No split, but one syllable: the word's own letters.
+    expect(by(word("غمِ", "=", null, "xx", "R-CRW-010"))).toEqual(["غ+ مِ+"]);
+    // The aspirate moves whole.
+    expect(by(word("دکھِ", "=", "دُکھ", "xx", "R-CRW-010"))).toEqual(["دُ+ کھِ+"]);
+    // After a kept ی, and after ا, the vowel has its own cell.
+    expect(by(word("شوخیِ", "=x", "شو خی", "=xx", "R-CRW-011"))).toEqual(["شو خی+ یِ+"]);
+    expect(by(word("دنیاِ", "==", "دُن یا", "==x", "R-CRW-011"))).toEqual(["دُن یا+ ئِ+"]);
+    // Unknown syllables stay unknown; the last letter is still the word's.
+    expect(by(word("ہنوزِ", "-=-", null, "-=x", "R-CRW-010"))).toEqual(["? ? زِ+"]);
+  });
+
+  test("each shape of و, alif-wasl and the article, by hand", () => {
+    const o = word("و", "=", null, "");
+    expect(by(word("سنگ", "=-", "سَن گ", "=x", "R-CRW-020"), o)[0]).toBe("سَن گو+");
+    expect(by(word("دل", "=", "دِل", "xx", "R-CRW-020"), o)[0]).toBe("دِ+ لو+");
+    expect(by(word("مے", "=", "مَے", "xx", "R-CRW-020"), o)[0]).toBe("مَ+ یو+");
+    const ab = word("اب", "=", "اَب", "=");
+    expect(by(word("دل", "=", "دِل", "-", "R-CRW-030"), ab)).toEqual(["دِ+", "لَب+"]);
+    expect(by(word("یار", "=-", "یا ر", "=", "R-CRW-030"), word("آپ", "=-", "آ پ", "=-"))).toEqual([
+      "یا",
+      "را+ پ",
+    ]);
+    expect(
+      by(
+        word("دارُ", "=-", "دا ر", "==", "R-CRW-040"),
+        word("السلام", "=-=-", "اَس سَ لا م", "-=-", "R-CRW-040"),
+      ),
+    ).toEqual(["دا رُس+", "سَ+ لا م"]);
+  });
+
+  test("shows no letters where the rules do not account for the weights", () => {
+    expect(by(word("دل", "=", "دِل", "=-=", "R-CRW-010"))).toEqual(["?+ ?+ ?+"]);
+    // Parity readings are taken after the rules.
+    expect(by({ ...word("دلِ", "xx", null, "xx", "R-CRW-010"), own: ["R-CRW-010"] })).toEqual([
+      "?+ ?+",
+    ]);
+    expect(by(word("کتابیے", "-==", null, "-=="))).toEqual(["? ? ?"]);
   });
 });

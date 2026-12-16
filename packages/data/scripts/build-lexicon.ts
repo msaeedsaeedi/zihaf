@@ -17,6 +17,7 @@ import { LEXICON_FORMAT } from "@zihaf/engine";
 import {
   brotliSize as brotli,
   type BuildResult,
+  type BuiltReading,
   compareLookups,
   differenceCause,
   encodeLexicon,
@@ -62,6 +63,15 @@ if (process.argv.includes("--report")) {
   const trie = encodeLexicon(readings, false);
   const line = (name: string, b: BuildResult): string =>
     `| ${name} | ${count(b.nodes)} | ${count(b.edges)} | ${count(b.bytes.length)} | ${count(gzipSync(b.bytes, { level: 9 }).length)} | ${count(brotli(b.bytes))} |`;
+  // R-WGT-090: which readings have a split, and what the splits add.
+  const all = [...readings.values()].flat();
+  const unsplit = encodeLexicon(
+    new Map([...readings].map(([k, rs]) => [k, rs.map((r) => ({ ...r, syllables: null }))])),
+  );
+  const split = (name: string, of: (r: BuiltReading) => boolean): string => {
+    const rs = all.filter(of);
+    return `| ${name} | ${count(rs.length)} | ${count(rs.filter((r) => r.syllables !== null).length)} |`;
+  };
   const migration = join(ROOT, "data", "lexicon", "migration");
   const legacy = readLegacyLookups(readFileSync(join(migration, "legacy-readings.tsv"), "utf8"));
   const changed = new Set(
@@ -100,7 +110,7 @@ if (process.argv.includes("--report")) {
     "",
     "## Size",
     "",
-    `${count(built.keys)} keys and ${count(built.records)} readings from ${count(rows.length)} lexicon rows. Each reading is a 12-byte record (weight, row ID, language set, source and flags). Brotli at quality 11, window 2^24; gzip at level 9. Budget QR-06: ${count(LEXICON_BUDGET)} bytes brotli.`,
+    `${count(built.keys)} keys and ${count(built.records)} readings from ${count(rows.length)} lexicon rows; keys with a space are left out, since no lookup reaches them (#146). Each reading is a 12-byte record (weight, row ID, language set, source and flags). Brotli at quality 11, window 2^24; gzip at level 9. Budget QR-06: ${count(LEXICON_BUDGET)} bytes brotli.`,
     "",
     "| Key index | Nodes | Edges | Bytes | gzip | brotli |",
     "|---|--:|--:|--:|--:|--:|",
@@ -108,6 +118,21 @@ if (process.argv.includes("--report")) {
     line("Minimal automaton (DAWG, shipped)", built),
     "",
     `The records alone are ${count(12 * built.records)} bytes before compression.`,
+    "",
+    "## Syllables",
+    "",
+    `The letters under each weight (R-WGT-090) add ${count(built.bytes.length - unsplit.bytes.length)} bytes, ${count(br - brotli(unsplit.bytes))} after brotli; without them the artefact is ${count(unsplit.bytes.length)} bytes, ${count(brotli(unsplit.bytes))} after brotli.`,
+    "",
+    "| Readings | All | With a split |",
+    "|---|--:|--:|",
+    split(
+      "base, plural and variation rows, by their own key",
+      (r) => ["base", "plural", "variation"].includes(r.source) && !r.viaParent,
+    ),
+    split("variations read through their parent's key", (r) => r.viaParent),
+    split("ں variants (R-WGT-050)", (r) => r.source === "noon-ghunna"),
+    split("exceptions (no split in the lexicon)", (r) => r.source === "exception"),
+    split("the extra reading of R-LEX-060", (r) => r.source === "alif-final"),
     "",
     "## Lookup parity",
     "",

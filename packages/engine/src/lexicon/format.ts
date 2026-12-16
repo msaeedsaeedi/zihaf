@@ -16,14 +16,21 @@
 //   keyFirst    u32[nKeys + 1]      records of key k: keyFirst[k] … keyFirst[k+1]
 //   records     u32[3 * nRecords]   see packRecord
 //   meta        u8[metaBytes]       ASCII JSON: { languageSets: string[] }
+//   pieceText   u16[pieceUnits]     the distinct pieces, each ended by PIECE_END
+//   syllables   u16[nSyllables]     piece of each weight, record by record
 //
 // A key's index is its rank in sorted order, counted on the way down the
 // automaton (edgeSkip), so suffixes can be shared and records still be
 // found per key.
+//
+// Syllables (R-WGT-090) are the letters under each weight of a reading, for
+// the records with the flag in their info word. A piece writes them against
+// the key: KEY_LETTER stands for the key's next letter, so کِ and دِ are one
+// piece and the section adds marks and cuts, not the word again.
 
 export const LEXICON_MAGIC = 0x58454c5a; // "ZLEX"
-export const LEXICON_FORMAT = 2;
-export const HEADER_WORDS = 8;
+export const LEXICON_FORMAT = 3;
+export const HEADER_WORDS = 10;
 
 export interface Counts {
   readonly nAlphabet: number;
@@ -32,6 +39,8 @@ export interface Counts {
   readonly nKeys: number;
   readonly nRecords: number;
   readonly metaBytes: number;
+  readonly pieceUnits: number;
+  readonly nSyllables: number;
 }
 
 export interface Section {
@@ -49,6 +58,8 @@ export interface Layout {
   readonly keyFirst: Section;
   readonly records: Section;
   readonly meta: Section;
+  readonly pieceText: Section;
+  readonly syllables: Section;
   readonly total: number;
 }
 
@@ -70,6 +81,8 @@ export function layout(c: Counts): Layout {
   const keyFirst = next(4 * (c.nKeys + 1));
   const records = next(12 * c.nRecords);
   const meta = next(c.metaBytes);
+  const pieceText = next(2 * c.pieceUnits);
+  const syllables = next(2 * c.nSyllables);
   return {
     alphabet,
     nodeFirst,
@@ -80,6 +93,8 @@ export function layout(c: Counts): Layout {
     keyFirst,
     records,
     meta,
+    pieceText,
+    syllables,
     total: at,
   };
 }
@@ -151,9 +166,14 @@ export interface Info {
   /** Legacy never returns this reading: an earlier source has the key (R-LEX-001). */
   readonly shadowed: boolean;
   readonly sense: number;
+  /** The reading has a syllable for each weight (R-WGT-090). */
+  readonly split: boolean;
 }
 
-// Bits 25–31 are reserved for boundary features (WP-ENG-04) and are 0.
+/** Bit of the info word for `split`. */
+export const SPLIT_FLAG = 1 << 25;
+
+// Bits 26–31 are reserved for boundary features (WP-ENG-04) and are 0.
 export function packInfo(i: Info): number {
   if (!Number.isInteger(i.languageSet) || i.languageSet < 0 || i.languageSet > 0xffff)
     throw new Error(`language set ${i.languageSet}`);
@@ -164,7 +184,8 @@ export function packInfo(i: Info): number {
       (SOURCES.indexOf(i.source) << 16) |
       (i.viaParent ? 1 << 19 : 0) |
       (i.shadowed ? 1 << 20 : 0) |
-      (i.sense << 21)) >>>
+      (i.sense << 21) |
+      (i.split ? SPLIT_FLAG : 0)) >>>
     0
   );
 }
@@ -178,5 +199,46 @@ export function unpackInfo(w: number): Info {
     viaParent: (w & (1 << 19)) !== 0,
     shadowed: (w & (1 << 20)) !== 0,
     sense: (w >>> 21) & 15,
+    split: (w & SPLIT_FLAG) !== 0,
   };
+}
+
+/** In a piece: the key's next letter, spaces passed over. */
+export const KEY_LETTER = "*";
+/** Ends a piece in the piece text. */
+export const PIECE_END = "\n";
+
+/** Syllables written against their key, one piece each. */
+export function packPieces(key: string, syllables: readonly string[]): string[] {
+  const letters = key.replaceAll(" ", "");
+  let at = 0;
+  return syllables.map((s) => {
+    let piece = "";
+    for (const c of s) {
+      if (c === KEY_LETTER || c === PIECE_END || c.length > 1)
+        throw new Error(`syllable "${s}" of "${key}" has ${JSON.stringify(c)}`);
+      if (c === letters[at]) {
+        piece += KEY_LETTER;
+        at++;
+      } else piece += c;
+    }
+    return piece;
+  });
+}
+
+/** The syllables that pieces stand for in `key`. */
+export function unpackPieces(key: string, pieces: readonly string[]): string[] {
+  const letters = key.replaceAll(" ", "");
+  let at = 0;
+  const out: string[] = [];
+  // Run for every lexicon reading a line is given: a plain loop.
+  for (const p of pieces) {
+    let s = "";
+    for (let i = 0; i < p.length; i++) {
+      const c = p.charAt(i);
+      s += c === KEY_LETTER ? letters.charAt(at++) : c;
+    }
+    out.push(s);
+  }
+  return out;
 }

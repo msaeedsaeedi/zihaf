@@ -13,11 +13,14 @@ import {
   LEXICON_MAGIC,
   packId,
   packInfo,
+  packPieces,
   packWeight,
+  PIECE_END,
   type Source,
 } from "@zihaf/engine";
 import { brotliCompressSync, constants } from "node:zlib";
 import type { LexRow } from "./model.ts";
+import { noonGhunnaSyllables, weightSyllables } from "./syllables.ts";
 import { weigh, weighInputs } from "./weights.ts";
 
 export interface BuiltReading {
@@ -28,6 +31,8 @@ export interface BuiltReading {
   readonly sense: number;
   readonly viaParent: boolean;
   readonly shadowed: boolean;
+  /** One text per weight (R-WGT-090), or null. */
+  readonly syllables: readonly string[] | null;
 }
 
 const idNumber = (id: string): number => Number(id.slice(2));
@@ -66,6 +71,10 @@ export function alifFinal(key: string, first: string): string | undefined {
  * the first non-empty source is visible to legacy. Rows added after the
  * migration (n:) come last, shadowed. Throws if a reading
  * cannot be weighed: legacy would fail the whole line on it.
+ *
+ * Keys with a space are left out: a line is split into words on spaces, in
+ * both profiles, so no lookup can reach them, and they were half the
+ * artefact (#146). Their rows stay in data/lexicon/.
  */
 export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]> {
   // Only base rows are kept from parity below (R-LEX-001); lint L-02 says
@@ -80,6 +89,14 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     if (w.startsWith("!")) throw new Error(`${id} ${via}: legacy throws ${w.slice(1)}`);
     return w;
   };
+  const weighed = (
+    key: string,
+    r: LexRow,
+    via: "own" | "parent",
+  ): { weight: string; syllables: string[] | null } => {
+    const weight = weightOf(r.id, via);
+    return { weight, syllables: weightSyllables(key, r.syllables, weight) };
+  };
   const exceptions = group(rows, (r) => (r.kind === "exception" ? r.key : undefined));
   const bases = group(rows, (r) => (r.kind === "base" ? r.key : undefined));
   const plurals = group(rows, (r) => (r.kind === "plural" ? r.key : undefined));
@@ -88,7 +105,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     r.kind === "variation" && r.parent !== "" ? r.parent : undefined,
   );
 
-  const keys = [...new Set(rows.map((r) => r.key))].sort();
+  const keys = [...new Set(rows.map((r) => r.key))].filter((k) => !k.includes(" ")).sort();
   const out = new Map<string, BuiltReading[]>();
   for (const key of keys) {
     const tiers: Omit<BuiltReading, "shadowed">[][] = [];
@@ -101,6 +118,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
           language: r.language,
           sense: r.sense,
           viaParent: false,
+          syllables: null,
         })),
       ),
     );
@@ -110,7 +128,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     const added = (bases.get(key) ?? []).filter((r) => r.id.startsWith("n:"));
     tiers.push([
       ...bs.map((r) => ({
-        weight: weightOf(r.id, "own"),
+        ...weighed(key, r, "own"),
         id: r.id,
         source: "base" as const,
         language: r.language,
@@ -118,7 +136,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         viaParent: false,
       })),
       ...(children.get(bs[0]?.id ?? "") ?? []).map((r) => ({
-        weight: weightOf(r.id, "parent"),
+        ...weighed(key, r, "parent"),
         id: r.id,
         source: "variation" as const,
         language: r.language,
@@ -132,7 +150,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     ] as const)
       tiers.push(
         (m.get(key) ?? []).map((r) => ({
-          weight: weightOf(r.id, "own"),
+          ...weighed(key, r, "own"),
           id: r.id,
           source,
           language: r.language,
@@ -152,10 +170,11 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         sense: 0,
         viaParent: false,
         shadowed: false,
+        syllables: null,
       });
     for (const r of added)
       readings.push({
-        weight: weightOf(r.id, "own"),
+        ...weighed(key, r, "own"),
         id: r.id,
         source: "base",
         language: r.language,
@@ -207,13 +226,17 @@ function noonGhunna(
   if (from.length === 0) return undefined;
   return {
     key: `${key.slice(0, -1)}ں`,
-    readings: from.map((r) => ({
-      ...r,
-      weight: r.weight.endsWith("-") ? r.weight.slice(0, -1) : r.weight,
-      source: "noon-ghunna" as const,
-      viaParent: false,
-      shadowed: true,
-    })),
+    readings: from.map((r) => {
+      const weight = r.weight.endsWith("-") ? r.weight.slice(0, -1) : r.weight;
+      return {
+        ...r,
+        weight,
+        source: "noon-ghunna" as const,
+        viaParent: false,
+        shadowed: true,
+        syllables: noonGhunnaSyllables(r.syllables, weight),
+      };
+    }),
   };
 }
 
@@ -332,6 +355,24 @@ export function encodeLexicon(
   const metaBytes = new TextEncoder().encode(metaText);
   const nEdges = a.nodes.reduce((s, n) => s + n.symbols.length, 0);
   const nRecords = [...readings.values()].reduce((s, rs) => s + rs.length, 0);
+  // Pieces by use, the commonest first: small numbers compress best.
+  const packed = new Map<BuiltReading, readonly string[]>();
+  const uses = new Map<string, number>();
+  for (const k of keys)
+    for (const x of readings.get(k) ?? []) {
+      if (x.syllables === null) continue;
+      if (x.syllables.length !== x.weight.length)
+        throw new Error(`${k}: ${x.syllables.length} syllables for "${x.weight}"`);
+      const ps = packPieces(k, x.syllables);
+      packed.set(x, ps);
+      for (const p of ps) uses.set(p, (uses.get(p) ?? 0) + 1);
+    }
+  const pieces = [...uses]
+    .sort(([a, m], [b, n]) => n - m || (a < b ? -1 : a > b ? 1 : 0))
+    .map(([p]) => p);
+  if (pieces.length > 0xffff) throw new Error(`${pieces.length} pieces do not fit in 16 bits`);
+  const pieceIndex = new Map(pieces.map((p, i) => [p, i]));
+  const pieceText = pieces.map((p) => p + PIECE_END).join("");
   const counts = {
     nAlphabet: a.alphabet.length,
     nNodes: a.nodes.length,
@@ -339,6 +380,8 @@ export function encodeLexicon(
     nKeys: keys.length,
     nRecords,
     metaBytes: metaBytes.length,
+    pieceUnits: pieceText.length,
+    nSyllables: [...packed.values()].reduce((n, ps) => n + ps.length, 0),
   };
   const l = layout(counts);
   const buf = new ArrayBuffer(l.total);
@@ -355,6 +398,8 @@ export function encodeLexicon(
     counts.nKeys,
     counts.nRecords,
     counts.metaBytes,
+    counts.pieceUnits,
+    counts.nSyllables,
   ]);
   u32(l.alphabet).set(a.alphabet);
   const nodeFirst = u32(l.nodeFirst);
@@ -380,6 +425,11 @@ export function encodeLexicon(
   nodeFirst[a.nodes.length] = e;
   const keyFirst = u32(l.keyFirst);
   const records = u32(l.records);
+  const u16 = (s: { offset: number; bytes: number }): Uint16Array =>
+    new Uint16Array(buf, s.offset, s.bytes / 2);
+  u16(l.pieceText).set(Array.from(pieceText, (c) => c.charCodeAt(0)));
+  const syllables = u16(l.syllables);
+  let cell = 0;
   let r = 0;
   keys.forEach((k, i) => {
     keyFirst[i] = r;
@@ -392,7 +442,9 @@ export function encodeLexicon(
         viaParent: x.viaParent,
         shadowed: x.shadowed,
         sense: x.sense,
+        split: packed.has(x),
       });
+      for (const p of packed.get(x) ?? []) syllables[cell++] = pieceIndex.get(p) ?? 0;
       r++;
     }
   });
