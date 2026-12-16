@@ -12,6 +12,7 @@
     "format:check": "oxfmt --check .",
     "test": "bun test",
     "fields": "bun scripts/fields.ts",
+    "import:words": "bun scripts/import-words.ts",
     "sheets": "bun scripts/build.ts"
   },
   "dependencies": {

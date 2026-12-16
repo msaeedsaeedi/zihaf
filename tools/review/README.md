@@ -6,13 +6,13 @@ The sheets are Urdu in Nastaliq, with numbers in Naskh, since Nastaliq's ۱ read
 
 ## Batches
 
-| Batch                   | Questions | Source                                                                                                                                                               |
-| ----------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `words`                 | 81        | The coverage rows added to the lexicon unreviewed, `n:1`–`n:96` (`data/lexicon/review/coverage.tsv`), one question per word, since no word's senses differ in weight |
-| `broken`                | 21        | The sample of the broken set (`data/corpus/review/broken.tsv`, `sample` = `yes`): is the line really out of metre?                                                   |
-| `ghalib-1` … `ghalib-5` | 40 each   | Ghalib's development ghazals: the matla, and the metre most of the ghazal's lines fit as the candidate                                                               |
+| Batch                   | Questions | Source                                                                                                                                                                                          |
+| ----------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `words`                 | 81        | Answered 13 December 2026. The coverage rows added to the lexicon unreviewed, `n:1`–`n:96` (`data/lexicon/review/coverage.tsv`), one question per word, since no word's senses differ in weight |
+| `broken`                | 21        | The sample of the broken set (`data/corpus/review/broken.tsv`, `sample` = `yes`): is the line really out of metre?                                                                              |
+| `ghalib-1` … `ghalib-5` | 40 each   | Ghalib's development ghazals: the matla, and the metre most of the ghazal's lines fit as the candidate                                                                                          |
 
-Still to build, under #116: the question sheet (`docs/evidence/expert-questions.md`, which needs an Urdu version first), golden candidates, the held-out ghazals (labelled without engine output, ADR-027), and the import of answers into the data.
+Still to build, under #116: the question sheet (`docs/evidence/expert-questions.md`, which needs an Urdu version first), golden candidates, the held-out ghazals (labelled without engine output, ADR-027), and the import of the other batches' answers into the data.
 
 ## Building
 
@@ -36,3 +36,13 @@ bun run --cwd tools/review fields <batch> returned.pdf
 prints the answers as TSV, each joined to the batch's list: `number`, `code`, `ref`, `candidate`, `choice`, `corrected`, `note`. A question left blank is not in the output; it is not a confirmation. A correction written without ticking an answer counts as a correction. A note with nothing ticked is kept with an empty `choice`, so the remark is not lost. Urdu digits in a correction are written as ASCII, as the data writes weights. A sheet read against the wrong batch's list is an error.
 
 Answers on paper or in a message are typed into the same TSV by hand, by question number.
+
+## Importing answers
+
+An answered batch's TSV is committed as `response/<batch>.tsv`; its first line names the reviewer and the date. Returned PDFs stay out of git.
+
+```sh
+bun run --cwd tools/review import:words
+```
+
+marks each confirmed row in `data/lexicon` as checked, with the reviewer and date. A corrected row is edited by hand, since a weight does not say how the letters split: the command still marks the confirmed rows, then lists the corrections to do and fails until none are left. Unsure and unanswered rows stay unreviewed. Running it again changes nothing.
