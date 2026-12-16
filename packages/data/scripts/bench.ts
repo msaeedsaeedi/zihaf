@@ -17,6 +17,7 @@ import { parseArgs } from "node:util";
 import { createEngine, DEFAULT_CONFIG, type EngineConfig } from "@zihaf/engine";
 import { developmentLines } from "../src/behaviour.ts";
 import {
+  benchJson,
   benchmark,
   benchReport,
   parseVariants,
@@ -124,7 +125,4 @@ if (v.report)
   );
 else process.stdout.write(text);
 if (v.json)
-  await writeFile(
-    v.json,
-    `${JSON.stringify({ commit: git(["rev-parse", "HEAD"]), dirty, sizes, results }, null, 1)}\n`,
-  );
+  await writeFile(v.json, benchJson({ commit: git(["rev-parse", "HEAD"]), dirty, sizes, results }));

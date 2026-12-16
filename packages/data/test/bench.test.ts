@@ -18,6 +18,7 @@ import {
 } from "../src/behaviour.ts";
 import {
   type BenchEngine,
+  benchJson,
   benchmark,
   parseVariants,
   benchReport,
@@ -261,6 +262,13 @@ describe("WP-QA-02: the suite", () => {
       { lines: 2, first: 0, any: 0, wrong: 0, none: 2 },
     ]);
     expect(scanned).toHaveLength(6);
+    // --json keeps the missed lines: a Map would be written as {}.
+    const json = JSON.parse(benchJson({ commit: "abc", results })) as {
+      commit: string;
+      results: { metre: { misses: unknown } }[];
+    };
+    expect(json.commit).toBe("abc");
+    expect(json.results.map((r) => r.metre.misses)).toEqual([{}, { "p:1": [], "p:2": [] }]);
     const extra = [...truth, { id: "p:3", unit: "p", metre: "r1" }];
     expect(() =>
       benchmark(fake, variants, { ...input, labelled: { truth: extra, families } }),
@@ -356,6 +364,7 @@ describe("WP-QA-02: the suite", () => {
     expect(text).toContain("### improved, by labelled metre");
     expect(text).toContain("| `m1` | 7 | 200 | 3 | 99 (49.5%) | 1 | 2 |");
     expect(text).toContain("Development data, not a held-out result");
+    expect(text).toContain("*No match* includes lines the engine declines to check");
     expect(text).toContain("`packages/data/scripts/learn-costs.ts`");
   });
 });
