@@ -10,7 +10,7 @@ status: accepted
 
 - **Labels:** the metre in `data/corpus/pritchett-ghalib.tsv` is the label of its ghazal, cited to her page [@R2]. It is the truth for the labelled corpus, for learning costs on Ghalib's development poems, and for T-labelled in the evaluation.
 - **No label:** a poem not matched to one of her ghazals has none and is left out of anything that needs a label. That is 32 of the 200 development poems. No metre is filled in from the engine (C-08).
-- **Held-out poems:** matched at the evaluation run (WP-RES-03), as before. Her labels were published without any engine's output, so they are blind by construction.
+- **Held-out poems:** their labels are joined at the evaluation run (WP-RES-03). One earlier check matched these poems and printed counts only; the protocol discloses it (§8). Her labels were published without any engine's output, so they are blind by construction.
 - **Review sheets:** the Ghalib batches are withdrawn. The other batches stay.
 - **Conflicts:** where a line does not fit her metre, the label stands. A label is changed only on another published source, cited in its place, never on the engine's result.
 
@@ -18,4 +18,4 @@ status: accepted
 
 **Rejected.** Waiting for an expert: no date, and the labels would not be citable unless the expert is named. Having ustads verify her list: an informal check cannot be cited, and it opens questions of credit and consent without changing the labels. Using the engine's metre for the 32 unmatched poems (C-08).
 
-**Amends.** ADR-029: the source of Ghalib's metre labels, the cross-check and the Ghalib batches. Its other decisions stand.
+**Amends.** ADR-029: the source of Ghalib's metre labels, the cross-check and the Ghalib batches. Its other decisions stand. ADR-026 as amended by it: the labelled corpus again takes its labels from Pritchett; golden v0 does not.

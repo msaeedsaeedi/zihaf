@@ -13,3 +13,5 @@ status: accepted
 **Amended.** By ADR-029: golden v0 and the labelled corpora are not seeded from Pritchett's labels; their labels come from the expert through the review sheets.
 
 **Rejected.** Waiting for the expert before building (no tool to show, so no expert); launching without an expert (violates QR-12 and the launch gate).
+
+**Amended 16 December 2026.** By ADR-033: the Ghalib corpus takes its metre labels from Pritchett; golden v0 does not.

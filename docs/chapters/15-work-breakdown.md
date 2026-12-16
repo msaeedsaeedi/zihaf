@@ -49,7 +49,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | **Research** |  |  |  |  |
 | WP-RES-01 | Evaluation protocol | Research questions, hypotheses, metrics, baselines, cutoffs, statistics and the development/test split, fixed before the matcher is tuned; the tested scoring script ([Ch. @sec-research], ADR-027) | DAT-05 | – |
 | WP-RES-02 | Annotation agreement | Second annotator on a sample of the golden corpus; agreement report | DAT-05, QA-06, OQ-03 | QR-01 |
-| WP-RES-03 | Evaluation run | One scripted run on the held-out test part; results frozen with engine, data and config hashes | MS-2, RES-01, QA-06 (held-out labels) | – |
+| WP-RES-03 | Evaluation run | One scripted run on the held-out test part; results frozen with engine, data and config hashes | MS-2, RES-01, QA-06 (held-out golden lines) | – |
 | WP-RES-04 | Paper | Draft, artefact release and submission to the venue chosen under OQ-16 | RES-03 | – |
 | **Web** |  |  |  |  |
 | WP-WEB-01 | Site skeleton | Astro 7, Preact, design tokens, fonts, RTL, in-place i18n | OPS-01 | FR-UI-01 |

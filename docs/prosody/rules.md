@@ -1007,7 +1007,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |
-| Tests | `packages/data/test/cost-learning.test.ts`; names contain `R-RNK-010`. The default is the cross-poet profile, learned by self-training without Ghalib (WP-ENG-09); learning with the expert's Ghalib labels is not built (#33), waiting for them (#116). |
+| Tests | `packages/data/test/cost-learning.test.ts`; names contain `R-RNK-010`. The default is the cross-poet profile, learned by self-training without Ghalib (WP-ENG-09); learning with the Ghalib labels (Pritchett's, ADR-033) is not built (#33). |
 
 #### R-RNK-020 Reading priors
 

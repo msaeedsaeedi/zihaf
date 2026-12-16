@@ -13,7 +13,7 @@ bun run --cwd research pdf zihaf-engine final    # fails while any gap is left
 | `sections/introduction.tex` | Introduction | Draft; contributions and results left as marked gaps |
 | `sections/background.tex` | Urdu metre and the 2015 Aruuz engine | Draft |
 | `sections/related-work.tex` | Related work | Draft; cited sources only |
-| `sections/data.tex` | Corpora, lexicon, metre catalogue, oracle | Draft; labels pending the expert (WP-QA-06) |
+| `sections/data.tex` | Corpora, lexicon, metre catalogue, oracle | Draft; golden lines pending (WP-QA-06) |
 | – | Method, evaluation, discussion, reproducibility | Placeholders in `main.tex`; they follow the protocol and the run |
 
 Layout, fonts and the bibliography are shared by all papers (`../../shared/`, see [the research README](../../README.md)).

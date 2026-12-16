@@ -9,7 +9,9 @@
 // Fetches politely: one request every 3 s, named client, pages cached in
 // DIR (default ~/.cache/zihaf/pritchett) so a rerun fetches nothing. Her
 // pages are not committed. Only development poems are matched: the
-// held-out part is joined at evaluation time (WP-RES-03), so no one reads it now.
+// held-out labels are joined at the evaluation run (WP-RES-03) and not written
+// here. check-pritchett-text.ts has matched those poems once, printing counts
+// only (evaluation protocol §8).
 // --compare checks a hand-made table (ghazal, code, …: her G code in the
 // second column) against the pages, and reports ghazals it lacks.
 
