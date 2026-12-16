@@ -77,6 +77,7 @@
 | 1.0.61 | 14 Dec 2026 | Review sheets are PDFs per batch, answered in the form, on paper or by message (#116): batches for the coverage words, the broken-set sample and Ghalib's development ghazals. §11, ch. 15, ADR-029. |
 | 1.0.62 | 16 Dec 2026 | Coverage rows `n:1`–`n:96` checked by the maintainer and imported (#116): 95 confirmed, `n:95` removed. §7. |
 | 1.0.63 | 16 Dec 2026 | Pritchett's published metres are the Ghalib labels (ADR-033, amends ADR-029); the Ghalib review batches are withdrawn; T-labelled takes its labels from her. §4, §6, §7, §10, §11, ch. 15, ch. 16, evaluation protocol. |
+| 1.0.64 | 16 Dec 2026 | Izafat written as a hamza (بادۂ, شوخئ) is looked up without it in the improved profile (R-NRM-014, R-NRM-016, R-CRW-011 with the handbook's source). Rules, evidence. |
 
 ## Status {.unnumbered}
 

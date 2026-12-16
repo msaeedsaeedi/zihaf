@@ -16,11 +16,20 @@
 //    legacy, a short part is never weighed by letter count (R-LEX-050's
 //    lists are #110).
 //
+// A word with izafat written as a hamza on its last letter (بادۂ, شوخئ) is
+// looked up without it (R-NRM-014, R-NRM-016): the lexicon has بادہ, شوخی.
+// Final ئ only before another word.
+//
 // The unknown-word model (R-G2P-001, `lex.model`) is WP-ENG-10 (#34).
 
 import { derivedReadings } from "./legacy-lookup.ts";
 import type { Source } from "./format.ts";
 import type { Lexicon } from "./read.ts";
+
+const HEH_GOAL = "ہ";
+const HEH_GOAL_HAMZA = "ۂ";
+const YEH = "ی";
+const YEH_HAMZA = "ئ";
 
 /** Which sources after the lexicon's own rows are read (engine configuration). */
 export interface LookupSwitches {
@@ -176,15 +185,12 @@ function fromSplit(
   return [];
 }
 
-/**
- * The improved profile's readings of a word (R-LEX-001): the first source
- * that has any. Empty when none does (`lex.unknown_word`).
- */
-export function lookupImproved(
+/** The first source that has readings of a key as it is spelt (R-LEX-001). */
+function readingsOf(
   lex: Lexicon,
   word: { readonly key: string; readonly joins: readonly number[] },
   sw: LookupSwitches,
-  costs: LookupCosts = PROVISIONAL_LOOKUP_COSTS,
+  costs: LookupCosts,
 ): LookupReading[] {
   const own = fromLexicon(lex, word.key, sw, costs);
   if (own.length > 0) return own;
@@ -194,4 +200,51 @@ export function lookupImproved(
     if (d.length > 0) return d;
   }
   return sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : [];
+}
+
+/** A word's readings, and the word as the cross-word rules should see it. */
+export interface ImprovedLookup {
+  readonly readings: readonly LookupReading[];
+  /**
+   * The word without its izafat hamza, when that is what was looked up and
+   * the hamza joins it to a next word: the izafat rules (R-CRW-011) apply.
+   */
+  readonly izafatOn: string | null;
+}
+
+/**
+ * The improved profile's readings of a word (R-LEX-001): the first source
+ * that has any. Empty when none does (`lex.unknown_word`).
+ *
+ * A key in final ۂ or ئ with no reading of its own is read as the word in
+ * final ہ or ی (R-NRM-014, R-NRM-016). Final ئ is izafat only before
+ * another word, and not where the lexicon has the word in ئی: there the ئ is that
+ * word with its last letter left off (کئ for کئی), and reading it as izafat
+ * on کی would be a guess.
+ */
+export function lookupImproved(
+  lex: Lexicon,
+  word: {
+    readonly key: string;
+    readonly joins: readonly number[];
+    /** Whether another word follows on the line. */
+    readonly followed?: boolean;
+  },
+  sw: LookupSwitches,
+  costs: LookupCosts = PROVISIONAL_LOOKUP_COSTS,
+): ImprovedLookup {
+  const { key, joins, followed = false } = word;
+  const plain = readingsOf(lex, word, sw, costs);
+  const last = key[key.length - 1];
+  const heh = last === HEH_GOAL_HAMZA;
+  if (plain.length > 0 || key.length < 2 || !(heh || (last === YEH_HAMZA && followed)))
+    return { readings: plain, izafatOn: null };
+  if (!heh && fromLexicon(lex, `${key}${YEH}`, sw, costs).length > 0)
+    return { readings: [], izafatOn: null };
+  const base = key.slice(0, -1) + (heh ? HEH_GOAL : YEH);
+  const readings = readingsOf(lex, { key: base, joins }, sw, costs).map((r) => ({
+    ...r,
+    rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
+  }));
+  return { readings, izafatOn: readings.length > 0 && followed ? base : null };
 }

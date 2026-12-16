@@ -230,10 +230,10 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Source | App. C. Legacy rewrites ۂ (U+06C2) as ہ + U+0654 in words of two or more characters, `HelperClasses.cs:572`, which then reads as izafat (R-CRW-010). |
 | Statement | ۀ (U+06C0) becomes ۂ (U+06C2). ۂ marks izafat after a final ہ. |
 | Applies | Every occurrence. |
-| Effect | None by itself; the izafat rules read the mark. |
+| Effect | None by itself; the izafat rules read the mark (R-CRW-010/011). Improved lookup: a word in final ۂ that has no reading of its own gets those of the word in final ہ, at no cost. |
 | Cost | None. |
-| Examples | خانۀ دل → خانۂ دل. |
-| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-014`. |
+| Examples | خانۀ دل → خانۂ دل, with خانۂ looked up as خانہ. |
+| Tests | `packages/engine/test/normalise.test.ts`; lookup: `packages/data/test/izafat-hamza.test.ts`; names contain `R-NRM-014`. |
 
 #### R-NRM-015 Teh marbuta
 
@@ -257,11 +257,11 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both (parity: see R-NRM-900) |
 | Source | App. C. Legacy instead rewrites a *final* ئ as ی + U+0654, `HelperClasses.cs:564–568`, so that it reads as izafat (R-CRW-011). |
 | Statement | ی + U+0654 becomes ئ (U+0626), the form the lexicon uses. |
-| Applies | Inside a word. A word-final ئ before another word may also be izafat (شوخئ تحریر); the improved profile treats it as R-CRW-011 when the lexicon has the word without it. |
-| Effect | None by itself. |
+| Applies | Inside a word. A word-final ئ before another word may also be izafat (شوخئ تحریر); the improved profile treats it as R-CRW-011 when the word in final ی has a reading. Not at the line end, and not where the lexicon has the word in ئی: there ئ is that word misspelt (کئ for کئی), and the word stays unknown. |
+| Effect | None by itself. Improved lookup: a word read as izafat gets the readings of the word in final ی, at no cost. |
 | Cost | None. |
 | Examples | آئیے spelt with U+06CC U+0654 → آئیے with U+0626. |
-| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-016`. |
+| Tests | `packages/engine/test/normalise.test.ts`; lookup: `packages/data/test/izafat-hamza.test.ts`; names contain `R-NRM-016`. |
 
 #### R-NRM-017 Fold ۓ to ئے for lookup
 
@@ -757,13 +757,13 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 |---|---|
 | Status | legacy-only (parity); improved-profile conditions proposed |
 | Profiles | both |
-| Source | `Scansion.cs:3840–3862`. |
+| Source | `Scansion.cs:3840–3862`. Handbook §3.2: on ی, usually ī becomes a consonant (شوخیِ *sho-xi-ye* `=-x`), and "in these rather rare cases" stays long (ساقیِ ازل *saa-qii-e* `==-`). On silent ہ, its exercise notes (ghazal 17, verse 5) scan صدمۂ یک as *sad-ma-he yak*, `=-x`. |
 | Statement | After a long vowel, izafat adds a flexible syllable. |
 | Applies | Known words ending in ا or و with final `=`/`x`: the last weight becomes `=x`. Ending in ی: the last weight becomes `-x`, and the old code with `x` appended is added after the word's other readings. Ending in ے, ہ or ۂ: `-x`. |
 | Effect | As stated. Improved: as R-CRW-010. |
 | Cost | Parity: 0. Improved: as R-CRW-010. |
 | Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): looked up as `=x`, شوخیٔ gets `=-x` and `=xx` *(oracle, `words`)*. زندگیِ دل: زندگیِ `=--x` and `=-xx` *(oracle, `words`)*, read `=-=-` in a metre. |
-| Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-011`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
+| Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); on looked-up words `packages/data/test/izafat-hamza.test.ts`; names contain `R-CRW-011`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-012 Implied izafat
 

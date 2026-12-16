@@ -381,17 +381,31 @@ export function createEngine(
     const words: WordAnalysis[] = [];
     const scanned: number[] = [];
     const priced: PricedCode[][] = [];
+    // The scanned words as the cross-word rules see them.
+    const spelt: string[] = [];
+    const lastScanned = line.tokens.findLastIndex((t) => t.scan);
     const switches = {
       derived: c.lookupDerived,
       compound: c.lookupCompound,
       noonVariant: c.lookupNoonVariant,
     };
-    for (const t of line.tokens) {
+    for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];
       const codes: PricedCode[] = [];
       if (t.scan) {
         // The first source with readings (R-LEX-001); one per weight.
-        for (const r of lookupImproved(lex, t, switches, c.costs.lookup)) {
+        const found = lookupImproved(
+          lex,
+          { key: t.key, joins: t.joins, followed: at < lastScanned },
+          switches,
+          c.costs.lookup,
+        );
+        // For the cross-word rules the hamza is a mark of its own, as legacy
+        // rewrites it (R-NRM-900), unless another vowel mark was typed there:
+        // a zabar before ال is the article (R-CRW-040), not izafat.
+        const typed = /\p{M}*$/u.exec(t.text.replaceAll("\u200C", ""))?.[0];
+        spelt.push(found.izafatOn === null ? t.text : `${found.izafatOn}${typed || "\u0654"}`);
+        for (const r of found.readings) {
           if (readings.length >= c.maxReadingsPerWord) break;
           if (readings.some((x) => x.weights === r.weight)) continue;
           readings.push({
@@ -431,7 +445,7 @@ export function createEngine(
     if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
     const built = improvedLattice(
-      scanned.map((w, i) => ({ word: line.tokens[w]?.text ?? "", readings: priced[i] ?? [] })),
+      spelt.map((word, i) => ({ word, readings: priced[i] ?? [] })),
       c.costs.licence,
     );
     const lattice = built.map((col, i) => {
