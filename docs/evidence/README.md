@@ -5,7 +5,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | File | What it is |
 |---|---|
 | `r4-testset.json` | 50 test lines, each with an `id`, a category `cat` (`clean`, `tricky-*`, `noise-*`, `broken-*`, and non-verse cases such as `prose` and `numbers`), the text, the expected metre family `meter` and its source `src`. Expected metres were set by the maintainer and are **not yet checked by an expert**. |
-| `taqti-org-spot-check.md`, `taqti-org-sheet.tsv` | Protocol and blank sheet for a by-hand check of taqti.org on the 50 lines. **Not run**: the maintainer must first read the tool's terms and agree (C-07). |
+| `taqti-org-spot-check.md`, `taqti-org-sheet.tsv` | Protocol and blank sheet for a by-hand check of taqti.org on the 50 lines. **Not run**: the maintainer must first read the tool's terms and agree (C-07, issue #168). |
 | `expert-questions.md` | Questions for the prosody expert, with the handbook's answers marked as provisional defaults. |
 | `tools/ub_load.mjs`, `tools/ub_run.mjs` | Run urdubahr.com's engine locally over a corpus (the engine file itself is not included; see the comment in `ub_load.mjs`). |
 | `eval-protocol.md` | The pre-registered evaluation protocol (WP-RES-01, ADR-027): hypotheses, test sets, systems, metrics, cutoffs, statistics, procedure and what is reported if a claim fails. Frozen by the tag `eval-protocol-v1`; later changes go in its change log. |

@@ -23,7 +23,7 @@ The tool tests in [§@sec-ev-tools] are **small spot checks**: one run per tool,
 
 **Runs.** Aruuz-Nigar [@R23] locally as a black box (its code is GPL-3.0 and was not read into Zihaf). Rekhta Taqti [@R22] and arooz.org [@R42] in the browser, one line per check, once, on 4 December 2026, after the maintainer read their terms (C-07 still forbids automated querying by the product and CI). urdubahr.com [@R43] on 16 of the lines, on 4 December 2026.
 
-taqti.org [@R51], found on 16 December 2026, was read but not run. A hand check on the same 50 lines is prepared in `docs/evidence/taqti-org-spot-check.md` and needs the maintainer to read its terms and agree first (C-07); the table below has no column for it.
+taqti.org [@R51], found on 16 December 2026, was read but not run. A hand check on the same 50 lines is prepared in `docs/evidence/taqti-org-spot-check.md` and needs the maintainer to read its terms and agree first (C-07, issue #168); the table below has no column for it.
 
 | | arooz.org | Rekhta | Aruuz-Nigar | urdubahr.com |
 |----|---:|---:|---:|---:|

@@ -1,6 +1,6 @@
 # taqti.org spot check: protocol (prepared, not run)
 
-**Status: not run.** Nothing here has been done on taqti.org. The maintainer must first read its terms (<https://taqti.org/terms>, updated 14 September 2026) and agree in writing in the pull request or issue that a hand check is allowed (C-07). If they do not agree, the check is not made and the survey keeps its "read, not run" status.
+**Status: not run.** Nothing here has been done on taqti.org. The maintainer must first read its terms (<https://taqti.org/terms>, updated 14 September 2026) and agree in issue #168 that a hand check is allowed (C-07). If they do not agree, the check is not made and the survey keeps its "read, not run" status.
 
 **What the terms say** (read 16 December 2026): the app may be used for "personal, non-commercial purposes"; that permission "does not extend to reverse engineering it". Users must not "hammer the app with automated requests". So: type each line by hand, once, at human speed; do not script, paste in bulk, open the developer tools, read its code or network traffic, or save its output outside the sheet. The free version needs no account. Pro features (AI explanations, rewrites) are not tested. A line is never sent to the Pro AI features.
 
