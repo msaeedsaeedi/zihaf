@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Pritchett's metre for each of Ghalib's ghazals, from *A Desertful of Roses*
-// (R2), used as a cited cross-check of the expert's labels, never as truth
-// (ADR-029). Parses her ghazal index pages, ghazal pages and metre chart,
+// (R2): the labels of the Ghalib corpus (ADR-033). Parses her ghazal index pages, ghazal pages and metre chart,
 // and matches her ghazals to the development poems of data/corpus/ghalib.tsv
 // by the consonants of the first verse: her text is romanized, ours is in
 // Urdu script, and Wikisource numbers the ghazals differently from her.
@@ -300,4 +299,27 @@ export function compareText(
     }
     return best;
   });
+}
+
+/**
+ * The metre label of each development poem (ADR-033), by poem ID, from
+ * data/corpus/pritchett-ghalib.tsv. A poem matched to none of her ghazals
+ * is absent: it has no label, and none is made up for it (C-08).
+ */
+export function readMetreLabels(tsv: string): Map<string, string> {
+  const [head = "", ...rows] = tsv.split("\n").filter(Boolean);
+  const columns = head.split("\t");
+  const [poemAt, metreAt] = [columns.indexOf("poem"), columns.indexOf("metre")];
+  if (poemAt < 0 || metreAt < 0) throw new Error("metre labels: no poem or metre column");
+  const labels = new Map<string, string>();
+  for (const r of rows) {
+    const cells = r.split("\t");
+    const poem = cells[poemAt] ?? "";
+    const metre = cells[metreAt] ?? "";
+    if (poem === "") continue;
+    if (metre === "") throw new Error(`metre labels: ${poem} is matched but has no metre`);
+    if (labels.has(poem)) throw new Error(`metre labels: ${poem} is labelled twice`);
+    labels.set(poem, metre);
+  }
+  return labels;
 }

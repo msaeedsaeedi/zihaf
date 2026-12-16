@@ -2,7 +2,7 @@
 // Builds data/corpus/pritchett-ghalib.tsv: Pritchett's metre for each of
 // Ghalib's ghazals from *A Desertful of Roses* (R2), the catalogue metre
 // whose pattern equals her chart's, and the development poem it matches.
-// A cited cross-check of the expert's labels, never truth (ADR-029, C-08).
+// They are the labels of the Ghalib corpus (ADR-033).
 //
 //   bun run --cwd tools/corpus fetch:pritchett [--cache DIR] [--compare FILE]
 //

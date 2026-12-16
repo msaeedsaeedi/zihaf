@@ -6,13 +6,14 @@ The sheets are Urdu in Nastaliq, with numbers in Naskh, since Nastaliq's ۱ read
 
 ## Batches
 
-| Batch                   | Questions | Source                                                                                                                                                               |
-| ----------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `words`                 | 81        | The coverage rows added to the lexicon unreviewed, `n:1`–`n:96` (`data/lexicon/review/coverage.tsv`), one question per word, since no word's senses differ in weight |
-| `broken`                | 21        | The sample of the broken set (`data/corpus/review/broken.tsv`, `sample` = `yes`): is the line really out of metre?                                                   |
-| `ghalib-1` … `ghalib-5` | 40 each   | Ghalib's development ghazals: the matla, and the metre most of the ghazal's lines fit as the candidate                                                               |
+| Batch    | Questions | Source                                                                                                                                                               |
+| -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `words`  | 81        | The coverage rows added to the lexicon unreviewed, `n:1`–`n:96` (`data/lexicon/review/coverage.tsv`), one question per word, since no word's senses differ in weight |
+| `broken` | 21        | The sample of the broken set (`data/corpus/review/broken.tsv`, `sample` = `yes`): is the line really out of metre?                                                   |
 
-Still to build, under #116: the question sheet (`docs/evidence/expert-questions.md`, which needs an Urdu version first), golden candidates, the held-out ghazals (labelled without engine output, ADR-027), and the import of answers into the data.
+Still to build, under #116: the question sheet (`docs/evidence/expert-questions.md`, which needs an Urdu version first), golden candidates, and the import of answers into the data.
+
+Ghalib's metres are not asked: their labels are Pritchett's (ADR-033).
 
 ## Building
 

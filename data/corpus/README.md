@@ -14,7 +14,7 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
 | `review/` | Sheets for a person to fill in; read by no code | |
 
-**Metre labels are not here yet.** The labelled Ghalib corpus and golden v0 take their metres from the prosody expert, through the review sheets (WP-QA-06, ADR-029); Pritchett's metre for each ghazal (*A Desertful of Roses*) is in `pritchett-ghalib.tsv` as a cross-check, not as labels (ADR-029): her code, the catalogue metre with the same pattern as her chart (empty when none has), Arshi's number, her first line, the development poem containing her first verse, matched by consonants (empty when none matches clearly, or the poem is held out or not in Wikisource's text), the match score and her page. `bun run --cwd tools/corpus fetch:pritchett` rebuilds it; her pages are cached outside the repository and not committed. The Ghalib text itself carries no labels.
+**Metre labels.** Ghalib's are Pritchett's, one metre per ghazal from *A Desertful of Roses* (R2), in `pritchett-ghalib.tsv` (ADR-033). A poem not matched there has no label. Golden v0, with per-word weights, is not here yet (#116). The file's columns are her code, the catalogue metre with the same pattern as her chart (empty when none has), Arshi's number, her first line, the development poem containing her first verse, matched by consonants (empty when none matches clearly, or the poem is held out or not in Wikisource's text), the match score and her page. `bun run --cwd tools/corpus fetch:pritchett` rebuilds it; her pages are cached outside the repository and not committed. The Ghalib text itself carries no labels.
 
 ## Sources and licence
 

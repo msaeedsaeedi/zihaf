@@ -8,12 +8,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type Batch, list } from "../src/batch.ts";
-import { broken, coverage, ghalib } from "../src/batches.ts";
+import { broken, coverage } from "../src/batches.ts";
 import { ROOT } from "../src/data.ts";
 import { html } from "../src/render.ts";
 import { print } from "../src/print.ts";
 
-const all: Batch[] = [coverage(), broken(), ...(await ghalib())];
+const all: Batch[] = [coverage(), broken()];
 const wanted = process.argv.slice(2);
 const unknown = wanted.filter((w) => !all.some((b) => b.id === w));
 if (unknown.length > 0) {

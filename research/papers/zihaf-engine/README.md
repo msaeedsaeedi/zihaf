@@ -51,4 +51,4 @@ Layout, fonts and the bibliography are shared by all papers (`../../shared/`, se
 - **Which contributions the paper makes** (Ch. 17, "Candidate contributions"): decided at WP-RES-04, after the run.
 - **Author list and credit to the original author** (OQ-01): the draft names no authors.
 
-**Waiting on others.** The expert's labels, through the review dashboard (WP-QA-06, ADR-029; Pritchett's published labels serve as a cited cross-check), block the labelled corpus and golden v0, and so the label counts in the data section. OQ-03 (the prosody expert, approached at MS-3 under ADR-026) blocks the review of every prosody statement in the background section and of the golden lines.
+**Waiting on others.** Golden v0 (WP-QA-06, #116) blocks the golden counts in the data section; the metre labels are Pritchett's (ADR-033). OQ-03 (the prosody expert, approached at MS-3 under ADR-026) blocks the review of every prosody statement in the background section and of the golden lines.

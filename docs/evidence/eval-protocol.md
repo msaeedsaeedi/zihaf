@@ -4,7 +4,7 @@ Pre-registered evaluation protocol for the research track (WP-RES-01, ADR-027). 
 
 The protocol fixes what is measured, on which data, against which systems, with which statistics, and what the paper says if a claim fails. It is fixed before cost learning (WP-ENG-09) starts, so no result can shape it.
 
-**State.** Accepted by the maintainer, 10 December 2026 (ADR-027); label source of T-labelled and T-golden changed by the maintainer, 11 December 2026 (ADR-029). Scoring script built and tested, 11 December 2026 (§10); not yet tagged: the maintainer tags `eval-protocol-v1` on the commit that merges it (#45).
+**State.** Accepted by the maintainer, 10 December 2026 (ADR-027); label source of T-labelled and T-golden changed by the maintainer, 11 December 2026 (ADR-029), and of T-labelled again, 16 December 2026 (ADR-033). Scoring script built and tested, 11 December 2026 (§10); not yet tagged: the maintainer tags `eval-protocol-v1` on the commit that merges it (#45).
 
 ## 1. Claims and hypotheses
 
@@ -38,14 +38,14 @@ Development data may be used for anything: building, debugging, cost learning, c
 | Name | Content | Truth | Built |
 |---|---|---|---|
 | T-verse | Every line of the held-out Ghalib poems. | – (acceptance only) | Exists (WP-DAT-05). |
-| T-labelled | T-verse with the poem's metre as each line's label, except lines the labels mark as irregular. | Metre per poem, confirmed by the expert through the review sheets (WP-QA-06, ADR-029). | After the expert's Ghalib batch. |
+| T-labelled | The lines of T-verse in poems matched to one of Pritchett's ghazals, with the poem's metre as each line's label. | Metre per poem, published by Pritchett [R2] (ADR-033). | After the freeze, by `fetch-pritchett.ts`'s matching. |
 | T-golden | The held-out part of the golden corpus. | Metre and per-word weights, labelled from published sources and reviewed by the expert (ADR-026). | WP-QA-06, after the expert's review. |
 | T-broken | One corruption of each T-verse line, made by the broken-set generator's operations (drop, add or replace one word; a replacement differs by at least two letters) with the seed string `zihaf-eval-1`. **No engine filters it.** | Broken word and poem metre known by construction. | At the evaluation run. |
 | T-prose | Prose sentences of 6–14 words from Urdu Wikipedia articles with pinned revisions, none of them among the 40 articles of the scale benchmark, split 70/30 by article with the same hash rule. | Not verse. | Before the freeze (§7). |
 
 **Why T-broken is not engine-filtered.** The trusted broken set in `data/corpus/broken.tsv` keeps only corruptions the legacy oracle rejects. On that set the oracle's over-acceptance is zero by construction, and any tool that agrees with the oracle looks good. It remains a development set. For the test, every corruption counts, and a person checks a random sample of 100 T-broken lines (seed `zihaf-eval-1-check`) without seeing any engine's output: does the line still scan in the poem's metre? The paper reports that share next to every T-broken rate, as the rate's noise floor.
 
-**Labels are made blind.** Held-out labels are entered and reviewed after the systems are frozen (§7) and without any engine's output on those lines. A held-out line found to be mistyped stays as it is (Wikisource's typing errors are realistic input, Chapter 17); a line the expert rules not to be verse is excluded before the run, with the reason recorded.
+**Labels are made blind.** T-labelled's labels were published without any engine's output; they are joined to the held-out poems after the systems are frozen (§7). T-golden's labels are entered and reviewed after the freeze and without any engine's output on those lines. A held-out line found to be mistyped stays as it is (Wikisource's typing errors are realistic input, Chapter 17); a line the expert rules not to be verse is excluded before the run, with the reason recorded.
 
 ### 2.3 Training data and cross-poet testing
 
@@ -123,11 +123,11 @@ Every choice of threshold is made on development data, before the run, and recor
 2. **Learn and tune on development data only.** Costs (WP-ENG-09), cutoffs (§5) and any engine or lexicon change use development data. A pull request whose evidence is a held-out line is rejected.
 3. **Build the remaining test sets.** T-prose before the freeze; T-labelled and T-golden labels after it (§2.2).
 4. **Freeze.** Record the engine commit, every data and configuration hash, each baseline's commit, file hash or date, and the cutoffs, in a freeze file committed before the run.
-5. **Label and review.** Held-out labels entered and reviewed by the expert, blind to engine output (ADR-026). The agreement sample is labelled by the second annotator (WP-RES-02, OQ-17).
+5. **Label and review.** T-labelled's metres joined from Pritchett's table by script. T-golden's labels entered and reviewed by the expert, blind to engine output (ADR-026). The agreement sample is labelled by the second annotator (WP-RES-02, OQ-17).
 6. **Run once.** WP-RES-03 runs one command that checks the held-out hash list, builds T-broken, runs every system, scores and writes the results with the freeze file's hashes. The output is committed as evidence.
 7. **Bugs after the run.** A bug in the scoring script or the harness, not in a system, is fixed and the run repeated; both runs are reported. A bug in Zihaf found after the run is fixed for the product, but the paper's numbers are those of the frozen system; a rerun with the fix may be reported as exploratory, labelled so.
 
-**Preconditions for step 6.** MS-2 reached; a learned profile frozen; T-labelled and T-golden labelled and reviewed. If the expert does not label the held-out poems, H1 is not tested and the paper says so; labels are never taken from any engine's output (C-08 applies to labels in the same way).
+**Preconditions for step 6.** MS-2 reached; a learned profile frozen; T-labelled joined; T-golden labelled and reviewed. If T-golden is not labelled, H2 and H5 are not tested and the paper says so; labels are never taken from any engine's output (C-08 applies to labels in the same way).
 
 ## 8. Known exposure of the held-out part
 
@@ -183,3 +183,4 @@ The scoring script is part of the tag: `packages/data/scripts/score.ts`, with it
 | 11 Dec 2026 | Scoring script built (§10), with the choices §4 and §6 left open written down. Before the tag. | #45. |
 | 11 Dec 2026 | §8: the held-out text checked against Pritchett's by counts only; mistyped lines stay as §2.2 says. After the tag; no procedure changed. | #119, ADR-030. |
 | 14 Dec 2026 | T-labelled: the labels come through PDF review sheets, not a web dashboard. After the tag; no procedure changed. | #116, ADR-029. |
+| 16 Dec 2026 | T-labelled takes its labels from Pritchett's published metres, not from the expert, and covers only the held-out poems matched to her ghazals (62, with 734 lines, by the count in §8). No agreement between her and an expert is reported. After the tag; before any held-out result, any freeze and any look at held-out labels. Hypotheses, metrics and statistics unchanged. | No expert is named, and her labels are citable (ADR-033). |
