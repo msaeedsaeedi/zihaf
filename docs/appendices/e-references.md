@@ -142,7 +142,7 @@ R50
 : B. Efron and R. J. Tibshirani. *An Introduction to the Bootstrap*. Chapman & Hall, 1993.
 
 R51
-: STZ Developer. Taqti (taqti.org): home page, terms (updated 14 September 2026), privacy policy (updated 22 October 2026) and macOS page (version 1.1.3). <https://taqti.org>, <https://taqti.org/terms>, <https://taqti.org/privacy>; read 16 December 2026. Store-listing claims (48 metres, audit on 14,000+ lines) were noted by the maintainer the same day and are the developer's own.
+: STZ Developer. Taqti (taqti.org): home page, terms (updated 14 September 2026), privacy policy (updated 22 October 2026) and macOS page (version 1.1.3). <https://taqti.org>, <https://taqti.org/terms>, <https://taqti.org/privacy>; read 16 December 2026. Google Play listing, org.stiz.taqti, updated 14 December 2026, read 16 December 2026: its claims (48 metres, audit on more than 14,000 lines) are the developer's own.
 
 R52
 : A. Arora. Urdu metre. <https://aryaman.io/urdu-metre/>; read 16 December 2026, one page, not run.
