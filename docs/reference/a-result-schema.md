@@ -33,7 +33,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `confidence` | lexicon \| derived \| model \| null | How the readings were obtained; null for a word with no readings |
 | **Reading** |  |  |
 | `weights` | Weights |  |
-| `syllables` | list of text \| null | The letters under each weight, one text each (R-WGT-090); null where no lexicon row settles them (exceptions, derived, compound and guessed readings; in the parity profile also a reading a cross-word rule changed) |
+| `syllables` | list of text \| null | The letters under each weight, one text each (R-WGT-090); null where no lexicon row settles them (derived, compound and guessed readings, and an exception unless another row of the word has its weight; in the parity profile also a reading a cross-word rule changed) |
 | `cost` | integer | 0 in the parity profile |
 | `rules` | list of Rule IDs | Rules that produced this reading |
 | `source` | exception \| lexicon \| plural \| variation \| derived \| compound \| g2p | Where it came from (R-LEX-001); `derived` is suffix derivation (R-LEX-020); `g2p` is a guess from the letters (R-G2P-001; in the parity profile legacy's letter counts) |

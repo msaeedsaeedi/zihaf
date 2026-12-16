@@ -228,6 +228,8 @@ interface Arrays {
  * nodes in post-order after the root, so a non-root node's targets come
  * before it: the graph has no cycle. An edge's skip is the number of keys
  * that sort before its subtree: the node's own key, then earlier siblings'.
+ * A piece's letters are not checked against its keys: a wrong one gives wrong
+ * letters to show, never a fault, and the site checks the file's SHA-256.
  * Returns where each record's syllables start, and the end of the last.
  */
 function checkStructure(c: Counts, a: Arrays): Uint32Array {

@@ -163,6 +163,11 @@ describe("R-WGT-090: syllables in results", () => {
       source: "exception",
       syllables: ["بانْ", "دھ"],
     });
+    // Parity reads the exception alone.
+    expect(of("باندھ", 0, "parity")).toEqual([["=-", "exception", null]]);
+    // دوست is `=-` by its exception; its own row weighs `=--`.
+    const dost = lookupImproved(built, { key: "دوست", joins: [] }, SWITCHES).readings;
+    expect(dost.find((r) => r.weight === "=-")?.syllables).toBeNull();
   });
 
   test("R-WGT-090: filled in both profiles, null where no row settles it", () => {

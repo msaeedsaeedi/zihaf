@@ -65,8 +65,9 @@ export interface ReadingResult {
   readonly weights: Weights;
   /**
    * The letters under each weight, one text each (R-WGT-090): کِ, تا, ب for
-   * `-=-`. Null where no lexicon row settles them: exceptions, derived,
-   * compound and guessed readings, and, in the parity profile, a reading a
+   * `-=-`. Null where no lexicon row settles them: derived, compound
+   * and guessed readings, an exception unless another row of the word has its
+   * weight, and, in the parity profile, every exception and any reading a
    * cross-word rule changed.
    */
   readonly syllables: string[] | null;

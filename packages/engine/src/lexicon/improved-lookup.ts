@@ -88,7 +88,8 @@ export interface LookupReading {
  * The split two rows of one weight share (R-WGT-090). Where they differ
  * only in marks (گِلا, گَلا) the syllable is shown without them, since the
  * reading does not say which row it is; where the letters differ there is
- * none.
+ * none. A row without a split (an exception, or a row whose split does not
+ * spell the key) does not count against one that has it.
  */
 function sharedSyllables(
   a: readonly string[] | null,
