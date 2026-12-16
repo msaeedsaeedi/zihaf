@@ -50,7 +50,7 @@ function message(s: AlignedSyllable): string {
   return "The metre has no place for this syllable.";
 }
 
-/** The nearest metres, cheapest first; equal costs in search order (R-RNK-050). */
+/** The nearest metres, cheapest first; equal costs in search order (R-MTR-050). */
 export function nearestMetres(x: IslahInputs): Candidate[] {
   const { lattice, catalogue: cat, costs } = x;
   const edits = fewestEdits(lattice, cat.compiled, x.budget);

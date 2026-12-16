@@ -155,7 +155,7 @@ export interface ReferenceAlignment {
  * form of the pattern, every edit script of at most `budget` edits. A script
  * goes through the line word by word: `match` and `sub` place one syllable of
  * the word on one of the form, `del` places a syllable on none, `ins` fills
- * one of the form with none. A caesura holds if the last word boundary the
+ * one of the form with none, in a word that has syllables. A caesura holds if the last word boundary the
  * script passes there is plain (R-MTR-010, as in an exact match).
  */
 export function referenceAlign(
@@ -196,7 +196,8 @@ export function referenceAlign(
           return;
         }
         const here = [...touched, w];
-        if (j < form.length) walk(w, s, j + 1, edits + 1, sum + costs.ins, here, plain);
+        if (j < form.length && word.weights.length > 0)
+          walk(w, s, j + 1, edits + 1, sum + costs.ins, here, plain);
         const weight = word.weights[s];
         if (weight === undefined) {
           const after = new Set(plain);

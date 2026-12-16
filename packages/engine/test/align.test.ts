@@ -187,6 +187,17 @@ describe("R-ISL-010: worked cases", () => {
     expect(a?.fixes.map(wordsOf)).toEqual(["0", "1"]);
   });
 
+  test("R-ISL-030: a word with no syllable of its own is never at fault", () => {
+    // The joined و of ataf (R-CRW-020) between two words: the gap is theirs.
+    const a = align([word("="), word(""), word("=")], metre("==="));
+    expect(a?.fixes.map(wordsOf)).toEqual(["0", "2"]);
+    expect(align([word("")], metre("="))).toBeUndefined();
+    expect(fewestEdits([word("")], compile([metre("="), metre("L")]), 3)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
   test("the budget is a ceiling, and 0 asks for an exact match", () => {
     const l = [word("---")];
     expect(align(l, metre("==="), 3)?.fixes[0]?.edits).toBe(3);

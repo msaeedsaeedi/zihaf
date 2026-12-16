@@ -1119,7 +1119,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | §6 "Stage 7"; [@R5] for the layers. Costs: `EDIT_COSTS` in `packages/engine/src/api/islah.ts`. |
 | Statement | A line is brought into a metre by three edits: a syllable of the other weight (`sub`), a syllable the line lacks (`ins`), a syllable the metre has no place for (`del`). |
 | Applies | Islah, at most `islahBudget` edits (default 3), in any reading and any form of the metre the scan accepts (R-MTR-002..004, R-MTR-020). A caesura still needs a plain word boundary once the edits are made (R-MTR-010). A flexible syllable fits either weight and is never an edit. |
-| Effect | Each metre gets its cheapest alignment. The metres are listed by cost, then search order (R-RNK-050), at most ten. A metre the line fits is listed with no edits, at the scan's cost. |
+| Effect | Each metre gets its cheapest alignment. The metres are listed by cost, then in the matcher's search order (R-MTR-050), at most ten. A metre the line fits is listed with no edits, at the scan's cost. |
 | Cost | Each edit 8, and 8 for each word with an edit, added to the path's, the form's and the metre's own costs. 8 is the most any licence may cost, so no licence is passed over for an edit. The costs are fixed, not learned (§6 "Learning protocol"). |
 | Examples | `-=`{.wt} `==`{.wt} `-=`{.wt} against `-=-=-=`{.wt}: the second word's first syllable should be short. |
 | Tests | `packages/engine/test/align.test.ts` (against an enumerated definition), `packages/data/test/islah.test.ts`; names contain `R-ISL-010`. |
@@ -1128,7 +1128,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | proposed; built for a pinned metre. The poem's own metre waits for WP-ENG-07 (#31). |
+| Status | proposed; built for a pinned metre. The poem's own metre waits for WP-ENG-07 (#31). The parity profile names the pin but has no diagnosis yet (R-ISL-001, #32). |
 | Profiles | both |
 | Source | FR-ISL-04; §6 "Target first". |
 | Statement | A line is diagnosed against the metre the user pinned, or else the poem's. With neither, the diagnosis is hedged. |
@@ -1147,7 +1147,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | §6 "Stage 7", step 4; [§@sec-ev-tools]. |
 | Statement | When fixes in different words cost the same, all are reported. |
 | Applies | Each metre listed. |
-| Effect | The first fix gives `deviations`; each other set of words gives one entry of `ties`. Order: fewer edits, then the earlier word. Two fixes in the same words are one: the earlier reading, then a wrong weight before an extra or a missing syllable. The first is not more likely than the others. |
+| Effect | The first fix gives `deviations`; each other set of words gives one entry of `ties`. Order: fewer edits, then the earlier word. Two fixes in the same words are one: the earlier reading, then a wrong weight before an extra or a missing syllable. The first is not more likely than the others. A word read with no syllable of its own (the joined و, R-CRW-020) is never named: the gap is its neighbours'. |
 | Cost | None. |
 | Examples | A syllable missing between two words may be missing at the end of one or the start of the other: both are named. |
 | Tests | `packages/engine/test/align.test.ts`, `packages/data/test/islah.test.ts`; names contain `R-ISL-030`. |

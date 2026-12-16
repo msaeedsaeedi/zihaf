@@ -83,7 +83,8 @@ function fixedTrack(
               }
             }
           };
-          missing();
+          // Not in a word with no syllable (R-ISL-030, ./align.ts).
+          if (e.weights.length > 0) missing();
           for (const w of e.weights) {
             const read: Layers[] = [];
             cur.forEach((at, pos) => {
@@ -144,7 +145,7 @@ function automatonEdits(lattice: Lattice, a: Automaton, budget: number): number 
     const next: Layers[] = [[], [], []];
     for (const e of edges) {
       let cur: Layers = (states[e.from] as Layers).map((m) => m?.slice());
-      missing(cur);
+      if (e.weights.length > 0) missing(cur);
       for (const w of e.weights) {
         const read: Layers = [];
         cur.forEach((m, j) => {

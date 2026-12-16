@@ -228,6 +228,9 @@ export function cheapestAlignment(
     // and moves on, so going through the edit counts in order reaches all; what
     // is put into the map on the way has one edit more and is passed over.
     const missing = (m: Map<number, Placed>, syllable: number): void => {
+      // A word read with no syllable, the joined و of ataf (R-CRW-020), lacks
+      // none: the gap is its neighbours' (R-ISL-030).
+      if (weights.length === 0) return;
       for (let edits = 0; edits < left; edits++)
         for (const [q, w] of m) {
           if (q % stride !== edits) continue;

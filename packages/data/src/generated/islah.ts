@@ -131,8 +131,11 @@ export interface Bound {
  * The most any method can score on *word named first* over generated
  * corruptions: for each line, every way corruptLine could have made it
  * (an added word, a replaced one, a dropped one), weighed by how likely the
- * vocabulary makes it, and the word that is right most often. The words kept
- * from the tiled line weigh the same in each case and cancel.
+ * vocabulary makes it, and the word that is right most often. Every word of
+ * the broken line was drawn from the vocabulary, tiled or put in, so those
+ * draws weigh the same in each case and cancel; what is left is the place,
+ * and for a word no longer there, its weights. That takes words as drawn
+ * evenly, which tiling only nearly does, so the figure is close, not exact.
  */
 export function wordBound(
   lines: readonly BrokenLine[],
@@ -197,7 +200,7 @@ export function islahReport(generated: IslahScore, verse: IslahScore, bound: Bou
     row("Generated", generated),
     row("Ghalib", verse),
     "",
-    `**What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain ${pct(bound.single)} of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on ${pct(bound.best)} of them (\`wordBound\`, \`packages/data/src/generated/islah.ts\`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.`,
+    `**What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain ${pct(bound.single)} of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about ${pct(bound.best)} of them (\`wordBound\`, \`packages/data/src/generated/islah.ts\`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.`,
     "",
   ];
 }

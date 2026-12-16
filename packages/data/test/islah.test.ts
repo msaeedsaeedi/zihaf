@@ -62,17 +62,23 @@ describe("R-ISL-010: the nearest metres", () => {
 
   // The cascade stops early; pinning each metre in turn does not.
   test("the list is the cheapest of all metres, each diagnosed alone", () => {
-    const ids = engine.metres().map((m) => m.id);
+    // Equal costs go in the matcher's search order (R-MTR-050), not the catalogue's.
+    const ids = engine.traceImproved("دل")?.catalogue.metres.map((m) => m.id) ?? [];
+    expect(ids.length).toBe(engine.metres().length);
+    let tied = 0;
     for (const l of generated.slice(0, 6)) {
       const all = ids
         .flatMap((id) => engine.islah([l.text], 0, { metre: id }).candidates)
-        .map((c) => c.cost)
-        .sort((a, b) => a - b);
+        .map((c, i) => ({ id: c.metreId, cost: c.cost, i }))
+        .sort((a, b) => a.cost - b.cost || a.i - b.i);
+      if (all[9] !== undefined && all[9].cost === all[10]?.cost) tied++;
       const got = engine.islah([l.text], 0).candidates;
-      expect(got.map((c) => c.cost)).toEqual(all.slice(0, 10));
+      expect(got.map((c) => c.metreId)).toEqual(all.slice(0, 10).map((c) => c.id));
       for (const c of got)
         expect(engine.islah([l.text], 0, { metre: c.metreId }).candidates).toEqual([c]);
     }
+    // A tie for the last place is where stopping early could go wrong.
+    expect(tied).toBeGreaterThan(0);
   });
 
   test("FR-ISL-03: every deviation names a word, a syllable and the rules behind it", () => {
@@ -118,6 +124,11 @@ describe("R-ISL-020: the metre a line is held to", () => {
     const free = OPERATIONS.islah.run(engine, { lines: [l.text] });
     expect([free.poemMetre, free.hedged]).toEqual([null, true]);
     expect(free.candidates.length).toBeGreaterThan(1);
+  });
+  test("R-ISL-001: the parity profile names the pin, and says it has no diagnosis", () => {
+    const r = engine.islah([l.text], 0, { metre: l.metre, profile: "parity" });
+    expect([r.poemMetre, r.hedged, r.candidates]).toEqual([l.metre, false, []]);
+    expect(r.line.diagnostics.map((d) => d.code)).toContain("api.islah_not_built");
   });
   test("a metre the catalogue does not have is an input error", () => {
     expect(() => OPERATIONS.islah.run(engine, { lines: [l.text], metre: "none" })).toThrow(
