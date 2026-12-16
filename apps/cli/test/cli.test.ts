@@ -156,6 +156,11 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
       "   not in it: 4",
     ]);
     expect((await zihaf(["scan"], C02)).out).not.toContain("poem:");
+    const two = `${C02}\n${C03}`;
+    expect((await zihaf(["scan"], two)).out.trimEnd()).toEndWith(
+      "\npoem: the lines share no one metre",
+    );
+    expect((await zihaf(["scan", "--profile", "parity"], two)).out).not.toContain("poem:");
     const held = await zihaf(["islah"], `${C02}\n\n${C02}\n${C03}\n${C02}`);
     expect(held.out.split("\n")[0]).toMatch(/^4: /);
     expect(held.out).toContain(`Held to ${engine.metre(id)?.nameEn} (${id}).`);

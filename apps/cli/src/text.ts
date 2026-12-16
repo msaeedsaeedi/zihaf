@@ -40,7 +40,12 @@ export function poemText(engine: Engine, r: PoemResult, at: (i: number) => numbe
     const close = margin === "close" ? "; another metre fits nearly as well" : "";
     out.push(`poem: ${name} (${metreId})${close}`);
     if (r.outliers.length > 0) out.push(`   not in it: ${r.outliers.map(at).join(", ")}`);
-  }
+  } else if (
+    engine.config.profile === "improved" &&
+    r.lines.filter((l) => l.level !== "notChecked").length > 1
+  )
+    // The parity profile chooses no metre for a poem, so it says nothing (R-POEM-001).
+    out.push("poem: the lines share no one metre");
   return out.join("\n");
 }
 

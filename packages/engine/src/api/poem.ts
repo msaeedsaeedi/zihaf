@@ -15,10 +15,20 @@ export const MIN_POEM_LINES = 2;
  */
 export const CLOSE_COST = 3;
 
+/**
+ * Most that a family fitting two lines only may cost over those lines' own
+ * cheapest matches, in total. Two lines in different metres often share some
+ * third one by dearer readings; two lines of one poem seldom cost more than
+ * this to read together (ADR-034). More lines are evidence enough.
+ */
+export const MAX_PAIR_STRAIN = 2;
+
 interface Vote {
   readonly family: string;
   lines: number;
   cost: number;
+  /** What its lines would cost each in its own cheapest match. */
+  alone: number;
   /** How many lines each of its metres is the best match of. */
   readonly metres: Map<string, number>;
 }
@@ -32,7 +42,7 @@ function bestPerFamily(line: LineResult): Map<string, MetreMatchResult> {
 
 /**
  * The family that the most checked lines fit, if that is more than half of
- * them and at least MIN_POEM_LINES; on equal lines the one with the lowest
+ * them and at least MIN_POEM_LINES, and two lines are not strained to fit it; on equal lines the one with the lowest
  * total cost, then the earlier in `order`, the matcher's search order.
  */
 export function dominantMetre(
@@ -43,9 +53,10 @@ export function dominantMetre(
   const votes = new Map<string, Vote>();
   for (const l of checked)
     for (const [family, m] of bestPerFamily(l)) {
-      const v = votes.get(family) ?? { family, lines: 0, cost: 0, metres: new Map() };
+      const v = votes.get(family) ?? { family, lines: 0, cost: 0, alone: 0, metres: new Map() };
       v.lines++;
       v.cost += m.cost;
+      v.alone += l.matches[0]?.cost ?? 0;
       v.metres.set(m.metreId, (v.metres.get(m.metreId) ?? 0) + 1);
       votes.set(family, v);
     }
@@ -54,6 +65,7 @@ export function dominantMetre(
     (a, b) => b.lines - a.lines || a.cost - b.cost || at(a.family) - at(b.family),
   );
   if (!top || top.lines < MIN_POEM_LINES || 2 * top.lines <= checked.length) return null;
+  if (top.lines === 2 && top.cost - top.alone > MAX_PAIR_STRAIN) return null;
   const [metreId] = [...top.metres].sort(([a, n], [b, m]) => m - n || at(a) - at(b))[0] ?? [
     top.family,
   ];

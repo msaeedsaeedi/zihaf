@@ -3,7 +3,7 @@
 // is just a metre ID, and a poem's choice is its first line's.
 
 import { describe, expect, test } from "bun:test";
-import { poemAccuracy, type Truth } from "../src/eval/index.ts";
+import { mixedPairs, poemAccuracy, type Truth } from "../src/eval/index.ts";
 
 const families = new Map([
   ["r1", "r"],
@@ -50,6 +50,23 @@ describe("BM-ACC-02: the metre chosen for a poem", () => {
     expect(t.find((x) => x.size === 2)).toMatchObject({ poems: 2, right: 1, wrong: 1 });
     expect(t.find((x) => x.size === 4)).toMatchObject({ poems: 1, right: 1 });
     expect(t.find((x) => x.size === 6)).toMatchObject({ poems: 0 });
+  });
+
+  test("mixed pairs: first lines of poems in different families, given a metre or not", () => {
+    const truth: Truth[] = [
+      { id: "a1", unit: "a", metre: "r1" },
+      { id: "a2", unit: "a", metre: "r1" },
+      { id: "b1", unit: "b", metre: "r2" },
+      { id: "c1", unit: "c", metre: "h1" },
+    ];
+    const scans = new Map([
+      ["a1", "r1"],
+      ["a2", "h1"],
+      ["b1", "-"],
+      ["c1", "h1"],
+    ]);
+    // a with b is one family; a with c is given r1; b with c is given none.
+    expect(mixedPairs(truth, scans, choose, families)).toEqual({ pairs: 2, given: 1 });
   });
 
   test("a missing scan, an unknown metre and a poem with two labels are errors", () => {

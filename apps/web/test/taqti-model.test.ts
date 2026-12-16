@@ -250,7 +250,7 @@ describe("WP-WEB-03: small parts", () => {
       expect(say([C02, UNKNOWN, C02])).toEqual({ ...nothing, metreId: id(C02) });
     });
 
-    test("without a metre the break is the first line that fits none", () => {
+    test("without a metre: two lines apart, many that share none, and the first that fits none", () => {
       // A sher in two metres, also with a third line that was not checked.
       expect(say([C02, C03])).toEqual({ ...nothing, apart: true });
       expect(say([C02, UNKNOWN, C03])).toEqual({ ...nothing, apart: true });
@@ -308,6 +308,33 @@ describe("WP-WEB-03: small parts", () => {
       expect(
         summaryOf(poemScan(one, null, none, engine.scanPoem([PROSE])), one, null, none),
       ).toBeNull();
+    });
+
+    // Every mix of line kinds, so no poem out of one metre looks right.
+    test("ticks alone are never all a mixed poem gets", () => {
+      const kinds = [C02, C03, PROSE, UNKNOWN];
+      let mixed = 0;
+      const check = (texts: string[]): void => {
+        const r = engine.scanPoem(texts);
+        const s = summarise(r, false);
+        const checked = r.lines.filter((l) => l.level !== "notChecked");
+        if (checked.length < 2) return;
+        // With two lines or more checked there is always something to say.
+        expect([texts, s]).not.toEqual([texts, null]);
+        const families = checked.map((l) => new Set(l.matches.map((m) => m.family)));
+        const shared = [...(families[0] ?? [])].some((f) => families.every((x) => x.has(f)));
+        if (shared) return;
+        mixed++;
+        expect(s?.allFit).toBe(false);
+        expect(s !== null && (s.apart || s.none || s.breakAt >= 0)).toBe(true);
+        if (checked.some((l) => l.level === "noFit")) expect(s?.breakAt).toBeGreaterThanOrEqual(0);
+      };
+      const grow = (texts: string[]): void => {
+        if (texts.length > 1) check(texts);
+        if (texts.length < 5) for (const k of kinds) grow([...texts, k]);
+      };
+      grow([]);
+      expect(mixed).toBeGreaterThan(50);
     });
 
     test("a poem's key changes with its lines, their order, the pin and a choice", () => {

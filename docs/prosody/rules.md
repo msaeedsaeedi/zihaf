@@ -1162,10 +1162,10 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | FR-TAQ-02; §6 "Stage 8"; ADR-034. `packages/engine/src/api/poem.ts`. Families: the `family` column of `data/catalogue/metres.tsv`. |
 | Statement | A poem's metre is the metre family that the most of its checked lines fit. |
-| Applies | Every poem scan. The family must fit at least two lines, and more than half of those checked; otherwise the poem has no metre. Lines that are not checked do not count; a line that is *not sure* counts by its matches. |
+| Applies | Every poem scan. The family must fit at least two lines, and more than half of those checked. If it fits only two, they may cost at most 2 more in it, in total, than in their own cheapest matches: two lines in different metres often share some third one by dearer readings. Otherwise the poem has no metre. Lines that are not checked do not count; a line that is *not sure* counts by its matches. |
 | Effect | `dominant` names the family, the metre of it that is the best match of the most lines (ties: the earlier in search order, R-MTR-050), and a margin. It is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. `outliers` lists the checked lines with no match in the family. Line results are not changed. With a pin (R-RNK-060) the pin is the poem's metre, and as each line is checked against it alone, a line that fits only another metre of its family is an outlier too. |
 | Cost | None of its own. On equal lines, the family with the lowest sum of its lines' match costs comes first, then the earlier in search order. |
-| Examples | Five lines of khafif ending `--=`{.wt} and three ending `==`{.wt}: one poem, no outlier. Two lines in different metres: no metre. |
+| Examples | Five lines of khafif ending `--=`{.wt} and three ending `==`{.wt}: one poem, no outlier. Two lines in different metres: no metre, even if both can be read in a third at a higher cost. |
 | Tests | `packages/engine/test/poem.test.ts` (the choice, on results made by hand), `packages/data/test/poem.test.ts` (Ghalib's ghazals), `apps/web/test/engine-host.test.ts` (the worker); names contain `R-POEM-010`. Accuracy: BM-ACC-02, `docs/evidence/benchmark.md`. |
 
 #### R-POEM-020 Rubai mixing within the family

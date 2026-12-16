@@ -12,6 +12,8 @@ import {
   fromLineResult,
   metreAccuracy,
   type MetreAccuracy,
+  type MixedPairs,
+  mixedPairs,
   type MetreTally,
   type Output,
   poemAccuracy,
@@ -102,6 +104,8 @@ export interface VariantResult {
   readonly metre?: MetreAccuracy;
   /** BM-ACC-02 on the same poems, whole and in excerpts (R-POEM-010). */
   readonly poems?: readonly PoemTally[];
+  /** Two lines from poems in different metres, which should get none. */
+  readonly mixed?: MixedPairs;
 }
 
 const median = (xs: readonly number[]): number => {
@@ -191,6 +195,12 @@ export function benchmark<C, R extends BenchLine>(
       ...(labelled && {
         metre: metreAccuracy(labelled.truth, outputs, labelled.families),
         poems: poemAccuracy(
+          labelled.truth,
+          scans,
+          (lines) => engine.poemOf(lines, v.overrides).dominant,
+          labelled.families,
+        ),
+        mixed: mixedPairs(
           labelled.truth,
           scans,
           (lines) => engine.poemOf(lines, v.overrides).dominant,
@@ -302,6 +312,14 @@ function poemSection(results: readonly VariantResult[]): string[] {
       }),
     ),
     "",
+    ...chosen.flatMap((r) =>
+      r.mixed
+        ? [
+            `**Lines in different metres** (${r.name}). Of the ${num(r.mixed.pairs)} pairs made of the first lines of two ghazals in different families, ${num(r.mixed.given)} (${share(r.mixed.given, r.mixed.pairs)}) are given one metre. Some lines do scan in both metres, so 0 is not expected.`,
+            "",
+          ]
+        : [],
+    ),
   ];
 }
 

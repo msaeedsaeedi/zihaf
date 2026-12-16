@@ -368,8 +368,9 @@ export function TaqtiView() {
       {problem !== null && <p class="problem">{problem}</p>}
 
       {summary && (
-        // Keyed by the poem, so each edit starts the pause again.
-        <p key={poem?.key} class={`summary${summary.apart ? " after-pause" : ""}`}>
+        // An edit takes the summary away until the new scan, so the pause of
+        // `after-pause` starts again with each.
+        <p class={`summary${summary.apart ? " after-pause" : ""}`}>
           {summary.metreId !== null && (
             <>
               {t("summary.metre")}{" "}
