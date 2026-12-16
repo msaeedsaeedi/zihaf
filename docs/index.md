@@ -83,6 +83,7 @@
 | 1.0.67 | 16 Dec 2026 | Islah, first part (WP-ENG-08, #32), improved profile: the metres nearest to a line, the syllables that keep it out of each, and every tied choice of words (R-ISL-010, R-ISL-020, R-ISL-030); a pinned metre for islah in the API and `zihaf islah --metre`. BM-ACC-05 measured. FR-ISL-04 now asks that the broken word be among the words named on 90% of lines, not first, which the measurement shows to be out of reach; it is met when the metre is given. FR-ISL-01 is not met. |
 | 1.0.68 | 16 Dec 2026 | Metre accuracy on Ghalib's labelled development lines (BM-ACC-01, ADR-033) in `zihaf bench`, by metre family and per labelled metre, with the wrong and unmatched lines listed for a person to check. Development data, not a held-out result. §11, evidence. |
 | 1.0.69 | 16 Dec 2026 | The poem's metre (WP-ENG-07, #31, ADR-034), improved profile: the metre family most lines fit, its margin, and the lines off it (R-POEM-010), rubai included (R-POEM-020); matches name their family, from the catalogue artefact (format 3); islah holds a line to its poem's metre when that is clear (R-ISL-020). BM-ACC-02 measured. Free verse stays open. §6, §11, App. A, App. C, rules, evidence. |
+| 1.0.70 | 16 Dec 2026 | The poem's metre in the taqti view (#173): named over the lines with a link to the first line off it; each line is read in the poem's family first, and one outside it is marked. §8. |
 
 ## Status {.unnumbered}
 

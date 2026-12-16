@@ -17,7 +17,6 @@ import {
   DIACRITICS,
   distinctMatches,
   type Fixes,
-  firstBreak,
   fixedFor,
   type Grid,
   grid,
@@ -26,11 +25,15 @@ import {
   keepFixes,
   pinAfterLink,
   type Notation,
+  poemFirst,
+  type PoemScan,
+  poemScan,
   poemLines,
   resultKey,
   setFix,
   showWeight,
   showWeights,
+  summaryOf,
 } from "./model.ts";
 
 const STORE = {
@@ -90,6 +93,11 @@ export function TaqtiView() {
    * open word stay in place instead of flickering away.
    */
   const [last, setLast] = useState<ReadonlyMap<string, LineResult>>(new Map());
+  /**
+   * The latest scan of the whole poem. Lines keep its metre while a newer
+   * scan is on its way; the summary is shown only for the poem it is of.
+   */
+  const [poem, setPoem] = useState<PoemScan | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -144,6 +152,7 @@ export function TaqtiView() {
   useEffect(() => {
     if (scanned.length === 0) {
       setResults(new Map());
+      setPoem(null);
       return;
     }
     const timer = setTimeout(() => {
@@ -161,6 +170,7 @@ export function TaqtiView() {
             ),
           );
           setLast(new Map(scanned.map((l, i) => [l.text, result.lines[i] as LineResult])));
+          setPoem(poemScan(scanned, pin, fixes, result));
           setProblem(null);
         })
         .catch((e: unknown) => {
@@ -266,11 +276,9 @@ export function TaqtiView() {
 
   const current = (text: string): LineResult | undefined =>
     results.get(resultKey(text, pin, fixes));
-  const ordered = scanned.map((l) => current(l.text));
-  const breakAt = firstBreak(ordered.filter((r): r is LineResult => r !== undefined));
-  const breakLine =
-    breakAt < 0 ? undefined : scanned.filter((l) => current(l.text) !== undefined)[breakAt];
-  const allChecked = scanned.length > 0 && ordered.every((r) => r !== undefined);
+  const summary = summaryOf(poem, scanned, pin, fixes);
+  const breakLine = summary && scanned[summary.breakAt];
+  const family = poem?.result.dominant?.family ?? null;
 
   return (
     <div class="taqti">
@@ -359,13 +367,21 @@ export function TaqtiView() {
       {status.state === "failed" && <p class="problem">{t("taqti.failed")}</p>}
       {problem !== null && <p class="problem">{problem}</p>}
 
-      {allChecked && scanned.length > 1 && (
+      {summary && (
         <p class="summary">
-          {breakLine === undefined ? (
-            t("summary.allFit")
-          ) : (
+          {summary.metreId !== null && (
             <>
-              {t("summary.break")}{" "}
+              {t("summary.metre")}{" "}
+              <span class="metre">{metreName(metres.get(summary.metreId), summary.metreId)}</span>
+              {lang.value === "ur" ? "۔ " : ". "}
+            </>
+          )}
+          {summary.close && <>{t("summary.close")} </>}
+          {summary.none && <>{t("summary.none")} </>}
+          {summary.allFit && t("summary.allFit")}
+          {breakLine && (
+            <>
+              {t(summary.metreId === null ? "summary.break" : "summary.breakPoem")}{" "}
               <a
                 href={`#line-${breakLine.at}`}
                 onClick={(e) => {
@@ -419,6 +435,8 @@ export function TaqtiView() {
                     result={(r ?? last.get(text)) as LineResult}
                     stale={r === undefined}
                     metres={metres}
+                    family={family}
+                    off={poem?.off.has(text) ?? false}
                     notation={notation}
                     open={open.has(text)}
                     onToggle={() => {
@@ -446,6 +464,9 @@ interface LineProps {
   readonly text: string;
   readonly result: LineResult;
   readonly metres: ReadonlyMap<string, MetreEntry>;
+  /** The poem's metre family (R-POEM-010), and whether this line is off it. */
+  readonly family: string | null;
+  readonly off: boolean;
   readonly notation: Notation;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -457,9 +478,11 @@ interface LineProps {
 function LineView(p: LineProps) {
   const [shown, setShown] = useState(0);
   const [reporting, setReporting] = useState(false);
-  const matches = distinctMatches(p.result.matches, (id) => metreName(p.metres.get(id), id));
+  const matches = distinctMatches(poemFirst(p.result.matches, p.family), (id) =>
+    metreName(p.metres.get(id), id),
+  );
   const match: MetreMatchResult | undefined = matches[shown] ?? matches[0];
-  useEffect(() => setShown(0), [p.result]);
+  useEffect(() => setShown(0), [p.result, p.family]);
   const level = p.result.level;
   const reason =
     p.result.diagnostics.find((d) => d.severity === "error") ?? p.result.diagnostics[0];
@@ -480,6 +503,10 @@ function LineView(p: LineProps) {
         <span>{t(`level.${level}` as MessageKey)}</span>
         {match && (
           <span class="metre">{metreName(p.metres.get(match.metreId), match.metreId)}</span>
+        )}
+        {p.off && match && (
+          // It fits a metre, so its level alone would not say what is wrong.
+          <span class="off-poem">{t("result.offPoem")}</span>
         )}
         {level === "notChecked" && reason && guessed.length === 0 && (
           <span class="reason" lang="en" dir="ltr">

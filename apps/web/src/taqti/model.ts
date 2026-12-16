@@ -8,6 +8,7 @@ import type {
   MetreEntry,
   MetreMatchResult,
   PoemFixedReading,
+  PoemResult,
   WordAnalysis,
 } from "@zihaf/engine";
 import { lineLetters } from "./letters.ts";
@@ -220,10 +221,86 @@ export const guessedWords = (line: LineResult): string[] => [
   ...new Set(line.words.filter((w) => w.confidence === "model").map((w) => w.surface)),
 ];
 
-/** The first scanned line that does not fit, for "where it breaks" (§8). */
-export function firstBreak(results: readonly LineResult[]): number {
-  return results.findIndex((r) => r.level === "noFit");
+/** What a poem's result depends on: its lines in order, the pin and the choices. */
+export const poemKey = (lines: readonly PoemLine[], pin: string | null, fixes: Fixes): string =>
+  JSON.stringify(lines.map((l) => resultKey(l.text, pin, fixes)));
+
+/**
+ * A line's matches with those in the poem's family first (R-POEM-010), each
+ * part in the engine's order: a line that fits several metres is read in the
+ * one its poem is in.
+ */
+export function poemFirst(
+  matches: readonly MetreMatchResult[],
+  family: string | null,
+): MetreMatchResult[] {
+  return [
+    ...matches.filter((m) => m.family === family),
+    ...matches.filter((m) => m.family !== family),
+  ];
 }
+
+/** What the view says of the poem as a whole (§8 "where it breaks"). */
+export interface PoemSummary {
+  /** The poem's metre; null without one, and with a pin, which the view names already. */
+  readonly metreId: string | null;
+  /** Another metre fits nearly as well. */
+  readonly close: boolean;
+  /**
+   * Three lines or more were checked and most of them share no metre. Not
+   * said of two, or it would show all the while the second is being typed.
+   */
+  readonly none: boolean;
+  /** Every line fits, in the poem's metre. */
+  readonly allFit: boolean;
+  /** The first line off the poem's metre, or without one the first that fits none; -1 for no such line. */
+  readonly breakAt: number;
+}
+
+/** The summary of a scanned poem, or null when there is nothing to say. */
+export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null {
+  const { dominant, outliers, lines } = poem;
+  const s: PoemSummary = {
+    metreId: pinned ? null : (dominant?.metreId ?? null),
+    close: !pinned && dominant?.margin === "close",
+    none: dominant === null && lines.filter((l) => l.level !== "notChecked").length > 2,
+    allFit: dominant !== null && outliers.length === 0 && lines.every((l) => l.level === "fits"),
+    breakAt: dominant ? (outliers[0] ?? -1) : lines.findIndex((l) => l.level === "noFit"),
+  };
+  return s.metreId !== null || s.close || s.none || s.allFit || s.breakAt >= 0 ? s : null;
+}
+
+/** A scan of the whole poem, as the view keeps it. */
+export interface PoemScan {
+  /** The poem it is of (poemKey). */
+  readonly key: string;
+  readonly result: PoemResult;
+  /** Texts of the lines off the poem's metre. */
+  readonly off: ReadonlySet<string>;
+}
+
+/** `result` of scanning `lines`, kept with what it is of. */
+export const poemScan = (
+  lines: readonly PoemLine[],
+  pin: string | null,
+  fixes: Fixes,
+  result: PoemResult,
+): PoemScan => ({
+  key: poemKey(lines, pin, fixes),
+  result,
+  off: new Set(result.outliers.flatMap((i) => lines[i]?.text ?? [])),
+});
+
+/** The summary for the poem on screen: none for one line, or while `scan` is of another poem. */
+export const summaryOf = (
+  scan: PoemScan | null,
+  lines: readonly PoemLine[],
+  pin: string | null,
+  fixes: Fixes,
+): PoemSummary | null =>
+  scan !== null && lines.length > 1 && scan.key === poemKey(lines, pin, fixes)
+    ? summarise(scan.result, pin !== null)
+    : null;
 
 /**
  * Diacritics the bar offers (§8): marks that choose a reading. Izafat is
