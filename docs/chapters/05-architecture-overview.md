@@ -41,7 +41,7 @@ Containers. Scanning runs entirely on the user's device. One Worker serves the s
 
 ## Technology choices {#sec-tech}
 
-Versions are the current major lines as of December 2026 (basis in document control); exact versions are pinned in the lockfile and updated by a weekly automated pull request.
+Versions are the current major lines as of December 2026 (basis in document control); exact versions are pinned in the lockfile and updated by a monthly automated pull request.
 
 | Concern | Choice | Why, and what was rejected |
 |------------------------|------------------------------------------|------------------------------------------------------------------------------------------|
@@ -50,18 +50,18 @@ Versions are the current major lines as of December 2026 (basis in document cont
 | Lint, format | Oxlint (type-aware through `oxlint-tsgolint`), Oxfmt | Fast Rust tools with one small config each; typescript-eslint does not yet support TypeScript 7. |
 | Site | Astro 7 (Vite 8, Rolldown), static output; Preact islands with signals; `astro check` on TypeScript 6 until 7.1 (OQ-11) | No JavaScript on content pages; island runtime of a few kilobytes instead of React's tens (ADR-018). |
 | Hosting | One Cloudflare Worker with static assets | Site, API and MCP deploy and roll back together (ADR-019). |
-| API | Hono 4 | Small typed router; runs in Workers and in Bun for tests. |
+| API | Hono 5 | Small typed router; runs in Workers and in Bun for tests. |
 | MCP | MCP TypeScript SDK v2, spec 2026-07-28 | The protocol is now stateless, matching a stateless Worker. Version 2 ships as split packages (`@modelcontextprotocol/server`); the old `sdk` package is still 1.x. Checked at WP-AGT-02. |
 | Validation | Zod 4 at the API boundary | One schema per operation gives input checks, JSON Schema, OpenAPI and MCP tool schemas (ADR-021). The engine itself stays dependency-free. |
 | Operational data | Cloudflare D1 | Free tier sufficient; SQL migrations in the repo; plain prepared statements, no ORM. |
 | Bot protection | Turnstile, rate limiting | No puzzles; free. |
-| Testing | `bun test` with fast-check; Playwright with axe | One unit runner; real browsers only for end-to-end, accessibility and cross-runtime runs. |
-| Benchmarks | mitata on Bun; Playwright traces | Stable micro-benchmarks; interactive measures. |
+| Testing | `bun test` with fast-check; Playwright with axe planned, not built yet (#112) | One unit runner; real browsers only for end-to-end, accessibility and cross-runtime runs. |
+| Benchmarks | The suite in `@zihaf/data` on Bun; headless Chrome over the DevTools protocol | Work counters and times in one run (ADR-028); interactive measures with no automation library ([Ch. @sec-verification]). |
 | Oracle | Docker, Mono, MySQL 5.6 | Reproduces the legacy engine and its collation (ADR-010). |
 
 ## Code structure {#sec-repo}
 
-One Bun workspace with five packages and a tools folder. Fewer packages mean fewer manifests, builds and release steps; benchmarks live beside the engine they measure.
+One Bun workspace with five packages and a tools folder. Fewer packages mean fewer manifests, builds and release steps; the benchmark suite lives with the data models, because it runs the engine on the corpora. `docs` and `research` are workspaces too (ADR-032).
 
 ::: {#fig-packages}
 ![](../figures/packages.typ)

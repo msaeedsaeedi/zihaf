@@ -17,22 +17,22 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-TAQ-08 | Recognise rubai metres, allowing different rubai metres across the four lines. | [Should]{.badge} | Golden rubai set passes. |
 | FR-TAQ-09 | Recognise Hindi and zamzama metres, using the handbook's model [@R1] as the specification. | [Must]{.badge} | Golden set passes, including Mir; prose and broken lines are rejected (negative tests); a single line gets a hedge. |
 | FR-TAQ-10 | Recognise free verse whose lines share a foot but not a length. | [Could]{.badge} | No development poem in a metre is read as free verse; verse laid out again in lines of different lengths is read in its own foot. The share of real nazms read as free verse is reported (`docs/evidence/free-verse.md`). Legacy has no examples. |
-| FR-TAQ-11 | Accept Devanagari input via transliteration. | [Later]{.badge} | Devanagari subset reaches 95% of Urdu-script accuracy. |
+| FR-TAQ-11 | Accept Devanagari input via transliteration (WP-ENG-18). | [Later]{.badge} | Devanagari subset reaches 95% of Urdu-script accuracy. |
 | **Islah (diagnosis and repair)** |  |  |  |
 | FR-ISL-01 | For a line that fits no metre, rank the nearest metres within an edit budget (default 3). | [Must]{.badge} | True metre in top 3 for ≥95% of corrupted lines (BM-ACC-05). |
 | FR-ISL-02 | Align the line with a chosen metre syllable by syllable: match, substitute, insert, delete. | [Must]{.badge} | Alignment covers all syllables; operation costs sum to the reported cost. |
 | FR-ISL-03 | Attribute every deviation to a word and to the rules behind its weight. | [Must]{.badge} | Every deviation has a word index and ≥1 rule ID. |
 | FR-ISL-04 | Diagnose a broken line against the poem's dominant metre when the other lines agree, or against a metre the user pinned; a single line without context gets a hedged diagnosis. | [Must]{.badge} | Corrupted word among the words named in ≥90% of cases, with the mean number of words named reported (BM-ACC-05). |
 | FR-ISL-05 | Suggest repairs: words with the weight pattern needed at a broken position, closed-class swaps (اک/ایک, پہ/پر, نہ/نہیں) and reordering within a small window. | [Should]{.badge} | Every suggestion fits on rescan; nothing is applied without the user. |
-| FR-ISL-06 | Check qafiya and radif across a ghazal. | [Later]{.badge} | Rule specification signed off; golden ghazals pass. |
+| FR-ISL-06 | Check qafiya and radif across a ghazal (WP-ENG-17). | [Later]{.badge} | Every rhyme rule cites its source (ADR-036); golden ghazals pass. |
 | FR-ISL-07 | Tell a probable typo from a metre error: an unknown word whose close spelling scans is reported as "probably a typo of X"; never auto-corrected. | [Should]{.badge} | Typo benchmark from the noise and corruption sets; no automatic replacement. |
 | **Data and curation** |  |  |  |
 | FR-LEX-01 | *Withdrawn in 0.2.0*: word lookup as a user-facing feature (not planned for v1, [§@sec-intro]). | [Superseded]{.badge} | – |
 | FR-LEX-02 | Keep all prosody data as reviewed text files in git; every change goes through a pull request with lint and behaviour diff. | [Must]{.badge} | CI blocks merges with lint errors or unacknowledged behaviour changes. |
-| FR-LEX-03 | With user opt-in, collect unknown words and open a weekly pull request of candidate entries. Deferred after v1 (ADR-023). | [Later]{.badge} | Job opens a PR; nothing auto-merged; no line context stored. |
+| FR-LEX-03 | With user opt-in, collect unknown words and open a weekly pull request of candidate entries. Deferred after v1 (ADR-023, WP-DAT-08). | [Later]{.badge} | Job opens a PR; nothing auto-merged; no line context stored. |
 | **Metre reference** |  |  |  |
 | FR-MTR-01 | Generate one reference page per metre: names, family, zihafat, feet, pattern, examples, in both languages on the same page. | [Must]{.badge} | Every catalogue entry has exactly one page; a missing field fails the build; QR-15 holds. |
-| FR-MTR-02 | Play the rhythm of a metre. | [Later]{.badge} | Generated schedule matches the pattern. |
+| FR-MTR-02 | Play the rhythm of a metre. Deferred after v1 (ADR-023, WP-WEB-09). | [Later]{.badge} | Generated schedule matches the pattern. |
 | **Reporting** |  |  |  |
 | FR-REP-01 | Report a wrong result without an account, protected against bots. | [Must]{.badge} | Report stored and mirrored to the triage repository. |
 | FR-REP-02 | Attach versions and engine output to every report; include the input text only with explicit consent. | [Must]{.badge} | Contract test on the payload; consent required. |
@@ -49,7 +49,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 
 ## Quality requirements {#sec-qr}
 
-All numeric targets are [Target]{.badge} until fixed by an ADR after the first baseline (WP-QA-02). The reference device is Chromium with 4× CPU throttling on a "Fast 4G" profile.
+All numeric targets are [Target]{.badge} until fixed by an ADR after the first baseline (WP-QA-02). The reference device is Chromium with 4× CPU throttling on a "Fast 4G" profile. #112 gives QR-07 to QR-11 a work package and a check, which they do not have yet.
 
 | ID | Scenario | Measure | Verified by |
 |------------|----------------------------------------|--------------------------------------------------------------------------------|------------------------|

@@ -4,7 +4,7 @@ Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30�
 
 ::: references
 R1
-: F. W. Pritchett and Khaliq Ahmad Khan. *Urdu Meter: A Practical Handbook*. Online edition, Columbia University.
+: F. W. Pritchett and Khaliq Ahmad Khaliq. *Urdu Meter: A Practical Handbook*. Online edition, <https://franpritchett.com/00ghalib/meterbk/00_intro.html> (formerly at Columbia University).
 
 R2
 : F. W. Pritchett. *A Desertful of Roses: The Urdu Ghazals of Mirza Asadullah Khan Ghalib*. <https://franpritchett.com/00ghalib/> (formerly at Columbia University)

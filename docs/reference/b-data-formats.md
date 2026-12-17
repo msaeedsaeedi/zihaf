@@ -55,8 +55,16 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-25 | Every metre has ≥2 examples before launch. | error at launch |
 | L-26 | Anomalies in the legacy arrays are listed (`anomalies.md`), not silently fixed; every waiver has a note and is still needed. | report; error for waivers |
 | L-27 | IDs kebab-case and unique; enumerations, `family`, `usage` and `legacy_index` well-formed. | error |
+| **Corpora** |  |  |
+| L-30 | Every corpus table parses. | error |
+| L-31 | Line IDs unique; a poem's lines numbered 1 to n. | error |
+| L-32 | Every line cites a pinned Wikisource page in `sources.tsv`, and every page is cited. | error |
+| L-33 | Each Ghalib poem is in the part its hash gives, and in one part only; a poem with a spot-check line stays in development. | error |
+| L-34 | The held-out hash list is exact, and no held-out line appears in another corpus. | error |
+| L-35 | Every broken line comes from a development line, differs from it and names a known change. | error |
+| L-36 | Every correction names a development line, which has its corrected text (ADR-030). | error |
 
-**Running the lint.** `bun run lint:data` checks the lexicon and the catalogue; it is part of `bun run check`, which CI runs on every pull request that touches `packages/` or `data/`.
+**Running the lint.** `bun run lint:data` checks the lexicon, the catalogue and the corpora; it is part of `bun run check`, which CI runs on every pull request that touches `packages/` or `data/`.
 
 **Lexicon baseline.** Legacy rows that break L-04, L-08 or L-09 are listed in `data/lexicon/lint-baseline.tsv` (`id`, `rule`) until a reviewed fix: a listed finding is reported, not an error. Any other finding is an error, and so is a baseline entry that no longer fires, so the list only shrinks. No other rule can be baselined.
 
@@ -122,15 +130,17 @@ Little-endian; every section aligned to 4 bytes; read through typed-array views.
 
 | Part | Layout |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| Header (128 bytes) | Magic `ZLEX`, format version, flags (suffix-merged trie, vowelled forms present), endianness mark, node, edge, entry and reading counts, table of up to 8 sections (id, offset, length) |
-| Alphabet | Letters used in keys; trie edges refer to them by index (\<256) |
-| Nodes | Per node: first edge, edge count, reading-list index (0 = not a word end) |
-| Edges | Per edge: letter index, target node; sorted by letter for binary search |
-| Reading lists | Offsets into the readings array, one range per word |
-| Readings | 12-byte records: weights (2 bits per syllable, up to 16), syllable count, language, flags (kind and boundary features), entry ID |
-| Pattern index | Sorted (weights, entry) pairs for repair suggestions |
+| Header (40 bytes) | Magic `ZLEX`, format version (3), then eight counts: alphabet, nodes, edges, keys, records, metadata bytes, piece units, syllables. The section offsets follow from the counts |
+| Alphabet | Code points of the letters used in keys, ascending; edges refer to them by index |
+| Nodes | Per node: first edge; whether a key ends there |
+| Edges | Per edge: letter index, ascending within a node; target node; number of keys that sort before it, from which a key's index is counted on the way down |
+| Keys | Offsets into the records, one range per key |
+| Records | 12 bytes each: weights (4-bit length, 2 bits per syllable, up to 14); row ID (3-bit origin, number); language set, source, whether read through a parent, whether shadowed, sense, whether it has a syllable split |
+| Metadata | The language sets, as JSON |
+| Pieces, syllables | The distinct letter pieces, and one piece number per weight (R-WGT-090) |
+| Pattern index | Sorted (weights, entry) pairs for repair suggestions; not built yet (WP-ENG-13) |
 
-Lookup walks the trie one letter at a time, binary-searching each node's edges: time proportional to the word length, no allocation.
+Lookup walks the automaton one letter at a time, binary-searching each node's edges: time proportional to the word length, no allocation. The format is defined in `packages/engine/src/lexicon/format.ts`.
 
 ## Operational tables
 

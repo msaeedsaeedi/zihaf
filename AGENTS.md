@@ -14,7 +14,7 @@ bun install && bun run check
 
 `bun run check` runs, through Turborepo, each package's type check, Oxlint, Oxfmt check and tests, and the data lint (`bun run lint:data`). Unchanged packages are replayed from the cache. CI runs the same through the required `ci` check. Run `bun run format` to format.
 
-Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format`, `format:check` and `test` scripts, and `build` where it builds something. Its other jobs are named scripts in its own `package.json`: list them with `bun run --cwd <package>`, and run one with `bun run --cwd <package> <script>`. Do not add path lists or command chains to the root `package.json`; give the package a script and, if Turborepo should run it, a task in `turbo.json`. Packages import each other by name (`@zihaf/data/lexicon`), never by relative path. The legacy oracle (`tools/oracle/`, needs Docker) is the executable definition of parity; see its README.
+Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format` and `format:check` scripts, `test` where it has tests (all but `docs`, `research` and `tools/corpus`), and `build` where it builds something. Its other jobs are named scripts in its own `package.json`: list them with `bun run --cwd <package>`, and run one with `bun run --cwd <package> <script>`. Do not add path lists or command chains to the root `package.json`; give the package a script and, if Turborepo should run it, a task in `turbo.json`. Packages import each other by name (`@zihaf/data/lexicon`), never by relative path. The legacy oracle (`tools/oracle/`, needs Docker) is the executable definition of parity; see its README.
 
 | Path | What |
 |---|---|

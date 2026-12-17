@@ -7,7 +7,7 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 | Area | Standard |
 |--------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | Toolchain | Bun only: `bun install`, `bun run`, `bun test`. One lockfile; Bun version pinned. Clone to green is `bun install && bun run check`. |
-| Package tooling | Per package (ADR-032): each has `typecheck`, `lint`, `format`, `format:check`, `test` and, if it builds, `build`; other jobs are named scripts in its `package.json`. Turborepo runs them in dependency order and caches the results by declared inputs (`turbo.json`, with per-package additions). One shared Oxlint and one Oxfmt configuration. Packages import each other by name through `exports`. |
+| Package tooling | Per package (ADR-032): each has `typecheck`, `lint`, `format`, `format:check`, `test` if it has tests and `build` if it builds; other jobs are named scripts in its `package.json`. Turborepo runs them in dependency order and caches the results by declared inputs (`turbo.json`, with per-package additions). One shared Oxlint and one Oxfmt configuration. Packages import each other by name through `exports`. |
 | Type checking | TypeScript 7 native compiler with the strictest settings, including unchecked index access and exact optional properties. Erasable syntax only (no enums, namespaces or parameter properties) so sources run without a build; isolated declarations in published packages; ES2024 modules only. |
 | Lint and format | Oxlint with type-aware rules; Oxfmt; no `any` outside adapters; no default exports; no unused exports. Optional fields in engine input types are written `field?: T \| undefined`, so schema output fits under `exactOptionalPropertyTypes`. |
 | Dependencies | The engine has none. Every runtime dependency elsewhere is listed with its reason in the package README; adding one needs maintainer approval. |
@@ -23,7 +23,7 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 1. No behaviour without a rule: a change that alters results cites a rule or adds one in the same PR.
 2. Every rule has tests named with its ID; CI fails for a rule without tests (QR-02).
 3. Every lattice edge records the rules that created or changed it.
-4. A bug fix first adds the failing line to the regression corpus.
+4. A bug fix first adds the failing line to the regression corpus; until that file exists (WP-QA-08), to a test.
 
 ## Change classes
 

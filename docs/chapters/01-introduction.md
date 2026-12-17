@@ -28,7 +28,7 @@ Honest when unsure
 
 | Category | Content |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| v1 | Taqti’ (scansion) of lines and poems; islah (diagnosis of metre errors with explanations and repair suggestions); metre reference pages; report-a-mistake flow; offline use; CLI and npm package; agent access through an MCP server. |
+| v1 | Taqti’ (scansion) of lines and poems; islah (diagnosis of metre errors with explanations and repair suggestions); metre reference pages; report-a-mistake flow; offline use; CLI and npm packages; HTTP API; agent access through an MCP server (ADR-023). |
 | Later (v1.x) | Larger metre catalogue; qafiya and radif checks; Devanagari input; in-page agent tools (WebMCP); rhythm playback; opt-in unknown-word collection; public benchmark (ADR-023). |
 | Not planned for v1 | Word lookup (a dictionary view of a word's readings) in the UI, API, MCP and CLI. The lexicon remains internal engine data. May return after v1. |
 | Out of scope | User accounts, saved poems, poetry browsing or publishing, shareable result links, social features, challenges or gamification, Roman-script input, an originality check against published lines, generative AI in the engine (C-08), proprietary data sources. |
@@ -42,7 +42,7 @@ Without accounts or share links, the only user content the system ever stores is
 | Poets and learners | Correct verdicts, clear explanations, speed on a phone | Use the site; send reports |
 | Maintainer | A correct, maintainable, zero-cost system | Owns architecture and reviews |
 | Prosody scholars | Rules that match established aruuz | Their published work settles the rules and the golden corpus (ADR-036) |
-| Original author | Credit, licence respected | Consulted on licence and data provenance (OQ-01) |
+| Original author | Credit, licence respected | Asked about licence and data provenance; no reply (OQ-01, ADR-029) |
 | Contributors | Clear standards, approachable tasks | Data, rules, engine, UI |
 | AI agents | Accurate, versioned answers | MCP server, npm package |
 
@@ -62,4 +62,4 @@ Privacy (QR-10) is a constraint, not a ranked goal: no design may send poem text
 
 ## Name and attribution
 
-Zihaf ([زحاف]{.ur}, the systematic alteration of a metrical foot) is an independent rebuild of `github.com/sayedzeeshan/Aruuz`: new code, written from scratch, that derives its prosody rules, metre catalogue and lexicon from his work and therefore stays under GPL-2.0 (ADR-014). It is not a fork: the repository does not carry the upstream history or source, and the oracle builds the original engine from upstream at a pinned commit. The original author is credited in `NOTICE`, on the site and in this document. Because aruuz.com is still maintained, the relationship between the two projects is agreed with him before public launch (OQ-01).
+Zihaf ([زحاف]{.ur}, the systematic alteration of a metrical foot) is an independent rebuild of `github.com/sayedzeeshan/Aruuz`: new code, written from scratch, that derives its prosody rules, metre catalogue and lexicon from his work and therefore stays under GPL-2.0 (ADR-014). It is not a fork: the repository does not carry the upstream history or source, and the oracle builds the original engine from upstream at a pinned commit. The original author is credited in `NOTICE`, on the site and in this document. He was contacted on 2 December 2026 and has not replied, so Zihaf goes ahead as an independent rebuild; a reply reopens the question (OQ-01, ADR-029).

@@ -19,8 +19,8 @@ Likelihood (L) and impact (I); reviewed when a milestone closes.
 | RSK-11 | WebMCP or Code Mode change or disappear. | [High]{.badge} | [Low]{.badge} | Both deferred after v1 (ADR-023). |
 | RSK-12 | A poet's copyright status differs by country. | [Low]{.badge} | [Med]{.badge} | Public domain in both Pakistan and India; citation per line; remove on request. |
 | RSK-13 | Nastaliq is slow or heavy on low-end phones. | [Med]{.badge} | [Med]{.badge} | Font subsets; Naskh for dense views; measured in BM-INT-02. |
-| RSK-14 | 30% of legacy entries have no language, so final-vowel flexibility may be wrong for Arabic and Persian words among them. | [Med]{.badge} | [Med]{.badge} | Report affected words; frequent ones are looked up first; language inference as a later data task. |
-| RSK-15 | New toolchain majors are young: Bun 1.4 (rewritten in Rust), TypeScript 7 (programmatic API stable only from 7.1), Oxfmt (pre-1.0). | [Med]{.badge} | [Low]{.badge} | Versions pinned; engine uses only web-standard APIs and runs on Node too; cross-runtime golden run in CI; Biome or Node remain drop-in fallbacks. |
+| RSK-14 | 30% of legacy entries have no language, so final-vowel flexibility may be wrong for Arabic and Persian words among them. | [Med]{.badge} | [Med]{.badge} | Report affected words; frequent ones are looked up first in cited dictionaries; an origin is never guessed ([App. @sec-formats]). |
+| RSK-15 | New toolchain majors are young: Bun 1.4 (rewritten in Rust), TypeScript 7 (programmatic API stable only from 7.1), Oxfmt (pre-1.0). | [Med]{.badge} | [Low]{.badge} | Versions pinned; engine uses only web-standard APIs and runs on Node too; cross-runtime golden run (not built yet, #112); Biome or Node remain drop-in fallbacks. |
 | RSK-16 | Some questions have no published answer, so provisional defaults stay in place and some are wrong for Urdu practice. | [Med]{.badge} | [Med]{.badge} | Every provisional default is marked in the rules and the question sheet; benchmarks report results with and without the disputed licences; launch needs no disputed rule (ADR-036). |
 
 ## Known technical debt

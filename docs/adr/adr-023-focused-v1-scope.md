@@ -15,3 +15,5 @@ status: accepted
 **Amended 5 December 2026.** Also out of scope: Roman-script input (C-09), an index of known or published lines (no originality check), and social features, challenges or gamification. Hindi and zamzama metres move into v1 as a Must (FR-TAQ-09).
 
 **Amended 6 December 2026.** Remote MCP and static agent files are v1, so they move from MS-6 into MS-4; MS-6 now holds only the post-v1 agent work (WebMCP, Code Mode).
+
+**Owners, added 17 December 2026.** Each deferred item has a work package in Chapter 15: unknown-word collection WP-DAT-08, WebMCP WP-AGT-03, the Code Mode evaluation WP-AGT-04, rhythm playback WP-WEB-09, the public benchmark WP-QA-05, Devanagari input WP-ENG-18, qafiya and radif WP-ENG-17.
