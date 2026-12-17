@@ -109,6 +109,8 @@ export function lintCatalogue(
         err("L-27", m.id, `superseded_by "${m.supersededBy}" is not a current ${m.group} metre`);
       else if (weights(by.pattern) !== weights(m.pattern))
         err("L-27", m.id, `superseded_by "${m.supersededBy}" has other weights`);
+      else if (by.family !== m.family)
+        err("L-27", m.id, `not in the family of "${m.supersededBy}"`);
       else if (!by.aliases.includes(m.nameUr) && by.nameUr !== m.nameUr)
         err("L-27", m.id, `its name is not an alias of "${m.supersededBy}"`);
       // Only the parity profile reads a superseded entry.

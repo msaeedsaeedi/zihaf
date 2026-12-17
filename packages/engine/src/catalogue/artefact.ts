@@ -197,8 +197,14 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     if (by === undefined || by.supersededBy !== null)
       fail(`metre ${i} supersededBy`, `${m.supersededBy} is not a current metre`);
   });
-  // A family is named by its first metre, so each has one name (L-27).
+  // A family is named by its first metre, so each has one name (L-27). A
+  // superseded entry is in the family of the one that stands, wherever it is.
   metres.forEach((m, i) => {
+    if (m.supersededBy !== null) {
+      if (m.family !== metres[seen.get(m.supersededBy) ?? -1]?.family)
+        fail(`metre ${i} family`, `${m.family} is not the family of ${m.supersededBy}`);
+      return;
+    }
     const at = seen.get(m.family) ?? Number.POSITIVE_INFINITY;
     if (at > i || metres[at]?.family !== m.family)
       fail(`metre ${i} family`, `${m.family} is not the first metre of a family`);

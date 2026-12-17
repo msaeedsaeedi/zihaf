@@ -406,6 +406,7 @@ describe("WP-DAT-03: catalogue lint rejects malformed entries", () => {
       [old, { supersededBy: null }, "L-23"],
       [old, { supersededBy: null }, "R-MTR-040:duplicate"],
       [old, { nameUr: "رمل" }, "L-27"],
+      [old, { family: old }, "L-27"],
     ];
     for (const [id, patch, rule] of cases)
       expect([id, patch, errorsFor(edit(id, patch))]).toEqual([

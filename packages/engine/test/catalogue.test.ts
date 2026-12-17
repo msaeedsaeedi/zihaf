@@ -239,7 +239,7 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004: parity forms", () => {
 describe("#207: entries that differ from legacy's", () => {
   const h = { group: "hindi", usage: null } as const;
   const ms = [
-    metre({ id: "old", pattern: "==/-=", supersededBy: "now" }),
+    metre({ id: "old", pattern: "==/-=", supersededBy: "now", family: "now" }),
     metre({ id: "now", legacyIndex: 1, pattern: "==/-=" }),
     metre({
       id: "cut",
@@ -288,6 +288,9 @@ describe("#207: entries that differ from legacy's", () => {
     expect(err(metre({ supersededBy: "m" }))).toBe(
       "catalogue: metre 0 supersededBy: m is not a current metre",
     );
+    expect(err(metre({ supersededBy: "b" }), metre({ id: "b", legacyIndex: 1 }))).toBe(
+      "catalogue: metre 0 family: m is not the family of b",
+    );
     expect(err({ ...metre(), supersededBy: undefined })).toContain("supersededBy: expected");
     expect(err(metre({ legacyPattern: "=x" }))).toBe(
       'catalogue: metre 0 legacyPattern: "=x" is not a regular pattern',
@@ -314,7 +317,7 @@ describe("#207: entries that differ from legacy's", () => {
           of("added", { legacyIndex: null, usage: null }),
           of("unused", { legacyIndex: 4, usage: 0 }),
           of("used", { legacyIndex: 6 }),
-          of("gone", { legacyIndex: 1, supersededBy: "used" }),
+          of("gone", { legacyIndex: 1, supersededBy: "used", family: "used" }),
         ),
       ),
     );
