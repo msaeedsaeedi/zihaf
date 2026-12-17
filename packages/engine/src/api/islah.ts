@@ -15,6 +15,8 @@ import {
 import { fewestEdits } from "../kernel/errors.ts";
 import type { ImprovedEdge } from "../lattice/improved.ts";
 import type { Costs } from "./costs.ts";
+import type { ImprovedForm } from "../catalogue/improved.ts";
+import type { CatalogueMetre } from "../catalogue/artefact.ts";
 import type { Candidate, Deviation, Place } from "./result.ts";
 
 /**
@@ -38,7 +40,16 @@ export interface IslahInputs {
   readonly words: readonly number[];
   readonly costs: Costs;
   readonly budget: number;
+  /** The line as a fix reads it, as a match gives it; the engine knows how. */
+  reading(
+    metre: CatalogueMetre,
+    form: ImprovedForm,
+    path: readonly number[],
+    read: string,
+  ): Reading;
 }
+
+type Reading = Pick<Candidate, "variant" | "path" | "weights" | "spans" | "feet">;
 
 const NEED = { "=": "a long syllable", "-": "a short syllable" } as const;
 
@@ -64,11 +75,11 @@ export function nearestMetres(x: IslahInputs): Candidate[] {
       const cheapest = Math.min(EDIT_COSTS.sub, EDIT_COSTS.ins, EDIT_COSTS.del);
       const fixed = costs.metrePrior[metre.frequency];
       const bound = n * cheapest + (n > 0 ? EDIT_COSTS.word : 0) + (p.cost ?? 0) + fixed;
-      return [{ p, metre: f.metre, prior: fixed, bound }];
+      return [{ p, metre: f.metre, form: f.form, prior: fixed, bound }];
     })
     .sort((a, b) => a.bound - b.bound);
 
-  const best = new Map<number, Alignment>();
+  const best = new Map<number, Alignment & { readonly form: ImprovedForm }>();
   for (const c of least) {
     // What the pattern must not cost more than: its metre's cost by another
     // form, or the last on a full list. One that ties the last may come
@@ -87,25 +98,54 @@ export function nearestMetres(x: IslahInputs): Candidate[] {
     if (!a) continue;
     const cost = a.cost + c.prior;
     const prev = best.get(c.metre);
-    if (!prev || cost < prev.cost) best.set(c.metre, { ...a, cost });
+    if (!prev || cost < prev.cost) best.set(c.metre, { ...a, cost, form: c.form });
   }
   return [...best.entries()]
     .sort(([m, a], [n, b]) => a.cost - b.cost || m - n)
     .slice(0, MAX_CANDIDATES)
-    .map(([m, a]) => candidate(x, cat.metres[m]?.id ?? "", a));
+    .flatMap(([m, a]) => {
+      const metre = cat.metres[m];
+      return metre ? [candidate(x, metre, a.form, a)] : [];
+    });
 }
 
-function candidate(x: IslahInputs, metreId: string, a: Alignment): Candidate {
+/**
+ * The candidates for a line whose poem has no metre, but whose other lines
+ * mostly fit `families` (R-ISL-020): the metres of those families first, by
+ * what the line and the others would cost together, then the rest of the
+ * line's own nearest.
+ */
+export function othersFirst(
+  families: readonly { readonly others: number; readonly candidates: readonly Candidate[] }[],
+  nearest: readonly Candidate[],
+): Candidate[] {
+  const first = families
+    .flatMap((f) => f.candidates.map((c) => ({ c, cost: c.cost + f.others })))
+    .sort((a, b) => a.cost - b.cost)
+    .map((x) => x.c);
+  const ids = new Set(first.map((c) => c.metreId));
+  return [...first, ...nearest.filter((c) => !ids.has(c.metreId))].slice(0, MAX_CANDIDATES);
+}
+
+function candidate(
+  x: IslahInputs,
+  metre: CatalogueMetre,
+  form: ImprovedForm,
+  a: Alignment,
+): Candidate {
   const place = (s: AlignedSyllable): Place => ({
     word: x.words[s.word] ?? -1,
     syllable: s.syllable,
   });
   const edited = (f: Fix): AlignedSyllable[] => f.syllables.filter((s) => s.op !== "match");
   const [first, ...others] = a.fixes;
+  const read = first?.syllables.map((s) => s.expected ?? "").join("") ?? "";
   return {
-    metreId,
+    metreId: metre.id,
     cost: a.cost,
     edits: first?.edits ?? 0,
+    ...x.reading(metre, form, first?.path ?? [], read),
+    read,
     alignment: first?.syllables.map((s) => s.op) ?? [],
     deviations: (first ? edited(first) : []).map((s): Deviation => ({
       ...place(s),

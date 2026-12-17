@@ -40,14 +40,16 @@ import { lettersByWeight } from "../weights/letters.ts";
 import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } from "./config.ts";
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
-import { nearestMetres } from "./islah.ts";
-import { mostInOneFamily, poemResult } from "./poem.ts";
+import { nearestMetres, othersFirst } from "./islah.ts";
+import { familiesOfMost, mostInOneFamily, poemResult } from "./poem.ts";
 import { type ImpliedMatch, MAX_MISSING, mayLackZer, missingOn, missingZer } from "./zer.ts";
 import type {
   Confidence,
   DiagnosticResult,
   FreeLine,
   FreeVerse,
+  Candidate,
+  IslahBasis,
   IslahResult,
   Level,
   LineResult,
@@ -122,7 +124,22 @@ export interface Engine {
    * `focus` is a line index; by default the first line off the poem's metre,
    * or without one the first that does not fit.
    */
-  islah(lines: readonly string[], focus?: number, overrides?: Partial<EngineConfig>): IslahResult;
+  islah(
+    lines: readonly string[],
+    focus?: number,
+    overrides?: Partial<EngineConfig>,
+    fixed?: readonly PoemFixedReading[],
+  ): IslahResult;
+  /**
+   * `islah` for a poem already scanned with `overrides` and `fixed`, for a
+   * caller that keeps its results (FR-TAQ-04).
+   */
+  diagnose(
+    poem: PoemResult,
+    focus?: number,
+    overrides?: Partial<EngineConfig>,
+    fixed?: readonly PoemFixedReading[],
+  ): IslahResult;
   /** Catalogue entries in catalogue order, optionally by group and a text query. */
   metres(group?: MetreGroup, query?: string): MetreEntry[];
   /** One entry by its stable ID, or null. */
@@ -819,13 +836,13 @@ export function createEngine(
     };
   }
 
-  function islah(
-    lines: readonly string[],
+  function diagnose(
+    poem: PoemResult,
     focus?: number,
     overrides?: Partial<EngineConfig>,
+    fixed: readonly PoemFixedReading[] = [],
   ): IslahResult {
     const c = resolve(base, overrides);
-    const poem = scanPoem(lines, overrides);
     const results = poem.lines;
     const at =
       focus !== undefined && Number.isInteger(focus) && focus >= 0 && focus < results.length
@@ -840,7 +857,12 @@ export function createEngine(
     // the poem's (poemResult), and is named in the parity profile too.
     const target = poem.dominant?.margin === "clear" ? poem.dominant : null;
     const poemMetre = c.metre ?? target?.metreId ?? null;
-    const context = { poemMetre, hedged: poemMetre === null };
+    // Free verse has no metre for its lines to share.
+    const others =
+      poemMetre === null && !poem.free ? familiesOfMost(results.filter((_, i) => i !== at)) : [];
+    const basis: IslahBasis =
+      c.metre !== null ? "pin" : target ? "poem" : others.length > 0 ? "others" : "line";
+    const context = { basis, poemMetre, hedged: poemMetre === null };
     if (c.profile === "parity")
       return {
         line: { ...line, diagnostics: [...line.diagnostics, notBuilt("islah")] },
@@ -848,11 +870,35 @@ export function createEngine(
         candidates: [],
       };
     // Nothing is said of a line that was not checked (R-RNK-040).
-    const t = line.level === "notChecked" ? undefined : traceLine(line.input, c, target?.family);
+    if (line.level === "notChecked") return { line, ...context, candidates: [] };
+    const own = fixed.filter((f) => f.line === at);
+    const nearest = (family?: string): Candidate[] => {
+      const t = traceLine(line.input, c, family, own);
+      if (!t) return [];
+      return nearestMetres({
+        ...t,
+        costs: c.costs,
+        budget: c.islahBudget,
+        reading: (metre, form, path, read) => {
+          const variant = VARIANT[form] ?? "base";
+          const n = line.words.length;
+          return {
+            variant,
+            path: widenPath(n, t.words, readingPath(t.lattice, path)),
+            weights: pathWeights(t.lattice, path),
+            spans: widenSpans(n, t.words, pathSpans(t.lattice, path)),
+            feet: alignFeet(metre, feetById, variant, read),
+          };
+        },
+      });
+    };
     return {
       line,
       ...context,
-      candidates: t ? nearestMetres({ ...t, costs: c.costs, budget: c.islahBudget }) : [],
+      candidates: othersFirst(
+        others.map((f) => ({ others: f.cost, candidates: nearest(f.family) })),
+        nearest(target?.family),
+      ),
     };
   }
 
@@ -863,7 +909,9 @@ export function createEngine(
     versions: versionsFor(base),
     scanLine,
     scanPoem,
-    islah,
+    diagnose,
+    islah: (lines, focus, overrides, fixed) =>
+      diagnose(scanPoem(lines, overrides, fixed), focus, overrides, fixed),
     traceImproved: (text, overrides) =>
       traceLine(text, resolve(base, { ...overrides, profile: "improved" })),
     metres: (group, query) => {

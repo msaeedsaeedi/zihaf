@@ -4,6 +4,7 @@
 // grid of words over syllable cells with their feet. Pure, so the tests
 // check it against engine results without a browser.
 import type {
+  Candidate,
   FreeLine,
   LineResult,
   MetreEntry,
@@ -27,9 +28,10 @@ export function poemLines(lines: readonly string[]): PoemLine[] {
 }
 
 /**
- * Readings the user chose (FR-TAQ-06), kept by the line's text: an edit to a
- * line drops its choices, because word indices may no longer mean the same
- * words; other lines keep theirs, wherever they move.
+ * Readings the user chose (FR-TAQ-06), kept by the line's text: an edited line
+ * is without its choices, because word indices may no longer mean the same
+ * words, and has them again when Undo brings the text back. Other lines keep
+ * theirs, wherever they move.
  */
 export type Fixes = ReadonlyMap<string, ReadonlyMap<number, number>>;
 
@@ -60,12 +62,6 @@ export function resultKey(text: string, pin: string | null, fixes: Fixes): strin
   return JSON.stringify([text, pin, own]);
 }
 
-/** Choices whose line is still in the poem; the rest are dropped. */
-export function keepFixes(fixes: Fixes, lines: readonly PoemLine[]): Fixes {
-  const texts = new Set(lines.map((l) => l.text));
-  return new Map([...fixes].filter(([text]) => texts.has(text)));
-}
-
 /**
  * The pin after a metre page's link (WP-WEB-05): the linked metre when the
  * catalogue has it; otherwise the pin the user had, untouched.
@@ -94,7 +90,16 @@ export interface Cell {
   readonly joined: boolean;
   /** The letters are shared out by rule, not the lexicon's split (R-WGT-091); the view says so. */
   readonly byRule: boolean;
+  /**
+   * What breaks the line here (R-ISL-010): a wrong weight, a syllable the
+   * metre needs and the line lacks (an empty cell), or one too many.
+   */
+  readonly edit: Edit | null;
+  /** The weight the metre needs, at a `sub` or an `ins`. */
+  readonly needs: Weight | null;
 }
+
+export type Edit = Candidate["deviations"][number]["operation"];
 
 export interface GridWord {
   readonly word: number;
@@ -165,6 +170,9 @@ export const freeGrid = (line: LineResult, free: FreeLine): Grid | null =>
     (f) => (f === 0 && free.startsInFoot) || (f === free.feet.length - 1 && free.endsInFoot),
   );
 
+const footOf = (feet: MetreMatchResult["feet"], at: number): number =>
+  feet?.findIndex((f) => at >= f.first && at <= f.last) ?? -1;
+
 function lay(
   line: LineResult,
   match: Pick<MetreMatchResult, "path" | "weights" | "spans" | "feet">,
@@ -172,8 +180,6 @@ function lay(
   broken: (foot: number) => boolean = () => false,
 ): Grid | null {
   if (!match.spans || !match.weights || !match.path) return null;
-  const footOf = (at: number): number =>
-    match.feet?.findIndex((f) => at >= f.first && at <= f.last) ?? -1;
   const letters = lineLetters(line, match);
   const words = line.words.map((w: WordAnalysis, word): GridWord => {
     const span = match.spans?.[word] ?? { start: 0, end: 0, rules: [] };
@@ -184,10 +190,12 @@ function lay(
         at,
         weight: read[at] ?? null,
         flexible: match.weights?.[at] === "x",
-        foot: footOf(at),
+        foot: footOf(match.feet, at),
         letters: shown[at - span.start]?.letters ?? null,
         joined: shown[at - span.start]?.joined ?? false,
         byRule: shown[at - span.start]?.byRule ?? false,
+        edit: null,
+        needs: null,
       });
     return {
       word,
@@ -207,6 +215,191 @@ function lay(
     last: f.last,
   }));
   return { words, feet };
+}
+
+/**
+ * The grid of a line that breaks its metre (FR-ISL-02): the line as its
+ * cheapest fix reads it, each break in its place. Columns are the
+ * alignment's, so a missing syllable has an empty one.
+ */
+export function brokenGrid(line: LineResult, c: Candidate): Grid | null {
+  const own = lay(
+    line,
+    { ...c, feet: null },
+    Array.from(c.weights, () => null),
+  );
+  if (!own) return null;
+  const cellAt = new Map(own.words.flatMap((w) => w.cells.map((x) => [x.at, x] as const)));
+  const wordAt = new Map(own.words.flatMap((w) => w.cells.map((x) => [x.at, w.word] as const)));
+  const cells = own.words.map((): Cell[] => []);
+  /** The column of each of the metre's syllables. */
+  const columns: number[] = [];
+  let at = 0;
+  let edit = 0;
+  c.alignment.forEach((op, column) => {
+    const need = op === "del" ? null : (c.read[columns.length] as Weight);
+    const deviation = op === "match" ? undefined : c.deviations[edit++];
+    if (op !== "del") columns.push(column);
+    const common = {
+      at: column,
+      foot: op === "del" ? -1 : footOf(c.feet, columns.length - 1),
+      edit: op === "match" ? null : op,
+      needs: op === "match" ? null : need,
+    };
+    if (op === "ins") {
+      cells[deviation?.word ?? -1]?.push({
+        ...common,
+        weight: null,
+        flexible: false,
+        letters: null,
+        joined: false,
+        byRule: false,
+      });
+      return;
+    }
+    const cell = cellAt.get(at);
+    const has = c.weights[at];
+    if (cell)
+      cells[wordAt.get(at) ?? -1]?.push({
+        ...cell,
+        ...common,
+        weight: op === "match" ? need : has === "x" ? null : (has as Weight),
+      });
+    at++;
+  });
+  // A column no word holds would leave a hole: the diagnosis is not this line's.
+  if (cells.flat().length !== c.alignment.length) return null;
+  return {
+    words: own.words.map((w, i) => ({ ...w, cells: cells[i] ?? [] })),
+    feet: (c.feet ?? []).map((f) => ({
+      broken: false,
+      nameUr: f.nameUr,
+      nameEn: f.nameEn,
+      first: columns[f.first] ?? 0,
+      last: columns[f.last] ?? 0,
+    })),
+  };
+}
+
+/**
+ * The words with their own weights and no metre, for a line nothing else
+ * is known of: its readings can still be seen and chosen. Each word is in the
+ * user's reading, or else its first.
+ */
+export function plainGrid(
+  line: LineResult,
+  chosen: ReadonlyMap<number, number> | undefined,
+): Grid | null {
+  const path = line.words.map((w, i) => (w.readings.length === 0 ? -1 : (chosen?.get(i) ?? 0)));
+  let weights = "";
+  const spans = line.words.map((w, i) => {
+    const r = w.readings[path[i] ?? -1];
+    const start = weights.length;
+    weights += r?.weights ?? "";
+    return { start, end: weights.length, rules: [...(r?.rules ?? [])] };
+  });
+  if (weights === "") return null;
+  return lay(
+    line,
+    { path, weights, spans, feet: null },
+    Array.from(weights, (w) => (w === "x" ? null : (w as Weight))),
+  );
+}
+
+/** One place where a line breaks, for a sentence about it. */
+export interface Break {
+  readonly word: string;
+  readonly edit: Edit;
+  readonly needs: Weight | null;
+  /** How many syllables of the word break so. */
+  readonly times: number;
+}
+export function breaks(line: LineResult, c: Candidate): Break[] {
+  const same = Map.groupBy(c.deviations, (d) => `${d.word} ${d.operation} ${d.expected}`);
+  return [...same.values()].flatMap((ds) =>
+    ds.slice(0, 1).map((d) => ({
+      word: line.words[d.word]?.surface ?? "",
+      edit: d.operation,
+      needs: d.expected,
+      times: ds.length,
+    })),
+  );
+}
+
+/**
+ * The words that may be at fault, the first fix's and then the ties'
+ * (R-ISL-030), each fix one entry: nothing in the weights says which.
+ */
+export const suspects = (line: LineResult, c: Candidate): string[] => [
+  ...new Set(
+    [c.deviations, ...c.ties].map((fix) =>
+      [...new Set(fix.map((p) => p.word))].map((w) => line.words[w]?.surface ?? "").join(" + "),
+    ),
+  ),
+];
+
+/** The verse as edited: its lines, and an ID for each that it keeps as others come and go. */
+export interface Doc {
+  readonly lines: readonly string[];
+  readonly ids: readonly number[];
+}
+
+/**
+ * `lines` after an edit, with the IDs of `doc`: lines unchanged at the start
+ * and the end keep theirs, the edited ones between keep theirs in order, and
+ * lines added get new ones. So what the user opened on a line stays open as
+ * the line, or one above it, is edited.
+ */
+export function editDoc(doc: Doc, lines: readonly string[]): Doc {
+  const now = lines.length === 0 ? [""] : lines;
+  const [was, n] = [doc.lines.length, now.length];
+  let head = 0;
+  while (head < Math.min(was, n) && doc.lines[head] === now[head]) head++;
+  let tail = 0;
+  while (tail < Math.min(was, n) - head && doc.lines[was - 1 - tail] === now[n - 1 - tail]) tail++;
+  let next = Math.max(-1, ...doc.ids) + 1;
+  return {
+    lines: now,
+    ids: now.map((_, i) => {
+      const from = i >= n - tail ? was - (n - i) : i < was - tail ? i : -1;
+      return doc.ids[from] ?? next++;
+    }),
+  };
+}
+
+/**
+ * An empty verse in place of `doc`. Its line is a new row, so a taqti opened
+ * on the old verse is not open on the next one, and is again after Undo.
+ */
+export const clearDoc = (doc: Doc): Doc => editDoc({ lines: [], ids: doc.ids }, [""]);
+
+/** What Undo goes back to: `doc` and when it was left. */
+export interface Past {
+  readonly doc: Doc;
+  readonly at: number;
+}
+const MAX_PAST = 200;
+/** Keystrokes closer than this are undone together. */
+export const UNDO_PAUSE_MS = 800;
+
+/**
+ * The undo history once `before` has become `after` at time `at`. Typing in
+ * one line without a pause is one step; adding, removing or clearing lines
+ * is always a step of its own.
+ */
+export function remember(past: readonly Past[], before: Doc, after: Doc, at: number): Past[] {
+  const changed = after.lines.flatMap((l, i) => (l === before.lines[i] ? [] : [i]));
+  if (changed.length === 0 && after.lines.length === before.lines.length) return [...past];
+  const last = past.at(-1);
+  const typing =
+    last !== undefined &&
+    at - last.at < UNDO_PAUSE_MS &&
+    changed.length === 1 &&
+    [last.doc, after].every((d) => d.lines.length === before.lines.length) &&
+    last.doc.lines.every((l, i) => i === changed[0] || l === before.lines[i]);
+  return typing
+    ? [...past.slice(0, -1), { doc: last.doc, at }]
+    : [...past, { doc: before, at }].slice(-MAX_PAST);
 }
 
 export type Notation = "marks" | "digits";
@@ -230,10 +423,10 @@ export function showWeights(weights: string, notation: Notation): string {
  * khafif's `=-==` and `--==`); the view names each once and shows the
  * entry that matched best.
  */
-export function distinctMatches(
-  matches: readonly MetreMatchResult[],
+export function distinctMatches<T extends { readonly metreId: string }>(
+  matches: readonly T[],
   nameOf: (id: string) => string,
-): MetreMatchResult[] {
+): T[] {
   const seen = new Set<string>();
   return matches.filter((m) => {
     const name = nameOf(m.metreId);
@@ -283,6 +476,8 @@ export interface PoemSummary {
    * view waits for a pause before it says this.
    */
   readonly apart: boolean;
+  /** The metres those two lines are in, to hold both to either. */
+  readonly apartIn: readonly string[];
   /** Every line fits, in the poem's metre or foot. */
   readonly allFit: boolean;
   /** The first line off the poem's metre or foot, or without one the first that fits none; -1 for no such line. */
@@ -303,12 +498,15 @@ export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null
   const { dominant, free, outliers, lines, missingZer } = poem;
   const settled = dominant !== null || free !== null;
   const checked = lines.filter((l) => l.level !== "notChecked");
+  const apart =
+    !settled && checked.length === 2 && checked.every((l) => l.level === "fits") && !pinned;
   const s: PoemSummary = {
     metreId: pinned ? null : (dominant?.metreId ?? null),
     foot: free && { nameUr: free.nameUr, nameEn: free.nameEn },
     close: !pinned && dominant?.margin === "close",
     none: !settled && checked.length > 2,
-    apart: !settled && checked.length === 2 && checked.every((l) => l.level === "fits"),
+    apart,
+    apartIn: apart ? checked.flatMap((l) => l.matches[0]?.metreId ?? []) : [],
     allFit:
       settled &&
       outliers.length === 0 &&

@@ -166,7 +166,13 @@ export const Candidate = named(
     metreId: text,
     cost: z.number().nonnegative(),
     edits: count,
+    variant: z.enum(["base", "finalShort", "caesuraShort", "both"]),
+    path: z.array(z.int().min(-1)),
+    weights,
+    spans: z.array(WordSpan),
     alignment: z.array(z.enum(["match", "sub", "ins", "del"])),
+    read: weights,
+    feet: z.array(Foot).nullable(),
     deviations: z.array(
       z.strictObject({
         word: count,
@@ -188,6 +194,7 @@ export const IslahResult = named(
   "IslahResult",
   z.strictObject({
     line: LineResult,
+    basis: z.enum(["pin", "poem", "others", "line"]),
     poemMetre: text.nullable(),
     hedged: z.boolean(),
     candidates: z.array(Candidate),
@@ -239,6 +246,7 @@ export const IslahInput = named(
     islahBudget: count.exactOptional(),
     profile,
     metre: text.exactOptional(),
+    fixed: z.array(FixedReading).exactOptional(),
   }),
 );
 export const ListMetresInput = named(

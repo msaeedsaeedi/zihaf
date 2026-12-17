@@ -11,7 +11,6 @@ import {
   type Engine,
   type EngineConfig,
   type IslahInput,
-  OPERATIONS,
   type PoemResult,
   resolveConfig,
   type ScanInput,
@@ -81,8 +80,9 @@ function inputProblem(r: Run): string | null {
 }
 
 /** The overrides an operation's input sets (as OPERATIONS[op].run passes them). */
-function overridesOf(input: ScanInput): Partial<EngineConfig> {
+function overridesOf(input: ScanInput & IslahInput): Partial<EngineConfig> {
   return {
+    ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
     ...(input.profile && { profile: input.profile }),
     ...(input.metreGroups && { metreGroups: input.metreGroups }),
     ...(input.metre !== undefined && { metre: input.metre }),
@@ -97,6 +97,8 @@ export function createHost(deps: HostDeps): Host {
   let cache: LineCache = createLineCache();
   let failed: string | undefined;
   let started = false;
+  /** The last poem scanned: the view diagnoses its lines one after another. */
+  let scanned: { readonly key: string; readonly result: PoemResult } | undefined;
   /** The request waiting to run; at most one (latest wins). */
   let waiting: Run | undefined;
   /** The request running, and whether it has been superseded or cancelled. */
@@ -110,6 +112,8 @@ export function createHost(deps: HostDeps): Host {
   async function scanPoem(e: Engine, input: ScanInput, self: { stop?: ErrorCode }) {
     const overrides = overridesOf(input);
     const key = configHash(resolveConfig(e.config, overrides));
+    const poemKey = JSON.stringify([key, input.lines, input.fixed ?? []]);
+    if (scanned?.key === poemKey) return { result: scanned.result, computed: 0 };
     let computed = 0;
     let since = now();
     const lines = [];
@@ -135,6 +139,7 @@ export function createHost(deps: HostDeps): Host {
     // The poem's metre is chosen again from the kept lines (R-POEM-010). A
     // test keeps this equal to the engine's own scanPoem.
     const result: PoemResult = e.poemOf(lines, overrides, input.fixed);
+    scanned = { key: poemKey, result };
     return { result, computed };
   }
 
@@ -145,15 +150,14 @@ export function createHost(deps: HostDeps): Host {
       const problem = inputProblem(r);
       if (problem !== null) return error(r.id, "input", problem);
       try {
-        if (r.op === "scanPoem") {
-          const out = await scanPoem(e, r.input as ScanInput, self);
-          if (out === null || self.stop) return error(r.id, self.stop ?? "superseded", "replaced");
-          deps.post({ type: "result", id: r.id, op: r.op, ...out });
-        } else {
+        const out = await scanPoem(e, r.input, self);
+        if (out === null || self.stop) return error(r.id, self.stop ?? "superseded", "replaced");
+        if (r.op === "scanPoem") deps.post({ type: "result", id: r.id, op: r.op, ...out });
+        else {
+          // A test keeps this equal to the operation table's islah.
           const input = r.input as IslahInput;
-          const result = OPERATIONS.islah.run(e, input);
-          if (self.stop) return error(r.id, self.stop, "replaced");
-          deps.post({ type: "result", id: r.id, op: r.op, result, computed: input.lines.length });
+          const result = e.diagnose(out.result, input.focus, overridesOf(input), input.fixed);
+          deps.post({ type: "result", id: r.id, op: r.op, result, computed: out.computed });
         }
       } catch (err) {
         // A bad configuration value is the caller's; anything else is ours.

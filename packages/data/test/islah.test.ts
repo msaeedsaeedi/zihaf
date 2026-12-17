@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createEngine, type Engine, OPERATIONS } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/model.ts";
-import type { Word } from "../src/generated/index.ts";
+import { acceptedForms, fitsForm, type Word } from "../src/generated/index.ts";
 import {
   type BrokenLine,
   breakVerse,
@@ -138,6 +138,137 @@ describe("R-ISL-020: the metre a line is held to", () => {
     expect(() => OPERATIONS.islah.run(engine, { lines: [l.text], metre: "none" })).toThrow(
       RangeError,
     );
+  });
+});
+
+describe("FR-ISL-02: the line as a fix reads it", () => {
+  test("path, weights, spans, alignment and the metre's weights agree, and the metre has that form", () => {
+    const seen = new Set<string>();
+    for (const l of generated) {
+      const r = engine.islah([l.text], 0, { metre: l.metre });
+      const c = r.candidates[0];
+      const m = metres.find((x) => x.id === l.metre);
+      if (!c || !m) throw new Error(`no fix: ${l.id}`);
+      expect(c.path.length).toBe(r.line.words.length);
+      expect(c.spans.length).toBe(r.line.words.length);
+      expect(c.spans.at(-1)?.end).toBe(c.weights.length);
+      let [at, need, edit] = [0, 0, 0];
+      for (const op of c.alignment) {
+        seen.add(op);
+        const has = c.weights[at];
+        const wants = c.read[need];
+        const d = op === "match" ? undefined : c.deviations[edit++];
+        if (op === "match") expect(has === "x" || has === wants).toBe(true);
+        if (op === "sub") expect([has === wants, d?.expected]).toEqual([false, wants as "="]);
+        if (op === "ins") expect(d?.expected).toBe(wants as "=");
+        if (op === "del") expect(d?.expected).toBe(null);
+        if (d && op !== "ins") {
+          const span = c.spans[d.word];
+          expect(at).toBe((span?.start ?? -1) + d.syllable);
+          expect(at).toBeLessThan(span?.end ?? -1);
+        }
+        if (op !== "ins") at++;
+        if (op !== "del") need++;
+      }
+      expect([at, need, edit]).toEqual([c.weights.length, c.read.length, c.deviations.length]);
+      // The generator's own forms, not the matcher's.
+      expect(acceptedForms(m, "improved").some((f) => fitsForm(c.read, f.segments.join("")))).toBe(
+        true,
+      );
+      expect(c.feet?.at(-1)?.last).toBe(c.read.length - 1);
+    }
+    expect([...seen].sort()).toEqual(["del", "ins", "match", "sub"]);
+  });
+
+  test("with no edits it is the scan's match", () => {
+    const line = verse.find((v) => engine.scanLine(v).level === "fits") ?? "";
+    const r = engine.islah([line], 0, { islahBudget: 0 });
+    const [c, m] = [r.candidates[0], r.line.matches[0]];
+    expect([c?.path, c?.weights, c?.spans, c?.feet, c?.variant]).toEqual([
+      m?.path,
+      m?.weights,
+      m?.spans,
+      m?.feet,
+      m?.variant,
+    ] as never);
+  });
+});
+
+describe("FR-TAQ-06: islah reads a word as the user chose", () => {
+  // A reading of line one that its metre cannot take: the scan then fails.
+  const line = "دلِ ناداں تجھے ہوا کیا ہے";
+  const other = "آخر اس درد کی دوا کیا ہے";
+  const metre = "khafif-musaddas-makhbun-mahzuf";
+  const broken = (): { word: number; reading: number } => {
+    const words = engine.scanLine(line).words;
+    for (const [word, w] of words.entries())
+      for (const reading of w.readings.keys())
+        if (
+          engine.scanPoem([line], { metre }, [{ line: 0, word, reading }]).lines[0]?.level ===
+          "noFit"
+        )
+          return { word, reading };
+    throw new Error("every reading fits");
+  };
+  test("the fix keeps the chosen reading, and the line is the scan's with it", () => {
+    const f = broken();
+    const r = OPERATIONS.islah.run(engine, {
+      lines: [other, line],
+      focus: 1,
+      metre,
+      fixed: [{ line: 1, ...f }],
+    });
+    expect(r.line.level).toBe("noFit");
+    expect(r.candidates[0]?.path[f.word]).toBe(f.reading);
+    expect(r.candidates[0]?.edits).toBeGreaterThan(0);
+    // The choice is line one's: on the other line it changes nothing.
+    const without = engine.islah([other, line], 1, { metre });
+    expect(engine.islah([other, line], 1, { metre }, [{ line: 0, ...f }]).candidates).toEqual(
+      without.candidates,
+    );
+    expect(without.candidates[0]?.edits).toBe(0);
+  });
+});
+
+describe("R-ISL-020: a poem with no metre, and the line's neighbours", () => {
+  const sound = "دلِ ناداں تجھے ہوا کیا ہے";
+  const bad = "آخر اس بہت درد کی دوا کیا ہے";
+  const family = (id: string | undefined): string | undefined =>
+    metres.find((m) => m.id === id)?.family;
+  const fits = (l: string): Set<string> => new Set(engine.scanLine(l).matches.map((m) => m.family));
+
+  test("one misra of a sher broken: the metres the other fits come first", () => {
+    for (const [lines, at] of [
+      [[sound, bad], 1],
+      [[bad, sound], 0],
+    ] as const) {
+      const r = engine.islah(lines, at);
+      expect([r.basis, r.poemMetre, r.hedged]).toEqual(["others", null, true]);
+      expect(fits(sound).has(family(r.candidates[0]?.metreId) ?? "")).toBe(true);
+      expect(family(r.candidates[0]?.metreId)).toBe("khafif-musaddas-makhbun-mahzuf");
+      // The rest are the line's own nearest, each metre once.
+      const ids = r.candidates.map((c) => c.metreId);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.length).toBeLessThanOrEqual(10);
+    }
+    // On its own it goes to a metre the sher is not in.
+    const alone = engine.islah([bad], 0);
+    expect(alone.basis).toBe("line");
+    expect(fits(sound).has(family(alone.candidates[0]?.metreId) ?? "")).toBe(false);
+  });
+
+  test("the basis names what the line is held to", () => {
+    const pinned = engine.islah([sound, bad], 1, { metre: "khafif-musaddas-makhbun-mahzuf" });
+    expect([pinned.basis, pinned.hedged]).toEqual(["pin", false]);
+    const poem = engine.islah([sound, "آخر اس درد کی دوا کیا ہے", bad], 2);
+    expect([poem.basis, poem.hedged]).toEqual(["poem", false]);
+    // Neighbours that fit nothing, or are not checked, say nothing.
+    expect(engine.islah([bad, bad, ""], 1).basis).toBe("line");
+    // Nor do the lines of free verse: what metre they have the length of is chance.
+    const sher = engine.scanPoem([sound, bad]);
+    const foot = { footId: "x", nameUr: "", nameEn: "", group: "regular" } as const;
+    expect(engine.diagnose(sher, 1).basis).toBe("others");
+    expect(engine.diagnose({ ...sher, free: { ...foot, lines: [] } }, 1).basis).toBe("line");
   });
 });
 

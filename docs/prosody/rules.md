@@ -1147,11 +1147,11 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Status | proposed; built (WP-ENG-08, WP-ENG-07). The parity profile names the pin but has no diagnosis yet (R-ISL-001, #32). |
 | Profiles | both |
 | Source | FR-ISL-04; §6 "Target first". |
-| Statement | A line is diagnosed against the metre the user pinned, or else the poem's. With neither, the diagnosis is hedged. |
+| Statement | A line is diagnosed against the metre the user pinned, or else the poem's. With neither, the diagnosis is hedged, and the metres that the other lines fit come first (ADR-037). |
 | Applies | Every islah call. |
-| Effect | With a pin (R-RNK-060) the result names that metre alone as `poemMetre` and `hedged` is false. Without one, if the poem has a metre by a clear margin (R-POEM-010), `poemMetre` is that metre, `hedged` is false, and the metres of its family are listed. Otherwise, a close margin included, `hedged` is true and the nearest metres are listed. The line in focus is by default the poem's first outlier, or without one the first line that does not fit. |
+| Effect | With a pin (R-RNK-060) the result names that metre alone as `poemMetre` and `hedged` is false. Without one, if the poem has a metre by a clear margin (R-POEM-010), `poemMetre` is that metre, `hedged` is false, and the metres of its family are listed. Otherwise, a close margin included, `hedged` is true. Then, except in free verse, the families that the most of the other checked lines fit, if more than half of them do, are listed first, by the line's cost and theirs together, and the line's own nearest metres after them. `basis` says which of these it was: `pin`, `poem`, `others` or `line`. At most ten metres are listed. The line in focus is by default the poem's first outlier, or without one the first line that does not fit. |
 | Cost | None. |
-| Examples | A metre guessed from one broken line is often wrong: see `docs/evidence/generated-corpora.md`, "Islah". |
+| Examples | A sher with one broken line has no metre of its own (R-POEM-010), so the broken line is held first to the metres of the other. A metre guessed from one broken line is often wrong: see `docs/evidence/generated-corpora.md`, "Islah" and "In a sher". |
 | Tests | `packages/data/test/islah.test.ts`, `packages/data/test/poem.test.ts`; names contain `R-ISL-020`. Measured with the poem as context in `docs/evidence/generated-corpora.md`. |
 
 #### R-ISL-030 Tied fixes
