@@ -89,7 +89,7 @@ UTF-8 TSV with a header row, in `data/catalogue/`: `feet.tsv` and `metres.tsv`, 
 | `name_ur`, `name_en`, `aliases` | Legacy name, its romanisation, other names for the same pattern in other traditions or tools |
 | `family` | ID of the family's first metre; variants within a family are never an error between each other. Derived from `legacy_id`, except where legacy gives one ID to unrelated metres. |
 | `zihafat` | Romanised alterations from the name (سالم omitted) |
-| `frequency` | common, occasional or rare; enters the metre prior. Today legacy `usage` 0 is rare and everything else common; classes from the handbook's list are proposed (OQ-14, #207). |
+| `frequency` | common, occasional or rare; enters the metre prior. Today legacy `usage` 0 is rare and everything else common; classes from the handbook's list are decided and not built yet (OQ-14, #207). |
 | `feet` | Foot IDs |
 | `caesura` | Foot counts after which a caesura falls |
 | `pattern` | Full pattern; must equal the feet joined with `/` and `+` |

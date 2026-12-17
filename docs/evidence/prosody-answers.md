@@ -219,7 +219,7 @@ T04 and T05: Pritchett gives both ghazals (1736 and 7) this metre. Both lines no
 
 The boundary with prose. The handbook gives marks and no test: great length, a last long, shorts in pairs, lines of a poem that all differ. Searched: handbook §6.2 and ch. 7; Thiesen ch. XXIV; Faruqi 6.17; Deo and Kiparsky [R59].
 
-**Proposed, for the maintainer to decide:** keep the pattern for a line alone. Allow the two rare forms, at a cost, only in a poem whose metre is already this one, by its other lines or a pin. On any line, syncopation alone raised the broken lines accepted from 4.3% to 25.5% (ADR-031). Not built (#208).
+**Decided by the maintainer, 17 December 2026:** keep the pattern for a line alone. Allow the two rare forms, at a cost, only in a poem whose metre is already this one, by its other lines or a pin. On any line, syncopation alone raised the broken lines accepted from 4.3% to 25.5% (ADR-031). Not built (#208).
 
 The two mismatches ADR-031 left open: two entries let the last long split. Every source has the line end in a long, so the entries are wrong (#207).
 
@@ -227,7 +227,7 @@ The two mismatches ADR-031 left open: two entries let the last long split. Every
 
 **Answered: ہزج مثمن اشتر first.** The handbook names the pattern so (§6.1, #20). Faruqi 6.15 (p. 96, scan 50) lists مقتضب among the metres so little used in Urdu that one need not know them. The catalogue already shows ہزج and keeps the other name as an alias.
 
-The same question arises once more in the catalogue, unasked: `==-/=-==//==-/=-==` has two entries. The handbook calls it مضارع مثمن اخرب (#4); the entry with the caesura is named رمل مثمن مشکول مسکن. **Proposed:** show the handbook's name, with the other as an alias (#207).
+The same question arises once more in the catalogue, unasked: `==-/=-==//==-/=-==` has two entries. The handbook calls it مضارع مثمن اخرب (#4); the entry with the caesura is named رمل مثمن مشکول مسکن. **Decided by the maintainer, 17 December 2026:** show the handbook's name, with the other as an alias. Not built (#207).
 
 ## B3. Variants inside a family
 
@@ -273,7 +273,7 @@ So the note for such a line names the variant, never a fault. R-POEM-010 already
 
 **The handbook's 37 against the catalogue** 34 are there, all marked common now: 33 by the same pattern (compared by script), and #6, whose flexible form is the catalogue's zamzama metre of eight feet: 16 longs, each odd one replaceable by two shorts. Missing: #12 in eight feet (its four-foot form is there), #13 and #31.
 
-**Proposed, for the maintainer to decide:** common for the handbook's metres but #6, the forms it allows in them, rubai and Mir's metre; rare for every other metre. Of the 129 regular metres that leaves 41 common and 88 rare, where 13 are rare now, and the zamzama metres become rare too; *occasional* left unused. One poet's count cannot fill a middle class for Urdu: کامل is 0.2% of Mir and "quite common" for Thiesen. T. Grahame Bailey's count over some 400 poems (1939, named by Deo and Kiparsky) could not be opened.
+**Decided by the maintainer, 17 December 2026:** common for the handbook's metres but #6, the forms it allows in them, rubai and Mir's metre; rare for every other metre. Of the 129 regular metres that leaves 41 common and 88 rare, where 13 are rare now, and the zamzama metres become rare too; *occasional* left unused. One poet's count cannot fill a middle class for Urdu: کامل is 0.2% of Mir and "quite common" for Thiesen. T. Grahame Bailey's count over some 400 poems (1939, named by Deo and Kiparsky) could not be opened.
 
 A trial on the development lines of Ghalib, not committed and with the zamzama metres left common: the right family is the first match for 1,935 of 2,160 lines (89.6%), against 1,827 (84.6%) now. Not built (#207).
 
