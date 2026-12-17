@@ -26,6 +26,7 @@ import {
 } from "../src/generated/islah.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
 import { scoreZer, zerReport } from "../src/generated/zer.ts";
+import { trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 import { writeAll } from "../src/write.ts";
 
@@ -44,7 +45,8 @@ const perForm = Number(v["per-form"]);
 if (!Number.isInteger(perForm) || perForm < 1) throw new Error(`--per-form ${v["per-form"]}`);
 
 const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
-const lexicon = encodeLexicon(keyReadings(await readLexicon(join(ROOT, "data", "lexicon")))).bytes;
+const readings = keyReadings(await readLexicon(join(ROOT, "data", "lexicon")));
+const lexicon = encodeLexicon(readings).bytes;
 const catalogue: unknown = JSON.parse(
   JSON.stringify(
     catalogueArtefact(
@@ -124,7 +126,8 @@ const islah = islahReport(
 const familyOf = new Map(metres.map((m) => [m.id, m.family]));
 const zer = zerReport(
   scoreZer(
-    engine,
+    // With the guesser, as on the site.
+    createEngine({ lexicon, catalogue, g2p: trainG2p(trainingWords(readings)).bytes }),
     [...Map.groupBy(ghalib, (r) => r.poem)].flatMap(([poem, rows]) => {
       const family = familyOf.get(labels.get(poem) ?? "");
       return family === undefined ? [] : [{ lines: rows.map((r) => r.text), family }];

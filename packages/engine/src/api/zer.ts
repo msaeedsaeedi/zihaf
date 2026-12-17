@@ -6,7 +6,7 @@
 import { IMPLIED_RULE, type ImprovedEdge } from "../lattice/improved.ts";
 import type { Lexicon } from "../lexicon/read.ts";
 import { dominantMetre } from "./poem.ts";
-import type { MissingZer, MissingZerLine, PoemResult, WordAnalysis } from "./result.ts";
+import type { LineResult, MissingZer, MissingZerLine, PoemResult, WordAnalysis } from "./result.ts";
 
 /** Most marks a line may lack. A third adds no poem and lets more broken lines in. */
 export const MAX_MISSING = 2;
@@ -38,24 +38,34 @@ function joinsIzafat(lex: Lexicon, key: string): boolean {
 /**
  * The words of a line that may lack the mark: no mark is typed on the last
  * letter, the letter takes one (after ا, و and ے izafat is a letter of its
- * own, and ں would be a ن), and this word and the next both take izafat. The
- * و that joins two words is neither: شوق و ذوق has no izafat.
+ * own, and ں would be a ن), and this word and the next both take izafat with
+ * nothing but space between them. The و that joins two words is neither:
+ * شوق و ذوق has no izafat.
  */
-export function mayLackZer(lex: Lexicon, words: readonly WordAnalysis[]): boolean[] {
+export function mayLackZer(lex: Lexicon, line: Pick<LineResult, "input" | "words">): boolean[] {
+  const { input, words } = line;
   const takes = words.map((w) => w.key !== "و" && joinsIzafat(lex, w.key));
-  return words.map(
-    (w, i) => /[^\P{L}اآوےںؤئۂۓ]$/u.test(w.surface) && takes[i] === true && takes[i + 1] === true,
-  );
+  return words.map((w, i) => {
+    const next = words[i + 1];
+    return (
+      next !== undefined &&
+      /[^\P{L}اآوےںؤئۂۓ]$/u.test(w.surface) &&
+      takes[i] === true &&
+      takes[i + 1] === true &&
+      // \p{Cf}: direction marks and the like, which no reader sees.
+      /^[\s\p{Cf}]*$/u.test(input.slice(w.span.end, next.span.start))
+    );
+  });
 }
 
 /**
  * The word with its mark: a hamza on a silent ہ (قطرۂ), else a zer (راہِ).
  * A silent ہ ends the reading flexible; after ا and in a two-letter word it is
- * sounded.
+ * sounded. Judged on the key, so an Arabic keyboard's ه is a ہ (R-NRM-013)
+ * and marks are not letters.
  */
-export function marked(surface: string, code: string): string {
-  const silent =
-    /[^ا]ہ$/u.test(surface) && surface.replaceAll(/\p{M}/gu, "").length > 2 && code.endsWith("x");
+export function marked(surface: string, key: string, code: string): string {
+  const silent = /[^ا]ہ$/u.test(key) && key.length > 2 && code.endsWith("x");
   return silent ? `${surface.slice(0, -1)}${HEH_HAMZA}` : `${surface}${ZER}`;
 }
 
@@ -79,7 +89,7 @@ export function missingOn(
     const word = scanned[i] ?? -1;
     const w = words[word];
     if (!w || !edge?.rules.includes(IMPLIED_RULE)) return [];
-    return [{ word, spelling: marked(w.surface, w.readings[edge.reading]?.weights ?? "") }];
+    return [{ word, spelling: marked(w.surface, w.key, w.readings[edge.reading]?.weights ?? "") }];
   });
 }
 

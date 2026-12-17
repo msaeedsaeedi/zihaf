@@ -1,6 +1,6 @@
 # Generated corpora
 
-Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at a7debb4; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
+Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at d6d473a; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
 
 - **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.
 - **Corruption:** one word of a tiled line dropped, added or replaced by a word of other weights, so that the line fits no form of its metre that the profile accepts (parity: both extra shorts in every metre, R-MTR-002, R-MTR-003), by construction. The truth (metre, operation, word) is known without labels. Over-acceptance is the share for which the engine still lists the true metre (BM-ACC-07). Islah accuracy on this set (BM-ACC-05) is below.
@@ -29,12 +29,14 @@ Ghalib's 168 labelled development ghazals with every typed izafat mark taken off
 
 | Case | Hint given | Right |
 |---|--:|--:|
-| A line off its poem's metre once its marks are off | 196 of 233 (84.1%) | 186 of 196 (94.9%) |
-| A whole ghazal left with no metre once its marks are off: the metre | 54 of 61 (88.5%) | 53 of 54 (98.1%) |
-| The lines hinted in those ghazals: the words | 255 | 229 of 255 (89.8%) |
-| A line with a broken word, marks as typed, in its poem | 77 of 1522 (5.1%) | none |
+| A line off its poem's metre once its marks are off | 225 of 278 (80.9%) | 214 of 225 (95.1%) |
+| A whole ghazal left with no metre once its marks are off: the metre | 53 of 60 (88.3%) | 52 of 53 (98.1%) |
+| The lines hinted in those ghazals: the words | 252 of 335 (75.2%) | 228 of 252 (90.5%) |
+| A line with a broken word, marks as typed, in its poem | 78 of 1522 (5.1%) | none |
 
-In the last row the marks are as typed and a word was changed, so every hint counts as wrong, by definition: it would send the writer to a zer and not to the broken word. The broken lines are those of the islah section. Lines of different ghazals put together, marks off, have no metre to find; a hint is given for 12 of 374 (3.2%) of groups of 2, 28 of 376 (7.4%) of groups of 4, 12 of 397 (3.0%) of groups of 8, 4 of 400 (1.0%) of groups of 14. Some of those groups do share a metre by chance.
+Read as on the site, with the guesser for words the lexicon lacks. Left out: 3 ghazals that are not in their labelled metre even as typed, 3 that fall into another metre or free verse once the marks are off, and 53 lines already off as typed, 10 of which get a hint; what those lines lack is not known.
+
+In the last row the marks are as typed and a word was changed, so every hint counts as wrong, by definition: it would send the writer to a zer and not to the broken word. The broken lines are those of the islah section. Lines of different ghazals put together, marks off, have no metre to find; a hint is given for 13 of 370 (3.5%) of groups of 2, 28 of 383 (7.3%) of groups of 4, 6 of 398 (1.5%) of groups of 8, 2 of 399 (0.5%) of groups of 14. Some of those groups do share a metre by chance.
 
 ## Tiled lines without their metre
 

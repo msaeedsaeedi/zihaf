@@ -2,8 +2,8 @@
 // R-ISL-050 on results made by hand: which lines get a hint, and how a word
 // is spelt with its mark. The rule on real verse: packages/data/test/missing-zer.test.ts.
 import { describe, expect, test } from "bun:test";
-import { IMPLIED_IZAFAT, improvedLattice } from "../src/lattice/improved.ts";
-import { type ImpliedMatch, marked, missingZer } from "../src/api/zer.ts";
+import { improvedLattice } from "../src/lattice/improved.ts";
+import { type ImpliedMatch, marked, mayLackZer, missingZer } from "../src/api/zer.ts";
 import type { PoemResult } from "../src/api/result.ts";
 
 type Line = PoemResult["lines"][number];
@@ -90,16 +90,39 @@ describe("R-ISL-050: which lines get a hint", () => {
 
 describe("R-ISL-050: a word with its mark", () => {
   test("R-ISL-050: hamza on a silent ہ, zer on any other letter", () => {
-    expect(marked("قطرہ", "=x")).toBe("قطرۂ");
-    expect(marked("شوخی", "=x")).toBe("شوخیِ");
-    expect(marked("دل", "=")).toBe("دلِ");
+    expect(marked("قطرہ", "قطرہ", "=x")).toBe("قطرۂ");
+    expect(marked("شوخی", "شوخی", "=x")).toBe("شوخیِ");
+    expect(marked("دل", "دل", "=")).toBe("دلِ");
     // Sounded: by the weight, after ا in either reading, and in two letters.
-    expect(marked("شکوہ", "-=-")).toBe("شکوہِ");
-    expect(marked("راہ", "=-")).toBe("راہِ");
-    expect(marked("راہ", "x")).toBe("راہِ");
-    expect(marked("تہ", "x")).toBe("تہِ");
+    expect(marked("شکوہ", "شکوہ", "-=-")).toBe("شکوہِ");
+    expect(marked("راہ", "راہ", "=-")).toBe("راہِ");
+    expect(marked("راہ", "راہ", "x")).toBe("راہِ");
+    expect(marked("تہ", "تہ", "x")).toBe("تہِ");
+    // An Arabic keyboard's ه, U+0647, is the same letter.
+    expect(marked("\u0633\u06CC\u0646\u0647", "سینہ", "=x")).toBe("سینۂ");
     // A typed vowel is not a letter.
-    expect(marked("دَہ", "x")).toBe("دَہِ");
+    expect(marked("دَہ", "دہ", "x")).toBe("دَہِ");
+  });
+});
+
+describe("R-ISL-050: which words may lack a mark", () => {
+  test("R-ISL-050: by the last letter as typed", () => {
+    // Every word is Persian here, so only the letter decides.
+    const lex = { readings: () => [{ languages: ["persian"] }] } as unknown as Parameters<
+      typeof mayLackZer
+    >[0];
+    const takes = (word: string): boolean | undefined =>
+      mayLackZer(lex, {
+        input: `${word} وطن`,
+        words: [
+          { surface: word, key: word, span: { start: 0, end: word.length } },
+          { surface: "وطن", key: "وطن", span: { start: word.length + 1, end: word.length + 4 } },
+        ] as unknown as Line["words"],
+      })[0];
+    for (const c of "بپتثجحخدرزسشصضطظعغفقکگلمنہھیء")
+      expect([c, takes(`حب${c}`)]).toEqual([c, true]);
+    for (const c of [...Array.from("اآوےۓںؤئۂ"), "بِ", "ۂ", "بّ"])
+      expect([c, takes(`حب${c}`)]).toEqual([c, false]);
   });
 });
 
@@ -117,7 +140,7 @@ describe("R-ISL-050: the added edges", () => {
     const on = improvedLattice(words, undefined, [true, true]);
     expect(cost(on[0] ?? []).length).toBeGreaterThan(0);
     // The short zer, and the long one a licence dearer (R-CRW-010).
-    expect(Math.min(...cost(on[0] ?? []))).toBe(3 + IMPLIED_IZAFAT);
+    expect(cost(on[0] ?? [])).toEqual([11, 12]);
     expect(cost(on[1] ?? [])).toEqual([]);
     // The plain reading stays, as it was.
     expect(on[0]?.filter((e) => !e.rules.includes("R-ISL-050"))).toEqual(off[0] ?? []);

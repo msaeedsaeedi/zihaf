@@ -724,7 +724,7 @@ export function createEngine(
         const line = poem.lines[i];
         if (!line) return [];
         const { words } = line;
-        const implied = mayLackZer(lex, words);
+        const implied = mayLackZer(lex, line);
         // No word can take a mark: the scan has said all there is.
         if (!implied.includes(true))
           return line.matches.map((m) => ({

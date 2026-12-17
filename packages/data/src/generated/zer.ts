@@ -44,12 +44,20 @@ export interface ZerScore {
   /** Every word the hint names had a mark. */
   readonly right: number;
   readonly poems: number;
+  /** Poems not in their labelled metre even as typed, and those in another once the marks are off: in neither count. */
+  readonly notInMetre: number;
+  readonly moved: number;
+  /** Lines off as typed in the poems that keep their metre: not counted, as what they lack is not known. */
+  readonly offAsTyped: number;
+  readonly offAsTypedHinted: number;
   /** Poems in their metre as typed and in none once the marks are off. */
   readonly lost: number;
   readonly lostRight: number;
   readonly lostWrong: number;
   /** Lines hinted in the poems of lostRight, and those whose every word had a mark. */
   readonly lostLines: number;
+  /** Lines of those poems in no match of the metre: each could have been hinted. */
+  readonly lostLinesOff: number;
   readonly lostLinesRight: number;
   /** Broken lines in their poem, as typed, that get a hint: a wrong one. */
   readonly broken: number;
@@ -85,6 +93,11 @@ export function scoreZer(
     lostRight: 0,
     lostWrong: 0,
     lostLines: 0,
+    lostLinesOff: 0,
+    notInMetre: 0,
+    moved: 0,
+    offAsTyped: 0,
+    offAsTypedHinted: 0,
     lostLinesRight: 0,
     brokenHinted: 0,
   };
@@ -92,7 +105,10 @@ export function scoreZer(
   poems.forEach((p, k) => {
     const marksOff = bare[k] ?? [];
     const typed = engine.scanPoem(p.lines, { profile: "improved" });
-    if (typed.dominant?.family !== p.family) return;
+    if (typed.dominant?.family !== p.family) {
+      s.notInMetre++;
+      return;
+    }
     const r = engine.scanPoem(
       marksOff.map((l) => l.text),
       { profile: "improved" },
@@ -102,16 +118,26 @@ export function scoreZer(
       if (r.missingZer?.family === p.family) {
         s.lostRight++;
         r.missingZer.lines.forEach((hint, i) => {
+          const l = r.lines[i];
+          if (l?.level !== "notChecked" && !l?.matches.some((m) => m.family === p.family))
+            s.lostLinesOff++;
           if (!hint) return;
           s.lostLines++;
           if (allHadMarks(r, i, marksOff[i]?.starts ?? [])) s.lostLinesRight++;
         });
       } else if (r.missingZer) s.lostWrong++;
     }
-    if (r.dominant?.family !== p.family) return;
+    if (r.dominant?.family !== p.family) {
+      if (r.dominant !== null || r.free !== null) s.moved++;
+      return;
+    }
     for (const i of r.outliers) {
       const had = marksOff[i]?.starts ?? [];
-      if (had.length === 0 || typed.outliers.includes(i)) continue;
+      if (had.length === 0 || typed.outliers.includes(i)) {
+        s.offAsTyped++;
+        if (r.missingZer?.lines[i]) s.offAsTypedHinted++;
+        continue;
+      }
       s.off++;
       const hint = r.missingZer?.lines[i];
       if (!hint) continue;
@@ -158,8 +184,10 @@ export function zerReport(s: ZerScore): string[] {
     "|---|--:|--:|",
     `| A line off its poem's metre once its marks are off | ${of(s.hinted, s.off)} | ${of(s.right, s.hinted)} |`,
     `| A whole ghazal left with no metre once its marks are off: the metre | ${of(s.lostRight + s.lostWrong, s.lost)} | ${of(s.lostRight, s.lostRight + s.lostWrong)} |`,
-    `| The lines hinted in those ghazals: the words | ${s.lostLines} | ${of(s.lostLinesRight, s.lostLines)} |`,
+    `| The lines hinted in those ghazals: the words | ${of(s.lostLines, s.lostLinesOff)} | ${of(s.lostLinesRight, s.lostLines)} |`,
     `| A line with a broken word, marks as typed, in its poem | ${of(s.brokenHinted, s.broken)} | none |`,
+    "",
+    `Read as on the site, with the guesser for words the lexicon lacks. Left out: ${s.notInMetre} ghazals that are not in their labelled metre even as typed, ${s.moved} that fall into another metre or free verse once the marks are off, and ${s.offAsTyped} lines already off as typed, ${s.offAsTypedHinted} of which get a hint; what those lines lack is not known.`,
     "",
     "In the last row the marks are as typed and a word was changed, so every hint counts as wrong, by definition: it would send the writer to a zer and not to the broken word. The broken lines are those of the islah section. Lines of different ghazals put together, marks off, have no metre to find; a hint is given for " +
       `${s.mixed.map((m) => `${of(m.hinted, m.groups)} of groups of ${m.size}`).join(", ")}. Some of those groups do share a metre by chance.`,

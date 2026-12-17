@@ -165,7 +165,76 @@ describe("R-ISL-050: the missing-zer hint", () => {
       "ہیں تماشا نکیلے سجیلے",
     ];
     const r = engine.scanPoem(free);
-    if (r.free) expect(r.missingZer).toBeNull();
+    expect(r.free?.footId).toBe("fauulun");
+    expect(r.missingZer).toBeNull();
+  });
+
+  test("R-ISL-050: no mark across punctuation; spaces of any kind are fine", () => {
+    const hint = (text: string) => texts(engine.scanPoem([text], { metre: KHAFIF }));
+    for (const stop of ["،", "۔", "!", " ، ", " -"])
+      expect(hint(`دل${stop} ناداں تجھے ہوا کیا ہے`)).toBeNull();
+    expect(hint("دل  ناداں تجھے ہوا کیا ہے")).toEqual(["دلِ  ناداں تجھے ہوا کیا ہے"]);
+    expect(hint("دل \u200Fناداں تجھے ہوا کیا ہے")).toEqual(["دلِ \u200Fناداں تجھے ہوا کیا ہے"]);
+  });
+
+  test("R-ISL-050: an Arabic keyboard's ه takes the hamza too", () => {
+    const first = ghalib.find((g) => g.lines.some((l) => l.includes("شمشیر سے باہر")));
+    const bare = (first?.lines ?? []).map((l) =>
+      unmarkLine(l).text.replaceAll("سینہ", "سین\u0647"),
+    );
+    expect(bare.join()).toContain("سین\u0647");
+    expect(texts(engine.scanPoem(bare))?.find((l) => l?.includes("شمشیر سے"))).toStartWith("سینۂ");
+  });
+
+  test("R-ISL-050: a pin is the only metre tried, not its family (R-RNK-060)", () => {
+    let seen = 0;
+    const elsewhere: string[] = [];
+    for (const g of ghalib.slice(0, 60))
+      for (const m of metres.filter((x) => x.family === g.family)) {
+        const r = engine.scanPoem(
+          g.lines.map((l) => unmarkLine(l).text),
+          { metre: m.id },
+        );
+        for (const l of r.missingZer?.lines ?? []) {
+          if (!l) continue;
+          seen++;
+          if (engine.scanLine(l.text, { metre: m.id }).level !== "fits") elsewhere.push(l.text);
+        }
+      }
+    expect(seen).toBeGreaterThan(100);
+    expect(elsewhere).toEqual([]);
+  }, 60_000);
+
+  test("R-ISL-050: the readings the user chose are kept (FR-TAQ-06)", () => {
+    // Every hint must still be there, or go, as the line typed with the marks says.
+    let changed = 0;
+    for (const g of ghalib.slice(0, 60)) {
+      const lines = g.lines.map((l) => unmarkLine(l).text);
+      const free = engine.scanPoem(lines);
+      if (!free.dominant) continue;
+      free.lines.forEach((l, line) =>
+        l.words.forEach((w, word) => {
+          if (w.readings.length < 2 || !free.missingZer?.lines[line]) return;
+          const fix = { line, word, reading: w.readings.length - 1 };
+          const r = engine.scanPoem(lines, {}, [fix]);
+          const hint = r.missingZer?.lines[line];
+          if (JSON.stringify(hint) !== JSON.stringify(free.missingZer.lines[line])) changed++;
+          if (!hint || hint.words.some((x) => x.word === word)) return;
+          const typed = engine.scanLine(hint.text, {}, [{ word, reading: fix.reading }]);
+          expect(typed.matches.map((m) => m.family)).toContain(r.missingZer?.family ?? "");
+        }),
+      );
+    }
+    expect(changed).toBeGreaterThan(0);
+  }, 60_000);
+
+  test("R-ISL-050: no mark after a letter that takes none", () => {
+    const last = hints.flatMap((r) =>
+      (r.missingZer?.lines ?? []).flatMap((l, i) =>
+        (l?.words ?? []).map((w) => r.lines[i]?.words[w.word]?.surface.at(-1) ?? ""),
+      ),
+    );
+    expect(last.filter((c) => /[^\p{L}]|[اآوےںؤئۂۓ]/u.test(c))).toEqual([]);
   });
 
   test("R-ISL-050: the suggested text is in the metre when it is typed", () => {

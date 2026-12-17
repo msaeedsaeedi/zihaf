@@ -358,6 +358,12 @@ describe("WP-WEB-03: small parts", () => {
         if (!zer) throw new Error("no hint");
         expect(zerPhrases(scan.result.lines[0] as LineResult, zer)).toEqual(["حبِ وطن"]);
         expect(lineInPoem(scan, 1, AZAD[1] ?? "").zer).toBeNull();
+        // Moved since the scan, or after a blank line, it keeps its own hint.
+        expect(lineInPoem(scan, 7, AZAD[0] ?? "").zer).toEqual(zer);
+        const below = poemLines(["", AZAD[1] ?? "", "", ...AZAD]);
+        const late = poemScan(below, null, new Map(), engine.scanPoem(below.map((l) => l.text)));
+        expect(lineInPoem(late, 3, AZAD[0] ?? "").zer).toEqual(zer);
+        expect(lineInPoem(late, 1, AZAD[1] ?? "").zer).toBeNull();
         // The metre is named already, so the summary says nothing more.
         expect(summarise(scan.result, false)?.withZers).toBeNull();
         // Once the mark is in, the line is in the metre and the hint is gone.

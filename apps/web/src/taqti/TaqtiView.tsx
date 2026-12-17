@@ -602,7 +602,13 @@ function LineView(p: LineProps) {
         // for a pause. Nothing is changed until the writer asks.
         <p key={p.zer.text} class="zer">
           {t("zer.maybe")} <bdi lang="ur">{zerPhrases(p.result, p.zer).join("، ")}</bdi>
-          <button type="button" class="quiet" onClick={() => p.zer && p.onZer(p.zer.text)}>
+          <button
+            type="button"
+            class="quiet"
+            // Several lines may have this button: its name says which words.
+            aria-label={`${t("zer.add")}: ${zerPhrases(p.result, p.zer).join("، ")}`}
+            onClick={() => p.zer && p.onZer(p.zer.text)}
+          >
             {t("zer.add")}
           </button>
         </p>
