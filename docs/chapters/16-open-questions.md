@@ -5,7 +5,7 @@
 | OQ-01 | *Closed 11 Dec 2026, no reply*: independent rebuild under ADR-025, credited as in NOTICE and AUTHORS (ADR-029). Contacted 2 Dec 2026 about collaboration, dictionary terms, an "or later" grant and credit; a reply reopens it. | Maintainer; S. Z. Asghar | – |
 | OQ-02 | *Closed 3 Dec 2026*: product name is Zihaf. Domain still open. | Maintainer | Before MS-3 preview |
 | OQ-03 | *Closed 17 Dec 2026*: no expert is named; published, cited work settles the questions (ADR-036, #183). | Maintainer | – |
-| OQ-04 | Support all 24 classical rubai metres or legacy's 12? *Provisional:* the handbook's other 12 differ only by the unscanned final short, which R-MTR-002 already produces [@R1]; closes when a second source agrees (#183). | Published sources | MS-4 |
+| OQ-04 | *Closed 17 Dec 2026*: legacy's 12 rubai metres are enough. The other 12 of the traditional 24 differ only by the unscanned final short, which R-MTR-002 produces [@R1; @R54]. | Published sources | – |
 | OQ-05 | Keep legacy fuzzy thresholds as user-visible behaviour, or only in parity? | Maintainer | MS-4 |
 | OQ-06 | *Closed 4 Dec 2026*: no unknown-word opt-in in v1 (ADR-023). | Maintainer | MS-3 |
 | OQ-07 | Would the Aruuz Nigar maintainer co-own the public benchmark? | Maintainer | WP-QA-05 |

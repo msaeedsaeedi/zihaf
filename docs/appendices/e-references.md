@@ -1,6 +1,6 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R56 on 17 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
@@ -146,4 +146,16 @@ R51
 
 R52
 : A. Arora. Urdu metre. <https://aryaman.io/urdu-metre/>; read 16 December 2026, one page, not run.
+
+R53
+: F. Thiesen. *A Manual of Classical Persian Prosody, with Chapters on Urdu, Karakhanidic and Ottoman Prosody*. Otto Harrassowitz, Wiesbaden, 1982. Scan: <https://archive.org/details/a-manual-of-classical-persian-prosody_202304>
+
+R54
+: S. R. Faruqi. Chapters 5–7 and 10 (prosody) in *Dars-e-Balaghat*. Taraqqi Urdu Bureau, New Delhi, 1981. In Urdu. Scan: <https://franpritchett.com/00ghalib/texts/txt_dars-e_balaghat_1981.pdf>
+
+R55
+: J. T. Platts. *A Grammar of the Hindustani or Urdu Language*. London, 1892. Scan: <https://archive.org/details/platts-a-grammar-of-the-hindustani-or-urdu-language-1892>
+
+R56
+: G. D. Pybus. *A Textbook of Urdu Prosody and Rhetoric*. Rama Krishna and Sons, Lahore, 1924. Scan: <https://archive.org/details/a-textbook-of-urdu-prosody-and-rhetoric>
 :::

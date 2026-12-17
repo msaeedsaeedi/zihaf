@@ -1,6 +1,6 @@
 # Questions for the prosody expert
 
-**Since 17 December 2026 (ADR-036)** these questions are answered from published, cited work, not by an expert (#183). The sheet stays as it was written; read "the expert" as those sources.
+**Since 17 December 2026 (ADR-036)** these questions are answered from published, cited work, not by an expert (#183). The sheet stays as it was written; read "the expert" as those sources. The answers found so far are in [`prosody-answers.md`](prosody-answers.md).
 
 Status: draft, 2026-12-04; provisional answers added 2026-12-04. The questions a prosody expert must settle before the engine rules are signed off. Each says why we ask and what the answer changes in the engine. The evidence behind each question is in the Evidence appendix of the architecture document (`docs/appendices/f-evidence.md`). The expert is not yet named (OQ-03).
 
