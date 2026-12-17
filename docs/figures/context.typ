@@ -8,7 +8,7 @@
   system((1, 1.5), [Zihaf], sub: [taqti · islah · metre reference], name: <sys>,
     width: 44mm, height: 16mm),
   person((0, 2), [AI agent], sub: [MCP client], name: <agent>),
-  person((2, 1), [Maintainer, expert], sub: [contributors], name: <dev>),
+  person((2, 1), [Maintainer], sub: [contributors], name: <dev>),
   ext((2, 2), [GitHub], sub: [repository, CI, triage], name: <gh>),
   ext((0.6, 3), [Cloudflare], sub: [hosting, database, bot check], name: <cf>, width: 40mm),
   ext((1.4, 3), [npm], sub: [engine, data, CLI], name: <npm>),

@@ -89,6 +89,7 @@
 | 1.0.73 | 17 Dec 2026 | Letters in the taqti grid for words without a syllable split in the lexicon (#164, R-WGT-091): shared out by the weights where there is only one way, in a field of their own (`ruleSyllables`), and marked as such in the view. Nothing is added to the lexicon. §8, App. A, rules. |
 | 1.0.74 | 17 Dec 2026 | Published, cited work takes the expert's place (ADR-036): OQ-03 closed; rule status, golden lines, metre-page examples, QR-12 and the launch gate no longer need an expert; WP-QA-06 changed and WP-QA-07 added (#183), and MS-3 ends with the questions answered, not with an expert approached. Dependencies corrected: WP-AGT-01 needs the catalogue, not the metre pages; WP-ENG-09 no longer waits for WP-QA-06 (ADR-033). §1, §2, §4, §6–§9, §11, §12, §14–§17, rules, evaluation protocol. |
 | 1.0.75 | 17 Dec 2026 | A hint where an izafat mark may be missing (R-ISL-050), improved profile: for a line off the poem's metre, and for a poem that has none as typed. It names the words and changes no reading; the taqti view can put the mark in, and the CLI prints the line with it. §6, §8, §11, App. A, rules, evidence. |
+| 1.0.76 | 17 Dec 2026 | Consistency review of the document. Work packages added for work that had no owner: npm releases (WP-OPS-06), security checks (WP-OPS-07), unknown-word collection (WP-DAT-08), qafiya and radif (WP-ENG-17), Devanagari input (WP-ENG-18), the regression corpus (WP-QA-08), the QR-16 measurement (WP-QA-09) and rhythm playback (WP-WEB-09) (#194–#201). Parts not built say so with their owner. Binary lexicon format and corpus lint rules brought up to date in App. B; ADR-005, -012, -014, -021, -023, -025 and -031 linked to the decisions that changed them; expert wording left over from before ADR-036 removed; R1's co-author is Khaliq Ahmad Khaliq. Decided by the maintainer: ADR-036 also removes the expert from ADR-008's condition, and the public benchmark belongs to MS-6 (ADR-023); the size and file budgets bind, the timing budgets stay targets (ADR-038). |
 
 ## Status {.unnumbered}
 
@@ -105,7 +106,7 @@ This document is the project's source of truth, so every factual statement has a
 | Tool versions | Major lines as of 4 Dec 2026 from vendor announcements and release pages: TypeScript 7.0 [@R30], Bun 1.4 [@R32], Astro 7 [@R33], MCP specification 2026-07-28 and TypeScript SDK v2 [@R34], Oxlint type-aware rules [@R31]. Exact versions that work together were checked by the toolchain spike on 6 Dec 2026 (`docs/evidence/toolchain-spike/`). | [Verified]{.badge} |
 | Peer projects and competitors | Public pages as of 2 Dec 2026; four tools spot-checked by hand on ≤50 lines on 4 Dec 2026 ([App. @sec-evidence]). Small samples: indications, not rankings. | [Unverified]{.badge} |
 | Research findings | Primary sources read in full; one run of Aruuz-Nigar over Ghalib's diwan; method and scripts in [App. @sec-evidence] and `docs/evidence/`. | [Verified]{.badge} for what was measured |
-| Performance, size, accuracy | Design estimates. Only a correctness prototype of the matcher exists; nothing has been measured yet. | [Target]{.badge} |
+| Performance, size, accuracy | Targets are design estimates. Measured values are in `docs/evidence/` (`benchmark.md`, `browser-performance.md`, `lexicon-artefact.md`); accuracy on golden lines is not measured yet (#116). | [Target]{.badge} for the targets; [Verified]{.badge} for what was measured |
 | Prosody rules and examples | Follow the legacy engine and Pritchett [@R1]; each is settled by a cited source (ADR-036). | [Unverified]{.badge} |
 | Research venue dates | Reported by the maintainer on 6 Dec 2026 ([§@sec-research-venues]). | [Unverified]{.badge} |
 
@@ -114,7 +115,7 @@ This document is the project's source of truth, so every factual statement has a
 | Role | Reviews | State |
 |------------------------------------------------|--------------------------------------------------|----------------------------------------------------------|
 | Maintainer | Whole document | Author |
-| Original author (S. Z. Asghar) | [Ch. @sec-intro], -@sec-legacy; licence | Contacted 2 Dec 2026 |
+| Original author (S. Z. Asghar) | [Ch. @sec-intro], -@sec-legacy; licence | Contacted 2 Dec 2026; no reply (ADR-029) |
 
 ## Identifiers {.unnumbered}
 

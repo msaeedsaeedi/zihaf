@@ -5,7 +5,7 @@ Defects found in the 2015 code, verified at commit `058fcd6`. Engine defects bec
 | ID | Defect | Location | Area | Treatment |
 |------------|---------------------------------------------------------------|-------------------------------------|--------------|------------------------------|
 | LD-01 | De-duplication loop adds duplicate branches. | `Scansion.cs:340--358` | engine | Readings are sets; regression test |
-| LD-02 | Likely index typo: `stripped[2]` where `[1]` was meant. | `Scansion.cs:753` | engine | Expert decision; rule + test |
+| LD-02 | Likely index typo: `stripped[2]` where `[1]` was meant. | `Scansion.cs:753` | engine | Decided from a cited source (ADR-036); rule + test |
 | LD-03 | Diacritic table (11 marks) lacks U+0657 and U+064C. | `HelperClasses.cs:520` | engine | R-NRM rules ([App. @sec-unicode]) |
 | LD-04 | No normalisation of Arabic vs Urdu letter forms. | `HelperClasses.cs:544--576` | engine | R-NRM-010.. |
 | LD-05 | API scans only the first line (loop `break`s after one line). | `DefaultController.cs` | API | New API scans all lines |
@@ -19,6 +19,6 @@ Defects found in the 2015 code, verified at commit `058fcd6`. Engine defects bec
 | LD-13 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
 | LD-14 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
 | LD-15 | Security issue; details withheld until the author confirms a fix. | web layer | security | No counterpart; to be reported privately |
-| \* LD-16 | 14 values repeat in the metre ID array (1–6, 8–12, 35, 36, 103), on 30 extra rows; 103 joins two unrelated metres. | `Meters.cs:16` | data | Kept as `legacy_id`; listed in `data/catalogue/anomalies.md` (L-26) |
-| LD-17 | Izafat and ataf overwrite the previous word's codes, so the plain reading is lost. | `Scansion.cs:3822--3967` | engine | Lattice keeps both readings (R-CRW-010, R-CRW-020) |
+| LD-16 | 14 values repeat in the metre ID array (1–6, 8–12, 35, 36, 103), on 30 extra rows; 103 joins two unrelated metres. | `Meters.cs:16` | data | Kept as `legacy_id`; listed in `data/catalogue/anomalies.md` (L-26) |
+| LD-17 | Izafat and ataf overwrite the previous word's codes, so the plain reading is lost. | `Scansion.cs:3822--3967` | engine | Ataf keeps both readings (R-CRW-020); a typed izafat mark still replaces the plain one (R-CRW-010) |
 | LD-18 | Caesura check is partial: only a word ending one syllable past the caesura is tested; longer words cross it unchecked. | `codeTree.cs:533--550` | engine | R-MTR-010 full check (improved profile) |

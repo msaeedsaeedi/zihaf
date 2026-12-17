@@ -39,7 +39,7 @@ Everything else (other baselines, per-component ablations, ghazal accuracy, read
 1. **Fix the protocol.** WP-RES-01 tags the protocol, this chapter and the scoring script (`eval-protocol-v1`) once ADR-027 is accepted and the script is tested.
 2. **Split the data once.** By poem, about 70% development and 30% held-out ([§@sec-corpora]). Costs, cutoffs and every engine or lexicon change use development data only. Every test set is Ghalib. Costs for the claims are learned on all development data; a cross-poet profile, learned without any Ghalib line, is reported as secondary.
 3. **Build the test sets without an engine.** Held-out verse and labels; corruptions of every held-out line, not filtered by any engine, with a person's blind check of a sample; prose from Wikipedia articles not used before. Held-out labels are made after the freeze, without seeing any engine's output.
-4. **Freeze the systems.** The engine, data and configuration by their hashes, the cutoffs, the baselines by commit, file hash or date. Baselines are run locally and their outputs are not redistributed (App. F, method).
+4. **Freeze the systems.** The engine, data and configuration by their hashes, the cutoffs, the baselines by commit, file hash or date. Baselines are run locally and their outputs are not redistributed ([App. @sec-evidence], method).
 5. **Run once.** WP-RES-03 runs the scoring script on the held-out part in one scripted run. A bug in the harness found afterwards is fixed and the run repeated; both runs are reported. A bug in Zihaf is fixed for the product, but the paper reports the frozen system.
 6. **Report uncertainty.** 95% intervals by paired bootstrap over poems [@R50]; one-sided paired bootstrap tests [@R49] for H1–H6, with Holm's procedure [@R47] at a family-wise 0.05. McNemar's test [@R46] is reported for binary outcomes but decides nothing, because it treats lines in one poem as independent.
 7. **Report every outcome.** Each hypothesis has a stated fallback if it fails; no metric, baseline or test set is dropped after the run.
@@ -80,7 +80,7 @@ Venue dates were reported by the maintainer on 6 December 2026 and are [Unverifi
 
 | Work package | Starts | Must finish before |
 |--------------------------|------------------------------|--------------------------------------------|
-| WP-RES-01 protocol | Now (MS-0) | WP-ENG-09 cost learning |
+| WP-RES-01 protocol | Done 11 December 2026 (#45) | WP-ENG-09 cost learning |
 | WP-RES-02 agreement | When OQ-17 is answered | WP-RES-03 |
 | WP-RES-03 evaluation run | After MS-2 and the first learned profile | The chosen venue's deadline |
 | WP-RES-04 paper | Alongside RES-03 | – |

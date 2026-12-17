@@ -138,6 +138,8 @@ Please scan both. Is Pritchett's model a fair spec? It has eight feet, each long
 **B4. Common and rare metres.** We will prefer common metres, so that a broken line isn't "accepted" in a rare one. Please mark, in the list of the legacy engine's 152 metres (sent with this sheet), the ones you'd call *common*, *occasional* and *practically unused in Urdu*. Which of طویل، کامل، وافر، مدید، بسیط are ever used in Urdu ghazal?
 
 > **Provisional (Pritchett & Khaliq §6.1, 7):** 37 metres cover "something like 95%" of what readers meet. As a default: those 37 are *common*, the rest *rare*. **The three-way marking needs an expert.**
+>
+> **Built meanwhile (OQ-14):** the engine's default is legacy's usage flag, 13 metres rare and the rest common. The handbook's 37 are not yet mapped to the catalogue.
 
 ### C. Islah
 

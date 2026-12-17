@@ -85,6 +85,6 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `nameUr`, `nameEn` | text | Names |
 | `frequency` | common \| occasional \| rare | Frequency class |
 | `pattern`, `variants` | text, list | Weights as the catalogue writes them, and the extra shorts it allows |
-| `examples` | list of text | Example lines; empty until a corpus Zihaf may ship carries metre labels |
+| `examples` | list of text | Example lines; empty until the catalogue has lines whose metre a published source names (#148) |
 
 **Compatibility.** Adding an optional field is a minor engine version; removing or changing a field is a major version.
