@@ -74,7 +74,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | proposed, not built (#110) | §6 "Readings"; legacy ignores diacritics in lookup, `Scansion.cs:1671` | – |
 | R-LEX-020 | Plural and variant derivation by suffix | legacy-only (parity); costed in improved, cost proposed | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
 | R-LEX-030 | Compound split, with a penalty | legacy-only (split); built in improved, penalty proposed | `Scansion.cs:3183–3260`, called `:3690–3692` | – |
-| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں) | proposed, not built (#110) | Handbook §2.4, §7; Thiesen §307–317; §6 "Readings" | A6 |
+| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided, not built (#110) | Handbook §2.4, §7; Thiesen §307–317; §6 "Readings" | A6 |
 | R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (flexible two-letter words); lists decided, not built (#110) | `Scansion.cs:682–697`; handbook §2.1; Thiesen §293, §295 | A10 |
 | R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
 
@@ -120,7 +120,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-MTR-002 | Extra final short (per-metre flag) | confirmed; decided for ہزج مثمن سالم, which has none | `codeTree.cs:270`, `:317–355`; Faruqi 6.18.2.6; handbook §6.1; Thiesen §41, §187 | A7 |
 | R-MTR-003 | Short at a caesura (per-metre flag) | confirmed; which metres proposed | `codeTree.cs:272`, `:395–433`; handbook §6.1; Thiesen §187 | A7 |
 | R-MTR-004 | Both variants together | legacy-only | `codeTree.cs:271`, `:356–394` | – |
-| R-MTR-010 | No word across a caesura | legacy-only (partial); proposed (full) | `codeTree.cs:533–550` | A4 |
+| R-MTR-010 | No word across a caesura | legacy-only (partial); proposed (full); decided for a carried izafat: at a cost, not built (#205) | `codeTree.cs:533–550`; Hasrat Mohani §25 | A3, A4 |
 | R-MTR-020 | Hindi and zamzama: a long may be two shorts | legacy-only (state machines); catalogue patterns proposed (improved) | `StateMachine.cs:9–23`, `patternTree.cs:18–454`, `codeTree.cs:140–183` | B1 |
 | R-MTR-030 | Rubai metre set | confirmed | `Meters.cs:12`, `:419`, `:512`; Faruqi 6.21; handbook §6.3; Thiesen §256 | A8 |
 | R-MTR-040 | Catalogue sanity checks (no three shorts, no final short, …) | proposed | §7 "Catalogue" | B2 |
@@ -930,12 +930,12 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (the partial legacy check); proposed (the full check and carried boundaries) |
+| Status | legacy-only (the partial legacy check); proposed (the full check and carried boundaries); decided for a boundary carried by izafat, and its test comes with the build (#205) |
 | Profiles | parity: legacy check; improved: full check |
 | Source | `codeTree.cs:533–550` (legacy). The full condition was fixed while building the reference matcher (WP-ENG-14), 6 December 2026. |
 | Statement | A caesura after the first *c* syllables of a pattern needs a word boundary at syllable *c* whose carry state is plain. |
 | Applies | Every pattern with caesuras. Patterns with substitutable longs (R-MTR-020) carry no caesura in the current kernel. |
-| Effect | Parity: legacy only rejects a word of two or more syllables that ends exactly one syllable after the caesura on anything but a short (`=` or `x`; `codeTree.cs:537–557`); one ending there with `-` is taken as R-MTR-003, and a word that runs further is not checked. Improved: a path is rejected if syllable *c* falls inside a reading, or at a boundary where a consonant or vowel is carried into the next word (alif-wasl, izafat, ataf). Hasrat Mohani (*Nukat-e-Sukhan*, p. 194) quotes a line by Mir with an izafat there, as the fault شکستِ ناروا, so the ban is too strong for izafat; allowing it at a cost is proposed, not built (#205). What counts is the last boundary before syllable *c*: after ataf the joined و is an empty reading that ends plain at the same offset, so a caesura may follow it. |
+| Effect | Parity: legacy only rejects a word of two or more syllables that ends exactly one syllable after the caesura on anything but a short (`=` or `x`; `codeTree.cs:537–557`); one ending there with `-` is taken as R-MTR-003, and a word that runs further is not checked. Improved: a path is rejected if syllable *c* falls inside a reading, or at a boundary where a consonant or vowel is carried into the next word (alif-wasl, izafat, ataf). Hasrat Mohani (*Nukat-e-Sukhan*, p. 194) quotes a line by Mir with an izafat there, as the fault شکستِ ناروا, so the ban is too strong for izafat. Decided (A3, 17 Dec 2026): allowed at a cost, with a note of the fault; not built (#205). What counts is the last boundary before syllable *c*: after ataf the joined و is an empty reading that ends plain at the same offset, so a caesura may follow it. |
 | Cost | None: a hard constraint. |
 | Examples | `== / =` with caesura after 2: matches when the first word is `==`; fails when the first word ends at syllable 1, or when it carries into the second (A4). |
 | Tests | `packages/engine/test/matcher.test.ts`, "R-MTR-010: no word across a caesura, and none at a carried boundary" and "R-MTR-010: in parity only a word ending one past the caesura is checked"; random cases in the ADR-007 property tests; `packages/data/test/matcher-parity.test.ts` (oracle fixture `packages/engine/test/fixtures/metre.jsonl`). |

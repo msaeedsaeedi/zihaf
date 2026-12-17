@@ -166,9 +166,9 @@ Searched for a full ranking: the handbook, ch. 2, 3, 6 and 7; Thiesen, ch. XII a
 - Hasrat's chapter 2 is such a list. Its faults of metre are the pressed letters of A2, a dropped ع، ک or ح (§24, p. 193), and شکستِ ناروا (§25, pp. 194–195): where a metre falls into two halves, a word or phrase that straddles them. His examples are by Mir, Iqbal and others, so a fault does not put a line out of metre. A missing or extra foot is a separate section (§30, p. 213).
 - Pybus, "Defects in poetry" (pp. 122–123, scan 66) draws the same line: seven changes are allowed by licence, and "any other change than these is held to be a 'defect'".
 
-**Proposed, for the maintainer to decide:** no fourth result level. The level says whether the line scans, and a fault is a note on a line that fits: its name, the word, and whose judgement it is. Not built (#205).
+**Decided by the maintainer, 17 December 2026:** no fourth result level, and no change to a cost. The level says whether the line scans, and a fault is a note on a line that fits: its name, the word, and whose judgement it is. Not built (#205).
 
-**A rule this touches.** Hasrat's first example, by Mir, has an izafat carried over the middle of the line (زلفِ / سیہ). The improved profile rejects that line: R-MTR-010 forbids a carried boundary at a caesura. A source that calls it a fault in a real line shows that the ban is too strong. **Proposed:** allow a boundary carried by izafat there at a cost, with the note. Not built (#205).
+**A rule this touches.** Hasrat's first example, by Mir, has an izafat carried over the middle of the line (زلفِ / سیہ). The improved profile rejects that line: R-MTR-010 forbids a carried boundary at a caesura. A source that calls it a fault in a real line shows that the ban is too strong. **Decided by the maintainer, 17 December 2026:** allow a boundary carried by izafat there at a cost, with the note. Not built (#205).
 
 ## A5. Izafat with no zer typed
 
@@ -198,7 +198,7 @@ No source gives a cost, or says where a reader should not supply one.
 | Handbook | a misspelling of اک, مرا |
 | Thiesen | occasionally found; read it short |
 
-**Proposed, for the maintainer to decide:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. Today the lexicon reads ایک as `=` at no cost and without a word (its variation rows), and میرا only as `=x`. No such reading for وہاں، یہاں. نہیں as `=` is answered, and the lexicon lacks it. Building both is R-LEX-040 (#110).
+**Decided by the maintainer, 17 December 2026:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. Today the lexicon reads ایک as `=` at no cost and without a word (its variation rows), and میرا only as `=x`. No such reading for وہاں، یہاں. نہیں as `=` is answered, and the lexicon lacks it. Building both is R-LEX-040 (#110).
 
 The lexicon already has both weights for رکھا، دکان and شکر.
 
