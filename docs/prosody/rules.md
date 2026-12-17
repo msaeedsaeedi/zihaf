@@ -121,7 +121,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-MTR-003 | Short at a caesura (per-metre flag) | confirmed | `codeTree.cs:272`, `:395–433`; handbook §6.1; Thiesen §187 | A7 |
 | R-MTR-004 | Both variants together | legacy-only | `codeTree.cs:271`, `:356–394` | – |
 | R-MTR-010 | No word across a caesura | legacy-only (partial); proposed (full); decided for a carried izafat: at a cost, not built (#205) | `codeTree.cs:533–550`; Hasrat Mohani §25 | A3, A4 |
-| R-MTR-020 | Hindi and zamzama: a long may be two shorts | legacy-only (state machines); catalogue patterns confirmed (improved) | `StateMachine.cs:9–23`, `patternTree.cs:18–454`, `codeTree.cs:140–183`; handbook §6.2; Thiesen §323 | B1 |
+| R-MTR-020 | Hindi and zamzama: a long may be two shorts | legacy-only (state machines); catalogue patterns confirmed (improved), two entries to correct (#207) | `StateMachine.cs:9–23`, `patternTree.cs:18–454`, `codeTree.cs:140–183`; handbook §6.2; Thiesen §323 | B1 |
 | R-MTR-030 | Rubai metre set | confirmed | `Meters.cs:12`, `:419`, `:512`; Faruqi 6.21; handbook §6.3; Thiesen §256 | A8 |
 | R-MTR-040 | Catalogue sanity checks (no three shorts, no final short, …) | proposed | §7 "Catalogue" | B2 |
 | R-MTR-050 | Common metres first; rare metres marked | legacy-only | `codeTree.cs:70–86`, `Meters.cs:21`, `Scansion.cs:4283–4297`; handbook §6.1 | B4, OQ-14 |

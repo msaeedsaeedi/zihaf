@@ -247,7 +247,7 @@ So the note for such a line names the variant, never a fault. R-POEM-010 already
 
 **Answered for two classes: the handbook's metres are common, and the rest are rare. Nothing published was found to draw a middle class.**
 
-- Handbook §6.1: the 37 are "the meters commonly used in Urdu", and those left out are "very rare indeed". §7: they cover "something like 95%".
+- Handbook §6.1: the 37 are "the meters commonly used in Urdu", and those left out are "very rare indeed". One of the 37, #6, it marks "Very rare" itself. §7: they cover "something like 95%".
 - Faruqi 6.15 (p. 96, scan 50): طویل، مدید، وافر، مقتضب، جدید، قریب and مشاکل are very little used in Urdu.
 - Deo and Kiparsky [R59], table 4 (p. 155): طویل، بسیط، مدید and وافر are not used in Urdu. For the rest they mark use only, because they found no count for Urdu.
 - Thiesen §322 (p. 209, scan 235): سریع is "very rare in Urdu"; the sound eight-foot کامل (§262) is "quite common".
@@ -271,11 +271,11 @@ So the note for such a line names the variant, never a fault. R-POEM-010 already
 | the next eight | 481 | 25.1% |
 | the last nine together | 50 | 2.6% |
 
-**The handbook's 37 against the catalogue** (by pattern, with a script). 34 are there, all marked common now. Missing: #12 in eight feet (its four-foot form is there), #13 and #31. #6 is the zamzama metre of eight feet.
+**The handbook's 37 against the catalogue** 34 are there, all marked common now: 33 by the same pattern (compared by script), and #6, whose flexible form is the catalogue's zamzama metre of eight feet: 16 longs, each odd one replaceable by two shorts. Missing: #12 in eight feet (its four-foot form is there), #13 and #31.
 
-**Proposed, for the maintainer to decide:** common for the handbook's 37 and the forms it allows in them, rubai and Mir's metre; rare for every other metre, about 88 in place of 13; *occasional* left unused. One poet's count cannot fill a middle class for Urdu: کامل is 0.2% of Mir and "quite common" for Thiesen. T. Grahame Bailey's count over some 400 poems (1939, named by Deo and Kiparsky) could not be opened.
+**Proposed, for the maintainer to decide:** common for the handbook's metres but #6, the forms it allows in them, rubai and Mir's metre; rare for every other metre. Of the 129 regular metres that leaves 41 common and 88 rare, where 13 are rare now, and the zamzama metres become rare too; *occasional* left unused. One poet's count cannot fill a middle class for Urdu: کامل is 0.2% of Mir and "quite common" for Thiesen. T. Grahame Bailey's count over some 400 poems (1939, named by Deo and Kiparsky) could not be opened.
 
-A trial on the development lines of Ghalib, not committed: the right family is the first match for 1,935 of 2,160 lines (89.6%), against 1,827 (84.6%) now. Not built (#207).
+A trial on the development lines of Ghalib, not committed and with the zamzama metres left common: the right family is the first match for 1,935 of 2,160 lines (89.6%), against 1,827 (84.6%) now. Not built (#207).
 
 ## Which metres have a caesura
 

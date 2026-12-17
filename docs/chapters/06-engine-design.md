@@ -166,7 +166,7 @@ Each metre is expanded into its patterns: as written, with an extra final short,
 
 **Families.** Metres with identical or near-identical patterns form a family: one pattern under two names, ending variants (محذوف, مقطوع, مقصور), free foot swaps, and the handbook's five pairs that differ only by the next-to-last long becoming two shorts. A poem's metre is a family: its lines may be in any metre of it (R-POEM-010). A family is shown with all its names, the most common first. Choosing within a family is never an error, in the result or in benchmarks (Kurt and Kara's only metre errors were such a pair [@R38]).
 
-**Frequency class.** Each metre is *common*, *occasional* or *rare*. Today legacy's usage flag decides: its 13 unused metres are rare and the rest common. The published sources support two classes (B4, `docs/evidence/prosody-answers.md`): the handbook's 37 metres [@R1] are common and the metres it leaves out "very rare indeed". By pattern, 34 of the 37 are in the catalogue. Taking the classes from that list is proposed, not built (#207).
+**Frequency class.** Each metre is *common*, *occasional* or *rare*. Today legacy's usage flag decides: its 13 unused metres are rare and the rest common. The published sources support two classes (B4, `docs/evidence/prosody-answers.md`): the handbook's 37 metres [@R1] are common, but for #6, which it marks very rare, and the metres it leaves out are "very rare indeed". The catalogue has 34 of the 37. Taking the classes from that list is proposed, not built (#207).
 
 **Sanity checks.** The build rejects a pattern with three shorts in a row or a final short, a Hindi pattern that breaks the pairing rule, or a rubai pattern whose first two syllables or last are not long [@R1]. The same checks prune repairs.
 
