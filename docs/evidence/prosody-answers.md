@@ -281,7 +281,7 @@ A trial on the development lines of Ghalib, not committed and with the zamzama m
 
 **Answered, with one correction to the catalogue.** The handbook's eight (§6.1) are 2, 4, 7, 20, 21, 22, 25 and 36.
 
-- Seven carried the caesura and the extra short in the catalogue. #2, متقارب مثمن اثرم, had neither and now has both (#207).
+- Seven carried the caesura and the extra short in the catalogue. #2, متقارب مثمن اثرم (in the catalogue متقارب مربع اثلم سالم مضاعف, the same weights), had neither and now has both (#207).
 - The catalogue marks two more, ہزج مربع محذوف مضاعف and رجز مثمن مخبون مطوی. The handbook does not list these metres. They have the shape it describes, foot A, foot B, break, foot A, foot B, so they keep it.
 - #35 "does not have caesura", and the catalogue gives it none.
 - Faruqi (6.12, p. 95, scan 49; ch. 10, p. 167, scan 85) describes the same shape under the name شکستہ بحر, with a pause in the middle that is compulsory.

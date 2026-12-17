@@ -100,6 +100,7 @@ function metre(v: unknown, i: number): CatalogueMetre {
     fail(`${at} legacyIndex`, "expected a whole number from 0, or null");
   const usage = o["usage"];
   if (usage !== null && usage !== 0 && usage !== 1) fail(`${at} usage`, "expected 0, 1 or null");
+  if (usage !== null && legacyIndex === null) fail(`${at} usage`, "on a metre legacy lacks");
   const group = oneOf(o["group"], METRE_GROUPS, `${at} group`);
   const fixed = group === "regular" || group === "rubai";
   const patternIn = (field: string): string => {
@@ -193,6 +194,7 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
   });
   metres.forEach((m, i) => {
     if (m.supersededBy === null) return;
+    if (m.legacyIndex === null) fail(`metre ${i} supersededBy`, "on a metre legacy lacks");
     const by = metres[seen.get(m.supersededBy) ?? -1];
     if (by === undefined || by.supersededBy !== null)
       fail(`metre ${i} supersededBy`, `${m.supersededBy} is not a current metre`);

@@ -60,13 +60,18 @@ export function searchRank(m: CatalogueMetre): number {
 }
 
 /**
- * The metres legacy has, as legacy writes them: without those added since,
- * and with its own pattern where the catalogue corrects it.
+ * The metres legacy has, as legacy has them: without those added since, with
+ * its own pattern where the catalogue corrects it, and classed by its usage
+ * flag (R-MTR-050).
  */
 const legacyMetres = (a: CatalogueArtefact): CatalogueMetre[] =>
   a.metres
     .filter((m) => m.legacyIndex !== null)
-    .map((m) => (m.legacyPattern === null ? m : { ...m, pattern: m.legacyPattern }));
+    .map((m) => ({
+      ...m,
+      pattern: m.legacyPattern ?? m.pattern,
+      frequency: m.usage === 0 ? "rare" : "common",
+    }));
 
 /** Tokens of a regular or rubai pattern, and its caesura as a syllable count. */
 function parse(pattern: string): { tokens: Token[]; caesura: number | undefined } {

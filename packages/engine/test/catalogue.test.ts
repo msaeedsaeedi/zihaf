@@ -272,6 +272,23 @@ describe("#207: entries that differ from legacy's", () => {
     expect(improved.forms.some((f) => f.form === "caesura-short")).toBe(true);
   });
 
+  test("R-MTR-050: parity's class is legacy's usage flag, not the catalogue's", () => {
+    const parity = parityCatalogue(
+      decodeCatalogue(
+        artefact(
+          metre({ id: "used", frequency: "rare", usage: 1 }),
+          metre({ id: "unused", legacyIndex: 1, frequency: "common", usage: 0 }),
+          metre({ ...h, id: "z", legacyIndex: 2, frequency: "rare", pattern: "=(=)/=" }),
+        ),
+      ),
+    );
+    expect(parity.metres.map((m) => [m.id, m.frequency])).toEqual([
+      ["used", "common"],
+      ["unused", "rare"],
+      ["z", "common"],
+    ]);
+  });
+
   test("decodeCatalogue rejects a broken link or a pattern with no legacy entry", () => {
     const err = (...bad: unknown[]): string => {
       try {
@@ -298,6 +315,15 @@ describe("#207: entries that differ from legacy's", () => {
     expect(err(metre({ legacyIndex: null, usage: null, legacyPattern: "==" }))).toBe(
       "catalogue: metre 0 legacyPattern: on a metre legacy lacks",
     );
+    expect(err(metre({ legacyIndex: null }))).toBe(
+      "catalogue: metre 0 usage: on a metre legacy lacks",
+    );
+    expect(
+      err(
+        metre({ id: "a" }),
+        metre({ id: "b", legacyIndex: null, usage: null, supersededBy: "a", family: "a" }),
+      ),
+    ).toBe("catalogue: metre 1 supersededBy: on a metre legacy lacks");
     // Two metres legacy lacks share no index.
     expect(
       err(

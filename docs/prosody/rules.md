@@ -906,7 +906,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | both |
 | Source | `codeTree.cs:272` (`+` → `-`), `:395–433`. Handbook §6.1, which names eight metres; Thiesen §187 ("quite rare"). |
 | Statement | The first half-line of a metre with a caesura may end with one extra short. |
-| Applies | Metres with `+`. The catalogue marks the handbook's eight. Legacy lacks the caesura of one, متقارب مثمن اثرم (#2), and parity follows it. Two more the catalogue marks have the same shape, foot A, foot B, break, foot A, foot B, and are not in the handbook's list. |
+| Applies | Metres with `+`. The catalogue marks the handbook's eight. Legacy lacks the caesura of one, the handbook's متقارب مثمن اثرم (#2; in the catalogue متقارب مربع اثلم سالم مضاعف, the same weights), and parity follows it. Two more the catalogue marks have the same shape, foot A, foot B, break, foot A, foot B, and are not in the handbook's list. |
 | Effect | `-` inserted at the caesura. Parity: legacy checks each word against any of the forms and the whole line against one of them (`codeTree.cs:812–915`, `:247–440`). So in a metre with a caesura, a line one syllable longer than the metre whose final syllable is `x` fits when it fits the final-short form and its last word also fits the caesura-short form; inside the last word, where the two forms differ, only `x` fits both. Improved: only metres whose entry lists `caesura_short`; `x` fills the extra short like any short; the extra short ends the first half-line, so the caesura (R-MTR-010) falls after it. |
 | Cost | Parity: 0. Improved: `licence.caesura_short`. |
 | Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===`. |
@@ -989,7 +989,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Status | legacy-only (parity); decided by the maintainer, 17 December 2026 (the improved profile's classes, B4) |
 | Profiles | both |
 | Source | Parity: `codeTree.cs:70–86` (search order: usage 1, then usage 0, then rubai); `Meters.cs:21` (`usage`); `Scansion.cs:4283–4297` (label). Improved: the catalogue's `frequency`, from the handbook's list (§6.1). |
-| Statement | Metres marked common are listed before rare ones; a rare metre's feet carry the label (غیر مستعمل وزن). |
+| Statement | Common metres are listed before rare ones; a rare metre's feet carry the label (غیر مستعمل وزن). What is rare differs by profile: in parity, a metre legacy's usage flag marks unused (13); in improved, one the handbook lacks or calls very rare (91). |
 | Applies | Every match. |
 | Effect | Order and label only; nothing is removed. Improved: common before rare, then regular, rubai, Hindi, zamzama, then legacy's order, with the metres legacy lacks last. The improved profile turns the class into a prior (R-RNK-030). |
 | Cost | Parity: none. |
