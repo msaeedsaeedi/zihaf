@@ -45,6 +45,7 @@ export const Reading = named(
   z.strictObject({
     weights,
     syllables: z.array(text).nullable(),
+    ruleSyllables: z.array(text).nullable(),
     cost: z.number().nonnegative(),
     rules: z.array(ruleId),
     source: z.enum(["exception", "lexicon", "plural", "variation", "derived", "compound", "g2p"]),

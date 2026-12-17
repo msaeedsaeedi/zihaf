@@ -91,6 +91,8 @@ export interface Cell {
   readonly letters: string | null;
   /** A cross-word rule changed this syllable: two words meet in it. */
   readonly joined: boolean;
+  /** The letters are shared out by rule, not the lexicon's split (R-WGT-091); the view says so. */
+  readonly byRule: boolean;
 }
 
 export interface GridWord {
@@ -184,6 +186,7 @@ function lay(
         foot: footOf(at),
         letters: shown[at - span.start]?.letters ?? null,
         joined: shown[at - span.start]?.joined ?? false,
+        byRule: shown[at - span.start]?.byRule ?? false,
       });
     return {
       word,

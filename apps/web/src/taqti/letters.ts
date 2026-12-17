@@ -12,6 +12,8 @@ export interface CellLetters {
   readonly letters: string | null;
   /** A cross-word rule changed this syllable: two words meet in it. */
   readonly joined: boolean;
+  /** Shared out by rule (R-WGT-091), not the lexicon's split. */
+  readonly byRule: boolean;
 }
 
 /** A letter with its marks; ھ and ں belong to the letter before them (R-WGT-050, R-WGT-060). */
@@ -108,7 +110,7 @@ export function lineLetters(
       (_, k) => (ends && k >= own - 1) || ((opened || article) && k === 0),
     );
     const none = (): CellLetters[] =>
-      flags.map((joined) => ({ letters: null, joined: joined || crossed }));
+      flags.map((joined) => ({ letters: null, joined: joined || crossed, byRule: false }));
     // The parity profile's readings are taken after the cross-word rules, so
     // the word's own weights are not known.
     if (!reading || reading.rules.some((r) => r.startsWith("R-CRW-"))) return none();
@@ -119,7 +121,8 @@ export function lineLetters(
       reading.syllables ??
       (reading.weights.length === 1
         ? [ends ? bare : word.surface]
-        : Array.from(reading.weights, () => null));
+        : (reading.ruleSyllables ?? Array.from(reading.weights, () => null)));
+    const byRule = Boolean(reading.ruleSyllables);
     const w: Word = {
       surface: word.surface,
       weights: article ? reading.weights.slice(1) : reading.weights,
@@ -137,6 +140,8 @@ export function lineLetters(
       parts = addVowel(w, nasal ? null : `${unmarked(typed).replace("ے", "ی")}و`, null);
     else if (rules.includes("R-CRW-030")) parts = giveLast(w);
     else if (beforeArticle) {
+      // Only the lexicon's split: it has the sound that closes the word before
+      // (السلام: اَس), and a rule-made one only the written ل (R-WGT-091).
       const first = clusters(readingOf(i + 1)?.syllables?.[0] ?? "").at(-1);
       parts = closeWith(w, typed, first === undefined ? null : unmarked(first));
     }
@@ -149,6 +154,7 @@ export function lineLetters(
     return parts.map((p, k) => ({
       letters: p === null || p === "" ? null : p,
       joined: flags[k] ?? false,
+      byRule: byRule && p !== null && p !== "",
     }));
   });
 }

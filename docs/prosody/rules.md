@@ -91,6 +91,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional proposed; built for guessed words | `Scansion.cs:3261–3305`, `:3647` | C1 |
 | R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | proposed; built for guessed words | Handbook §2; §6 "Weights" | A9 |
 | R-WGT-090 | The letters under each weight | proposed; built | The lexicon's `syllables` column; R-WGT-010 | – |
+| R-WGT-091 | Letters shared out by the weights alone, marked as such | proposed; built | R-WGT-090's letter counts; the maintainer's decision, 17 Dec 2026 | – |
 
 ### R-G2P: unknown words
 
@@ -712,11 +713,25 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both |
 | Source | The lexicon's `syllables` column (L-04), cut by the weights of R-WGT-010; serves the taqti grid (§8 "Web app views"). |
 | Statement | A lexicon reading gives the letters of each of its weights. A short has one letter and a long has two. |
-| Applies | Readings from base, plural and variation rows, and the ں variant of a ن entry (R-WGT-050). Exception rows and the extra reading of R-LEX-060 have no split of their own (#164); derived, compound and guessed readings have none. |
+| Applies | Readings from base, plural and variation rows, and the ں variant of a ن entry (R-WGT-050). Exception rows and the extra reading of R-LEX-060 have no split of their own; derived, compound and guessed readings have none. For these see R-WGT-091. |
 | Effect | The lexicon's units may hold several weights (مُکا `-=`), so each unit is cut by the weight its own scan gives it. آ is a long by itself; ھ, ں and a nasal ن (with jazm after a vowel, R-WGT-050) stay with the letter before them. There is no split where the units do not spell the key (a variation read through its parent is another spelling), do not weigh what the reading does, or do not have the letters the weights need. In the improved profile rows of one weight share a reading, and a row without a split takes that of another: باندھ `=-` is an exception, and its base row gives بانْ, دھ. A syllable the rows spell with different marks is given without marks (گِلا, گَلا: گ, لا), and there is no split if the letters differ. In the parity profile a reading changed by a cross-word rule has none. No weight, match or cost depends on it. |
 | Cost | None. |
 | Examples | کتاب `-=-`: کِ, تا, ب. باندھ `=-`: بانْ, دھ. زمیں `-=`: زَ, مِیں. None: دوست `=-`, an exception whose base row weighs `=--`. |
 | Tests | `packages/data/test/syllables.test.ts`: every split in the built lexicon put together is its row's column. Names contain `R-WGT-090`. |
+
+#### R-WGT-091 Letters shared out by the weights alone
+
+| Field | Content |
+|---|---|
+| Status | proposed; built |
+| Profiles | both |
+| Source | The letter counts of R-WGT-090. The maintainer decided on 17 December 2026 that the split may be shown if it always says that it comes from a rule. |
+| Statement | Where no lexicon row splits a reading, its letters are shared out by its weights, if there is only one way: a short takes one letter, a long two, and آ is a long by itself. |
+| Applies | Readings of two weights or more without a split by R-WGT-090: exceptions, derived, compound and guessed readings. Not a reading that a cross-word rule changed in the parity profile. |
+| Effect | `ruleSyllables` on the reading, beside `syllables`, which stays null: the two are never mixed. It is not a source (C-08): it is never written to the lexicon, no weight, match or cost depends on it, and the taqti view shows these letters in another colour and says that they come from a rule and may be wrong. It gives no vowel marks. ھ and ں stay with the letter before them. There is none where a letter is left over or missing (a silent or a doubled letter), under a typed shadda, for a word with للہ (its long vowel is not written), or where ے would be a short by itself. A silent and a doubled letter in one word can cancel out, and the split is then wrong (دوپٹہ `-=x`). With a guessed weight that is wrong, so is the split. |
+| Cost | None. |
+| Examples | میرا `=x`: می, را. آئے `==`: آ, ئے. None: ہوئے `-x`, دوست `=-`, شبیر `==-`. |
+| Tests | `packages/engine/test/letters.test.ts`, by hand; `packages/data/test/syllables.test.ts`: of the lexicon's own splits of two weights or more the rule gives over 80%, and fewer than one in a thousand of those break elsewhere; `apps/web/test/taqti-model.test.ts`: on Ghalib's development lines the grid cells without letters fall from 16.7% to 2.4%, and 14.7% are marked as by rule. Names contain `R-WGT-091`. |
 
 ### Unknown words
 

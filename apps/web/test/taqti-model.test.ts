@@ -3,6 +3,8 @@
 // checked against the catalogue's metre patterns and the words' own
 // readings, not against the view's arithmetic.
 import { beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   createEngine,
   type Engine,
@@ -36,6 +38,7 @@ import {
 } from "../src/taqti/model.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
 
+const ROOT = join(import.meta.dir, "..", "..", "..");
 let engine: Engine;
 let metres: Map<string, MetreEntry>;
 beforeAll(async () => {
@@ -472,8 +475,8 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
     expect(got[1]).toBe("اُم مِی د");
     // بَر, بِر and بُر weigh the same, so no vowel is claimed.
     expect(got[2]).toBe("بر");
-    // Two syllables and no split in the lexicon (#164).
-    expect(got[4]).toBe("? ?");
+    // An exception, without a split in the lexicon (R-WGT-091).
+    expect(got[4]).toBe("آ تی");
   });
 
   test("R-CRW-010 R-CRW-011: izafat moves the last letter to the added vowel", () => {
@@ -487,6 +490,59 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
     expect(cells("ہے اب اس معمورے میں قحطِ غمِ الفت اسدؔ").slice(1, 3)).toEqual(["اَ+", "بس+"]);
     expect(cells("ظلم کر ظلم! اگر لطف دریغ آتا ہو").slice(5, 7)).toEqual(["دَ ری", "غا+ تا"]);
   });
+
+  test("R-WGT-091: letters shared out by rule say so, and only those", () => {
+    const marks = (line: string) => {
+      const r = engine.scanLine(line);
+      const m = r.matches[0];
+      if (!m) throw new Error(`no match: ${line}`);
+      return (grid(r, m, metres.get(m.metreId))?.words ?? []).map((w) =>
+        w.cells.map((c) => `${c.letters ?? "?"}${c.byRule ? "*" : ""}`).join(" "),
+      );
+    };
+    const got = marks("کوئی امید بر نہیں آتی");
+    expect(got[0]).toBe("کو* ئی*");
+    expect(got[1]).toBe("اُم مِی د");
+    // One syllable is the word itself, with nothing to share out.
+    expect(got[2]).toBe("بر");
+    // No letters, nothing to mark: ہوئے has a silent و.
+    expect(marks("ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے").join(" ")).not.toContain("?*");
+  });
+
+  test("R-WGT-091: few cells of Ghalib's lines are left without letters", () => {
+    const lines = readFileSync(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8")
+      .trim()
+      .split("\n")
+      .slice(1)
+      .map((l) => l.split("\t")[2] ?? "");
+    let cells = 0;
+    let empty = 0;
+    let byRule = 0;
+    let without = 0;
+    for (const text of lines) {
+      const line = engine.scanLine(text);
+      const m = line.matches[0];
+      if (!m) continue;
+      for (const c of lineLetters(line, m).flat()) {
+        cells++;
+        if (c.letters === null) empty++;
+        if (c.byRule) byRule++;
+        expect(c.byRule && c.letters === null).toBe(false);
+      }
+      const words = line.words.map((w) => ({
+        ...w,
+        readings: w.readings.map((r) => ({ ...r, ruleSyllables: null })),
+      }));
+      without += lineLetters({ ...line, words }, m)
+        .flat()
+        .filter((c) => c.letters === null).length;
+    }
+    expect(cells).toBeGreaterThan(30_000);
+    // 2.4%; without the rule 16.7%.
+    expect(Math.round((1000 * without) / cells)).toBe(167);
+    expect(empty / cells).toBeLessThan(0.03);
+    expect(byRule / cells).toBeGreaterThan(0.14);
+  }, 60_000);
 
   interface W {
     surface: string;
@@ -563,6 +619,50 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
         word("السلام", "=-=-", "اَس سَ لا م", "-=-", "R-CRW-040"),
       ),
     ).toEqual(["دا رُس+", "سَ+ لا م"]);
+  });
+
+  test("R-WGT-091: at a join, only letters that are shown are marked", () => {
+    const marks = (last: string[] | null): boolean[][] => {
+      const of = (surface: string, weights: string, ruleSyllables: string[] | null) => ({
+        surface,
+        readings: [{ weights, syllables: null, ruleSyllables, rules: [] }],
+      });
+      const line = { words: [of("یار", "=-", ["یا", "ر"]), of("میرا", "=x", last)] };
+      const spans = [
+        { start: 0, end: 1, rules: ["R-CRW-030"] },
+        { start: 1, end: 3, rules: [] },
+      ];
+      const match = { path: [0, 0], weights: "==x", spans };
+      return lineLetters(line as unknown as LineResult, match as unknown as MetreMatchResult).map(
+        (cs) => cs.map((c) => c.byRule),
+      );
+    };
+    // میرا does not open with an alif, so its first cell has no letters.
+    expect(marks(["می", "را"])).toEqual([[true], [false, true]]);
+    expect(marks(null)).toEqual([[true], [false, false]]);
+    // No split at all: the last letter comes from the word, not from the rule.
+    const line = {
+      words: [
+        {
+          surface: "ہنوزِ",
+          readings: [{ weights: "-=-", syllables: null, ruleSyllables: null, rules: [] }],
+        },
+      ],
+    };
+    const match = {
+      path: [0],
+      weights: "-=x",
+      spans: [{ start: 0, end: 3, rules: ["R-CRW-010"] }],
+    };
+    expect(
+      lineLetters(line as unknown as LineResult, match as unknown as MetreMatchResult)
+        .flat()
+        .map((c) => [c.letters, c.byRule]),
+    ).toEqual([
+      [null, false],
+      [null, false],
+      ["زِ", false],
+    ]);
   });
 
   test("shows no letters where the rules do not account for the weights", () => {

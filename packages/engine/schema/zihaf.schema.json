@@ -695,6 +695,19 @@
             }
           ]
         },
+        "ruleSyllables": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "cost": {
           "type": "number",
           "minimum": 0
@@ -717,7 +730,7 @@
           }
         }
       },
-      "required": ["weights", "syllables", "cost", "rules", "source", "entryIds"],
+      "required": ["weights", "syllables", "ruleSyllables", "cost", "rules", "source", "entryIds"],
       "additionalProperties": false
     },
     "ScanInput": {
