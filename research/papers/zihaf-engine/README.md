@@ -24,7 +24,7 @@ Layout, fonts and the bibliography are shared by all papers (`../../shared/`, se
 
 
 - **No results.** Nothing here states how well Zihaf does. Where a result will go, the text has `\result{…}` naming the hypothesis or metric.
-- **No model output as a prosody fact (C-08).** Statements about Urdu metre follow Pritchett and Khan's handbook [R1] or the legacy code [R24], and are cited. The rule specification and the examples in it are not yet reviewed by the expert (OQ-03); the paper says so where it matters.
+- **No model output as a prosody fact (C-08).** Statements about Urdu metre follow Pritchett and Khan's handbook [R1] or the legacy code [R24], and are cited. The rule specification and the examples in it are not yet all settled by published sources (ADR-036, #183); the paper says so where it matters.
 - **Cited, verifiable sources only.** Every work cited is in the architecture document's references (App. E), which records when each was checked. Works the draft might cite but that nobody has checked yet are listed in a draft-only list at the end of `sections/related-work.tex` and are not cited; a `final` build leaves the list out.
 - **Modest claims about other tools.** The spot checks are small (≤ 50 lines, one run each) and describe kinds of failure, not rankings (App. F). Web tools change without notice; every statement about one carries its date.
 - **Numbers only from recorded evidence.** Each number in the draft is in the table below with its source. A number that cannot be traced to one of these files does not go in.
@@ -51,4 +51,4 @@ Layout, fonts and the bibliography are shared by all papers (`../../shared/`, se
 - **Which contributions the paper makes** (Ch. 17, "Candidate contributions"): decided at WP-RES-04, after the run.
 - **Author list and credit to the original author** (OQ-01): the draft names no authors.
 
-**Waiting on others.** Golden v0 (WP-QA-06, #116) blocks the golden counts in the data section; the metre labels are Pritchett's (ADR-033). OQ-03 (the prosody expert, approached at MS-3 under ADR-026) blocks the review of every prosody statement in the background section and of the golden lines.
+**Waiting on others.** Golden v0 (WP-QA-06, #116) blocks the golden counts in the data section; the metre labels are Pritchett's (ADR-033). The open prosody questions (#183, ADR-036) block the last check of the prosody statements in the background section.

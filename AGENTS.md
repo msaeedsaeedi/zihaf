@@ -27,7 +27,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 | `research/` | Research papers (LaTeX → PDF), one folder each under `papers/`, sharing layout, fonts and bibliography in `shared/`: `bun run --cwd research pdf <paper>`. The first is `zihaf-engine` (WP-RES-04). Results only from `docs/evidence/`. |
 | `tools/oracle` | The 2015 engine run unchanged in Docker (`bun run --cwd tools/oracle run <mode>`), the legacy migration and the oracle parity generators. |
 | `tools/corpus` | Fetches the corpora from their pinned sources and checks the text against Pritchett's. |
-| `tools/review` | The expert's review sheets (WP-QA-06, ADR-029): a PDF per batch, built with headless Chrome (`bun run --cwd tools/review sheets`), and the reader for returned sheets (`fields`). |
+| `tools/review` | Review sheets for a prosody expert (ADR-029; not sent since ADR-036): a PDF per batch, built with headless Chrome (`bun run --cwd tools/review sheets`), and the reader for returned sheets (`fields`). |
 | `docs/`, `research/` | Also workspaces, with a `pdf` script each. |
 
 ## Non-negotiables
@@ -68,7 +68,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 
    The lexicon (`data/lexicon/u*.tsv`) and the catalogue (`data/catalogue/`) are the source now: change them by reviewed pull request, not by rerunning the legacy migration or export.
 4. **Run the checks before opening a pull request:** `bun run check`; for a change to the engine or data, the behaviour diff (`bun run zihaf diff`, WP-QA-01), whose changed results a reviewer acknowledges. Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.
-5. **Model output is never a prosody fact (C-08).** It does not become a rule, lexicon entry, golden line, metre or expert answer without a cited source or the prosody expert's review. Do not guess word origins, weights or metre names.
+5. **Model output is never a prosody fact (C-08).** It does not become a rule, lexicon entry, golden line, metre or answer to a prosody question without a cited published source that someone has opened (ADR-036). Do not guess word origins, weights or metre names.
 6. **A human is the author of record.** You prepare changes; a person reviews, signs off and merges them.
 7. **Give deferred work an owner.** Before writing `Closes #…`, check every acceptance criterion of the issue against the change; if one is not met, write `Refs #…` and say what is left. Anything put off ("later", "not built yet") gets an open issue or work package, named where it is written, in the docs, a rule entry, the PR or a question to a person; file the issue before merging. Do not describe work as planned unless an issue or work package covers it (CONTRIBUTING.md, "Deferred work").
 8. **Keep private data out.** Never commit the legacy dump, oracle output for the private `inputdata` lines (C-05), secrets, or personal data.

@@ -19,7 +19,7 @@ export interface Span {
   readonly end: number;
 }
 
-/** The same text in Urdu and English. Urdu is null until WP-ENG-11 sets the wording with the expert. */
+/** The same text in Urdu and English. Urdu is null until WP-ENG-11 sets the wording. */
 export interface Message {
   readonly ur: string | null;
   readonly en: string;

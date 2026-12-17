@@ -81,7 +81,7 @@ UTF-8 TSV with a header row, in `data/catalogue/`: `feet.tsv` and `metres.tsv`, 
 | `name_ur`, `name_en`, `aliases` | Legacy name, its romanisation, other names for the same pattern in other traditions or tools |
 | `family` | ID of the family's first metre; variants within a family are never an error between each other. Derived from `legacy_id`, except where legacy gives one ID to unrelated metres. |
 | `zihafat` | Romanised alterations from the name (سالم omitted) |
-| `frequency` | common, occasional or rare; enters the metre prior. Default until the expert classifies (OQ-14): legacy `usage` 0 is rare, everything else common. |
+| `frequency` | common, occasional or rare; enters the metre prior. Default until a published source classifies (OQ-14): legacy `usage` 0 is rare, everything else common. |
 | `feet` | Foot IDs |
 | `caesura` | Foot counts after which a caesura falls |
 | `pattern` | Full pattern; must equal the feet joined with `/` and `+` |
@@ -100,7 +100,7 @@ Every rule uses the same fields so tooling can parse the specification and CI ca
 | ID and title | e.g. R-CRW-030 Alif-wasl |
 | Status | proposed, legacy-only, confirmed, disputed or decided |
 | Profiles | parity, improved, or both |
-| Source | Legacy file and line; published source and section; expert note and date |
+| Source | Legacy file and line; published source and section |
 | Statement | The rule in one or two sentences |
 | Applies | Condition, in terms of reading features |
 | Effect | Change to weights |

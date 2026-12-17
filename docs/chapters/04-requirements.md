@@ -64,7 +64,7 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review |
 | QR-10 | Privacy of poems | No poem text leaves the device except in a consented report; no IP addresses stored | Review, network test |
 | QR-11 | Accessibility | WCAG 2.2 AA; full keyboard operation | axe, manual audit |
-| QR-12 | Correct explanations | Expert rates ≥90% of 50 sampled explanations correct | Expert review |
+| QR-12 | Correct explanations | Every template cites the source of its rule; ≥90% of 50 sampled explanations agree with it (ADR-036) | Maintainer's check against the cited sources |
 | QR-13 | Partial outage | Scanning works when the API or database is down | Fault injection |
 | QR-14 | Contributor experience | Clone to green tests in ≤3 commands; CI ≤10 min | CI timing |
 | QR-15 | Static output | ≤400 deployed files; one HTML page per metre plus fixed pages; no page per word, example, poet or language | BM-SIZ-04, CI |
@@ -88,7 +88,7 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 
 | ID | Assumption | If false |
 |----------|----------------------------------------------------------------------------------------------------------------|----------------------------------|
-| A-01 | A prosody expert can review about 50 disputed items per batch. | RSK-01 mitigation |
+| A-01 | Published work by recognised authorities answers most open prosody questions (ADR-036, #183). | RSK-01 mitigation |
 | A-02 | The legacy engine classes can run headless against the MySQL dump. | Windows runner (WP-ORC-01) |
 | A-03 | Browsers support Web Workers, ES2022 and Cache Storage. | Static notice |
 | A-04 | *Changed 16 Dec 2026*: Pritchett's published metre per Ghalib ghazal is correct, and is its label (ADR-033). Golden lines with per-word weights still need a source (#116). | One published source |

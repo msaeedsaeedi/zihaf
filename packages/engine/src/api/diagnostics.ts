@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Diagnostics as the result schema gives them: a stable code, a severity,
 // the rule that raised it and an English message. Urdu messages wait for
-// WP-ENG-11, where the wording is set with the expert (§8 "Web app views").
+// WP-ENG-11, where the wording is set (§8 "Web app views").
 
 import type { DiagnosticResult, Severity, Span } from "./result.ts";
 

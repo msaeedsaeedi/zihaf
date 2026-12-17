@@ -6,7 +6,7 @@ Zihaf is also a research project. This chapter states what it aims to show and h
 
 1. **Exact all-metre matching.** One pass over a lattice of word readings tests every metre at once. A state is keyed by word boundary, syllable offset and carry state, so merging paths stays exact ([§@sec-matcher]). Agreement with a brute-force reference matcher shows it is correct, and work counters measure its cost.
 2. **Refusal as a measured property.** Most Urdu scansion tools are judged only on verse they should accept. Zihaf also measures how often broken lines and prose are wrongly accepted (QR-16, BM-ACC-07). The evidence so far shows that existing tools accept much of both ([§@sec-ev-scale]).
-3. **An annotated, released test set.** Expert-reviewed lines with per-word weights, with an agreement figure between two annotators. Released as data under the terms in C-05 and OQ-01.
+3. **An annotated, released test set.** Lines with per-word weights from published scansions, each cited (ADR-036), with an agreement figure between two annotators. Released as data under the terms in C-05 and OQ-01.
 
 A paper may combine these or report one; the choice is made at WP-RES-04.
 
@@ -57,7 +57,7 @@ Everything else (other baselines, per-component ablations, ghazal accuracy, read
 | Tuning on the test set | Hash-listed held-out part; CI blocks reads outside the scheduled run; cutoffs chosen on development data; a change whose evidence is a held-out line is rejected |
 | Held-out poems seen before the split | The scale benchmark ran baselines over the whole diwan and informed the coverage pack; disclosed in the paper; no Zihaf cost or cutoff learned from it |
 | One poet dominates (Ghalib) | Cross-poet split; more divans before cost learning (@sec-ranking) |
-| One expert | Agreement study (RQ5); disputed rules reported, not hidden |
+| No expert; labels from published sources | Each label cited; disputed rules and unanswered questions reported, not hidden; agreement study (RQ5) |
 | Typing errors in Wikisource text | Kept as realistic input; a cleaned subset is reported separately |
 | Baselines change without notice | Versions and dates recorded; outputs kept locally for re-scoring |
 | The broken-line set favours one tool's notion of "broken" | The test uses corruptions no engine filtered, with a person's blind check of a sample as the noise floor; the oracle-filtered trusted broken set is for development only (ADR-027) |
@@ -81,6 +81,6 @@ Venue dates were reported by the maintainer on 6 December 2026 and are [Unverifi
 | Work package | Starts | Must finish before |
 |--------------------------|------------------------------|--------------------------------------------|
 | WP-RES-01 protocol | Now (MS-0) | WP-ENG-09 cost learning |
-| WP-RES-02 agreement | When the expert and a second annotator are named | WP-RES-03 |
+| WP-RES-02 agreement | When OQ-17 is answered | WP-RES-03 |
 | WP-RES-03 evaluation run | After MS-2 and the first learned profile | The chosen venue's deadline |
 | WP-RES-04 paper | Alongside RES-03 | – |

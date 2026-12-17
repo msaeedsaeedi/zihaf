@@ -11,10 +11,10 @@ This chapter describes the target layout. Built so far: the lexicon, converted b
 | Data | Location | Format | Changed by |
 |----------------------------|--------------------------------------|------------------|------------------------------------------------------------------------|
 | Lexicon | `data/lexicon/` | TSV | PR with lint and behaviour diff |
-| Feet and metres | `data/catalogue/` | TSV | PR with lint and expert review |
-| Rule specification | `docs/prosody/rules.md` | Markdown | PR; expert for status changes |
+| Feet and metres | `data/catalogue/` | TSV | PR with lint and a cited source |
+| Rule specification | `docs/prosody/rules.md` | Markdown | PR; a cited source for status changes (ADR-036) |
 | Ranking costs | `data/costs.yaml` (licences, metre prior); reading priors in the lexicon | YAML, TSV | Cost-learning job, reviewed PR |
-| Messages | `data/messages/` | YAML | PR with expert review |
+| Messages | `data/messages/` | YAML | PR; each template cites its rule's source |
 | Corpora | `data/corpus/` | TSV | PR; citation required |
 | Artefacts | `packages/data/dist/` | binary, JSON | CI only |
 | Reports, audit log | D1 | SQL | Worker script only |
@@ -40,20 +40,20 @@ The MS-1 review tightened two things. The article ال first matched anywhere an
 Feet are named once; each metre lists its feet, family, zihafat, caesura positions, allowed variants, group (regular, rubai, Hindi, zamzama) and example lines from the golden corpus. Each metre also stores its full pattern, so a round-trip test proves equality with legacy `Meters.cs`. Catalogue lint (L-20–L-27) also lists anomalies found in the legacy arrays instead of silently fixing them; 14 metre IDs appear more than once in legacy (LD-16). Each metre also carries its family, its frequency class (common, occasional, rare) and its other names ([§@sec-compile]).
 
 ::: {.notebox title="Implementation note (WP-DAT-03)"}
-The export (`tools/oracle/scripts/export-catalogue.ts`) wrote 152 metres (129 regular, 12 rubai, 8 Hindi, 3 zamzama) and 37 feet (the 32 legacy feet and five Hindi and zamzama feet that legacy names only in `specialMetersAfail`) to `data/catalogue/`. The files rebuild every legacy array exactly; the test compares against a digest pinned from `Meters.cs`, which is not committed. The only edit is one trailing space in a name. Legacy's seven "varied" metres are not exported: `numVariedMeters` is 0, so legacy never searches them, and each repeats a regular pattern. Eight legacy entries break a check (two end in a short, three pairs share a pattern) and stay for parity, each with a waiver and a note; the lint fails on any other finding and on a stale waiver. Families follow legacy's shared IDs, except that ID 103 joins two unrelated metres. Frequency defaults to legacy's usage flag (13 rare) until the expert classifies the catalogue (OQ-14); the handbook's list of 37 is not yet mapped to legacy entries. `data/catalogue/anomalies.md` is the L-26 report.
+The export (`tools/oracle/scripts/export-catalogue.ts`) wrote 152 metres (129 regular, 12 rubai, 8 Hindi, 3 zamzama) and 37 feet (the 32 legacy feet and five Hindi and zamzama feet that legacy names only in `specialMetersAfail`) to `data/catalogue/`. The files rebuild every legacy array exactly; the test compares against a digest pinned from `Meters.cs`, which is not committed. The only edit is one trailing space in a name. Legacy's seven "varied" metres are not exported: `numVariedMeters` is 0, so legacy never searches them, and each repeats a regular pattern. Eight legacy entries break a check (two end in a short, three pairs share a pattern) and stay for parity, each with a waiver and a note; the lint fails on any other finding and on a stale waiver. Families follow legacy's shared IDs, except that ID 103 joins two unrelated metres. Frequency defaults to legacy's usage flag (13 rare) until a published source classifies the catalogue (OQ-14); the handbook's list of 37 is not yet mapped to legacy entries. `data/catalogue/anomalies.md` is the L-26 report.
 :::
 
 ## Corpora {#sec-corpora}
 
 | Corpus | Content | Committed (once built) |
 |----------------------|--------------------------------------------------------------------------------------------------------------|------------------------|
-| Golden | Expert-verified lines with metre, per-word weights, rules, citation and reviewer. At least 400 lines, 2–3 per metre, every rule exercised twice. | yes |
+| Golden | Lines with metre, per-word weights and rules from a published worked scansion, with its page and who checked it (ADR-036). At least 400 lines, 2–3 per metre, every rule exercised twice. | yes |
 | Labelled | Whole public-domain divans with one metre label per ghazal from a published source. Ghalib's labels are Pritchett's (ADR-033). | yes |
 | Regression | Lines from confirmed bug reports, added before the fix. | yes, with consent |
 | Differential | 10–20k unlabelled public-domain lines for oracle comparison and performance. | yes |
 | Private | Legacy `inputdata` lines; local oracle runs only. | never |
 | Generated | Synthetic in-metre lines and corrupted lines ([§@sec-generated]); rebuilt from fixed seeds. | no |
-| Spot-check set | The 50 lines used to test other tools, in seven groups including broken and non-verse lines (`docs/evidence/r4-testset.json`). Expected metres unverified until the expert answers. | yes |
+| Spot-check set | The 50 lines used to test other tools, in seven groups including broken and non-verse lines (`docs/evidence/r4-testset.json`). Expected metres unverified until a cited source gives them. | yes |
 | Trusted broken set | Lines every tested engine rejects, plus a sample checked by a person. For development; the research evaluation uses unfiltered corruptions of held-out lines instead (ADR-027). | yes |
 | Pritchett's Ghalib metres | One metre per ghazal from *A Desertful of Roses*, fetched politely and matched to the development poems by first verse (`fetch-pritchett.ts`), with its page: the labels of the labelled corpus (ADR-033). Her translations and commentary, and the handbook's exercise key, are not used. | yes |
 
@@ -61,7 +61,7 @@ Ghalib's diwan for the labelled and self-training corpora comes from Urdu Wikiso
 
 **Development and test split.** The golden corpus and the labelled divans are split once, by poem, into a development part (about 70%) used for building, debugging and cost learning, and a held-out test part (about 30%) used only for the evaluations of [Ch. @sec-research]. The test part is committed with a hash list of its lines; a test fails if any code other than the fetch script and the data lint names its files, and the lint fails if a held-out line appears in any other corpus file (L-34). The guard looks for the file names: code that listed the directory would get past it, so review must catch that. A poem's part is fixed by a salted hash of its ID, so adding poems moves no other poem; a poem that holds a spot-check line stays in development, because tests read the spot-check set. The data lint fails if a held-out line appears in any other corpus (L-34), and a test fails if code other than the fetch script and the data lint names the held-out files. A line fixed because of a test result moves to development and is replaced.
 
-**Gold format.** Test data is annotated independently of the engine's internals, so it survives engine changes: per word (weights, allowed alternatives), per line (taqti, metre family, licences used), per poem (metre, irregular lines), and expert disagreements where they exist.
+**Gold format.** Test data is annotated independently of the engine's internals, so it survives engine changes: per word (weights, allowed alternatives), per line (taqti, metre family, licences used), per poem (metre, irregular lines), and disagreements between sources where they exist.
 
 Only poets in the public domain in both Pakistan and India are admitted (C-05).
 

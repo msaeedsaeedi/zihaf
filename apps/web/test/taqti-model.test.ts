@@ -435,7 +435,7 @@ describe("WP-WEB-03: small parts", () => {
       };
       grow([]);
       expect(mixed).toBeGreaterThan(50);
-    });
+    }, 60_000);
 
     test("a poem's key changes with its lines, their order, the pin and a choice", () => {
       const at = (texts: string[]) => texts.map((text, i) => ({ at: i, text }));

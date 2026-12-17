@@ -15,3 +15,5 @@ status: accepted
 **Rejected.** Waiting for the expert before building (no tool to show, so no expert); launching without an expert (violates QR-12 and the launch gate).
 
 **Amended 16 December 2026.** By ADR-033: the Ghalib corpus takes its metre labels from Pritchett; golden v0 does not.
+
+**Amended 17 December 2026.** By ADR-036: no expert is approached; published, cited work settles the questions, and the launch gate and the held-out scoring no longer need an expert.

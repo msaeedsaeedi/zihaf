@@ -178,7 +178,7 @@ if (!update) {
 }
 
 // The spot-check set (App. F, "Tool spot checks"): expected metres are the
-// research run's, unverified until the expert answers.
+// research run's, unverified until a published source gives them (ADR-036).
 const spotJson = JSON.parse(
   readFileSync(join(ROOT, "docs", "evidence", "r4-testset.json"), "utf8"),
 ) as { id: string; cat: string; text: string; meter?: string; src?: string }[];

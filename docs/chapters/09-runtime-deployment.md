@@ -32,7 +32,7 @@ RS-04. The Worker only stores the report. An hourly scheduled job reads new repo
 
 ### RS-05 A data fix reaches users
 
-A contributor edits a lexicon file and adds the failing line to the regression corpus. CI lints, builds, tests and posts the behaviour diff; the maintainer (and the expert, for rule changes) reviews and merges; CI publishes and deploys. On the next visit the service worker sees the new manifest and downloads the changed artefact in the background. Target: live within 15 minutes of merge.
+A contributor edits a lexicon file and adds the failing line to the regression corpus. CI lints, builds, tests and posts the behaviour diff; the maintainer reviews and merges; CI publishes and deploys. On the next visit the service worker sees the new manifest and downloads the changed artefact in the background. Target: live within 15 minutes of merge.
 
 ### RS-06 An AI agent uses the MCP server
 

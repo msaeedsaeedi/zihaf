@@ -19,3 +19,5 @@ status: accepted
 **Rejected.** Waiting for an expert: no date, and the labels would not be citable unless the expert is named. Having ustads verify her list: an informal check cannot be cited, and it opens questions of credit and consent without changing the labels. Using the engine's metre for the 32 unmatched poems (C-08).
 
 **Amends.** ADR-029: the source of Ghalib's metre labels, the cross-check and the Ghalib batches. Its other decisions stand. ADR-026 as amended by it: the labelled corpus again takes its labels from Pritchett; golden v0 does not.
+
+**Amended 17 December 2026.** By ADR-036: the remaining review batches are not sent either. The labels stand.

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // UI strings in both languages (FR-UI-01, §10 "Internationalisation"). Every
 // page carries both, and the language switch shows one in place: there are
-// no per-language page copies. Urdu wording of result levels is set with the
-// expert (§8 "Web app views"); these are the site's own labels, provisional
-// until then (WP-ENG-11, #35). Diagnostics are English only until WP-ENG-11.
+// no per-language page copies. Urdu wording of result levels is set by
+// WP-ENG-11 (#35, §8 "Web app views"); until then these are the site's own
+// labels, provisional. Diagnostics are English only until WP-ENG-11.
 
 export const LANGUAGES = ["ur", "en"] as const;
 export type Lang = (typeof LANGUAGES)[number];
@@ -37,7 +37,8 @@ const ur = {
   "metre.related": "اسی خاندان کی بحریں",
   "metre.aliases": "دوسرے نام",
   "metre.examples": "مثالیں",
-  "metre.noExamples": "مثالیں ماہرِ عروض کی جانچ کے بعد شامل ہوں گی۔",
+  "metre.noExamples":
+    "مثالیں ایسے مصرعوں سے دی جائیں گی جن کی بحر کسی مطبوعہ ماخذ میں درج ہو، حوالے کے ساتھ۔",
   "update.ready": "زحاف کا نیا نسخہ تیار ہے۔",
   "update.reload": "دوبارہ لوڈ کریں",
   "taqti.editor": "اشعار",
@@ -163,7 +164,8 @@ const en: Record<MessageKey, string> = {
   "metre.related": "Metres in the same family",
   "metre.aliases": "Other names",
   "metre.examples": "Examples",
-  "metre.noExamples": "Examples will be added once the prosody expert has checked them.",
+  "metre.noExamples":
+    "Examples will be lines whose metre a published source names, with the source cited.",
   "update.ready": "A new version of Zihaf is ready.",
   "update.reload": "Reload",
   "taqti.editor": "Verse",
