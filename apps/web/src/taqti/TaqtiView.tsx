@@ -5,7 +5,14 @@
 // grid on demand. Scans run in the engine worker (WP-WEB-02) as the user
 // types; the latest request wins, so a result never belongs to old text.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { FreeLine, LineResult, MetreEntry, MetreGroup, MetreMatchResult } from "@zihaf/engine";
+import type {
+  FreeLine,
+  LineResult,
+  MetreEntry,
+  MetreGroup,
+  MetreMatchResult,
+  MissingZerLine,
+} from "@zihaf/engine";
 import "../styles/taqti.css";
 import { engine, EngineError } from "../engine/index.ts";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
@@ -25,6 +32,7 @@ import {
   insertMark,
   keepFixes,
   lineInPoem,
+  zerPhrases,
   pinAfterLink,
   type Notation,
   poemFirst,
@@ -391,7 +399,17 @@ export function TaqtiView() {
           )}
           {summary.close && <>{t("summary.close")} </>}
           {summary.none && <>{t("summary.none")} </>}
-          {summary.apart && t("summary.apart")}
+          {summary.apart && <>{t("summary.apart")} </>}
+          {summary.withZers && (
+            <span class="with-zers">
+              {t("summary.withZers")}{" "}
+              <span class="metre">
+                {metreName(metres.get(summary.withZers.metreId), summary.withZers.metreId)}
+              </span>{" "}
+              ({formatNumber(summary.withZers.lines, lang.value)}/
+              {formatNumber(summary.withZers.of, lang.value)}){lang.value === "ur" ? "۔ " : ". "}
+            </span>
+          )}
           {summary.allFit && t("summary.allFit")}
           {breakLine && (
             <>
@@ -459,6 +477,13 @@ export function TaqtiView() {
                     family={family}
                     off={inPoem.off}
                     free={inPoem.free}
+                    zer={inPoem.zer}
+                    onZer={(next) => {
+                      edit(
+                        lines.map((l, j) => (j === i ? next : l)),
+                        { line: i, caret: next.length },
+                      );
+                    }}
                     inFree={(poem?.result.free ?? null) !== null}
                     notation={notation}
                     open={open.has(text)}
@@ -493,6 +518,9 @@ interface LineProps {
   /** The line as free verse, and whether the poem is (R-POEM-030). */
   readonly free: FreeLine | null;
   readonly inFree: boolean;
+  /** The izafat marks the line may lack (R-ISL-050), and a way to put them in. */
+  readonly zer: MissingZerLine | null;
+  readonly onZer: (text: string) => void;
   readonly notation: Notation;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -569,6 +597,22 @@ function LineView(p: LineProps) {
           {t("report.open")}
         </button>
       </p>
+      {p.zer && !p.stale && (
+        // A half-typed line can look as if it lacked a mark, so this waits
+        // for a pause. Nothing is changed until the writer asks.
+        <p key={p.zer.text} class="zer">
+          {t("zer.maybe")} <bdi lang="ur">{zerPhrases(p.result, p.zer).join("، ")}</bdi>
+          <button
+            type="button"
+            class="quiet"
+            // Several lines may have this button: its name says which words.
+            aria-label={`${t("zer.add")}: ${zerPhrases(p.result, p.zer).join("، ")}`}
+            onClick={() => p.zer && p.onZer(p.zer.text)}
+          >
+            {t("zer.add")}
+          </button>
+        </p>
+      )}
       {p.open && matches.length > 1 && (
         <p class="also">
           {t("result.also")}{" "}

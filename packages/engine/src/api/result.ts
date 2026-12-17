@@ -200,6 +200,23 @@ export interface FreeVerse {
   readonly lines: (FreeLine | null)[];
 }
 
+/** A line that lacks izafat marks, as far as its metre tells (R-ISL-050). */
+export interface MissingZerLine {
+  /** The words, in order, each as it would be written with its mark. */
+  readonly words: { readonly word: number; readonly spelling: string }[];
+  /** The line's input with the marks put in. */
+  readonly text: string;
+}
+
+/** A hint, not a reading: the poem's lines that an izafat mark would bring into one metre. */
+export interface MissingZer {
+  /** The poem's metre, or without one the metre most lines would share with the marks. */
+  readonly metreId: string;
+  readonly family: string;
+  /** One per line of the poem; null for a line that needs no mark or that marks do not mend. */
+  readonly lines: (MissingZerLine | null)[];
+}
+
 export interface PoemResult {
   readonly lines: LineResult[];
   /** Null when no family fits most of the lines, in free verse, and in the parity profile (R-POEM-001). */
@@ -211,6 +228,8 @@ export interface PoemResult {
    * or its free verse's foot, as indices into `lines`; empty while it has neither.
    */
   readonly outliers: number[];
+  /** Null when there is nothing to suggest, in free verse and in the parity profile. */
+  readonly missingZer: MissingZer | null;
 }
 
 export type AlignmentOp = "match" | "sub" | "ins" | "del";

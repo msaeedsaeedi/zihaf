@@ -150,6 +150,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-ISL-020 | Target from the poem or a pinned metre; hedge a lone line | proposed; built (pinned metre) | §6 "Islah" | – |
 | R-ISL-030 | Report every tied minimal fix | proposed; built | §6 "Islah" | – |
 | R-ISL-040 | Typo or metre error | proposed | §6 "Islah" | C2 |
+| R-ISL-050 | A missing izafat mark, as a hint | proposed; built | handbook §3.2; §6 "Islah" | – |
 
 ### R-POEM: poem
 
@@ -821,7 +822,7 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Effect | Same weights as R-CRW-010/011; the plain reading stays. |
 | Cost | `licence.izafat_implied` (A5). |
 | Examples | دل ناداں (B13): دلِ `-x` added. |
-| Tests | The rule and `licence.izafat_implied` are not built: they need a part of speech the lexicon does not have (issue #97). Names will contain `R-CRW-012`. |
+| Tests | The rule and `licence.izafat_implied` are not built: they need a part of speech the lexicon does not have (issue #97). Names will contain `R-CRW-012`. Until then R-ISL-050 says where a mark may be missing; it reads nothing differently. |
 
 #### R-CRW-020 Ataf
 
@@ -1166,6 +1167,21 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | None. |
 | Examples | A syllable missing between two words may be missing at the end of one or the start of the other: both are named. |
 | Tests | `packages/engine/test/align.test.ts`, `packages/data/test/islah.test.ts`; names contain `R-ISL-030`. |
+
+#### R-ISL-050 A missing izafat mark
+
+| Field | Content |
+|---|---|
+| Status | proposed; built |
+| Profiles | improved |
+| Source | Handbook §3.2: izafat is "borrowed from Persian", stands "between two nouns" or "between a noun and an adjective", and is "commonly used both with Persian nouns and names and with Arabic ones as well". That a hint is worth giving, and its limits, are Zihaf's own, set on the measurements below. `packages/engine/src/api/zer.ts`. |
+| Statement | When a line is off the poem's metre, and would be in it with an izafat mark the text leaves out, the result says which word may lack one. |
+| Applies | A poem scan, not in free verse. With a metre (the poem's or a pin), each line off it is tried against that family, or against the pin alone. Without one, the poem's metre is chosen as in R-POEM-010 from the lines read with the marks they may lack, and a hint is given only if its margin is clear. A line may lack at most two marks. A word may lack one if it is not the line's last, its last letter is typed bare and is not ا, آ, و, ے, ۓ, ں, ؤ, ئ or ۂ, and both it and the next word are in the lexicon with a Persian or Arabic origin, one that came through them (Turkish, Greek, Hebrew, Pahlavi, Avestan), or no origin but *unknown*. Nothing but space stands between the two. The و that joins two words is neither. A line that fits only on an unlikely guess of a word (R-RNK-040) is not used. |
+| Effect | `missingZer` gives the metre and, for each line, the words as they would be spelt and the line's text with the marks in it. The mark is a hamza on a silent ہ (قطرۂ), else a zer (راہِ). A ہ is silent when the reading ends flexible, the word has more than two letters and no ا stands before it. **It is a hint and not a reading:** no level, match, metre or outlier depends on it, nothing is added to the lexicon, and the text changes only if the writer asks. |
+| Cost | 8 for each mark, as for an edit (R-ISL-010), so the fewest marks come first. Not learned, and never part of a scan's cost. |
+| Examples | اے آفتاب حب وطن تو کدھر ہے آج: حبِ. دل ناداں (B13) pinned to khafif: دلِ. With no metre, a lone line gets no hint. |
+| Limits | The lexicon has no parts of speech (#97), so the rule goes by origin, and by the metre. Some lines broken in another way can be mended by a zer that makes no sense, and then the hint is wrong. A few words of Persian or Arabic origin that seldom take izafat (کہ, ہر, یعنی) can be named. Words of no recorded origin (plurals, variations) are left out, so some missing marks are not found. |
+| Tests | `packages/engine/test/zer.test.ts`, `packages/data/test/missing-zer.test.ts`, `apps/web/test/taqti-model.test.ts`, `apps/cli/test/cli.test.ts`; names contain `R-ISL-050`. How often it is right and wrong: `docs/evidence/generated-corpora.md`, "The missing-zer hint". |
 
 ### Poem
 

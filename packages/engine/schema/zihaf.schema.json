@@ -620,6 +620,57 @@
       ],
       "additionalProperties": false
     },
+    "MissingZer": {
+      "type": "object",
+      "properties": {
+        "metreId": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "words": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "word": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "spelling": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["word", "spelling"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": ["words", "text"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "required": ["metreId", "family", "lines"],
+      "additionalProperties": false
+    },
     "PoemResult": {
       "type": "object",
       "properties": {
@@ -670,9 +721,19 @@
             "minimum": 0,
             "maximum": 9007199254740991
           }
+        },
+        "missingZer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MissingZer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
-      "required": ["lines", "dominant", "free", "outliers"],
+      "required": ["lines", "dominant", "free", "outliers", "missingZer"],
       "additionalProperties": false
     },
     "Reading": {

@@ -35,6 +35,7 @@ import {
   showWeights,
   summarise,
   summaryOf,
+  zerPhrases,
 } from "../src/taqti/model.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
 
@@ -229,6 +230,7 @@ describe("WP-WEB-03: small parts", () => {
       apart: false,
       allFit: false,
       breakAt: -1,
+      withZers: null,
     };
 
     test("it is named, and the break is the first line off it, even one that fits another metre", () => {
@@ -311,9 +313,9 @@ describe("WP-WEB-03: small parts", () => {
       const off = lines.filter((l) => lineInPoem(scan, l.at, l.text).off);
       expect(off.map((l) => l.text)).toEqual([C03, PROSE]);
       // A line moved since the scan is found by its text; one not scanned is not off.
-      expect(lineInPoem(scan, 9, PROSE)).toEqual({ off: true, free: null });
-      expect(lineInPoem(scan, 2, "نیا")).toEqual({ off: false, free: null });
-      expect(lineInPoem(null, 2, C03)).toEqual({ off: false, free: null });
+      expect(lineInPoem(scan, 9, PROSE)).toEqual({ off: true, free: null, zer: null });
+      expect(lineInPoem(scan, 2, "نیا")).toEqual({ off: false, free: null, zer: null });
+      expect(lineInPoem(null, 2, C03)).toEqual({ off: false, free: null, zer: null });
       const s = summaryOf(scan, lines, null, none);
       expect(s).toEqual(summarise(scan.result, false));
       // Of the scanned lines, so the link skips the blank one.
@@ -327,6 +329,74 @@ describe("WP-WEB-03: small parts", () => {
       expect(
         summaryOf(poemScan(one, null, none, engine.scanPoem([PROSE])), one, null, none),
       ).toBeNull();
+    });
+
+    describe("R-ISL-050: izafat marks the poem may lack", () => {
+      // M. H. Azad's "Hubb-e vatan" with no izafat marks: the first line lacks one.
+      const AZAD = [
+        "اے آفتاب حب وطن تو کدھر ہے آج",
+        "تو ہے کدھر کہ کچھ نہیں آتا نظر ہے آج",
+        "تجھ بن جہاں ہے آنکھوں میں اندھیر ہو رہا",
+        "اور انتظام دل ہے زبر زیر ہو رہا",
+      ];
+      // Ghalib's first ghazal so: most of its lines no longer fit one metre.
+      const GHALIB = readFileSync(join(import.meta.dir, "../../../data/corpus/ghalib.tsv"), "utf8")
+        .split("\n")
+        .filter((l) => l.startsWith("ghalib:29:1\t"))
+        .map((l) =>
+          (l.split("\t")[2] ?? "")
+            .replaceAll(/[\u0650\u0654]/gu, "")
+            .replaceAll("ۂ", "ہ")
+            .replaceAll("ئ ", "ی "),
+        );
+
+      test("a line off the metre says which words, with the word each joins", () => {
+        const lines = poemLines(AZAD);
+        const scan = poemScan(lines, null, new Map(), engine.scanPoem(AZAD));
+        const { off, zer } = lineInPoem(scan, 0, AZAD[0] ?? "");
+        expect([off, zer?.text]).toEqual([true, "اے آفتاب حبِ وطن تو کدھر ہے آج"]);
+        if (!zer) throw new Error("no hint");
+        expect(zerPhrases(scan.result.lines[0] as LineResult, zer)).toEqual(["حبِ وطن"]);
+        expect(lineInPoem(scan, 1, AZAD[1] ?? "").zer).toBeNull();
+        // Moved since the scan, or after a blank line, it keeps its own hint.
+        expect(lineInPoem(scan, 7, AZAD[0] ?? "").zer).toEqual(zer);
+        const below = poemLines(["", AZAD[1] ?? "", "", ...AZAD]);
+        const late = poemScan(below, null, new Map(), engine.scanPoem(below.map((l) => l.text)));
+        expect(lineInPoem(late, 3, AZAD[0] ?? "").zer).toEqual(zer);
+        expect(lineInPoem(late, 1, AZAD[1] ?? "").zer).toBeNull();
+        // The metre is named already, so the summary says nothing more.
+        expect(summarise(scan.result, false)?.withZers).toBeNull();
+        // Once the mark is in, the line is in the metre and the hint is gone.
+        const fixed = engine.scanPoem([zer.text, ...AZAD.slice(1)]);
+        expect([fixed.outliers, fixed.missingZer]).toEqual([[], null]);
+      });
+
+      test("words that follow one another are one phrase", () => {
+        const line = engine.scanLine("شوق دل عاشق اور راہ وفا");
+        const words = [
+          { word: 0, spelling: "شوقِ" },
+          { word: 1, spelling: "دلِ" },
+          { word: 4, spelling: "راہِ" },
+        ];
+        expect(zerPhrases(line, { words, text: "" })).toEqual(["شوقِ دلِ عاشق", "راہِ وفا"]);
+      });
+
+      test("a poem with no metre as typed: the summary names the one it could have", () => {
+        expect(GHALIB.length).toBeGreaterThan(6);
+        const r = engine.scanPoem(GHALIB);
+        expect(r.dominant).toBeNull();
+        const s = summarise(r, false);
+        expect(s?.metreId).toBeNull();
+        expect(s?.withZers?.metreId).toBe("ramal-musamman-mahzuf");
+        const inIt = (texts: string[]) =>
+          texts.filter((l) =>
+            engine.scanLine(l).matches.some((m) => m.family === r.missingZer?.family),
+          ).length;
+        const typed = GHALIB.map((l, i) => r.missingZer?.lines[i]?.text ?? l);
+        const of = r.lines.filter((l) => l.level !== "notChecked").length;
+        expect(s?.withZers).toMatchObject({ lines: inIt(typed), of });
+        expect(inIt(typed)).toBeGreaterThan(inIt(GHALIB));
+      });
     });
 
     describe("R-POEM-030: free verse in the view", () => {

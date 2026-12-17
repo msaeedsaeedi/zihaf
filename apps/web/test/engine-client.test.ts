@@ -19,7 +19,13 @@ function fakePort() {
   return { port, sent, reply: (r: Reply) => listener({ data: r }) };
 }
 
-const poem = { lines: [], dominant: null, free: null, outliers: [] } satisfies PoemResult;
+const poem = {
+  lines: [],
+  dominant: null,
+  free: null,
+  outliers: [],
+  missingZer: null,
+} satisfies PoemResult;
 const versions = {
   engine: "0",
   lexicon: "l",
