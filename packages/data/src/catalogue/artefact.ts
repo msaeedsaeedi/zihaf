@@ -27,6 +27,8 @@ export function catalogueArtefact(
       frequency: m.frequency,
       usage: m.usage,
       pattern: m.pattern,
+      legacyPattern: m.legacyPattern,
+      supersededBy: m.supersededBy,
       variants: m.variants,
       feet: m.feet,
     })),

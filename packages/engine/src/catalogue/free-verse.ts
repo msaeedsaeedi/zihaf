@@ -12,6 +12,7 @@ import type { Edge, Lattice } from "../kernel/model.ts";
 import {
   type CatalogueArtefact,
   type CatalogueFoot,
+  currentMetres,
   type MetreGroup,
   patternFeet,
 } from "./artefact.ts";
@@ -46,7 +47,7 @@ export function freeFeet(
     string,
     { foot: CatalogueFoot; group: MetreGroup; forms: Map<string, FootForm>; finalShort: boolean }
   >();
-  for (const m of artefact.metres) {
+  for (const m of currentMetres(artefact)) {
     if (m.group === "rubai" || !groups.includes(m.group)) continue;
     const patterns = patternFeet(m.pattern);
     const inner = patterns.slice(1, -1);

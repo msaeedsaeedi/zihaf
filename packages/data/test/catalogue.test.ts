@@ -15,6 +15,7 @@ import {
   type Issue,
   LEGACY_DIGEST,
   type LegacyMeters,
+  type LegacyView,
   lintCatalogue,
   type Metre,
   metresFile,
@@ -30,6 +31,17 @@ const feetText = await Bun.file(join(DIR, "feet.tsv")).text();
 const metresText = await Bun.file(join(DIR, "metres.tsv")).text();
 const FEET = readFeet(feetText);
 const METRES = readMetres(metresText);
+const LEGACY = METRES.filter((m) => m.legacyIndex !== null);
+/** The rebuilt arrays as the legacy reader gives them. */
+const legacyArrays = (v: LegacyView): LegacyMeters => ({
+  ...v,
+  metersVaried: [],
+  metersVariedNames: [],
+  numMeters: v.meters.length,
+  numVariedMeters: 0,
+  numRubaiMeters: v.rubaiMeters.length,
+  numSpecialMeters: v.specialMeters.length,
+});
 
 const byId = (id: string, ms: readonly Metre[] = METRES): Metre => {
   const m = ms.find((x) => x.id === id);
@@ -135,13 +147,16 @@ describe("WP-DAT-03: legacy reader", () => {
 
 describe("WP-DAT-03: committed catalogue", () => {
   test("has the legacy counts: 129 regular, 12 rubai, 8 Hindi, 3 zamzama; 32 + 5 feet", () => {
-    const count = (g: string): number => METRES.filter((m) => m.group === g).length;
+    const count = (g: string): number => LEGACY.filter((m) => m.group === g).length;
     expect([count("regular"), count("rubai"), count("hindi"), count("zamzama")]).toEqual([
       129, 12, 8, 3,
     ]);
     expect(FEET.filter((f) => f.legacyIndex !== null)).toHaveLength(32);
     expect(FEET).toHaveLength(37);
-    expect(METRES.map((m) => m.legacyIndex)).toEqual([...Array(152).keys()]);
+    expect(LEGACY.map((m) => m.legacyIndex)).toEqual([...Array(152).keys()]);
+    // The metres legacy lacks come after its own (#207).
+    expect(METRES.slice(0, 152)).toEqual(LEGACY);
+    expect(METRES).toHaveLength(155);
   });
   test("matches values read by hand from Meters.cs", () => {
     // Meters.cs:153, :283, :17 (first entries); :156 (caesura); :419; :422, :433; :444ff.
@@ -158,16 +173,13 @@ describe("WP-DAT-03: committed catalogue", () => {
     expect([f21?.pattern, f21?.nameUr]).toEqual(["===-", "مفعولاتُ"]);
   });
   test("counts checked independently of the export: usage, caesuras, repeated IDs", () => {
-    // 13 rare metres, 9 with a caesura (rules.md, "Metres"), 14 repeated IDs (LD-16).
-    expect(METRES.filter((m) => m.usage === 0)).toHaveLength(13);
-    expect(METRES.filter((m) => m.frequency === "rare")).toHaveLength(13);
-    expect(METRES.filter((m) => m.caesura.length > 0)).toHaveLength(9);
-    const ids = METRES.filter((m) => m.group === "regular").map((m) => m.legacyId);
+    // 13 unused metres, 9 with a caesura (rules.md, "Metres"), 14 repeated IDs (LD-16).
+    const v = toLegacy(FEET, METRES);
+    expect(v.usage.filter((u) => u === 0)).toHaveLength(13);
+    expect(v.meters.filter((p) => p.includes("+"))).toHaveLength(9);
+    const ids = v.id;
     const repeated = new Set(ids.filter((x, i) => ids.indexOf(x) !== i));
     expect(repeated.size).toBe(14);
-  });
-  test("R-MTR-050: rare metres are exactly legacy's usage-0 rows", () => {
-    for (const m of METRES) expect(m.frequency).toBe(m.usage === 0 ? "rare" : "common");
   });
   test("round trip: the files rebuild the legacy arrays (digest pinned from Meters.cs)", () => {
     expect(digest(toLegacy(FEET, METRES))).toBe(LEGACY_DIGEST);
@@ -179,7 +191,7 @@ describe("WP-DAT-03: committed catalogue", () => {
     expect(feetFile(FEET)).toBe(feetText);
     expect(metresFile(METRES)).toBe(metresText);
   });
-  test("lint: no errors, and exactly the eight known legacy entries are waived", () => {
+  test("lint: no errors, and exactly the six known legacy entries are waived", () => {
     const issues = lint(METRES);
     expect(errors(issues)).toEqual([]);
     expect(
@@ -190,27 +202,26 @@ describe("WP-DAT-03: committed catalogue", () => {
       "hazaj-murabba-salim-2",
       "madid-murabba-salim",
       "munsareh-musamman-salim",
-      "muzare-musamman-akhrab",
-      "ramal-musamman-mashkul-musakkan",
       "sari-musaddas-salim",
     ]);
   });
-  test("export of the rebuilt legacy arrays gives the committed rows", () => {
-    // Holds until the first reviewed edit of the catalogue (§7); then the
-    // files are the source and this test goes.
-    const v = toLegacy(FEET, METRES);
-    const legacy: LegacyMeters = {
-      ...v,
-      metersVaried: [],
-      metersVariedNames: [],
-      numMeters: v.meters.length,
-      numVariedMeters: 0,
-      numRubaiMeters: v.rubaiMeters.length,
-      numSpecialMeters: v.specialMeters.length,
-    };
-    const out = exportCatalogue(legacy);
+  test("export of the rebuilt legacy arrays gives the committed rows, but for the reviewed edits", () => {
+    // The files are the source since the first reviewed edit (§7, #207): the
+    // frequencies, and these entries. Every other cell is still the export's.
+    const out = exportCatalogue(legacyArrays(toLegacy(FEET, METRES)));
     expect(feetFile(out.feet)).toBe(feetText);
-    expect(metresFile(out.metres)).toBe(metresText);
+    const EDITED = [
+      "hindi-mutaqarib-murabba-mahzuf",
+      "mutaqarib-murabba-aslam-salim-muzaaf",
+      "muzare-musamman-akhrab",
+      "ramal-musamman-mashkul-musakkan",
+      "zamzama-mutadarik-murabba-muzaaf",
+    ];
+    const cells = (m: Metre): Metre => ({ ...m, frequency: "common", note: "" });
+    const differ = out.metres.filter(
+      (m, i) => JSON.stringify(cells(m)) !== JSON.stringify(cells(LEGACY[i] as Metre)),
+    );
+    expect(differ.map((m) => m.id).sort()).toEqual(EDITED);
   });
 });
 
@@ -240,6 +251,11 @@ describe("WP-DAT-03: the round trip notices every change", () => {
     expect(changed(FEET, edit(at(0).id, { usage: 0 }))).toBe(true);
     // A missing usage flag is written back as legacy's -1, never as a valid flag.
     expect(toLegacy(FEET, edit(at(0).id, { usage: null })).usage[0]).toBe(-1);
+  });
+  test("a legacy pattern that a correction keeps", () => {
+    for (const m of METRES.filter((x) => x.legacyPattern !== null))
+      expect([m.id, changed(FEET, edit(m.id, { legacyPattern: null }))]).toEqual([m.id, true]);
+    expect(METRES.filter((m) => m.legacyPattern !== null)).toHaveLength(4);
   });
   test("a foot's weights or name", () => {
     const f = FEET.map((x) => (x.id === "fi" ? { ...x, pattern: "-" } : x));
@@ -347,7 +363,7 @@ describe("WP-DAT-03: catalogue lint rejects malformed entries", () => {
     expect(lint(two).filter((i) => i.rule === "L-25" && i.id === m0.id)).toEqual([]);
     const w = lint(METRES).find((i) => i.rule === "L-25" && i.id === m0.id);
     expect(w?.level).toBe("warning");
-    expect(errors(lint(METRES, FEET, true)).filter((i) => i.rule === "L-25")).toHaveLength(152);
+    expect(errors(lint(METRES, FEET, true)).filter((i) => i.rule === "L-25")).toHaveLength(155);
   });
   test("L-27: IDs, enumerations, references, legacy fields", () => {
     const cases: [Partial<Metre>, string][] = [
@@ -370,6 +386,36 @@ describe("WP-DAT-03: catalogue lint rejects malformed entries", () => {
     const relabel = FEET.map((f) => (f.id === "hindi-fa" ? { ...f, legacyIndex: 40 } : f));
     expect(errorsFor(METRES, relabel)).toContain("L-27 hindi-fa");
   });
+  test("L-27 and L-20 on what differs from legacy (#207)", () => {
+    const added = "mutadarik-musamman-maqtu-mahzuf";
+    const fixed = "hindi-mutaqarib-murabba-mahzuf";
+    const old = "ramal-musamman-mashkul-musakkan";
+    const now = byId("muzare-musamman-akhrab");
+    const cases: [string, Partial<Metre>, string][] = [
+      [added, { usage: 1 }, "L-27"],
+      [added, { legacyId: 5 }, "L-27"],
+      [added, { legacyPattern: "=-=" }, "L-27"],
+      [added, { supersededBy: "mutadarik-musamman-salim" }, "L-27"],
+      [fixed, { legacyPattern: byId(fixed).pattern }, "L-27"],
+      [fixed, { legacyPattern: "=(=)/=x" }, "L-20"],
+      [fixed, { note: "" }, "L-27"],
+      [old, { supersededBy: "no-such-metre" }, "L-27"],
+      [old, { supersededBy: old }, "L-27"],
+      [old, { supersededBy: "hazaj-musamman-salim" }, "L-27"],
+      // Without the link the two are duplicates again.
+      [old, { supersededBy: null }, "L-23"],
+      [old, { supersededBy: null }, "R-MTR-040:duplicate"],
+      [old, { nameUr: "رمل" }, "L-27"],
+      [old, { family: old }, "L-27"],
+    ];
+    for (const [id, patch, rule] of cases)
+      expect([id, patch, errorsFor(edit(id, patch))]).toEqual([
+        id,
+        patch,
+        expect.arrayContaining([`${rule} ${id}`]),
+      ]);
+    expect(errorsFor(edit(now.id, { aliases: [] }))).toEqual([`L-27 ${old}`]);
+  });
   test("L-27 and L-20 on feet: ID, group, Urdu name, special notation", () => {
     const foot = (id: string, patch: Partial<Foot>): string[] =>
       errorsFor(
@@ -389,10 +435,10 @@ describe("WP-DAT-03: TSV reader rejects malformed files", () => {
   test("header, column count, line endings, BOM, final newline, integers", () => {
     expect(() => readMetres(metresText.replace("legacy_id", "legacyid"))).toThrow(/header/);
     expect(() => readMetres(metresText.replace(/\n([^\n]*)\n/, "\n$1\textra\n"))).toThrow(
-      /19 columns, expected 18/,
+      /21 columns, expected 20/,
     );
     expect(() => readMetres(metresText.replace(/\n([^\n]*)\t[^\t\n]*\n/, "\n$1\n"))).toThrow(
-      /17 columns, expected 18/,
+      /19 columns, expected 20/,
     );
     expect(() => readFeet(feetText.replace("\n", "\r\n"))).toThrow(/CR/);
     expect(() => readFeet(`${String.fromCharCode(0xfeff)}${feetText}`)).toThrow(/byte-order mark/);
@@ -404,16 +450,7 @@ describe("WP-DAT-03: TSV reader rejects malformed files", () => {
 });
 
 describe("WP-DAT-03: export fails on legacy data it cannot place", () => {
-  const v = toLegacy(FEET, METRES);
-  const base: LegacyMeters = {
-    ...v,
-    metersVaried: [],
-    metersVariedNames: [],
-    numMeters: v.meters.length,
-    numVariedMeters: 0,
-    numRubaiMeters: v.rubaiMeters.length,
-    numSpecialMeters: v.specialMeters.length,
-  };
+  const base = legacyArrays(toLegacy(FEET, METRES));
   const set = <K extends keyof LegacyMeters>(k: K, i: number, x: string): LegacyMeters => ({
     ...base,
     [k]: (base[k] as readonly string[]).map((y, j) => (j === i ? x : y)),

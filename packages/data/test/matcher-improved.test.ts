@@ -23,7 +23,14 @@ const CAT = improvedCatalogue(
     readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
   ),
 );
-const FIXED = METRES.filter((m) => m.group === "regular" || m.group === "rubai");
+/** Entries both profiles match by the same pattern: not new, corrected or superseded (#207). */
+const FIXED = METRES.filter(
+  (m) =>
+    (m.group === "regular" || m.group === "rubai") &&
+    m.legacyIndex !== null &&
+    m.legacyPattern === null &&
+    m.supersededBy === null,
+);
 
 interface Path {
   readonly codes: string[];
@@ -82,10 +89,14 @@ const fits = (code: string, f: Form, ends: Set<number>, caesura = true): boolean
   Array.from(code).every((w, k) => w === "x" || w === f.weights[k]) &&
   (!caesura || f.cut === undefined || ends.has(f.cut));
 
-/** Search order (R-MTR-050): used regular, unused regular, rubai, Hindi and zamzama. */
+/**
+ * Search order (R-MTR-050): common metres, then rare; within each, regular,
+ * rubai, Hindi, zamzama; then the file's order, where new metres are last.
+ */
 const rank = (m: Metre): number =>
-  (m.group === "regular" ? (m.usage === 1 ? 0 : 1) : m.group === "rubai" ? 2 : 3) * 1000 +
-  m.legacyIndex;
+  (m.frequency === "common" ? 0 : 10_000) +
+  ["regular", "rubai", "hindi", "zamzama"].indexOf(m.group) * 1000 +
+  METRES.indexOf(m);
 
 /**
  * The fewest longs read as two shorts with which `code` fits a Hindi or
@@ -115,6 +126,8 @@ function reference(codes: readonly string[]): string[] {
   const ends = boundaries(codes);
   const out: { m: Metre; name: string; cost: number }[] = [];
   for (const m of METRES) {
+    // A superseded entry is for the parity profile only (R-MTR-040).
+    if (m.supersededBy !== null) continue;
     if (m.group === "hindi" || m.group === "zamzama") {
       // As written, or with the extra final short where the entry allows it.
       const plain = m.pattern.replaceAll("/", "");
@@ -176,7 +189,7 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-MTR-020 R-RNK-050:
         matchImproved(CAT, lattice(p.codes)).map((m) => [m.metre.legacyIndex, m.form]),
       );
       for (const m of FIXED) {
-        const inL = legacy.has(m.legacyIndex);
+        const inL = legacy.has(m.legacyIndex ?? -1);
         const inI = improved.has(m.legacyIndex);
         if (inL === inI) continue;
         if (inL) {

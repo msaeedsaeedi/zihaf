@@ -38,10 +38,18 @@ const catalogue: unknown = JSON.parse(
 );
 const lexicon = encodeLexicon(keyReadings(rows)).bytes;
 const engine: Engine = createEngine({ lexicon, catalogue });
-const metres = (catalogue as { metres: { id: string; legacyIndex: number; pattern: string }[] })
-  .metres;
+const metres = (
+  catalogue as {
+    metres: {
+      id: string;
+      legacyIndex: number | null;
+      pattern: string;
+      supersededBy: string | null;
+    }[];
+  }
+).metres;
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const idOf = new Map(metres.map((m) => [m.legacyIndex, m.id]));
+const idOf = new Map(metres.map((m) => [m.legacyIndex ?? -1, m.id]));
 
 interface Case {
   readonly id: string;
@@ -464,12 +472,14 @@ describe("WP-ENG-12: configuration", () => {
 
 describe("WP-ENG-12: metres, islah and version operations", () => {
   test("metres by group and query, in catalogue order", () => {
-    expect(engine.metres().length).toBe(152);
+    expect(engine.metres().length).toBe(154);
     const counts = Object.fromEntries(
       (["regular", "rubai", "hindi", "zamzama"] as const).map((g) => [g, engine.metres(g).length]),
     );
-    expect(counts).toEqual({ regular: 129, rubai: 12, hindi: 8, zamzama: 3 });
-    expect(engine.metres().map((m) => m.id)).toEqual(metres.map((m) => m.id));
+    expect(counts).toEqual({ regular: 131, rubai: 12, hindi: 8, zamzama: 3 });
+    expect(engine.metres().map((m) => m.id)).toEqual(
+      metres.filter((m) => m.supersededBy === null).map((m) => m.id),
+    );
     const first = engine.metres()[0];
     expect(first && engine.metre(first.id)).toEqual(first);
     expect(engine.metre("no-such-metre")).toBeNull();

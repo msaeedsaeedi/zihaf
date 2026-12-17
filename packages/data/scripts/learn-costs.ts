@@ -14,7 +14,13 @@ import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { type Costs, createEngine, FLOOR_COSTS, METRE_FREQUENCIES } from "@zihaf/engine";
+import {
+  type Costs,
+  createEngine,
+  currentMetres,
+  FLOOR_COSTS,
+  METRE_FREQUENCIES,
+} from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readMetreLabels, readTable } from "../src/corpus/index.ts";
 import { CHOICES, type Choice, learnCosts, type Poem, selectTraining } from "../src/costs/index.ts";
@@ -50,7 +56,7 @@ for (const r of rows) (byPoem.get(r.poem) ?? byPoem.set(r.poem, []).get(r.poem))
 const poems: Poem[] = [...byPoem].map(([id, lines]) => ({ id, lines }));
 
 const selection = selectTraining(engine, poems);
-const learned = learnCosts(engine, selection, artefact.metres);
+const learned = learnCosts(engine, selection, currentMetres(artefact));
 if (!learned.converged) throw new Error(`cost learning did not converge in ${learned.iterations}`);
 if (learned.lost > 0) throw new Error(`${learned.lost} training lines lost their metre`);
 
@@ -84,7 +90,8 @@ const floor = (k: Choice): number =>
     : FLOOR_COSTS.metre[k as keyof typeof FLOOR_COSTS.metre];
 const n = (x: number): string => x.toLocaleString("en-GB");
 const pct = (a: number, b: number): string => (b === 0 ? "–" : `${((100 * a) / b).toFixed(1)}%`);
-const metresIn = (f: string): number => artefact.metres.filter((m) => m.frequency === f).length;
+const metresIn = (f: string): number =>
+  currentMetres(artefact).filter((m) => m.frequency === f).length;
 
 // Development check: Ghalib's development lines whose poem Pritchett gives
 // a metre for (the labels, ADR-033; not used in this learning). Of the lines
@@ -186,7 +193,7 @@ Per metre, the class's training lines over its metres, add-one smoothed, in bits
 |---|--:|--:|--:|
 ${METRE_FREQUENCIES.map((f) => `| ${f} | ${metresIn(f)} | ${n(selection.byClass[f])} | **${c.metrePrior[f]}** |`).join("\n")}
 
-The rare class's prior rests on very few lines, and the selection works against it. ${n(fitRare)} checked lines fit a rare metre, but ${n(alsoCommon)} of them also fit a common one. A poem's metre is the one most of its lines fit, with ties going to search order, which puts common metres first. So a rare metre seldom becomes a poem's metre, and 8 is an upper estimate held at the ceiling, not a measured rate. The development check below shows how little the value matters for ranking: rare priors of 0, 2, 4 and 8 change the share by a few lines. Expert question B4 (OQ-14) is about the classes themselves.
+The rare class's prior rests on very few lines, and the selection works against it. ${n(fitRare)} checked lines fit a rare metre, but ${n(alsoCommon)} of them also fit a common one. A poem's metre is the one most of its lines fit, with ties going to search order, which puts common metres first. So a rare metre seldom becomes a poem's metre, and ${c.metrePrior.rare} is an upper estimate (the ceiling is 8), not a measured rate. The development check below compares it with no prior and with rare priors of 2 and 4. The classes are the handbook's (B4, OQ-14).
 
 ## Development check
 

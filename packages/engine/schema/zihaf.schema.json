@@ -553,6 +553,9 @@
             "enum": ["final_short", "caesura_short"]
           }
         },
+        "supersededBy": {
+          "type": ["string", "null"]
+        },
         "examples": {
           "type": "array",
           "items": {
@@ -568,6 +571,7 @@
         "frequency",
         "pattern",
         "variants",
+        "supersededBy",
         "examples"
       ],
       "additionalProperties": false

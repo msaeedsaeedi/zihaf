@@ -106,7 +106,11 @@ export function catalogueDir(from: string = process.cwd()): string {
 /** The pages from the committed catalogue (build time only). */
 export function loadMetrePages(dir: string = catalogueDir()): MetrePage[] {
   return metrePages(
-    readMetres(readFileSync(join(dir, "metres.tsv"), "utf8")),
+    // A superseded entry is the same metre under another name, which the
+    // entry that stands lists as an alias (R-MTR-040): no page of its own.
+    readMetres(readFileSync(join(dir, "metres.tsv"), "utf8")).filter(
+      (m) => m.supersededBy === null,
+    ),
     readFeet(readFileSync(join(dir, "feet.tsv"), "utf8")),
   );
 }

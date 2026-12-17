@@ -32,6 +32,8 @@ const FEET: Record<string, string> = {
 const metre = (id: string, feet: string, o: Partial<CatalogueMetre> = {}): CatalogueMetre => ({
   id,
   legacyIndex: 0,
+  legacyPattern: null,
+  supersededBy: null,
   group: "regular",
   nameUr: id,
   nameEn: id,
@@ -44,7 +46,7 @@ const metre = (id: string, feet: string, o: Partial<CatalogueMetre> = {}): Catal
   ...o,
 });
 const catalogue = (...metres: CatalogueMetre[]): CatalogueArtefact => ({
-  format: 3,
+  format: 4,
   feet: Object.entries(FEET).map(([id, pattern]) => ({ id, nameUr: id, nameEn: id, pattern })),
   metres,
 });

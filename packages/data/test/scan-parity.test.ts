@@ -54,7 +54,7 @@ const hindiCounts = (pairs: Iterable<[number, number]>): string =>
 function legacy(c: Case): string {
   if (c.error !== undefined) return `!${c.error}`;
   const all = (c.results ?? []).flatMap((r) => r.meters);
-  const order = CAT.metres.map((m) => m.legacyIndex);
+  const order = CAT.metres.map((m) => m.legacyIndex ?? -1);
   const metres = [...new Set(all)].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const counts = new Map<number, number>();
   for (const m of all) if (m >= 141) counts.set(m, (counts.get(m) ?? 0) + 1);
@@ -69,7 +69,7 @@ function engine(lex: Lexicon, text: string): string {
       return { word: l.word, length: l.length, ids: l.ids.map(() => 0), readings: l.readings };
     });
     const lattice = parityLattice(crossWordParity(words));
-    const metres = matchParity(CAT, lattice).map((m) => m.legacyIndex);
+    const metres = matchParity(CAT, lattice).map((m) => m.legacyIndex ?? -1);
     return `${metres.join(",")} | ${hindiCounts(matchHindiParity(lattice))}`;
   } catch (e) {
     if (e instanceof LegacyFault) return `!${e.exception}`;

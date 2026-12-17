@@ -39,7 +39,8 @@ export function renderAnomalies(r: ReportInput): string {
   // Repeated legacy IDs.
   const byId = new Map<number, Metre[]>();
   for (const m of regular)
-    (byId.get(m.legacyId) ?? byId.set(m.legacyId, []).get(m.legacyId))?.push(m);
+    if (m.legacyId !== null)
+      (byId.get(m.legacyId) ?? byId.set(m.legacyId, []).get(m.legacyId))?.push(m);
   const repeated = [...byId].filter(([, ms]) => ms.length > 1).sort((a, b) => a[0] - b[0]);
   out.push(
     "## Repeated metre IDs (LD-16)",

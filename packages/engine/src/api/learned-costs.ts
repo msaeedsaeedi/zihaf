@@ -26,6 +26,6 @@ export const CROSS_POET_COSTS: Costs = {
   metrePrior: {
     common: 0,
     occasional: 0,
-    rare: 8,
+    rare: 7,
   },
 };

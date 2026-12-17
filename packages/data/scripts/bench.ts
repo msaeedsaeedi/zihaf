@@ -60,7 +60,7 @@ const engine = createEngine({ lexicon, catalogue, g2p });
 // A bad override fails here, before the long run (resolveConfig throws).
 for (const x of variants) engine.scanLine("", x.overrides);
 
-const idOf = new Map(artefact.metres.map((m) => [m.legacyIndex, m.id]));
+const idOf = new Map(artefact.metres.map((m) => [m.legacyIndex ?? -1, m.id]));
 const oracle = readOracleLines(
   readFileSync(join(ROOT, "packages", "data", "test", "fixtures", "scan.jsonl"), "utf8"),
   idOf,

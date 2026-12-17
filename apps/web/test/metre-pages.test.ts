@@ -20,10 +20,15 @@ import {
 
 const metres = readMetres(readFileSync(join(catalogueDir(), "metres.tsv"), "utf8"));
 const feet = readFeet(readFileSync(join(catalogueDir(), "feet.tsv"), "utf8"));
-const rows = readFileSync(join(catalogueDir(), "metres.tsv"), "utf8").trim().split("\n").slice(1);
+// A superseded entry (17th column) has no page: the entry that stands has its name as an alias.
+const rows = readFileSync(join(catalogueDir(), "metres.tsv"), "utf8")
+  .trim()
+  .split("\n")
+  .slice(1)
+  .filter((r) => r.split("\t")[16] === "");
 
 describe("FR-MTR-01: the metre pages", () => {
-  test("one page per catalogue row, in order, with the row's names and pattern", () => {
+  test("one page per current catalogue row, in order, with the row's names and pattern", () => {
     const pages = loadMetrePages();
     expect(pages.length).toBe(rows.length);
     expect(new Set(pages.map((p) => p.id)).size).toBe(rows.length);

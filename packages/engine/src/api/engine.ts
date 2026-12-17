@@ -5,23 +5,20 @@
 // configuration; user input never makes it throw (§8).
 
 import {
+  currentMetres,
   type CatalogueArtefact,
   type CatalogueMetre,
   decodeCatalogue,
 } from "../catalogue/artefact.ts";
 import type { MetreGroup } from "../catalogue/artefact.ts";
 import {
+  improvedOrder,
   type ImprovedCatalogue,
   improvedCatalogue,
   type MetreMatch,
   matchImproved,
 } from "../catalogue/improved.ts";
-import {
-  matchParityPaths,
-  type ParityCatalogue,
-  parityCatalogue,
-  searchRank,
-} from "../catalogue/parity.ts";
+import { matchParityPaths, type ParityCatalogue, parityCatalogue } from "../catalogue/parity.ts";
 import { chooseFree, FREE_LEAD, type FreeFoot, freeFeet } from "../catalogue/free-verse.ts";
 import type { Counters } from "../kernel/match.ts";
 import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
@@ -197,6 +194,7 @@ const entry = (m: CatalogueMetre): MetreEntry => ({
   frequency: m.frequency,
   pattern: m.pattern,
   variants: [...m.variants],
+  supersededBy: m.supersededBy,
   examples: [],
 });
 
@@ -353,12 +351,16 @@ export function createEngine(
   const model: G2pModel | null = artefacts.g2p ? openG2p(artefacts.g2p) : null;
   const artefact: CatalogueArtefact = decodeCatalogue(artefacts.catalogue);
   const feetById = new Map(artefact.feet.map((f) => [f.id, f]));
-  const ids = new Set(artefact.metres.map((m) => m.id));
+  const byMetreId = new Map(artefact.metres.map((m) => [m.id, m]));
   // A pin is checked here: resolveConfig does not know the catalogue.
   const resolve = (b: EngineConfig, o?: Partial<EngineConfig>): EngineConfig => {
     const c = resolveConfig(b, o);
-    if (c.metre !== null && !ids.has(c.metre))
-      throw new RangeError(`config: no metre ${JSON.stringify(c.metre)}`);
+    if (c.metre !== null) {
+      const m = byMetreId.get(c.metre);
+      if (!m) throw new RangeError(`config: no metre ${JSON.stringify(c.metre)}`);
+      if (c.profile === "parity" && m.legacyIndex === null)
+        throw new RangeError(`config: the parity profile has no metre ${JSON.stringify(c.metre)}`);
+    }
     return c;
   };
   const base = resolve(DEFAULT_CONFIG, config);
@@ -374,20 +376,22 @@ export function createEngine(
   });
 
   // The matcher's search order, the last tie-break (R-MTR-050).
-  const searchOrder = new Map(
-    [...artefact.metres]
-      .sort((a, b) => searchRank(a) - searchRank(b))
-      .map((m, i) => [m.id, i] as const),
-  );
+  const searchOrder = new Map(improvedOrder(artefact).map((m, i) => [m.id, i] as const));
 
   // Catalogues per set of metre groups, built when first needed.
   const parityCats = new Map<string, ParityCatalogue>();
   const improvedCats = new Map<string, ImprovedCatalogue>();
+  // In the improved profile a pin on a superseded entry means the one that
+  // stands for it (R-MTR-040), so an old link still works.
+  const pinned = (c: EngineConfig): string | null =>
+    c.metre === null || c.profile === "parity"
+      ? c.metre
+      : (byMetreId.get(c.metre)?.supersededBy ?? c.metre);
   // A pin selects its metre alone, whatever the groups (R-RNK-060, FR-ISL-04).
   const only = (c: EngineConfig): CatalogueArtefact => ({
     ...artefact,
     metres: artefact.metres.filter((m) =>
-      c.metre === null ? c.metreGroups.includes(m.group) : m.id === c.metre,
+      c.metre === null ? c.metreGroups.includes(m.group) : m.id === pinned(c),
     ),
   });
   const selection = (c: EngineConfig): string => c.metre ?? c.metreGroups.join();
@@ -718,7 +722,7 @@ export function createEngine(
     // Legacy chooses no metre for a poem (R-POEM-001).
     if (c.profile === "parity")
       return { lines: [...lines], dominant: null, free: null, outliers: [], missingZer: null };
-    const pin = artefact.metres.find((m) => m.id === c.metre) ?? null;
+    const pin = byMetreId.get(pinned(c) ?? "") ?? null;
     const poem = poemResult(lines, searchOrder, pin);
     const free = pin ? null : freeVerse(poem, c, fixed);
     if (!free) return { ...poem, missingZer: zerHint(poem, c, fixed) };
@@ -902,7 +906,7 @@ export function createEngine(
     };
   }
 
-  const all = artefact.metres;
+  const all = currentMetres(artefact);
   return {
     poemOf,
     config: base,
@@ -924,7 +928,7 @@ export function createEngine(
         .map(entry);
     },
     metre: (id) => {
-      const m = all.find((x) => x.id === id);
+      const m = byMetreId.get(id);
       return m ? entry(m) : null;
     },
   };

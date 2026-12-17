@@ -305,6 +305,12 @@ export interface MetreEntry {
   readonly frequency: MetreFrequency;
   readonly pattern: string;
   readonly variants: MetreVariant[];
+  /**
+   * The entry the improved profile uses in this one's place; null for a
+   * current entry. Only the parity profile reports a superseded one. The
+   * entry's pattern and frequency are the catalogue's in either profile.
+   */
+  readonly supersededBy: string | null;
   /** Example lines; empty until corpora Zihaf may ship carry metre labels. */
   readonly examples: string[];
 }
