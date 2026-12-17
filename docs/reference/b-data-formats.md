@@ -54,7 +54,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-24 | Every example ID exists in the golden corpus. | error |
 | L-25 | Every metre has ≥2 examples before launch. | error at launch |
 | L-26 | Anomalies in the legacy arrays are listed (`anomalies.md`), not silently fixed; every waiver has a note and is still needed. | report; error for waivers |
-| L-27 | IDs kebab-case and unique; enumerations, `family`, `usage` and `legacy_index` well-formed. | error |
+| L-27 | IDs kebab-case and unique; enumerations, `family`, `usage`, `legacy_index`, `legacy_pattern` and `superseded_by` well-formed. | error |
 | **Corpora** |  |  |
 | L-30 | Every corpus table parses. | error |
 | L-31 | Line IDs unique; a poem's lines numbered 1 to n. | error |
@@ -83,21 +83,23 @@ UTF-8 TSV with a header row, in `data/catalogue/`: `feet.tsv` and `metres.tsv`, 
 | Column (`metres.tsv`) | Content |
 |------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | `id` | Stable kebab-case ID from the romanised name, e.g. `ramal-musamman-makhbun-mahzuf`; rubai IDs start `rubai-`; a repeated name is numbered (`-2`, `-3`) in legacy order |
-| `legacy_index` | Position in legacy's search order: 129 regular, then 12 rubai, then 11 Hindi and zamzama metres (0–151) |
-| `legacy_id` | The ID legacy reports: `Meters.id` for regular metres, −2 for rubai, −2 − k for the k-th special metre. Parity groups results by it. |
+| `legacy_index` | Position in legacy's search order: 129 regular, then 12 rubai, then 11 Hindi and zamzama metres (0–151); empty for a metre legacy lacks |
+| `legacy_id` | The ID legacy reports: `Meters.id` for regular metres, −2 for rubai, −2 − k for the k-th special metre; empty with `legacy_index`. Parity groups results by it. |
 | `group` | regular, rubai, hindi, zamzama |
 | `name_ur`, `name_en`, `aliases` | Legacy name, its romanisation, other names for the same pattern in other traditions or tools |
-| `family` | ID of the family's first metre; variants within a family are never an error between each other. Derived from `legacy_id`, except where legacy gives one ID to unrelated metres. |
+| `family` | ID of the family's first metre; variants within a family are never an error between each other. Derived from `legacy_id`, except where legacy gives one ID to unrelated metres. A superseded entry has the family of the one that stands. |
 | `zihafat` | Romanised alterations from the name (سالم omitted) |
-| `frequency` | common, occasional or rare; enters the metre prior. Today legacy `usage` 0 is rare and everything else common; classes from the handbook's list are decided and not built yet (OQ-14, #207). |
+| `frequency` | common, occasional or rare; enters the metre prior. The handbook's metres but its #6, rubai and Hindi are common, the rest rare (OQ-14, B4). |
 | `feet` | Foot IDs |
 | `caesura` | Foot counts after which a caesura falls |
 | `pattern` | Full pattern; must equal the feet joined with `/` and `+` |
 | `variants` | `final_short` (R-MTR-002) and `caesura_short` (R-MTR-003) where the improved profile allows them; parity allows both everywhere |
-| `usage` | Legacy usage flag (0 or 1); empty outside regular metres |
+| `usage` | Legacy usage flag (0 or 1); empty outside legacy's regular metres. Only the parity profile uses it. |
+| `legacy_pattern` | Legacy's own pattern, where `pattern` corrects it; the parity profile uses it. Empty otherwise. |
+| `superseded_by` | ID of the entry the improved profile uses in this one's place, for a metre legacy has under two names; that entry lists this one's name in `aliases`. Empty otherwise. |
 | `examples` | Golden-corpus line IDs |
 | `waive` | Lint findings accepted for a legacy entry: `L-23` or `R-MTR-040:<check>` |
-| `note` | For reviewers; required with `waive` |
+| `note` | For reviewers; required with `waive` or `legacy_pattern` |
 
 ## Rule specification entry
 

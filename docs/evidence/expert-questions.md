@@ -139,7 +139,7 @@ Please scan both. Is Pritchett's model a fair spec? It has eight feet, each long
 
 > **Provisional (Pritchett & Khaliq §6.1, 7):** 37 metres cover "something like 95%" of what readers meet. As a default: those 37 are *common*, the rest *rare*. **The three-way marking needs an expert.**
 >
-> **Built meanwhile (OQ-14):** the engine's default is legacy's usage flag, 13 metres rare and the rest common. The handbook's 37 are not yet mapped to the catalogue.
+> **Built meanwhile (OQ-14):** the classes now come from the handbook's 37 metres (#207; `prosody-answers.md`, B4).
 
 ### C. Islah
 

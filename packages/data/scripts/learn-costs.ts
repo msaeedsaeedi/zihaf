@@ -193,7 +193,7 @@ Per metre, the class's training lines over its metres, add-one smoothed, in bits
 |---|--:|--:|--:|
 ${METRE_FREQUENCIES.map((f) => `| ${f} | ${metresIn(f)} | ${n(selection.byClass[f])} | **${c.metrePrior[f]}** |`).join("\n")}
 
-The rare class's prior rests on very few lines, and the selection works against it. ${n(fitRare)} checked lines fit a rare metre, but ${n(alsoCommon)} of them also fit a common one. A poem's metre is the one most of its lines fit, with ties going to search order, which puts common metres first. So a rare metre seldom becomes a poem's metre, and 8 is an upper estimate held at the ceiling, not a measured rate. The development check below shows how little the value matters for ranking: rare priors of 0, 2, 4 and 8 change the share by a few lines. Expert question B4 (OQ-14) is about the classes themselves.
+The rare class's prior rests on very few lines, and the selection works against it. ${n(fitRare)} checked lines fit a rare metre, but ${n(alsoCommon)} of them also fit a common one. A poem's metre is the one most of its lines fit, with ties going to search order, which puts common metres first. So a rare metre seldom becomes a poem's metre, and ${c.metrePrior.rare} is an upper estimate (the ceiling is 8), not a measured rate. The development check below compares it with no prior and with rare priors of 2 and 4. The classes are the handbook's (B4, OQ-14).
 
 ## Development check
 

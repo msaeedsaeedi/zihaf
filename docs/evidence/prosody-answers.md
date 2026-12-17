@@ -221,13 +221,13 @@ The boundary with prose. The handbook gives marks and no test: great length, a l
 
 **Decided by the maintainer, 17 December 2026:** keep the pattern for a line alone. Allow the two rare forms, at a cost, only in a poem whose metre is already this one, by its other lines or a pin. On any line, syncopation alone raised the broken lines accepted from 4.3% to 25.5% (ADR-031). Not built (#208).
 
-The two mismatches ADR-031 left open: two entries let the last long split. Every source has the line end in a long, so the entries are wrong (#207).
+The two mismatches ADR-031 left open: two entries let the last long split. Every source has the line end in a long, so the entries were wrong, and are corrected (#207).
 
 ## B2. One pattern, two names
 
 **Answered: ہزج مثمن اشتر first.** The handbook names the pattern so (§6.1, #20). Faruqi 6.15 (p. 96, scan 50) lists مقتضب among the metres so little used in Urdu that one need not know them. The catalogue already shows ہزج and keeps the other name as an alias.
 
-The same question arises once more in the catalogue, unasked: `==-/=-==//==-/=-==` has two entries. The handbook calls it مضارع مثمن اخرب (#4); the entry with the caesura is named رمل مثمن مشکول مسکن. **Decided by the maintainer, 17 December 2026:** show the handbook's name, with the other as an alias. Not built (#207).
+The same question arises once more in the catalogue, unasked: `==-/=-==//==-/=-==` has two entries. The handbook calls it مضارع مثمن اخرب (#4); the entry with the caesura is named رمل مثمن مشکول مسکن. **Decided by the maintainer, 17 December 2026:** show the handbook's name, with the other as an alias. Built (#207).
 
 ## B3. Variants inside a family
 
@@ -275,13 +275,13 @@ So the note for such a line names the variant, never a fault. R-POEM-010 already
 
 **Decided by the maintainer, 17 December 2026:** common for the handbook's metres but #6, the forms it allows in them, rubai and Mir's metre; rare for every other metre. Of the 129 regular metres that leaves 41 common and 88 rare, where 13 are rare now, and the zamzama metres become rare too; *occasional* left unused. One poet's count cannot fill a middle class for Urdu: کامل is 0.2% of Mir and "quite common" for Thiesen. T. Grahame Bailey's count over some 400 poems (1939, named by Deo and Kiparsky) could not be opened.
 
-A trial on the development lines of Ghalib, not committed and with the zamzama metres left common: the right family is the first match for 1,935 of 2,160 lines (89.6%), against 1,827 (84.6%) now. Not built (#207).
+A trial on the development lines of Ghalib, not committed and with the zamzama metres left common: the right family is the first match for 1,935 of 2,160 lines (89.6%), against 1,827 (84.6%) with legacy's usage flag. Built, with the zamzama metres rare and the costs relearned, it is 1,933 (89.5%) (#207).
 
 ## Which metres have a caesura
 
 **Answered, with one correction to the catalogue.** The handbook's eight (§6.1) are 2, 4, 7, 20, 21, 22, 25 and 36.
 
-- Seven carry the caesura and the extra short in the catalogue. #2, متقارب مثمن اثرم, has neither and should (#207).
+- Seven carried the caesura and the extra short in the catalogue. #2, متقارب مثمن اثرم, had neither and now has both (#207).
 - The catalogue marks two more, ہزج مربع محذوف مضاعف and رجز مثمن مخبون مطوی. The handbook does not list these metres. They have the shape it describes, foot A, foot B, break, foot A, foot B, so they keep it.
 - #35 "does not have caesura", and the catalogue gives it none.
 - Faruqi (6.12, p. 95, scan 49; ch. 10, p. 167, scan 85) describes the same shape under the name شکستہ بحر, with a pause in the middle that is compulsory.
