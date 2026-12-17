@@ -1,5 +1,7 @@
 # Review sheets
 
+**Not sent since 17 December 2026 (ADR-036):** published, cited sources take the expert's place. The tool stays, and the answered `words` batch is kept as a record. What follows describes it as it was built.
+
 The prosody expert's review sheets (WP-QA-06, ADR-029, #116): one PDF per batch, sent by email or WhatsApp. Each opens with a page on the project and how to answer, then numbers its questions. Every question shows the item and the engine's candidate, with three answers: confirm, correct (with a line to write the right answer) or unsure, and a line for a note.
 
 The sheets are Urdu in Nastaliq, with numbers in Naskh, since Nastaliq's ۱ reads as alif. They give only what an answer needs: no rule IDs, corpus names or lexicon details. A candidate is never a label until the expert confirms it (C-08).
@@ -11,7 +13,7 @@ The sheets are Urdu in Nastaliq, with numbers in Naskh, since Nastaliq's ۱ read
 | `words`  | 81        | Answered 13 December 2026. The coverage rows added to the lexicon unreviewed, `n:1`–`n:96` (`data/lexicon/review/coverage.tsv`), one question per word, since no word's senses differ in weight |
 | `broken` | 21        | The sample of the broken set (`data/corpus/review/broken.tsv`, `sample` = `yes`): is the line really out of metre?                                                                              |
 
-Still to build, under #116: the question sheet (`docs/evidence/expert-questions.md`, which needs an Urdu version first), golden candidates, and the import of the other batches' answers into the data.
+No further batches are planned: the questions are #183, and golden lines are copied from published scansions (#116).
 
 Ghalib's metres are not asked: their labels are Pritchett's (ADR-033).
 

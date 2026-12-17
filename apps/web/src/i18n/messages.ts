@@ -37,7 +37,8 @@ const ur = {
   "metre.related": "اسی خاندان کی بحریں",
   "metre.aliases": "دوسرے نام",
   "metre.examples": "مثالیں",
-  "metre.noExamples": "مثالیں مستند مطبوعہ کتابوں کے حوالے سے شامل کی جائیں گی۔",
+  "metre.noExamples":
+    "مثالیں ایسے مصرعوں سے دی جائیں گی جن کی بحر کسی مطبوعہ ماخذ میں درج ہو، حوالے کے ساتھ۔",
   "update.ready": "زحاف کا نیا نسخہ تیار ہے۔",
   "update.reload": "دوبارہ لوڈ کریں",
   "taqti.editor": "اشعار",
@@ -92,6 +93,9 @@ const ur = {
   "word.auto": "خودکار",
   "word.ambiguous": "اس لفظ کی ایک سے زیادہ قرأتیں ہیں۔ اعراب لگانے سے بھی ایک چنی جاتی ہے۔",
   "word.guessed": "یہ لفظ لغت میں نہیں۔ اس کا وزن حروف سے اندازہ کیا گیا ہے۔",
+  "cell.byRule": "حروف قاعدے سے بانٹے گئے",
+  "word.byRule":
+    "اس لفظ کے ہجوں کی تقسیم لغت میں نہیں۔ حروف وزن کے مطابق قاعدے سے بانٹے گئے ہیں، اس لیے تقسیم غلط بھی ہو سکتی ہے۔",
   "word.rules": "قواعد",
   "word.close": "بند کریں",
   "metre.example": "مثال",
@@ -160,7 +164,8 @@ const en: Record<MessageKey, string> = {
   "metre.related": "Metres in the same family",
   "metre.aliases": "Other names",
   "metre.examples": "Examples",
-  "metre.noExamples": "Examples will be added from published scansions, with their sources.",
+  "metre.noExamples":
+    "Examples will be lines whose metre a published source names, with the source cited.",
   "update.ready": "A new version of Zihaf is ready.",
   "update.reload": "Reload",
   "taqti.editor": "Verse",
@@ -216,6 +221,9 @@ const en: Record<MessageKey, string> = {
   "word.auto": "Automatic",
   "word.ambiguous": "This word has more than one reading. A diacritic also chooses one.",
   "word.guessed": "This word is not in the lexicon. Its weights are guessed from its letters.",
+  "cell.byRule": "Letters shared out by rule",
+  "word.byRule":
+    "The lexicon has no syllable split for this word. Its letters are shared out by rule, to fit the weights, so the split may be wrong.",
   "word.rules": "Rules",
   "word.close": "Close",
   "metre.example": "Example",

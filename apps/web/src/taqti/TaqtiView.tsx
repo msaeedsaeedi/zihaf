@@ -640,6 +640,7 @@ function GridView(p: GridProps) {
       c.weight === "=" ? t("cell.long") : c.weight === "-" ? t("cell.short") : t("cell.open"),
       ...(c.flexible && c.weight !== null ? [t("cell.flexible")] : []),
       ...(c.joined ? [t("cell.joined")] : []),
+      ...(c.byRule ? [t("cell.byRule")] : []),
     ].join(" · ");
   // Without letters on the whole line the row would be empty.
   const spelt = p.grid.words.some((w) => w.cells.some((c) => c.letters !== null));
@@ -680,7 +681,7 @@ function GridView(p: GridProps) {
               onClick={() => setWord(w.word)}
             >
               {spelt && (
-                <span class="letters" lang="ur">
+                <span class={`letters${c.byRule ? " by-rule" : ""}`} lang="ur">
                   {c.letters}
                 </span>
               )}
@@ -721,6 +722,7 @@ function GridView(p: GridProps) {
             ))}
           </ol>
           {open.guessed && <p class="muted">{t("word.guessed")}</p>}
+          {open.cells.some((c) => c.byRule) && <p class="muted">{t("word.byRule")}</p>}
           {open.readings > 1 && <p class="muted">{t("word.ambiguous")}</p>}
           {open.readings > 1 && (
             <fieldset>

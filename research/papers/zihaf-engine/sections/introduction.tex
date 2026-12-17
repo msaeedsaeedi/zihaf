@@ -15,7 +15,7 @@ This paper describes Zihaf, an open rebuild of the 2015 Aruuz engine \citep{asgh
 \begin{enumerate}
   \item \textbf{Exact matching against every metre in one pass.} A line becomes a lattice of word readings, and one traversal tests all metres at once. States are keyed by word boundary, syllable offset and carry state, so merging paths loses no match. We show agreement with a brute-force reference matcher and report the matcher's work. \result{cost against the legacy enumeration}
   \item \textbf{Refusal as a measured property.} We measure how often each system accepts broken lines and prose at the same acceptance of real verse, on held-out data. \result{H3, H4}
-  \item \textbf{A released test set.} Lines labelled with metre and per-word weights from published sources and reviewed by a prosody expert, with agreement between two annotators. \result{RQ5}
+  \item \textbf{A released test set.} Lines labelled with metre and per-word weights copied from published scansions, each with its page, with agreement between two annotators. \result{RQ5}
 \end{enumerate}
 Beyond these, we test whether learned costs for licences, readings and metres improve full-line scansion over flat costs \result{H5}, and whether diagnosis with prosodic costs locates the broken word better than unit-cost edit distance \result{H6}.
 

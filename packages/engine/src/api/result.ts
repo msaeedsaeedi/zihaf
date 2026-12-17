@@ -19,7 +19,7 @@ export interface Span {
   readonly end: number;
 }
 
-/** The same text in Urdu and English. Urdu is null until WP-ENG-11 sets the wording with the expert. */
+/** The same text in Urdu and English. Urdu is null until WP-ENG-11 sets the wording. */
 export interface Message {
   readonly ur: string | null;
   readonly en: string;
@@ -71,6 +71,14 @@ export interface ReadingResult {
    * cross-word rule changed.
    */
   readonly syllables: string[] | null;
+  /**
+   * Where `syllables` is null, the letters shared out by rule (R-WGT-091): the
+   * only way the weights allow. Not from the lexicon and not a source; a
+   * display must say so. Null where the letters do not settle it, for a word
+   * of one weight, and, in the parity profile, where a cross-word rule changed
+   * the reading.
+   */
+  readonly ruleSyllables: string[] | null;
   /** 0 in the parity profile. */
   readonly cost: number;
   readonly rules: string[];

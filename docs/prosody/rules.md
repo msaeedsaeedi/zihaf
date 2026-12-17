@@ -1,6 +1,6 @@
 # Zihaf rule specification
 
-Status: v0.5, 7 December 2026 (WP-DAT-04; WP-ENG-01, WP-DAT-03 and WP-ENG-03 tests linked). **No rule is confirmed yet.** Every rule is *legacy-only* or *proposed* until a cited published source settles it (ADR-036, #183). Where an entry leaves something to "the expert", it means those sources.
+Status: v0.6, 17 December 2026 (WP-DAT-04; WP-ENG-01, WP-DAT-03 and WP-ENG-03 tests linked). **No rule is confirmed yet.** Every rule is *legacy-only* or *proposed* until a cited published source settles it (ADR-036, #183).
 
 This file is the normative source for engine behaviour (architecture document §6, "Rule families"). Every behaviour of the engine belongs to one rule here, and every rule has tests whose names contain its ID. If the engine and this file disagree, one of them is fixed in the same pull request.
 
@@ -39,9 +39,9 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-NRM-010 | Arabic yeh to Farsi yeh | proposed | App. C | – |
 | R-NRM-011 | Alef maksura to Farsi yeh | proposed | App. C | – |
 | R-NRM-012 | Arabic kaf to keheh | proposed | App. C | – |
-| R-NRM-013 | Heh to heh goal (aspirate contexts open) | proposed | App. C | App. C [expert] |
+| R-NRM-013 | Heh to heh goal (aspirate contexts open) | proposed | App. C | App. C [source needed] |
 | R-NRM-014 | Heh with yeh above to heh goal with hamza | proposed | App. C; legacy decomposes ۂ, `HelperClasses.cs:572` | – |
-| R-NRM-015 | Teh marbuta | proposed | App. C | App. C [expert] |
+| R-NRM-015 | Teh marbuta | proposed | App. C | App. C [source needed] |
 | R-NRM-016 | Unify hamza on yeh | proposed | App. C; legacy rewrites final ئ, `HelperClasses.cs:564` | – |
 | R-NRM-017 | Fold ۓ (U+06D3) to ئے for lookup | proposed | App. C | – |
 | R-NRM-018 | Alif with madda to آ | legacy-only | `HelperClasses.cs:571` | – |
@@ -91,6 +91,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional proposed; built for guessed words | `Scansion.cs:3261–3305`, `:3647` | C1 |
 | R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | proposed; built for guessed words | Handbook §2; §6 "Weights" | A9 |
 | R-WGT-090 | The letters under each weight | proposed; built | The lexicon's `syllables` column; R-WGT-010 | – |
+| R-WGT-091 | Letters shared out by the weights alone, marked as such | proposed; built | R-WGT-090's letter counts; the maintainer's decision, 17 Dec 2026 | – |
 
 ### R-G2P: unknown words
 
@@ -214,9 +215,9 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | proposed |
 | Profiles | both |
-| Source | App. C, letter-form table, marked [expert]. |
+| Source | App. C, letter-form table, marked [source needed]. |
 | Statement | ه (U+0647) becomes ہ (U+06C1) by default. |
-| Applies | Every occurrence, until the expert decides the aspirate contexts. After one of the 15 consonants that form an aspirate (ب پ ت ٹ ج چ د ڈ ر ڑ ک گ ل م ن) the right letter may be ھ (U+06BE); those cases stay ہ and get a diagnostic for now. |
+| Applies | Every occurrence, until a published source settles the aspirate contexts (#183). After one of the 15 consonants that form an aspirate (ب پ ت ٹ ج چ د ڈ ر ڑ ک گ ل م ن) the right letter may be ھ (U+06BE); those cases stay ہ and get a diagnostic for now. |
 | Effect | None on weights by itself. Choosing ھ would remove a syllable (R-WGT-060), so the aspirate decision matters. |
 | Cost | None. |
 | Examples | كه → کہ. Open: پهر → پہر or پھر. |
@@ -242,10 +243,10 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | proposed |
 | Profiles | both |
-| Source | App. C, marked [expert]. |
+| Source | App. C, marked [source needed]. |
 | Statement | ة (U+0629) becomes ۃ (U+06C3). |
 | Applies | Every occurrence. Whether ۃ scans as ت or as silent ہ is open. |
-| Effect | Lookup only, until the expert decides. |
+| Effect | Lookup only, until a published source settles it (#183). |
 | Cost | None. |
 | Examples | صلوة → صلوۃ. |
 | Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-015`. |
@@ -570,7 +571,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both |
 | Source | `Scansion.cs:682–697`, which cites handbook §2.1: "by treating ALL one-syllable words of the forms given above as potentially flexible one never makes errors in ascertaining the meter". |
 | Statement | A two-letter word ending in ا ی ے و ہ is flexible (`x`). A two-letter word starting with آ is `=-`; any other is `=`. |
-| Applies | Parity: two-letter words weighed by the heuristics or by `assignCode` (`:419–422`). Improved: the closed lists of handbook §2.1 (flexible: بھی، تو، تھا، کہ، …; always long; always short), which the expert reviews (A10). |
+| Applies | Parity: two-letter words weighed by the heuristics or by `assignCode` (`:419–422`). Improved: the closed lists of handbook §2.1 (flexible: بھی، تو، تھا، کہ، …; always long; always short), to be checked against a second source (A10, #183). |
 | Effect | Code as above. ھ and ں are removed before letters are counted. |
 | Cost | Parity: 0. Improved: none for listed words; `wgt.flex_unlisted` for an unlisted word read short. |
 | Examples | کی `x`, ہے `x` *(oracle: resolved to `-` and `=`)*; دل `=`; آج `=-` *(oracle)*. |
@@ -712,11 +713,25 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both |
 | Source | The lexicon's `syllables` column (L-04), cut by the weights of R-WGT-010; serves the taqti grid (§8 "Web app views"). |
 | Statement | A lexicon reading gives the letters of each of its weights. A short has one letter and a long has two. |
-| Applies | Readings from base, plural and variation rows, and the ں variant of a ن entry (R-WGT-050). Exception rows and the extra reading of R-LEX-060 have no split of their own (#164); derived, compound and guessed readings have none. |
+| Applies | Readings from base, plural and variation rows, and the ں variant of a ن entry (R-WGT-050). Exception rows and the extra reading of R-LEX-060 have no split of their own; derived, compound and guessed readings have none. For these see R-WGT-091. |
 | Effect | The lexicon's units may hold several weights (مُکا `-=`), so each unit is cut by the weight its own scan gives it. آ is a long by itself; ھ, ں and a nasal ن (with jazm after a vowel, R-WGT-050) stay with the letter before them. There is no split where the units do not spell the key (a variation read through its parent is another spelling), do not weigh what the reading does, or do not have the letters the weights need. In the improved profile rows of one weight share a reading, and a row without a split takes that of another: باندھ `=-` is an exception, and its base row gives بانْ, دھ. A syllable the rows spell with different marks is given without marks (گِلا, گَلا: گ, لا), and there is no split if the letters differ. In the parity profile a reading changed by a cross-word rule has none. No weight, match or cost depends on it. |
 | Cost | None. |
 | Examples | کتاب `-=-`: کِ, تا, ب. باندھ `=-`: بانْ, دھ. زمیں `-=`: زَ, مِیں. None: دوست `=-`, an exception whose base row weighs `=--`. |
 | Tests | `packages/data/test/syllables.test.ts`: every split in the built lexicon put together is its row's column. Names contain `R-WGT-090`. |
+
+#### R-WGT-091 Letters shared out by the weights alone
+
+| Field | Content |
+|---|---|
+| Status | proposed; built |
+| Profiles | both |
+| Source | The letter counts of R-WGT-090. The maintainer decided on 17 December 2026 that the split may be shown if it always says that it comes from a rule. |
+| Statement | Where no lexicon row splits a reading, its letters are shared out by its weights, if there is only one way: a short takes one letter, a long two, and آ is a long by itself. |
+| Applies | Readings of two weights or more without a split by R-WGT-090: exceptions, derived, compound and guessed readings. Not a reading that a cross-word rule changed in the parity profile. |
+| Effect | `ruleSyllables` on the reading, beside `syllables`, which stays null: the two are never mixed. It is not a source (C-08): it is never written to the lexicon, no weight, match or cost depends on it, and the taqti view shows these letters in another colour and says that they come from a rule and may be wrong. It gives no vowel marks. ھ and ں stay with the letter before them. There is none where a letter is left over or missing (a silent or a doubled letter), under a typed shadda, for a word with للہ (its long vowel is not written), or where ے would be a short by itself. A silent and a doubled letter in one word can cancel out, and the split is then wrong (دوپٹہ `-=x`). With a guessed weight that is wrong, so is the split. |
+| Cost | None. |
+| Examples | میرا `=x`: می, را. آئے `==`: آ, ئے. None: ہوئے `-x`, دوست `=-`, شبیر `==-`. |
+| Tests | `packages/engine/test/letters.test.ts`, by hand; `packages/data/test/syllables.test.ts`: of the lexicon's own splits of two weights or more the rule gives over 80%, and fewer than one in a thousand of those break elsewhere; `apps/web/test/taqti-model.test.ts`: on Ghalib's development lines the grid cells without letters fall from 16.7% to 2.4%, and 14.7% are marked as by rule. Names contain `R-WGT-091`. |
 
 ### Unknown words
 
@@ -933,7 +948,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | `StateMachine.cs:9–23` (transition tables); `patternTree.cs:52–89` (the original Hindi and the zamzama machines run; a third Hindi machine is commented out), `:120–450` (lengths); `codeTree.cs:140–183`; names and patterns `Meters.cs:422–432`, `:515–524`. |
 | Statement | In the Hindi (mutaqarib-based) and zamzama (mutadarik-based) metres a long may be replaced by two shorts. Parity checks lines with legacy's state machines and a total length in morae, not a fixed pattern. Improved, proposed: each metre's catalogue pattern, where `(=)` is a long that may be two shorts in its place (Pritchett and Khaliq's Russell model, R1 §6.2). |
 | Applies | Every reading path, after the fixed metres, including a path whose first reading is empty, which the fixed metres skip (R-MTR-001; `getCode`, `codeTree.cs:784`). Each `x` is tried as `-` and `=` (`patternTree.cs:18–51`); the last syllable of the last word's reading counts as `=` if it is `x`, and nothing changes when that reading is empty (`codeTree.cs:162–167`). The original Hindi machine runs first, then zamzama (`patternTree.cs:52–89`). |
-| Effect | A path fits if no transition fails and its morae (long 2, short 1) are one of the metre's even totals ending in a long, or that total plus one ending in a long and a short (zamzama: 32/33, 24/25, 16/17, `patternTree.cs:130–177`; Hindi: 30/31, 22/23, 32/33, 14/15, 16/17, 10/11, 24/25, 8/9, `:323–450`). Legacy does not check the machine's final state. A character other than `=`, `-` or `x` has no transition (`StateMachine.cs:28–37`); two held legacy rows have one (`held.tsv`), and the parity lattice drops such readings. Legacy reports one result per accepted expansion of `x`, so a path can give a metre more than once. The lengths are legacy's, kept in the engine by legacy index: for zamzama 151 (16/17) the catalogue pattern `(=)=/(=)=/(=)=/(=)` gives 14 morae, a mismatch left for the expert (C-08). Improved: a path fits the metre's pattern with each `(=)` read as `=` or `--`, and every other syllable as written, so shorts come in pairs and a long splits only where the catalogue marks it. Two entries end in `(=)`, so their last long may split: Hindi 148 (`=(=)/=(=)`) and zamzama 151; the handbook says the line ends in a long, a mismatch left for the expert (C-08, B1); the extra final short where the entry lists `final_short` (R-MTR-002); no caesura, as the catalogue gives none. Zamzama 151 follows its pattern (14 morae). The handbook's freer rule (shorts in pairs anywhere, at most one long between the two, any length) and syncopation (`- = -`) are not built: measured on the improved lattices, they accept far more broken lines and prose (ADR-031). They wait for the expert (B1, through the review dashboard, #116). |
+| Effect | A path fits if no transition fails and its morae (long 2, short 1) are one of the metre's even totals ending in a long, or that total plus one ending in a long and a short (zamzama: 32/33, 24/25, 16/17, `patternTree.cs:130–177`; Hindi: 30/31, 22/23, 32/33, 14/15, 16/17, 10/11, 24/25, 8/9, `:323–450`). Legacy does not check the machine's final state. A character other than `=`, `-` or `x` has no transition (`StateMachine.cs:28–37`); two held legacy rows have one (`held.tsv`), and the parity lattice drops such readings. Legacy reports one result per accepted expansion of `x`, so a path can give a metre more than once. The lengths are legacy's, kept in the engine by legacy index: for zamzama 151 (16/17) the catalogue pattern `(=)=/(=)=/(=)=/(=)` gives 14 morae, a mismatch left for a published source (C-08, #183). Improved: a path fits the metre's pattern with each `(=)` read as `=` or `--`, and every other syllable as written, so shorts come in pairs and a long splits only where the catalogue marks it. Two entries end in `(=)`, so their last long may split: Hindi 148 (`=(=)/=(=)`) and zamzama 151; the handbook says the line ends in a long, a mismatch left for a published source (C-08, B1); the extra final short where the entry lists `final_short` (R-MTR-002); no caesura, as the catalogue gives none. Zamzama 151 follows its pattern (14 morae). The handbook's freer rule (shorts in pairs anywhere, at most one long between the two, any length) and syncopation (`- = -`) are not built: measured on the improved lattices, they accept far more broken lines and prose (ADR-031). They wait for a published source (B1, #183). |
 | Cost | Parity: 0. Improved: `licence.hindi_split` per long read as two shorts, learned (R-RNK-010; 1, the floor, in the cross-poet costs), plus `licence.final_short` for the extra final short. |
 | Examples | Ghazal 3 of the validation set: the poem mode also lists بحرِ ہندی/ متقارب مسدس مضاعف (`docs/evidence/oracle-validation.md`). |
 | Tests | `packages/data/test/hindi-parity.test.ts`: on every line of the `metre` fixture, each Hindi and zamzama metre is found as often as legacy finds it (legacy's `compressList` garbles the per-path codes, so lines are compared by counts). `packages/data/test/scan-parity.test.ts`: whole lines through the parity pipeline against the oracle's `scan` mode (`packages/data/test/fixtures/scan.jsonl`, 3,611 lines (3,561 of Mir, 50 of the spot-check set)). `packages/engine/test/lattice.test.ts`, "R-MTR-020: a code with another symbol has no edge". Improved: `packages/engine/test/matcher.test.ts` (the kernel against the reference matcher, with split costs, and on patterns over one machine word), `packages/engine/test/catalogue.test.ts` (forms and costs, "R-MTR-020: …"), `packages/data/test/matcher-improved.test.ts` (every fixture path against a string definition from `metres.tsv`), `packages/data/test/hindi-improved.test.ts` (Mir's lines, and the prose and broken lines that still fit), and the generated corpora (`packages/data/test/generated.test.ts`). |
@@ -1114,7 +1129,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | proposed; built (WP-ENG-08). The costs are provisional; which fixes may be *suggested* is the expert's (C3). |
+| Status | proposed; built (WP-ENG-08). The costs are provisional; which fixes may be *suggested* waits for a published source (C3, #183). |
 | Profiles | improved |
 | Source | §6 "Stage 7"; [@R5] for the layers. Costs: `EDIT_COSTS` in `packages/engine/src/api/islah.ts`. |
 | Statement | A line is brought into a metre by three edits: a syllable of the other weight (`sub`), a syllable the line lacks (`ins`), a syllable the metre has no place for (`del`). |
