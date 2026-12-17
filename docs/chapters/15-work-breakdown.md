@@ -98,7 +98,7 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 | MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured; the prosody questions answered from published sources (ADR-036, #183). |
 | MS-4 | Islah and v1 launch | Islah, poem-level diagnosis, explanations checked against their sources; the launch gate of ADR-036 (every prosody question has an outcome, no disputed rule, golden v0 at its target, QR-12); the rest of v1 as ADR-023 lists it, static agent files and remote MCP included; npm packages at 1.0 (WP-OPS-06); public launch (WP-OPS-03). |
 | MS-5 | Coverage | Catalogue expansion (WP-DAT-06), qafiya and radif (WP-ENG-17), Devanagari input (WP-ENG-18). |
-| MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation (ADR-023). Static agent files and remote MCP moved into MS-4 on 6 December 2026, because they are in v1 scope. |
+| MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation; the public benchmark (WP-QA-05) is planned here too (ADR-023). Static agent files and remote MCP moved into MS-4 on 6 December 2026, because they are in v1 scope. |
 
 ## Releases and npm
 

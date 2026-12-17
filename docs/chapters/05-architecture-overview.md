@@ -69,7 +69,7 @@ One Bun workspace with five packages and a tools folder. Fewer packages mean few
 Packages and allowed dependencies; arrows point from user to dependency. Dashed from `apps/web`: applications load artefacts from `@zihaf/data`.
 :::
 
-Dependency rules, enforced in CI:
+Dependency rules. CI does not enforce them yet, and two imports break rules 3 and 4 (#192):
 
 1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs. Inside it, the readable *shell* may use the optimised *kernel*, never the reverse. The operation table of the registry (ADR-021) lives in the engine as plain data; its Zod schemas live in `apps/worker`.
 2. The build scripts in `@zihaf/data` reuse the engine's shell, so keys are normalised and weights computed by the same code that reads them.

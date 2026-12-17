@@ -24,4 +24,4 @@ status: accepted
 
 **Rejected.** Keeping the expert as a gate: no date, no name. Asking poets or teachers informally: their standing cannot be shown and their answers cannot be cited. Letting the engine or a language model settle a question (C-08).
 
-**Amends.** ADR-026: no expert is approached, and the launch gate and the held-out scoring no longer need one. ADR-029: labels and golden lines come from published sources, not from review sheets. ADR-033: the review batches it kept are not sent; its labels stand.
+**Amends.** ADR-026: no expert is approached, and the launch gate and the held-out scoring no longer need one. ADR-029: labels and golden lines come from published sources, not from review sheets. ADR-033: the review batches it kept are not sent; its labels stand. ADR-008: its acceptance no longer waits for an expert's review of a sample.

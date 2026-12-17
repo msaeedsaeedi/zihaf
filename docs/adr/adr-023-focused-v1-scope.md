@@ -17,3 +17,5 @@ status: accepted
 **Amended 6 December 2026.** Remote MCP and static agent files are v1, so they move from MS-6 into MS-4; MS-6 now holds only the post-v1 agent work (WebMCP, Code Mode).
 
 **Owners, added 17 December 2026.** Each deferred item has a work package in Chapter 15: unknown-word collection WP-DAT-08, WebMCP WP-AGT-03, the Code Mode evaluation WP-AGT-04, rhythm playback WP-WEB-09, the public benchmark WP-QA-05, Devanagari input WP-ENG-18, qafiya and radif WP-ENG-17.
+
+**Amended 17 December 2026.** The public benchmark (WP-QA-05) is planned in MS-6, where the tracker already has it (#44). MS-6 holds the work after v1 that is not metre coverage: WebMCP, the Code Mode evaluation and the public benchmark.
