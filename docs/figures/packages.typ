@@ -7,9 +7,9 @@
   comp((0, 0), [apps/web], sub: [Astro site, engine worker], name: <web>),
   comp((1, 0), [apps/worker], sub: [API, MCP, reports, cron], name: <wrk>),
   comp((2, 0), [\@zihaf/cli], sub: [CLI, stdio MCP], name: <cli>),
-  system((1, 1), [\@zihaf/engine], sub: [kernel, shell, operations, bench], name: <eng>, width: 44mm),
-  store((0, 2), [\@zihaf/data], sub: [build scripts, artefacts], name: <dat>),
-  ext((2, 2), [tools/\*], sub: [oracle, migration, diff], name: <tools>),
+  system((1, 1), [\@zihaf/engine], sub: [kernel, shell, operations], name: <eng>, width: 44mm),
+  store((0, 2), [\@zihaf/data], sub: [build, artefacts, bench, diff], name: <dat>),
+  ext((2, 2), [tools/\*], sub: [oracle, corpus, review], name: <tools>),
 
   flow(<web>, <eng>),
   flow(<wrk>, <eng>),

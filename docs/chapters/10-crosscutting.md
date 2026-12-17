@@ -8,7 +8,7 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 |----------------------------------|----------------------------------|----------------------------------------------------------------------------------------|
 | Report spam, quota exhaustion | Daily limit reached; triage flooded | Turnstile; rate limiting; 4 KB body limit; cached API responses |
 | Injection into D1 | Data loss or leak | Parameterised statements only, enforced by a test on every `prepare` call (`apps/worker/test/sql.test.ts`) |
-| Cross-site scripting | Script in the user's page | No raw HTML from data or reports; strict CSP; text rendered as text |
+| Cross-site scripting | Script in the user's page | No raw HTML from data or reports; strict CSP (not built yet, WP-OPS-07); text rendered as text |
 | Poisoned data PR | Wrong verdicts | Lint; behaviour diff shows every changed result; code owners on `data/` |
 | Supply chain | Compromised build | Lockfile; reviewed updates; npm provenance; no runtime dependencies in the engine |
 | Leaked triage token | Spam issues | Token limited to issues on one private repository; Worker secret; yearly rotation |
@@ -24,7 +24,7 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 | API and MCP input | sent by caller | Not logged; cached results expire with the cache. |
 | IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
 | Bot check on reports | when the report form opens | Cloudflare Turnstile checks the browser before a report is sent; its script is loaded only when the form is opened. |
-| Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. |
+| Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02). |
 
 The published privacy policy states exactly this table; any new data flow changes both in the same PR.
 
@@ -49,6 +49,8 @@ HTML is network-first with an offline copy; scripts, fonts and artefacts have co
 **Built (WP-WEB-07).** A service worker (`/sw.js`, built from `apps/web/src/offline/` by the site's own Vite after the Astro build) precaches every page (but the 404 page, which the host serves for missing paths) and every content-hashed file under `/_astro/` (the shell, about 380 KB with the fonts and the engine worker's script), named by a hash of those files so any change installs a new worker. Pages are network-first: a deploy shows at once, and the copy is served offline, falling back to the home page. Hashed files are cache-first. The manifest, the artefacts and `/sw.js` pass through, and `/sw.js` is never cached by HTTP. The engine loader keeps a copy of the last manifest it loaded by in its own cache, so offline it starts from the cached artefacts; the manifest is still fetched from the network whenever it can be. The page checks the manifest on load, when the engine is ready and hourly, against the artefacts the engine was loaded from, and the browser checks for a new service worker. A response that followed a redirect is stored without that mark, since browsers refuse it for a navigation. When another tab applies an update, this tab gets the notice too. A new version is never swapped in under the user: a quiet notice offers a reload, which lets the waiting worker take over and reloads. QR-08 was checked on the built site: after one visit, with the server stopped, the page reloads, its fonts load and a line scans.
 
 ## Observability
+
+Not built yet (WP-OPS-02, #61):
 
 - Worker logs: errors and CPU time per request, with alerts on error rate and CPU-limit failures.
 - A scheduled job scans a golden line through the production API every 30 minutes and compares the result.

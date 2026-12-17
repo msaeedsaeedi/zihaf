@@ -1,6 +1,6 @@
 # Unicode normalisation tables {#sec-unicode}
 
-Normative content lives in rules R-NRM-\*; this appendix is the reference table they cite. Entries marked [source needed]{.badge} need a cited published source (#183) before the rule leaves *proposed*.
+Normative content lives in rules R-NRM-\*; this appendix is the reference table they cite.
 
 ## Letter-form mapping (applied after NFC) {.unnumbered}
 
@@ -9,9 +9,9 @@ Normative content lives in rules R-NRM-\*; this appendix is the reference table 
 | ي | U+064A | ی | U+06CC | R-NRM-010 | Arabic yeh to Farsi yeh |
 | ى | U+0649 | ی | U+06CC | R-NRM-011 | alef maksura |
 | ك | U+0643 | ک | U+06A9 | R-NRM-012 | Arabic kaf to keheh |
-| ه | U+0647 | ہ | U+06C1 | R-NRM-013 | default; aspirate contexts may need ھ U+06BE [source needed]{.badge} |
+| ه | U+0647 | ہ | U+06C1 | R-NRM-013 | default; the letter alone cannot show ھ U+06BE [@R1; @R53] |
 | ۀ | U+06C0 | ۂ | U+06C2 | R-NRM-014 | heh with yeh above to heh goal with hamza |
-| ة | U+0629 | ۃ | U+06C3 | R-NRM-015 | teh marbuta [source needed]{.badge} |
+| ة | U+0629 | ۃ | U+06C3 | R-NRM-015 | teh marbuta, sounded ت [@R55] |
 | ی + hamza | U+06CC U+0654 | ئ | U+0626 | R-NRM-016 | unify hamza on yeh |
 | ہ + hamza | U+06C1 U+0654 | ۂ | U+06C2 | NFC | canonical composition |
 | ے + hamza | U+06D2 U+0654 | ۓ | U+06D3 | NFC | canonical composition |

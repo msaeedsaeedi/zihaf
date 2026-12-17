@@ -1,9 +1,9 @@
 # Evidence {#sec-evidence}
 
-The design choices that cite this appendix rest on a short research phase (4–5 December 2026). This appendix says what was read or run, how, and how far each result can be trusted. The test set, the scripts and the questions for the expert are in `docs/evidence/`, so anyone can rerun the checks.
+The design choices that cite this appendix rest on a short research phase (4–5 December 2026). This appendix says what was read or run, how, and how far each result can be trusted. The test set, the scripts and the open prosody questions are in `docs/evidence/`, so anyone can rerun the checks.
 
 ::: {.keybox title="How much to trust these numbers"}
-The tool tests in [§@sec-ev-tools] are **small spot checks**: one run per tool, by hand, on 50 lines or fewer, on the dates given. The benchmark in [§@sec-ev-scale] is larger (thousands of lines) but still has no expert labels. The expected metres in the test set were set by the maintainer, not by an expert. A difference of one or two lines between tools is noise. Use these results to see **what kinds of failure exist**, not to rank the tools. Web tools change without notice. Nothing here measures Zihaf.
+The tool tests in [§@sec-ev-tools] are **small spot checks**: one run per tool, by hand, on 50 lines or fewer, on the dates given. The benchmark in [§@sec-ev-scale] is larger (thousands of lines) but still has no cited labels. The expected metres in the test set were set by the maintainer and are not yet checked against a cited source (ADR-036). A difference of one or two lines between tools is noise. Use these results to see **what kinds of failure exist**, not to rank the tools. Web tools change without notice. Nothing here measures Zihaf.
 :::
 
 ## Prior work read in full {#sec-ev-papers}
@@ -11,7 +11,7 @@ The tool tests in [§@sec-ev-tools] are **small spot checks**: one run per tool,
 | Source | What it is | What it showed | Used in |
 |----|------|--------------|----|
 | Tiryaki [@R37] | Ottoman Turkish scansion: a lattice of word readings, metre templates as HMMs, costs learned by EM from metre-only labels | Metre per poem is easy (~99% for all systems); **full-line accuracy is the hard part** (77.6%). Ablations: flat reading priors drop it to 28.4%; vowelled input raises it to 90.6%. Learning edit costs together with licence costs collapsed training | Ranking costs (ADR-008), reading priors, diacritic hints |
-| Pritchett and Khan [@R1] | The practical handbook of Urdu metre | The rules, closed word lists, 37 metres covering "something like 95%" of usage, Hindi metre model, rubai forms, a checklist for lines that don't fit, column voting for flexible syllables | Rules, catalogue checks, provisional expert answers |
+| Pritchett and Khaliq [@R1] | The practical handbook of Urdu metre | The rules, closed word lists, 37 metres covering "something like 95%" of usage, Hindi metre model, rubai forms, a checklist for lines that don't fit, column voting for flexible syllables | Rules, catalogue checks, provisional answers to the open questions |
 | Kurt and Kara [@R38] | Rule-based Ottoman scansion with a flaw taxonomy | Separates accepted variants from flaws. All 9 metre errors on 340 poems were one pair that differs by a free foot swap | Metre families, three-level output |
 | Abbas and Asif [@R39] | Punjabi (Gurmukhi) Arud, rules from Pritchett | 37 metres as regular expressions with a flexible-weight class; no extra final short in metre #26 | Per-metre extra-short flag |
 | UPMVM [@R40] | Urdu, rule-based, one DFA per metre | 94.6 F1 on 9 common metres, 500 verses, level with the legacy engine (94.4). Expands every flexible syllable (2^n) | Confirms bit-parallel matching; shows the gains are not in common metres |
@@ -42,7 +42,7 @@ What the checks suggest, with the sample sizes in mind:
 - **A metre guessed from one broken line is unreliable.** arooz.org's nearest metre was wrong for 9 of 10 broken lines; Aruuz-Nigar's nearest metre tied with 2–8 others. This motivates diagnosing against the poem's metre.
 - **Mir's Hindi metre:** of the first three tools, none passed both lines, and one accepted prose as Hindi metre. urdubahr.com, built on the handbook's model, passed both lines and hedged ("one line proves little"). This is why Hindi metre is a Must with negative tests (FR-TAQ-09).
 - **Small input problems break clean lines:** a joined word (ہےکس), a misplaced zer, Arabic ي/ه, an unmarked izafat (دل ناداں).
-- **Tools disagree on spelling variants** such as ایک read as اک. The engine needs an expert ruling, not a copy of one tool.
+- **Tools disagree on spelling variants** such as ایک read as اک. The engine needs an answer from a cited source (A6, #183), not a copy of one tool.
 
 ## Real text: Ghalib's diwan {#sec-ev-ghalib}
 
@@ -96,7 +96,7 @@ What it shows:
 
 **Limits:**
 
-- *Accepted* means some metre fit. Nothing here is checked against expert labels, so it is not accuracy.
+- *Accepted* means some metre fit. Nothing here is checked against cited labels, so it is not accuracy.
 - Ghalib is partly in-sample for urdubahr: its izafat model states it was trained on Ghalib and Mir.
 - A few "broken" lines may still scan, for example when a replacement word happens to have the same weight. Both engines faced the same lines.
 - The prose is encyclopaedic and rich in names, so it is harder than everyday sentences.
@@ -125,4 +125,4 @@ The legacy lexicon as shipped with Aruuz-Nigar: 79,943 base rows, 12,361 plurals
 
 ## Open items
 
-Questions only a prosody expert can settle (licence costs, word weights, metre frequency classes, the Hindi metre boundary, the broken test lines) are in `docs/evidence/expert-questions.md`. Where the handbook answers them, its answer is used as a provisional default and marked so. Until the expert reviews it, every expected metre in the test set is unverified.
+The open prosody questions (licence costs, word weights, metre frequency classes, the Hindi metre boundary, the broken test lines) are in `docs/evidence/expert-questions.md` and are answered from published, cited work (ADR-036, #183). Where the handbook answers them, its answer is used as a provisional default and marked so. Until a cited source gives it, every expected metre in the test set is unverified.

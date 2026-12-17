@@ -9,3 +9,5 @@ status: accepted
 **Consequences.** One path instead of an after-response call plus a retry job; GitHub outages never affect report intake. Issues appear within an hour.
 
 **Amended (#151).** The same job also resolves reports whose issue was closed, clearing their text unless the issue is labelled `corpus` (Appendix @sec-formats). Resolution follows the close within an hour, or a few hours when a backlog exceeds a run's 50 calls.
+
+**Amends.** ADR-012: how issues are created.

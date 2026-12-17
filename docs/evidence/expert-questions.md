@@ -1,6 +1,6 @@
 # Questions for the prosody expert
 
-**Since 17 December 2026 (ADR-036)** these questions are answered from published, cited work, not by an expert (#183). The sheet stays as it was written; read "the expert" as those sources.
+**Since 17 December 2026 (ADR-036)** these questions are answered from published, cited work, not by an expert (#183). The sheet stays as it was written; read "the expert" as those sources. The answers found so far are in [`prosody-answers.md`](prosody-answers.md).
 
 Status: draft, 2026-12-04; provisional answers added 2026-12-04. The questions a prosody expert must settle before the engine rules are signed off. Each says why we ask and what the answer changes in the engine. The evidence behind each question is in the Evidence appendix of the architecture document (`docs/appendices/f-evidence.md`). The expert is not yet named (OQ-03).
 
@@ -138,6 +138,8 @@ Please scan both. Is Pritchett's model a fair spec? It has eight feet, each long
 **B4. Common and rare metres.** We will prefer common metres, so that a broken line isn't "accepted" in a rare one. Please mark, in the list of the legacy engine's 152 metres (sent with this sheet), the ones you'd call *common*, *occasional* and *practically unused in Urdu*. Which of طویل، کامل، وافر، مدید، بسیط are ever used in Urdu ghazal?
 
 > **Provisional (Pritchett & Khaliq §6.1, 7):** 37 metres cover "something like 95%" of what readers meet. As a default: those 37 are *common*, the rest *rare*. **The three-way marking needs an expert.**
+>
+> **Built meanwhile (OQ-14):** the engine's default is legacy's usage flag, 13 metres rare and the rest common. The handbook's 37 are not yet mapped to the catalogue.
 
 ### C. Islah
 

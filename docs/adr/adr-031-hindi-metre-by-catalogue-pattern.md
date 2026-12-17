@@ -42,3 +42,5 @@ The patterns run on the kernel's automaton track (§6.9). Its state sets now spa
 - **The general rule, as the architecture document first planned.** It fails QR-16, and it would make Hindi metre the answer for most lines that fit nothing else.
 - **Catalogue patterns with syncopation.** It passes more of Mir but accepts a quarter of the broken lines. It waits for the expert (B1, through the review sheets, #116).
 - **Legacy's machine in both profiles.** It checks only lengths and a state that it never tests at the end, and its lengths disagree with the catalogue for zamzama murabba. The improved profile should follow the catalogue, which a reviewer can read, rather than an undocumented machine.
+
+**Amended 17 December 2026.** By ADR-036: what this record leaves to the expert, question B1 and the two mismatches with the handbook, waits for published sources instead (#183). The review sheets are not sent.
