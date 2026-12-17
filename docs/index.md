@@ -89,6 +89,7 @@
 | 1.0.73 | 17 Dec 2026 | Letters in the taqti grid for words without a syllable split in the lexicon (#164, R-WGT-091): shared out by the weights where there is only one way, in a field of their own (`ruleSyllables`), and marked as such in the view. Nothing is added to the lexicon. §8, App. A, rules. |
 | 1.0.74 | 17 Dec 2026 | Published, cited work takes the expert's place (ADR-036): OQ-03 closed; rule status, golden lines, metre-page examples, QR-12 and the launch gate no longer need an expert; WP-QA-06 changed and WP-QA-07 added (#183), and MS-3 ends with the questions answered, not with an expert approached. Dependencies corrected: WP-AGT-01 needs the catalogue, not the metre pages; WP-ENG-09 no longer waits for WP-QA-06 (ADR-033). §1, §2, §4, §6–§9, §11, §12, §14–§17, rules, evaluation protocol. |
 | 1.0.75 | 17 Dec 2026 | A hint where an izafat mark may be missing (R-ISL-050), improved profile: for a line off the poem's metre, and for a poem that has none as typed. It names the words and changes no reading; the taqti view can put the mark in, and the CLI prints the line with it. §6, §8, §11, App. A, rules, evidence. |
+| 1.0.76 | 17 Dec 2026 | The changeover after a deploy (#166), second part: a deploy that brings new hashed files first puts them online under the old pages and, two minutes later, the new pages, so no new page is served before its files. §9. |
 
 ## Status {.unnumbered}
 
