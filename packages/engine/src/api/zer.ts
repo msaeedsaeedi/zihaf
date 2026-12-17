@@ -54,7 +54,8 @@ export function mayLackZer(lex: Lexicon, words: readonly WordAnalysis[]): boolea
  * sounded.
  */
 export function marked(surface: string, code: string): string {
-  const silent = /[^ا]ہ$/u.test(surface) && surface.length > 2 && code.endsWith("x");
+  const silent =
+    /[^ا]ہ$/u.test(surface) && surface.replaceAll(/\p{M}/gu, "").length > 2 && code.endsWith("x");
   return silent ? `${surface.slice(0, -1)}${HEH_HAMZA}` : `${surface}${ZER}`;
 }
 

@@ -178,7 +178,7 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     const name = engine.metre("muzare-musamman-akhrab-makfuf-mahzuf")?.nameEn;
     expect((await scan("اے آفتاب حب وطن تو کدھر ہے آج")).slice(-3)).toEqual([
       "   not in it: 5",
-      `   an izafat mark may be missing; with it the line would be in ${name}:`,
+      `   an izafat mark may be missing; with it this line would be in ${name}:`,
       "   5: اے آفتاب حبِ وطن تو کدھر ہے آج",
     ]);
     expect((await scan("اے آفتاب حبِ وطن تو کدھر ہے آج")).join("\n")).not.toContain("izafat");

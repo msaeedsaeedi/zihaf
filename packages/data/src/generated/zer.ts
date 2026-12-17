@@ -3,30 +3,32 @@
 // with their typed izafat marks taken off, as most typed and web text has
 // them, and on lines that lack no mark but have a broken word.
 
-import type { Engine } from "@zihaf/engine";
+import type { Engine, PoemResult } from "@zihaf/engine";
 import { mulberry32 } from "../corpus/broken.ts";
 import { seedOf } from "../eval/stats.ts";
 import type { LineInPoem } from "./islah.ts";
 
-/** The word without its izafat mark, or null if it has none. */
+/** The word without its izafat mark, or null if it has none; punctuation after it stays. */
 export function unmark(word: string): string | null {
-  if (/[^\s][ِٔ]$/u.test(word)) return word.slice(0, -1);
-  if (word.length > 1 && word.endsWith("ۂ")) return `${word.slice(0, -1)}ہ`;
-  if (word.length > 1 && word.endsWith("ئ")) return `${word.slice(0, -1)}ی`;
+  const [, body = "", after = ""] = /^(.*?)([^\p{L}\p{M}]*)$/su.exec(word) ?? [];
+  if (/.[\u0650\u0654]$/su.test(body)) return body.slice(0, -1) + after;
+  if (body.length > 1 && body.endsWith("ۂ")) return `${body.slice(0, -1)}ہ${after}`;
+  if (body.length > 1 && body.endsWith("ئ")) return `${body.slice(0, -1)}ی${after}`;
   return null;
 }
 
-/** A line with the izafat marks of all words but the last taken off, and which words had one. */
-export function unmarkLine(text: string): { readonly text: string; readonly words: number[] } {
-  const ws = text.split(" ");
-  const words: number[] = [];
-  const out = ws.map((w, i) => {
-    const bare = i < ws.length - 1 ? unmark(w) : null;
-    if (bare === null) return w;
-    words.push(i);
-    return bare;
+/** A line with the izafat marks of all words but the last taken off, and where those words start in it. */
+export function unmarkLine(text: string): { readonly text: string; readonly starts: number[] } {
+  const parts = text.split(/(\s+)/u);
+  const last = parts.findLastIndex((p) => /\p{L}/u.test(p));
+  const starts: number[] = [];
+  let out = "";
+  parts.forEach((p, i) => {
+    const bare = i < last ? unmark(p) : null;
+    if (bare !== null) starts.push(out.length + p.search(/\p{L}/u));
+    out += bare ?? p;
   });
-  return { text: out.join(" "), words };
+  return { text: out, starts };
 }
 
 export interface LabelledPoem {
@@ -46,6 +48,9 @@ export interface ZerScore {
   readonly lost: number;
   readonly lostRight: number;
   readonly lostWrong: number;
+  /** Lines hinted in the poems of lostRight, and those whose every word had a mark. */
+  readonly lostLines: number;
+  readonly lostLinesRight: number;
   /** Broken lines in their poem, as typed, that get a hint: a wrong one. */
   readonly broken: number;
   readonly brokenHinted: number;
@@ -60,13 +65,29 @@ export interface ZerScore {
 const MIXED_SIZES = [2, 4, 8, 14] as const;
 const MIXED_GROUPS = 400;
 
+/** Every word the hint on line `i` names starts where a word with a mark did. */
+const allHadMarks = (r: PoemResult, i: number, starts: readonly number[]): boolean =>
+  r.missingZer?.lines[i]?.words.every((w) =>
+    starts.includes(r.lines[i]?.words[w.word]?.span.start ?? -1),
+  ) ?? false;
+
 export function scoreZer(
   engine: Engine,
   poems: readonly LabelledPoem[],
   broken: readonly LineInPoem[],
   seed: string,
 ): ZerScore {
-  const s = { off: 0, hinted: 0, right: 0, lost: 0, lostRight: 0, lostWrong: 0, brokenHinted: 0 };
+  const s = {
+    off: 0,
+    hinted: 0,
+    right: 0,
+    lost: 0,
+    lostRight: 0,
+    lostWrong: 0,
+    lostLines: 0,
+    lostLinesRight: 0,
+    brokenHinted: 0,
+  };
   const bare = poems.map((p) => p.lines.map(unmarkLine));
   poems.forEach((p, k) => {
     const marksOff = bare[k] ?? [];
@@ -78,18 +99,24 @@ export function scoreZer(
     );
     if (r.dominant === null && r.free === null) {
       s.lost++;
-      if (r.missingZer?.family === p.family) s.lostRight++;
-      else if (r.missingZer) s.lostWrong++;
+      if (r.missingZer?.family === p.family) {
+        s.lostRight++;
+        r.missingZer.lines.forEach((hint, i) => {
+          if (!hint) return;
+          s.lostLines++;
+          if (allHadMarks(r, i, marksOff[i]?.starts ?? [])) s.lostLinesRight++;
+        });
+      } else if (r.missingZer) s.lostWrong++;
     }
     if (r.dominant?.family !== p.family) return;
     for (const i of r.outliers) {
-      const had = marksOff[i]?.words ?? [];
+      const had = marksOff[i]?.starts ?? [];
       if (had.length === 0 || typed.outliers.includes(i)) continue;
       s.off++;
       const hint = r.missingZer?.lines[i];
       if (!hint) continue;
       s.hinted++;
-      if (hint.words.every((w) => had.includes(w.word))) s.right++;
+      if (allHadMarks(r, i, had)) s.right++;
     }
   });
   for (const { line, lines, at } of broken) {
@@ -125,15 +152,16 @@ export function zerReport(s: ZerScore): string[] {
   return [
     "## The missing-zer hint (R-ISL-050)",
     "",
-    `Ghalib's ${s.poems} labelled development ghazals with every typed izafat mark taken off, as most typed and web text is written. A hint is *right* when every word it names had a mark.`,
+    `Ghalib's ${s.poems} labelled development ghazals with every typed izafat mark taken off, as most typed and web text is written. A hint on a line is *right* when every word it names had a mark; a poem's is right when it names the labelled metre's family.`,
     "",
     "| Case | Hint given | Right |",
     "|---|--:|--:|",
     `| A line off its poem's metre once its marks are off | ${of(s.hinted, s.off)} | ${of(s.right, s.hinted)} |`,
-    `| A whole ghazal left with no metre once its marks are off | ${of(s.lostRight + s.lostWrong, s.lost)} | ${of(s.lostRight, s.lostRight + s.lostWrong)} |`,
-    `| A line with a broken word, marks as typed, in its poem | ${of(s.brokenHinted, s.broken)} | 0 |`,
+    `| A whole ghazal left with no metre once its marks are off: the metre | ${of(s.lostRight + s.lostWrong, s.lost)} | ${of(s.lostRight, s.lostRight + s.lostWrong)} |`,
+    `| The lines hinted in those ghazals: the words | ${s.lostLines} | ${of(s.lostLinesRight, s.lostLines)} |`,
+    `| A line with a broken word, marks as typed, in its poem | ${of(s.brokenHinted, s.broken)} | none |`,
     "",
-    "In the last row nothing is missing, so every hint is wrong: it would send the writer to a zer and not to the broken word. The broken lines are those of the islah section. Lines of different ghazals put together, marks off, have no metre to find; a hint is given for " +
+    "In the last row the marks are as typed and a word was changed, so every hint counts as wrong, by definition: it would send the writer to a zer and not to the broken word. The broken lines are those of the islah section. Lines of different ghazals put together, marks off, have no metre to find; a hint is given for " +
       `${s.mixed.map((m) => `${of(m.hinted, m.groups)} of groups of ${m.size}`).join(", ")}. Some of those groups do share a metre by chance.`,
     "",
   ];

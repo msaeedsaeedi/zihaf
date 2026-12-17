@@ -219,6 +219,11 @@ describe("taking izafat marks off", () => {
       null,
       null,
     ]);
-    expect(unmarkLine("دلِ ناداں دلِ")).toEqual({ text: "دل ناداں دلِ", words: [0] });
+    expect(unmarkLine("دلِ ناداں دلِ")).toEqual({ text: "دل ناداں دلِ", starts: [0] });
+    expect(unmark("حبِ،")).toBe("حب،");
+    expect(unmarkLine("اے  آفتابِ «حبِ وطن!")).toEqual({
+      text: "اے  آفتاب «حب وطن!",
+      starts: [4, 11],
+    });
   });
 });

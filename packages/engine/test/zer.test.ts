@@ -98,6 +98,8 @@ describe("R-ISL-050: a word with its mark", () => {
     expect(marked("راہ", "=-")).toBe("راہِ");
     expect(marked("راہ", "x")).toBe("راہِ");
     expect(marked("تہ", "x")).toBe("تہِ");
+    // A typed vowel is not a letter.
+    expect(marked("دَہ", "x")).toBe("دَہِ");
   });
 });
 
