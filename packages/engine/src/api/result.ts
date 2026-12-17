@@ -261,7 +261,17 @@ export interface Candidate {
   readonly metreId: string;
   readonly cost: number;
   readonly edits: number;
+  /** The line as the first fix reads it (FR-ISL-02): its form of the metre, readings, weights and spans, as in a match. */
+  readonly variant: Variant;
+  readonly path: number[];
+  readonly weights: Weights;
+  readonly spans: WordSpan[];
+  /** One for each syllable of `weights`, and an `ins` for each the line lacks. */
   readonly alignment: AlignmentOp[];
+  /** The metre's weights, `=` or `-`: one for each of `alignment` but the `del`s. */
+  readonly read: Weights;
+  /** Feet over `read`; null where the metre's feet are not known (#133). */
+  readonly feet: Foot[] | null;
   readonly deviations: Deviation[];
   /** Other fixes of the same cost in other words, each as its places (R-ISL-030). */
   readonly ties: Place[][];
@@ -269,13 +279,20 @@ export interface Candidate {
   readonly suggestions: Suggestion[];
 }
 
+/**
+ * What a diagnosis holds the line to (R-ISL-020): the user's pin, the poem's
+ * metre, the metres most of the other lines fit, or nothing but the line.
+ */
+export type IslahBasis = "pin" | "poem" | "others" | "line";
+
 export interface IslahResult {
   readonly line: LineResult;
+  readonly basis: IslahBasis;
   /** The metre the line is held to: the pin, or the poem's when its margin is clear (R-ISL-020). */
   readonly poemMetre: string | null;
-  /** No metre to hold the line to: the candidates are guesses from the line alone. */
+  /** No metre is settled (basis `others` or `line`): the candidates are guesses. */
   readonly hedged: boolean;
-  /** The nearest metres, cheapest first (R-ISL-010). */
+  /** The nearest metres, cheapest first (R-ISL-010); with basis `others`, those the other lines fit come before the rest. */
   readonly candidates: Candidate[];
 }
 

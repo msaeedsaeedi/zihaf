@@ -207,6 +207,29 @@ describe("engine host", () => {
     );
   });
 
+  test("islah after a scan of the same poem scans no line again, in the user's readings", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    const fixed = [{ line: 0, word: 0, reading: 0 }];
+    host.handle(scan(1, LINES, { fixed }));
+    await host.idle();
+    for (const [id, extra] of [{ fixed }, { fixed, islahBudget: 1 }, {}].entries()) {
+      host.handle({
+        type: "run",
+        id: id + 2,
+        op: "islah",
+        input: { lines: LINES, focus: 0, ...extra },
+      });
+      await host.idle();
+      const r = results().at(-1);
+      expect(r?.type === "result" && r.result).toEqual(
+        OPERATIONS.islah.run(engine, { lines: LINES, focus: 0, ...extra }),
+      );
+      if (id === 0) expect(r?.type === "result" && r.computed).toBe(0);
+    }
+  });
+
   test("a load failure is reported once, to the waiting request and every later one", async () => {
     const replies: Reply[] = [];
     const host = createHost({

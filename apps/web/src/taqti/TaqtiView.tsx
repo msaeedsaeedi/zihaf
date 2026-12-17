@@ -5,44 +5,32 @@
 // grid on demand. Scans run in the engine worker (WP-WEB-02) as the user
 // types; the latest request wins, so a result never belongs to old text.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type {
-  FreeLine,
-  LineResult,
-  MetreEntry,
-  MetreGroup,
-  MetreMatchResult,
-  MissingZerLine,
-} from "@zihaf/engine";
+import type { IslahResult, LineResult, MetreGroup } from "@zihaf/engine";
 import "../styles/taqti.css";
 import { engine, EngineError } from "../engine/index.ts";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { KEYMAP, phonetic } from "./keyboard.ts";
-import { ReportPanel } from "../report/ReportPanel.tsx";
 import { lang, t } from "../i18n/store.ts";
+import { LineView, metreName } from "./LineView.tsx";
 import {
-  type Cell,
   DIACRITICS,
-  distinctMatches,
+  type Doc,
+  editDoc,
   type Fixes,
   fixedFor,
-  freeGrid,
-  type Grid,
-  grid,
-  guessedWords,
   insertMark,
-  keepFixes,
   lineInPoem,
-  zerPhrases,
-  pinAfterLink,
   type Notation,
-  poemFirst,
+  type Past,
+  pinAfterLink,
+  poemKey,
   type PoemScan,
   poemScan,
+  type PoemSummary,
   poemLines,
+  remember,
   resultKey,
   setFix,
-  showWeight,
-  showWeights,
   summaryOf,
 } from "./model.ts";
 
@@ -54,6 +42,11 @@ const STORE = {
 } as const;
 /** Typing pauses this long before a scan is sent; the worker is fast, the eye is not. */
 const SETTLE_MS = 120;
+/**
+ * No key for this long and the writer is resting. Only then is a broken line
+ * explained and the poem summed up: a half-typed line breaks every metre.
+ */
+const REST_MS = 1000;
 const GROUPS: readonly MetreGroup[] = ["regular", "rubai", "hindi", "zamzama"];
 
 function load(key: string): string | null {
@@ -81,13 +74,20 @@ function loadDraft(): string[] {
   return [""];
 }
 
-const metreName = (m: MetreEntry | undefined, id: string): string =>
-  m === undefined ? id : lang.value === "ur" ? m.nameUr : m.nameEn;
+/** What a line shows: its latest result, what that was scanned with, and its diagnosis. */
+interface Shown {
+  readonly key: string;
+  readonly result: LineResult;
+  readonly islah: IslahResult | null;
+}
 
 export function TaqtiView() {
   // The server renders an empty view; what was stored comes in after
   // hydration, so the first render matches the server's HTML.
-  const [lines, setLines] = useState<string[]>([""]);
+  const [doc, setDoc] = useState<Doc>({ lines: [""], ids: [0] });
+  const { lines, ids } = doc;
+  const [past, setPast] = useState<readonly Past[]>([]);
+  const [future, setFuture] = useState<readonly Doc[]>([]);
   const [pin, setPin] = useState<string | null>(null);
   const [notation, setNotation] = useState<Notation>("marks");
   // The phonetic keyboard (FR-UI-02): on by default, as on legacy; a system
@@ -95,21 +95,26 @@ export function TaqtiView() {
   const [phoneticOn, setPhoneticOn] = useState(true);
   const [restored, setRestored] = useState(false);
   const [fixes, setFixes] = useState<Fixes>(new Map());
-  /** Results by `resultKey`: text, pin and the line's own choices. */
-  const [results, setResults] = useState<ReadonlyMap<string, LineResult>>(new Map());
   /**
-   * The latest result for each text, whatever it was scanned with: shown
-   * dimmed while a pin or a choice is being rescanned, so the grid and its
-   * open word stay in place instead of flickering away.
+   * By the line's ID. A result stays, dimmed, while a newer one is on its
+   * way, so nothing the user has open flickers or goes.
    */
-  const [last, setLast] = useState<ReadonlyMap<string, LineResult>>(new Map());
+  const [shown, setShown] = useState<ReadonlyMap<number, Shown>>(new Map());
   /**
    * The latest scan of the whole poem. Lines keep its metre while a newer
    * scan is on its way; the summary is shown only for the poem it is of.
    */
   const [poem, setPoem] = useState<PoemScan | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  /** The line last edited, and whether the writer has paused since. */
+  const [edited, setEdited] = useState<number | null>(null);
+  const [resting, setResting] = useState(true);
+  const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** The last summary, kept in its place until the writer pauses. */
+  const held = useRef<{ summary: PoemSummary; breakAt: number | null } | null>(null);
+  /** The lines of a scan diagnosed so far. */
+  const diagnosed = useRef<{ of: PoemScan | null; ids: Set<number> }>({ of: null, ids: new Set() });
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const focusNext = useRef<{ line: number; caret: number } | null>(null);
   const lastFocus = useRef(0);
@@ -123,7 +128,7 @@ export function TaqtiView() {
 
   useEffect(() => {
     engine.start();
-    setLines(loadDraft());
+    setDoc((d) => editDoc(d, loadDraft()));
     setPin(load(STORE.pin));
     // A metre page's "scan in this metre" link: /?metre=<id> (WP-WEB-05).
     // Applied once the catalogue is known, so a bad link leaves the pin be.
@@ -157,11 +162,17 @@ export function TaqtiView() {
   }, [pin, status, metres]);
 
   const scanned = useMemo(() => poemLines(lines), [lines]);
-  useEffect(() => setFixes((f) => keepFixes(f, scanned)), [scanned]);
+  const key = poemKey(scanned, pin, fixes);
+  const isCurrent = poem?.key === key;
+  const idAt = (at: number): number => ids[at] ?? -1;
+  /** What a line of `scan` needs a diagnosis for: it fits nothing, or not its poem's metre. */
+  const isBroken = (scan: PoemScan, i: number): boolean =>
+    scan.result.free === null &&
+    (scan.result.lines[i]?.level === "noFit" || scan.result.outliers.includes(i));
 
   useEffect(() => {
     if (scanned.length === 0) {
-      setResults(new Map());
+      setShown(new Map());
       setPoem(null);
       return;
     }
@@ -174,13 +185,25 @@ export function TaqtiView() {
           ...(fixed.length > 0 && { fixed }),
         })
         .then(({ result }) => {
-          setResults(
-            new Map(
-              scanned.map((l, i) => [resultKey(l.text, pin, fixes), result.lines[i] as LineResult]),
-            ),
-          );
-          setLast(new Map(scanned.map((l, i) => [l.text, result.lines[i] as LineResult])));
-          setPoem(poemScan(scanned, pin, fixes, result));
+          const scan = poemScan(scanned, pin, fixes, result);
+          setShown((was) => {
+            const next = new Map<number, Shown>();
+            for (const [i, l] of scanned.entries()) {
+              const id = idAt(l.at);
+              const old = was.get(id);
+              const own = resultKey(l.text, pin, fixes);
+              // An open line waits for its diagnosis, so its taqti changes once.
+              if (old && old.key !== own && open.has(id) && isBroken(scan, i)) next.set(id, old);
+              else
+                next.set(id, {
+                  key: own,
+                  result: result.lines[i] as LineResult,
+                  islah: old?.key === own ? old.islah : null,
+                });
+            }
+            return next;
+          });
+          setPoem(scan);
           setProblem(null);
         })
         .catch((e: unknown) => {
@@ -192,6 +215,57 @@ export function TaqtiView() {
     return () => clearTimeout(timer);
   }, [scanned, pin, fixes]);
 
+  /** Open, with no diagnosis of its present text: one that has one can wait for a pause. */
+  const isWaiting = (id: number, text: string): boolean => {
+    const s = shown.get(id);
+    return open.has(id) && (s?.key !== resultKey(text, pin, fixes) || s.islah === null);
+  };
+  // Broken lines are diagnosed one at a time, the open ones at once and the
+  // rest when the writer pauses. An edit stops it before its own scan is sent,
+  // as the worker runs only the latest request.
+  useEffect(() => {
+    if (!poem || !isCurrent) return;
+    if (diagnosed.current.of !== poem) diagnosed.current = { of: poem, ids: new Set() };
+    const done = diagnosed.current.ids;
+    const todo = scanned
+      .map((l, i) => ({ i, text: l.text, id: idAt(l.at) }))
+      .filter((l) => isBroken(poem, l.i) && !done.has(l.id) && (resting || isWaiting(l.id, l.text)))
+      .sort((a, b) => Number(open.has(b.id)) - Number(open.has(a.id)));
+    let stopped = false;
+    void (async () => {
+      const fixed = fixedFor(scanned, fixes);
+      for (const { i, text, id } of todo) {
+        let islah: IslahResult | null = null;
+        try {
+          islah = (
+            await engine.run("islah", {
+              lines: scanned.map((l) => l.text),
+              focus: i,
+              ...(pin !== null && { metre: pin }),
+              ...(fixed.length > 0 && { fixed }),
+            })
+          ).result;
+        } catch (e) {
+          if (e instanceof EngineError && (e.code === "superseded" || e.code === "cancelled"))
+            return;
+          // The line keeps its plain result; the scan itself was fine.
+        }
+        if (stopped) return;
+        done.add(id);
+        setShown((was) =>
+          new Map(was).set(id, {
+            key: resultKey(text, pin, fixes),
+            result: poem.result.lines[i] as LineResult,
+            islah,
+          }),
+        );
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [poem, key, resting, open]);
+
   useLayoutEffect(() => {
     const f = focusNext.current;
     if (!f) return;
@@ -201,9 +275,51 @@ export function TaqtiView() {
     el?.setSelectionRange(f.caret, f.caret);
   });
 
+  useEffect(() => () => clearTimeout(restTimer.current), []);
+
+  /** The writer is at work on line `id`. */
+  function working(id: number | null): void {
+    setEdited(id);
+    setResting(false);
+    clearTimeout(restTimer.current);
+    restTimer.current = setTimeout(() => setResting(true), REST_MS);
+  }
+
   function edit(next: string[], focus?: { line: number; caret: number }): void {
     if (focus) focusNext.current = focus;
-    setLines(next.length === 0 ? [""] : next);
+    const after = editDoc(doc, next);
+    setPast(remember(past, doc, after, Date.now()));
+    setFuture([]);
+    setDoc(after);
+    const at = after.lines.findIndex((l, i) => l !== lines[i]);
+    working(after.ids[focus?.line ?? at] ?? null);
+  }
+
+  /** Puts back `to`, with the caret at the end of the first line it changes. */
+  function goTo(to: Doc): void {
+    const differs = to.lines.findIndex((l, i) => l !== lines[i]);
+    const line = differs < 0 ? to.lines.length - 1 : differs;
+    focusNext.current = { line, caret: (to.lines[line] ?? "").length };
+    setDoc(to);
+    working(null);
+  }
+  function undo(): void {
+    const step = past.at(-1);
+    if (!step) return;
+    setPast(past.slice(0, -1));
+    setFuture([...future, doc]);
+    goTo(step.doc);
+  }
+  function redo(): void {
+    const step = future.at(-1);
+    if (!step) return;
+    setFuture(future.slice(0, -1));
+    setPast([...past, { doc, at: 0 }]);
+    goTo(step);
+  }
+  function clear(): void {
+    setOpen(new Set());
+    edit([""], { line: 0, caret: 0 });
   }
 
   function onKeyDown(i: number, e: KeyboardEvent): void {
@@ -213,6 +329,18 @@ export function TaqtiView() {
     const text = lines[i] ?? "";
     // An Enter that ends an input method's composition is not a new line.
     if (e.isComposing) return;
+    // The browser's own undo is lost when a key is mapped or a line is split,
+    // and knows one line only, so the view keeps its own.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k =
+        e.code === "KeyZ" ? (e.shiftKey ? "redo" : "undo") : e.code === "KeyY" ? "redo" : "";
+      if (k !== "") {
+        e.preventDefault();
+        if (k === "undo") undo();
+        else redo();
+        return;
+      }
+    }
     const typed = phoneticOn ? phonetic(e) : null;
     if (typed !== null) {
       e.preventDefault();
@@ -250,8 +378,9 @@ export function TaqtiView() {
     } else if ((e.key === "ArrowUp" && i > 0) || (e.key === "ArrowDown" && i < lines.length - 1)) {
       e.preventDefault();
       const to = e.key === "ArrowUp" ? i - 1 : i + 1;
-      focusNext.current = { line: to, caret: Math.min(start, (lines[to] ?? "").length) };
-      setLines([...lines]);
+      const caret = Math.min(start, (lines[to] ?? "").length);
+      inputs.current[to]?.focus();
+      inputs.current[to]?.setSelectionRange(caret, caret);
     }
   }
 
@@ -284,10 +413,15 @@ export function TaqtiView() {
     );
   }
 
-  const current = (text: string): LineResult | undefined =>
-    results.get(resultKey(text, pin, fixes));
-  const summary = summaryOf(poem, scanned, pin, fixes);
-  const breakLine = summary && scanned[summary.breakAt];
+  if (scanned.length < 2) held.current = null;
+  else if (isCurrent && (resting || held.current === null)) {
+    const s = summaryOf(poem, scanned, pin, fixes);
+    held.current = s && { summary: s, breakAt: scanned[s.breakAt]?.at ?? null };
+  }
+  const summary = held.current?.summary ?? null;
+  const breakAt = held.current?.breakAt ?? null;
+  const viewable = scanned.map((l) => idAt(l.at));
+  const allOpen = viewable.length > 0 && viewable.every((id) => open.has(id));
   const family = poem?.result.dominant?.family ?? null;
 
   return (
@@ -373,73 +507,110 @@ export function TaqtiView() {
           </ul>
         </details>
       )}
-      {status.state === "loading" && <p class="muted">{t("taqti.loading")}</p>}
-      {status.state === "failed" && <p class="problem">{t("taqti.failed")}</p>}
-      {problem !== null && <p class="problem">{problem}</p>}
-
-      {summary && (
-        // An edit takes the summary away until the new scan, so the pause of
-        // `after-pause` starts again with each.
-        <p class={`summary${summary.apart ? " after-pause" : ""}`}>
-          {summary.metreId !== null && (
-            <>
-              {t("summary.metre")}{" "}
-              <span class="metre">{metreName(metres.get(summary.metreId), summary.metreId)}</span>
-              {lang.value === "ur" ? "۔ " : ". "}
-            </>
+      {/* Always here and of one height, so the verse under it never moves. */}
+      <div class="status">
+        <div class="status-text">
+          {status.state === "loading" && <p class="muted">{t("taqti.loading")}</p>}
+          {status.state === "failed" && <p class="problem">{t("taqti.failed")}</p>}
+          {problem !== null && <p class="problem">{problem}</p>}
+          {status.state === "ready" && problem === null && summary && (
+            <p class="summary">
+              {summary.metreId !== null && (
+                <>
+                  {t("summary.metre")}{" "}
+                  <span class="metre">
+                    {metreName(metres.get(summary.metreId), summary.metreId)}
+                  </span>
+                  {lang.value === "ur" ? "۔ " : ". "}
+                </>
+              )}
+              {summary.foot !== null && (
+                <>
+                  {t("summary.free")}{" "}
+                  <span class="metre">
+                    {lang.value === "ur" ? summary.foot.nameUr : summary.foot.nameEn}
+                  </span>
+                  {lang.value === "ur" ? "۔ " : ". "}
+                </>
+              )}
+              {summary.close && <>{t("summary.close")} </>}
+              {summary.none && <>{t("summary.none")} </>}
+              {summary.apart && (
+                <>
+                  {t("summary.apart")} {t("summary.holdBoth")}{" "}
+                  {summary.apartIn.map((id) => (
+                    <button key={id} type="button" class="quiet" onClick={() => setPin(id)}>
+                      {metreName(metres.get(id), id)}
+                    </button>
+                  ))}
+                </>
+              )}
+              {summary.withZers && (
+                <span class="with-zers">
+                  {t("summary.withZers")}{" "}
+                  <span class="metre">
+                    {metreName(metres.get(summary.withZers.metreId), summary.withZers.metreId)}
+                  </span>{" "}
+                  ({formatNumber(summary.withZers.lines, lang.value)}/
+                  {formatNumber(summary.withZers.of, lang.value)})
+                  {lang.value === "ur" ? "۔ " : ". "}
+                </span>
+              )}
+              {summary.allFit && t("summary.allFit")}
+              {breakAt !== null && (
+                <>
+                  {t(
+                    summary.foot !== null
+                      ? "summary.breakFoot"
+                      : summary.metreId === null
+                        ? "summary.break"
+                        : "summary.breakPoem",
+                  )}{" "}
+                  <a
+                    href={`#line-${breakAt}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      inputs.current[breakAt]?.focus();
+                    }}
+                  >
+                    {t("taqti.line")} {formatNumber(breakAt + 1, lang.value)}
+                  </a>
+                </>
+              )}
+            </p>
           )}
-          {summary.foot !== null && (
-            <>
-              {t("summary.free")}{" "}
-              <span class="metre">
-                {lang.value === "ur" ? summary.foot.nameUr : summary.foot.nameEn}
-              </span>
-              {lang.value === "ur" ? "۔ " : ". "}
-            </>
-          )}
-          {summary.close && <>{t("summary.close")} </>}
-          {summary.none && <>{t("summary.none")} </>}
-          {summary.apart && <>{t("summary.apart")} </>}
-          {summary.withZers && (
-            <span class="with-zers">
-              {t("summary.withZers")}{" "}
-              <span class="metre">
-                {metreName(metres.get(summary.withZers.metreId), summary.withZers.metreId)}
-              </span>{" "}
-              ({formatNumber(summary.withZers.lines, lang.value)}/
-              {formatNumber(summary.withZers.of, lang.value)}){lang.value === "ur" ? "۔ " : ". "}
-            </span>
-          )}
-          {summary.allFit && t("summary.allFit")}
-          {breakLine && (
-            <>
-              {t(
-                summary.foot !== null
-                  ? "summary.breakFoot"
-                  : summary.metreId === null
-                    ? "summary.break"
-                    : "summary.breakPoem",
-              )}{" "}
-              <a
-                href={`#line-${breakLine.at}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  inputs.current[breakLine.at]?.focus();
-                }}
-              >
-                {t("taqti.line")} {formatNumber(breakLine.at + 1, lang.value)}
-              </a>
-            </>
-          )}
-        </p>
-      )}
+        </div>
+        <div class="status-actions">
+          <button
+            type="button"
+            class="quiet"
+            disabled={viewable.length === 0}
+            onClick={() => setOpen(new Set(allOpen ? [] : viewable))}
+          >
+            {t(allOpen ? "taqti.hideAll" : "taqti.showAll")}
+          </button>
+          <button type="button" class="quiet" disabled={past.length === 0} onClick={undo}>
+            {t("taqti.undo")}
+          </button>
+          {/* No "are you sure": Undo, beside it, brings the verse back. */}
+          <button
+            type="button"
+            class="quiet"
+            disabled={lines.every((l) => l === "")}
+            onClick={clear}
+          >
+            {t("taqti.clear")}
+          </button>
+        </div>
+      </div>
 
       <ol class="lines" aria-label={t("taqti.editor")}>
         {lines.map((text, i) => {
-          const r = text.trim() === "" ? undefined : current(text);
-          const inPoem = lineInPoem(poem, i, text);
+          const id = idAt(i);
+          const s = text.trim() === "" ? undefined : shown.get(id);
+          const inPoem = lineInPoem(poem, i, s?.result.input ?? text);
           return (
-            <li key={i} id={`line-${i}`}>
+            <li key={id} id={`line-${i}`}>
               <input
                 ref={(el) => {
                   inputs.current[i] = el;
@@ -451,7 +622,7 @@ export function TaqtiView() {
                 placeholder={i === 0 ? t("taqti.placeholder") : undefined}
                 aria-label={`${t("taqti.line")} ${formatNumber(i + 1, lang.value)}`}
                 onInput={(e) =>
-                  setLines(
+                  edit(
                     lines.map((l, j) =>
                       j === i ? (e.currentTarget as HTMLInputElement).value : l,
                     ),
@@ -463,356 +634,50 @@ export function TaqtiView() {
                 onKeyDown={(e) => onKeyDown(i, e)}
                 onPaste={(e) => onPaste(i, e)}
               />
-              {text.trim() !== "" &&
-                ((r ?? last.get(text)) === undefined ? (
-                  <p class="result pending" aria-hidden="true">
-                    …
-                  </p>
-                ) : (
-                  <LineView
-                    text={text}
-                    result={(r ?? last.get(text)) as LineResult}
-                    stale={r === undefined}
-                    metres={metres}
-                    family={family}
-                    off={inPoem.off}
-                    free={inPoem.free}
-                    zer={inPoem.zer}
-                    onZer={(next) => {
-                      edit(
-                        lines.map((l, j) => (j === i ? next : l)),
-                        { line: i, caret: next.length },
-                      );
-                    }}
-                    inFree={(poem?.result.free ?? null) !== null}
-                    notation={notation}
-                    open={open.has(text)}
-                    onToggle={() => {
-                      setOpen((o) => {
-                        const next = new Set(o);
-                        if (!next.delete(text)) next.add(text);
-                        return next;
-                      });
-                    }}
-                    onFix={(word, reading) => setFixes((f) => setFix(f, text, word, reading))}
-                    fixed={fixes.get(text)}
-                  />
-                ))}
+              {s === undefined ? (
+                // Holds the result's place, so a first letter moves nothing.
+                <div class="result pending" aria-hidden="true" />
+              ) : (
+                <LineView
+                  result={s.result}
+                  islah={s.islah}
+                  stale={s.key !== resultKey(text, pin, fixes)}
+                  typing={!resting && edited === id}
+                  metres={metres}
+                  family={family}
+                  off={inPoem.off}
+                  free={inPoem.free}
+                  inFree={(poem?.result.free ?? null) !== null}
+                  zer={inPoem.zer}
+                  onZer={(next) =>
+                    edit(
+                      lines.map((l, j) => (j === i ? next : l)),
+                      { line: i, caret: next.length },
+                    )
+                  }
+                  notation={notation}
+                  open={open.has(id)}
+                  onToggle={() => {
+                    setOpen((o) => {
+                      const next = new Set(o);
+                      if (!next.delete(id)) next.add(id);
+                      return next;
+                    });
+                  }}
+                  onFix={(word, reading) => {
+                    // The words on screen may be of an older text than the line's.
+                    if (s.result.input === text) setFixes((f) => setFix(f, text, word, reading));
+                  }}
+                  onAuto={() => setFixes((f) => new Map([...f].filter(([line]) => line !== text)))}
+                  fixed={fixes.get(s.result.input)}
+                  pin={pin}
+                  onPin={setPin}
+                />
+              )}
             </li>
           );
         })}
       </ol>
-    </div>
-  );
-}
-
-interface LineProps {
-  /** Scanned with another pin or other choices; the new result is on its way. */
-  readonly stale: boolean;
-  readonly text: string;
-  readonly result: LineResult;
-  readonly metres: ReadonlyMap<string, MetreEntry>;
-  /** The poem's metre family (R-POEM-010), and whether this line is off it. */
-  readonly family: string | null;
-  readonly off: boolean;
-  /** The line as free verse, and whether the poem is (R-POEM-030). */
-  readonly free: FreeLine | null;
-  readonly inFree: boolean;
-  /** The izafat marks the line may lack (R-ISL-050), and a way to put them in. */
-  readonly zer: MissingZerLine | null;
-  readonly onZer: (text: string) => void;
-  readonly notation: Notation;
-  readonly open: boolean;
-  readonly onToggle: () => void;
-  readonly onFix: (word: number, reading: number | null) => void;
-  readonly fixed: ReadonlyMap<number, number> | undefined;
-}
-
-/** One line's result: one plain message, details on demand (calm, §8). */
-function LineView(p: LineProps) {
-  const [shown, setShown] = useState(0);
-  const [reporting, setReporting] = useState(false);
-  // A line of free verse is read in the poem's foot alone: that it also has
-  // the length of some metre says nothing.
-  const matches = p.free
-    ? []
-    : distinctMatches(poemFirst(p.result.matches, p.family), (id) =>
-        metreName(p.metres.get(id), id),
-      );
-  const match: MetreMatchResult | undefined = matches[shown] ?? matches[0];
-  useEffect(() => setShown(0), [p.result, p.family]);
-  const level = p.free?.level ?? p.result.level;
-  const reason =
-    p.result.diagnostics.find((d) => d.severity === "error") ?? p.result.diagnostics[0];
-  const guessed = guessedWords(p.result);
-  const g = p.free
-    ? freeGrid(p.result, p.free)
-    : match
-      ? grid(p.result, match, p.metres.get(match.metreId))
-      : null;
-  return (
-    // data-input names the text this result is for: the browser checks
-    // (WP-QA-04) time a keystroke to its own result, not an older one.
-    <div
-      class={`result ${level}${p.stale ? " stale" : ""}`}
-      aria-busy={p.stale}
-      data-input={p.result.input}
-    >
-      <p class="level">
-        <span class="badge" aria-hidden="true">
-          {level === "fits" ? "✓" : level === "noFit" ? "✗" : level === "notSure" ? "?" : "–"}
-        </span>
-        <span>{t(`level.${level}` as MessageKey)}</span>
-        {match && (
-          <span class="metre">{metreName(p.metres.get(match.metreId), match.metreId)}</span>
-        )}
-        {p.off && match && (
-          // It fits a metre, so its level alone would not say what is wrong.
-          <span class="off-poem">{t(p.inFree ? "result.offFoot" : "result.offPoem")}</span>
-        )}
-        {level === "notChecked" && reason && guessed.length === 0 && (
-          <span class="reason" lang="en" dir="ltr">
-            {reason.message.en}
-            {reason.span && ` (${p.text.slice(reason.span.start, reason.span.end)})`}
-          </span>
-        )}
-        {guessed.length > 0 && (
-          // FR-TAQ-07: a guessed word is named without opening the grid.
-          <span class="guessed">
-            {t("result.guessed")} <bdi lang="ur">{guessed.join("، ")}</bdi>
-          </span>
-        )}
-        {g && (
-          <button type="button" class="quiet" aria-expanded={p.open} onClick={p.onToggle}>
-            {p.open ? t("result.hide") : t("result.show")}
-          </button>
-        )}
-        {/* FR-REP-01: a quiet way to say a result is wrong (WP-WEB-08). */}
-        <button
-          type="button"
-          class="quiet"
-          aria-expanded={reporting}
-          onClick={() => setReporting(!reporting)}
-        >
-          {t("report.open")}
-        </button>
-      </p>
-      {p.zer && !p.stale && (
-        // A half-typed line can look as if it lacked a mark, so this waits
-        // for a pause. Nothing is changed until the writer asks.
-        <p key={p.zer.text} class="zer">
-          {t("zer.maybe")} <bdi lang="ur">{zerPhrases(p.result, p.zer).join("، ")}</bdi>
-          <button
-            type="button"
-            class="quiet"
-            // Several lines may have this button: its name says which words.
-            aria-label={`${t("zer.add")}: ${zerPhrases(p.result, p.zer).join("، ")}`}
-            onClick={() => p.zer && p.onZer(p.zer.text)}
-          >
-            {t("zer.add")}
-          </button>
-        </p>
-      )}
-      {p.open && matches.length > 1 && (
-        <p class="also">
-          {t("result.also")}{" "}
-          {matches.map((m, i) => (
-            <button
-              key={m.metreId}
-              type="button"
-              class="quiet"
-              aria-pressed={i === shown}
-              onClick={() => setShown(i)}
-            >
-              {metreName(p.metres.get(m.metreId), m.metreId)}
-            </button>
-          ))}
-        </p>
-      )}
-      {p.open && g && (
-        <GridView
-          grid={g}
-          result={p.result}
-          notation={p.notation}
-          onFix={p.onFix}
-          fixed={p.fixed}
-          example={match && p.metres.get(match.metreId)?.examples[0]}
-        />
-      )}
-      {reporting && (
-        // Keyed by the line: consent and a note given for one text do not
-        // carry over to an edited line.
-        <ReportPanel
-          key={p.result.input}
-          result={p.result}
-          metres={p.metres}
-          nameOf={(id) => metreName(p.metres.get(id), id)}
-          onClose={() => setReporting(false)}
-        />
-      )}
-    </div>
-  );
-}
-
-interface GridProps {
-  readonly grid: Grid;
-  readonly result: LineResult;
-  readonly notation: Notation;
-  readonly onFix: (word: number, reading: number | null) => void;
-  readonly fixed: ReadonlyMap<number, number> | undefined;
-  readonly example: string | undefined;
-}
-
-/** Words over syllable cells, feet as bands; a tap opens the word (FR-TAQ-02, -03, -06). */
-function GridView(p: GridProps) {
-  const [word, setWord] = useState<number | null>(null);
-  // Radios are grouped by name across the document: one name per grid.
-  const group = useId();
-  // A word that adds no syllable (a joined و) is shown with the word before it.
-  const shown = p.grid.words.filter((w) => w.cells.length > 0);
-  const label = (w: (typeof shown)[number]): string => {
-    const joined = p.grid.words.filter(
-      (x) =>
-        x.word > w.word &&
-        x.cells.length === 0 &&
-        !shown.some((s) => s.word > w.word && s.word < x.word),
-    );
-    return [w.surface, ...joined.map((x) => x.surface)].join(" ");
-  };
-  const explain = (c: Cell): string =>
-    [
-      c.weight === "=" ? t("cell.long") : c.weight === "-" ? t("cell.short") : t("cell.open"),
-      ...(c.flexible && c.weight !== null ? [t("cell.flexible")] : []),
-      ...(c.joined ? [t("cell.joined")] : []),
-      ...(c.byRule ? [t("cell.byRule")] : []),
-    ].join(" · ");
-  // Without letters on the whole line the row would be empty.
-  const spelt = p.grid.words.some((w) => w.cells.some((c) => c.letters !== null));
-  const open = word === null ? undefined : p.grid.words[word];
-  const analysis = word === null ? undefined : p.result.words[word];
-  return (
-    <div class="grid-wrap">
-      <div class="grid" dir="rtl">
-        {shown.map((w) => {
-          const from = (w.cells[0]?.at ?? 0) + 1;
-          const to = (w.cells[w.cells.length - 1]?.at ?? 0) + 2;
-          return (
-            <button
-              key={`w${w.word}`}
-              type="button"
-              class={`word${w.readings > 1 ? " ambiguous" : ""}${w.guessed ? " guessed" : ""}${word === w.word ? " active" : ""}`}
-              style={{ gridColumn: `${from} / ${to}`, gridRow: 1 }}
-              aria-expanded={word === w.word}
-              onClick={() => setWord(word === w.word ? null : w.word)}
-              lang="ur"
-            >
-              {label(w)}
-            </button>
-          );
-        })}
-        {shown.flatMap((w) =>
-          w.cells.map((c) => (
-            <button
-              key={`c${c.at}`}
-              type="button"
-              class={`cell ${c.weight === "=" ? "long" : c.weight === "-" ? "short" : "open"}${c.flexible ? " flexible" : ""}`}
-              style={{ gridColumn: c.at + 1, gridRow: 2 }}
-              title={explain(c)}
-              // The word's button opens the same panel, which lists each
-              // cell's explanation; cells are not tab stops of their own.
-              tabIndex={-1}
-              aria-hidden="true"
-              onClick={() => setWord(w.word)}
-            >
-              {spelt && (
-                <span class={`letters${c.byRule ? " by-rule" : ""}`} lang="ur">
-                  {c.letters}
-                </span>
-              )}
-              <span dir="ltr">{showWeight(c.weight, p.notation)}</span>
-            </button>
-          )),
-        )}
-        {p.grid.feet.map((f, i) => (
-          <span
-            key={`f${i}`}
-            class="foot"
-            style={{ gridColumn: `${f.first + 1} / ${f.last + 2}`, gridRow: 3 }}
-            lang={lang.value}
-          >
-            {lang.value === "ur" ? f.nameUr : f.nameEn}
-            {f.broken && " …"}
-          </span>
-        ))}
-      </div>
-      {open && analysis && (
-        <div class="word-panel">
-          <p class="word-title" lang="ur">
-            {analysis.surface}
-          </p>
-          <ol class="cells" dir="ltr">
-            {open.cells.map((c) => (
-              <li key={c.at}>
-                <span class="wt">{showWeight(c.weight, p.notation)}</span>{" "}
-                {c.letters !== null && (
-                  <span class="letters" lang="ur" dir="rtl">
-                    {c.letters}
-                  </span>
-                )}{" "}
-                <span lang={lang.value} dir="auto">
-                  {explain(c)}
-                </span>
-              </li>
-            ))}
-          </ol>
-          {open.guessed && <p class="muted">{t("word.guessed")}</p>}
-          {open.cells.some((c) => c.byRule) && <p class="muted">{t("word.byRule")}</p>}
-          {open.readings > 1 && <p class="muted">{t("word.ambiguous")}</p>}
-          {open.readings > 1 && (
-            <fieldset>
-              <legend>{t("word.readings")}</legend>
-              <label>
-                <input
-                  type="radio"
-                  name={`${group}-${open.word}`}
-                  checked={p.fixed?.get(open.word) === undefined}
-                  onChange={() => p.onFix(open.word, null)}
-                />
-                {t("word.auto")}
-              </label>
-              {analysis.readings.map((r, k) => (
-                <label key={k}>
-                  <input
-                    type="radio"
-                    name={`${group}-${open.word}`}
-                    checked={p.fixed?.get(open.word) === k}
-                    onChange={() => p.onFix(open.word, k)}
-                  />
-                  <span dir="ltr" class={k === open.reading ? "used" : undefined}>
-                    {showWeights(r.weights, p.notation)}
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-          {open.rules.length > 0 && (
-            <p class="rules">
-              {t("word.rules")}:{" "}
-              <span dir="ltr" lang="en">
-                {open.rules.join(", ")}
-              </span>
-            </p>
-          )}
-          <button type="button" class="quiet" onClick={() => setWord(null)}>
-            {t("word.close")}
-          </button>
-        </div>
-      )}
-      {p.example !== undefined && (
-        <p class="example">
-          {t("metre.example")}: <span lang="ur">{p.example}</span>
-        </p>
-      )}
     </div>
   );
 }

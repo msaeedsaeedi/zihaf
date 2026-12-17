@@ -59,6 +59,27 @@ export function mostInOneFamily(lines: readonly LineResult[]): number {
 }
 
 /**
+ * The families that the most of these checked lines fit, if that is more
+ * than half of them, with what the lines that fit cost in each (R-ISL-020).
+ */
+export function familiesOfMost(
+  lines: readonly Readable[],
+): { readonly family: string; readonly cost: number }[] {
+  const checked = lines.filter((l) => l.level !== "notChecked");
+  const fit = new Map<string, { lines: number; cost: number }>();
+  for (const l of checked)
+    for (const [family, m] of bestPerFamily(l)) {
+      const f = fit.get(family) ?? { lines: 0, cost: 0 };
+      f.lines++;
+      f.cost += m.cost;
+      fit.set(family, f);
+    }
+  const most = Math.max(0, ...[...fit.values()].map((f) => f.lines));
+  if (2 * most <= checked.length) return [];
+  return [...fit].flatMap(([family, f]) => (f.lines === most ? [{ family, cost: f.cost }] : []));
+}
+
+/**
  * The family that the most checked lines fit, if that is more than half of
  * them and at least MIN_POEM_LINES, and two lines are not strained to fit it; on equal lines the one with the lowest
  * total cost, then the earlier in `order`, the matcher's search order.

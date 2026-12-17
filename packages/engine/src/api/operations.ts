@@ -40,6 +40,8 @@ export interface IslahInput {
   readonly profile?: Profile;
   /** A pinned metre's ID: the line is diagnosed against it alone (R-ISL-020). */
   readonly metre?: string;
+  /** Readings the user chose (FR-TAQ-06), as in a scan. */
+  readonly fixed?: PoemFixedReading[];
 }
 export interface ListMetresInput {
   readonly group?: MetreGroup;
@@ -90,11 +92,16 @@ export const OPERATIONS = {
     result: "IslahResult",
     limits: POEM_LIMITS,
     run: (engine, input) =>
-      engine.islah(input.lines, input.focus, {
-        ...(input.profile && { profile: input.profile }),
-        ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
-        ...(input.metre !== undefined && { metre: input.metre }),
-      }),
+      engine.islah(
+        input.lines,
+        input.focus,
+        {
+          ...(input.profile && { profile: input.profile }),
+          ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
+          ...(input.metre !== undefined && { metre: input.metre }),
+        },
+        input.fixed,
+      ),
   } satisfies Operation<IslahInput, IslahResult>,
   listMetres: {
     name: "listMetres",

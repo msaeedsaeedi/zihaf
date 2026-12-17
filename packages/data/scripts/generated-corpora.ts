@@ -21,6 +21,7 @@ import {
   breakVerse,
   islahReport,
   scoreInPoem,
+  scoreInSher,
   scoreIslah,
   wordBound,
 } from "../src/generated/islah.ts";
@@ -122,6 +123,7 @@ const islah = islahReport(
   scoreIslah(engine, verse),
   wordBound(broken, metres, vocab),
   scoreInPoem(engine, inPoem, metres),
+  scoreInSher(engine, inPoem, metres),
 );
 const familyOf = new Map(metres.map((m) => [m.id, m.family]));
 const zer = zerReport(

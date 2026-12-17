@@ -15,7 +15,11 @@ import {
 import { lineLetters } from "../src/taqti/letters.ts";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import {
+  breaks,
+  brokenGrid,
   distinctMatches,
+  type Doc,
+  editDoc,
   type Fixes,
   resultKey,
   fixedFor,
@@ -23,18 +27,22 @@ import {
   guessedWords,
   insertMark,
   freeGrid,
-  keepFixes,
   lineInPoem,
   metreWeights,
+  type Past,
+  plainGrid,
   poemFirst,
   poemKey,
   poemScan,
   poemLines,
+  remember,
   setFix,
   showWeight,
   showWeights,
   summarise,
   summaryOf,
+  suspects,
+  UNDO_PAUSE_MS,
   zerPhrases,
 } from "../src/taqti/model.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
@@ -157,7 +165,7 @@ describe("WP-WEB-03 FR-TAQ-06: fixed readings in the view", () => {
     expect(r.lines[1]?.diagnostics.map((d) => d.code)).not.toContain("inp.no_such_reading");
     for (const m of r.lines[1]?.matches ?? []) expect(m.path?.[word]).toBe(1);
     // An edit to the line drops it; clearing the choice removes the entry.
-    expect(keepFixes(fixes, poemLines([`${text} اور`])).size).toBe(0);
+    expect(fixedFor(poemLines([`${text} اور`]), fixes)).toEqual([]);
     expect(setFix(fixes, text, word, null).size).toBe(0);
   });
 });
@@ -228,6 +236,7 @@ describe("WP-WEB-03: small parts", () => {
       close: false,
       none: false,
       apart: false,
+      apartIn: [],
       allFit: false,
       breakAt: -1,
       withZers: null,
@@ -259,7 +268,7 @@ describe("WP-WEB-03: small parts", () => {
       const pair = ["کہتے ہو نہ دیں گے ہم دل اگر پڑا پایا", "میں اور بزمِ مے سے یوں تشنہ کام آؤں"];
       const [a, b] = pair.map((l) => new Set(engine.scanLine(l).matches.map((m) => m.family)));
       expect([...(a ?? [])].filter((f) => b?.has(f)).length).toBeGreaterThan(0);
-      expect(say(pair)).toEqual({ ...nothing, apart: true });
+      expect(say(pair)).toEqual({ ...nothing, apart: true, apartIn: pair.map(id) });
     });
 
     test("a line that was not checked is no break, but not every line fits", () => {
@@ -268,8 +277,12 @@ describe("WP-WEB-03: small parts", () => {
 
     test("without a metre: two lines apart, many that share none, and the first that fits none", () => {
       // A sher in two metres, also with a third line that was not checked.
-      expect(say([C02, C03])).toEqual({ ...nothing, apart: true });
-      expect(say([C02, UNKNOWN, C03])).toEqual({ ...nothing, apart: true });
+      expect(say([C02, C03])).toEqual({ ...nothing, apart: true, apartIn: [id(C02), id(C03)] });
+      expect(say([C02, UNKNOWN, C03])).toEqual({
+        ...nothing,
+        apart: true,
+        apartIn: [id(C02), id(C03)],
+      });
       // One of the two fits nothing: the link to it says what is wrong.
       expect(say([C03, PROSE])).toEqual({ ...nothing, breakAt: 1 });
       expect(say([C02, PROSE])).toEqual({ ...nothing, breakAt: 1 });
@@ -742,5 +755,158 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
       "?+ ?+",
     ]);
     expect(by(word("کتابیے", "-==", null, "-=="))).toEqual(["? ? ?"]);
+  });
+});
+
+describe("FR-ISL-02: the grid of a line that breaks its metre", () => {
+  const GOOD = "دلِ ناداں تجھے ہوا کیا ہے";
+  const khafif = () => engine.scanLine(GOOD).matches[0]?.metreId ?? "";
+  const broken = (line: string) => {
+    const r = engine.islah([line], 0, { metre: khafif() });
+    const c = r.candidates[0];
+    const result = engine.scanLine(line, { metre: khafif() });
+    const g = c && brokenGrid(result, c);
+    if (!c || !g) throw new Error(`no grid: ${line}`);
+    return { c, result, g, cells: g.words.flatMap((w) => w.cells) };
+  };
+  // One word too many, one too few, and one of another weight.
+  const LINES_OFF = [
+    "آخر اس بہت درد کی دوا کیا ہے",
+    "آخر درد کی دوا کیا ہے",
+    "دلِ ناداں مجھ کو ہوا کیا ہے",
+    "دلِ ناداں تجھے ہوا ہے",
+  ];
+
+  test("each column is one step of the alignment, in the line's order", () => {
+    const seen = new Set<string>();
+    for (const line of LINES_OFF) {
+      const { c, g, cells } = broken(line);
+      expect(cells.map((x) => x.at)).toEqual([...c.alignment.keys()]);
+      expect(cells.map((x) => x.edit ?? "match")).toEqual([...c.alignment]);
+      for (const x of cells) seen.add(x.edit ?? "match");
+      // Every break is in the word the diagnosis names.
+      const named = g.words.flatMap((w) =>
+        w.cells.filter((x) => x.edit !== null).map(() => w.word),
+      );
+      expect(named).toEqual(c.deviations.map((d) => d.word));
+    }
+    expect([...seen].sort()).toEqual(["del", "ins", "match", "sub"]);
+  });
+
+  test("what the cells need, but for the extra ones, is the metre", () => {
+    // Khafif makhbun mahzuf maqtu and its permitted forms, written out.
+    const forms = ["=", "-"].flatMap((a) =>
+      ["==", "--=", "==-", "--=-"].map((end) => `${a}-==-=-=${end}`),
+    );
+    for (const line of LINES_OFF) {
+      const { cells } = broken(line);
+      const need = cells.filter((x) => x.edit !== "del").map((x) => x.needs ?? x.weight);
+      expect(forms).toContain(need.join(""));
+      for (const x of cells) expect(x.needs === null).toBe(x.edit === null || x.edit === "del");
+      for (const x of cells.filter((y) => y.edit === "ins")) expect(x.weight).toBeNull();
+    }
+  });
+
+  test("the feet cover every column but an extra syllable between two", () => {
+    for (const line of LINES_OFF) {
+      const { g, cells } = broken(line);
+      expect(g.feet).toHaveLength(3);
+      for (const x of cells.filter((y) => y.edit !== "del"))
+        expect(g.feet.filter((f) => f.first <= x.at && x.at <= f.last)).toHaveLength(1);
+      expect(g.feet.map((f) => f.first)).toEqual(g.feet.map((f) => f.first).sort((a, b) => a - b));
+    }
+  });
+
+  test("the breaks and the suspects name the line's own words", () => {
+    const { c, result } = broken(LINES_OFF[0] ?? "");
+    // Both syllables of one word are too many: one break, twice.
+    expect(c.deviations).toHaveLength(2);
+    expect(breaks(result, c)).toEqual([
+      {
+        word: result.words[c.deviations[0]?.word ?? -1]?.surface ?? "?",
+        edit: "del",
+        needs: null,
+        times: 2,
+      },
+    ]);
+    for (const b of breaks(result, c)) expect(LINES_OFF[0]).toContain(b.word);
+    const s = suspects(result, c);
+    expect(new Set(s).size).toBe(s.length);
+    expect(s[0]).toBe([...new Set(breaks(result, c).map((b) => b.word))].join(" + "));
+  });
+
+  test("a candidate that does not place the line gives no grid", () => {
+    const { c, result } = broken(LINES_OFF[0] ?? "");
+    expect(brokenGrid(result, { ...c, spans: [] })).toBeNull();
+  });
+});
+
+describe("FR-TAQ-06: the words alone, when there is nothing to hold them to", () => {
+  test("each word in its first reading, or the one chosen, with no feet", () => {
+    const r = engine.scanLine("نہ تھا کچھ تو خدا تھا");
+    const at = r.words.findIndex((w) => w.readings.length > 1);
+    const weights = (g: ReturnType<typeof plainGrid>) =>
+      g?.words.map((w) => w.cells.map((c) => c.weight ?? "x").join(""));
+    const first = r.words.map((w) => w.readings[0]?.weights ?? "");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(weights(plainGrid(r, undefined))).toEqual(first);
+    expect(plainGrid(r, undefined)?.feet).toEqual([]);
+    expect(weights(plainGrid(r, new Map([[at, 1]])))).toEqual(
+      first.map((w, i) => (i === at ? (r.words[i]?.readings[1]?.weights ?? "") : w)),
+    );
+  });
+  test("a line without a word that has a weight has none", () => {
+    expect(plainGrid(engine.scanLine("۔۔"), undefined)).toBeNull();
+  });
+});
+
+describe("a line keeps its place as the verse is edited", () => {
+  const doc: Doc = { lines: ["a", "b", "c"], ids: [4, 7, 5] };
+  const ids = (lines: string[]) => editDoc(doc, lines).ids;
+  test("typing in a line, or in the only one, keeps its ID", () => {
+    expect(ids(["a", "bx", "c"])).toEqual([4, 7, 5]);
+    expect(editDoc({ lines: [""], ids: [0] }, ["x"]).ids).toEqual([0]);
+  });
+  test("Enter and paste add new IDs, and the lines below keep theirs", () => {
+    expect(ids(["a", "b", "", "c"])).toEqual([4, 7, 8, 5]);
+    expect(ids(["a", "b1", "b2", "c"])).toEqual([4, 7, 8, 5]);
+    expect(ids(["", "a", "b", "c"])).toEqual([8, 4, 7, 5]);
+    expect(ids(["a", "b", "c", "d", "e"])).toEqual([4, 7, 5, 8, 9]);
+  });
+  test("joining two lines drops one ID and no other", () => {
+    expect(ids(["ab", "c"])).toEqual([4, 5]);
+    expect(ids(["a", "bc"])).toEqual([4, 7]);
+  });
+  test("equal lines do not share an ID, and an empty verse is one line", () => {
+    const same = editDoc({ lines: ["a", "a"], ids: [1, 2] }, ["a", "a", "a"]);
+    expect(new Set(same.ids).size).toBe(3);
+    expect(editDoc(doc, [])).toEqual({ lines: [""], ids: [4] });
+  });
+});
+
+describe("undo goes back one step of the writer's", () => {
+  const of = (...lines: string[]): Doc => ({ lines, ids: lines.map((_, i) => i) });
+  const undo = (past: readonly Past[]) => past.map((p) => p.doc.lines.join("/"));
+  test("typing without a pause is one step; after a pause, another", () => {
+    let past = remember([], of("", "z"), of("a", "z"), 0);
+    past = remember(past, of("a", "z"), of("ab", "z"), 100);
+    past = remember(past, of("ab", "z"), of("abc", "z"), 100 + UNDO_PAUSE_MS - 1);
+    expect(undo(past)).toEqual(["/z"]);
+    past = remember(past, of("abc", "z"), of("abcd", "z"), 100 + 2 * UNDO_PAUSE_MS);
+    expect(undo(past)).toEqual(["/z", "abc/z"]);
+  });
+  test("another line, a new line and a clear are steps of their own", () => {
+    let past = remember([], of("a", "b"), of("ax", "b"), 0);
+    past = remember(past, of("ax", "b"), of("ax", "by"), 1);
+    past = remember(past, of("ax", "by"), of("ax", "by", ""), 2);
+    past = remember(past, of("ax", "by", ""), of(""), 3);
+    expect(undo(past)).toEqual(["a/b", "ax/b", "ax/by", "ax/by/"]);
+  });
+  test("no change is no step, and the history is bounded", () => {
+    expect(remember([], of("a"), of("a"), 0)).toEqual([]);
+    let past: Past[] = [];
+    for (let i = 0; i < 500; i++) past = remember(past, of(`${i}`), of(`${i + 1}`), i * 10_000);
+    expect(past.length).toBeLessThanOrEqual(200);
+    expect(past.at(-1)?.doc.lines).toEqual(["499"]);
   });
 });
