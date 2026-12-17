@@ -1,6 +1,6 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R58 on 17 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R60 on 17 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
@@ -164,4 +164,10 @@ R57
 
 R58
 : Safdar Mirzapuri. *Mashshata-e-Sukhan, maʿruf bah Shamʿ-e-Sukhanvari*. Siddiq Book Depot, Lucknow; foreword by Mirza Muhammad Hadi Aziz, 1918. In Urdu. Scan: <https://archive.org/details/ahmady-org-deobandi_pak_o_hind_archive_literature_4880_mshath_skhn_marwf_9576>
+
+R59
+: A. Deo and P. Kiparsky. Poetries in contact: Arabic, Persian, and Urdu. *Linguistic Insights* 113, 2011, pp. 145–172. <https://u.osu.edu/deo.13/files/2015/06/DeoKiparsky2011-2fsd6ay.pdf>
+
+R60
+: F. W. Pritchett. *A Garden of Kashmir: The Ghazals of Mir Taqi Mir*. Metre chart, <https://franpritchett.com/00garden/apparatus/txt_meters.html>, and ghazal index, <https://franpritchett.com/00garden/ghazal_index.html>
 :::

@@ -44,3 +44,5 @@ The patterns run on the kernel's automaton track (§6.9). Its state sets now spa
 - **Legacy's machine in both profiles.** It checks only lengths and a state that it never tests at the end, and its lengths disagree with the catalogue for zamzama murabba. The improved profile should follow the catalogue, which a reviewer can read, rather than an undocumented machine.
 
 **Amended 17 December 2026.** By ADR-036: what this record leaves to the expert, question B1 and the two mismatches with the handbook, waits for published sources instead (#183). The review sheets are not sent.
+
+**Answered 17 December 2026** (B1, `docs/evidence/prosody-answers.md`). The handbook and Thiesen give the catalogue's pattern; the eighth long split and syncopation are rare. The two mismatches: every source ends the line in a long, so the two entries are to be corrected (#207). The maintainer decided to allow the freer forms only in a poem already in this metre (#208).
