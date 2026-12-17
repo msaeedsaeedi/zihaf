@@ -62,7 +62,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-33 | Each Ghalib poem is in the part its hash gives, and in one part only; a poem with a spot-check line stays in development. | error |
 | L-34 | The held-out hash list is exact, and no held-out line appears in another corpus. | error |
 | L-35 | Every broken line comes from a development line, differs from it and names a known change. | error |
-| L-36 | Every correction names a development line, which has its corrected text (ADR-030). | error |
+| L-36 | Every correction is of a known kind and names a development line, which has its corrected text (ADR-030). | error |
 
 **Running the lint.** `bun run lint:data` checks the lexicon, the catalogue and the corpora; it is part of `bun run check`, which CI runs on every pull request that touches `packages/` or `data/`.
 
@@ -131,7 +131,7 @@ Little-endian; every section aligned to 4 bytes; read through typed-array views.
 | Part | Layout |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | Header (40 bytes) | Magic `ZLEX`, format version (3), then eight counts: alphabet, nodes, edges, keys, records, metadata bytes, piece units, syllables. The section offsets follow from the counts |
-| Alphabet | Code points of the letters used in keys, ascending; edges refer to them by index |
+| Alphabet | Code points of the letters used in keys, ascending; edges refer to them by index (\<256) |
 | Nodes | Per node: first edge; whether a key ends there |
 | Edges | Per edge: letter index, ascending within a node; target node; number of keys that sort before it, from which a key's index is counted on the way down |
 | Keys | Offsets into the records, one range per key |
