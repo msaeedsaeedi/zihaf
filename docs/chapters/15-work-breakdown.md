@@ -9,8 +9,8 @@ Work is broken down by component, not by time. Each work package produces a veri
 | **Foundations** |  |  |  |  |
 | WP-GOV-01 | Licence and attribution | NOTICE, AUTHORS; ADR-014 decided | – | C-01 |
 | WP-OPS-01 | Repository and CI | Bun workspace; Oxlint, Oxfmt, type check, tests, build, file budget, secret scan; previews | – | QR-14/15 |
-| WP-OPS-06 | npm release pipeline | CI publishes `@zihaf/engine`, `@zihaf/data` and `@zihaf/cli` with provenance, as ESM with declarations, from a tag; versions ([§@sec-data]); changelog in Urdu and English. Needs an issue | ENG-12, OPS-01 | FR-DEV-01 |
-| WP-OPS-07 | Security checks | The strict CSP of [§@sec-crosscutting] and its check; a dependency audit in CI. Needs an issue | WEB-01, OPS-01 | [§@sec-crosscutting], threats |
+| WP-OPS-06 | npm release pipeline | CI publishes `@zihaf/engine`, `@zihaf/data` and `@zihaf/cli` with provenance, as ESM with declarations, from a tag; versions ([§@sec-data]); changelog in Urdu and English (#194) | ENG-12, OPS-01 | FR-DEV-01 |
+| WP-OPS-07 | Security checks | The strict CSP of [§@sec-crosscutting] and its check; a dependency audit in CI (#195) | WEB-01, OPS-01 | [§@sec-crosscutting], threats |
 | WP-DOC-01 | Contributor docs | CONTRIBUTING, AGENTS.md, templates | OPS-01 | QR-14 |
 | WP-OPS-04 | Toolchain spike | TypeScript 7, Bun, Astro 7, Preact and Zod in one throwaway workspace; type check, lint, test and build pass; OQ-11 closed | – | ADR-017/018 |
 | WP-OPS-05 | Issue backlog | One tracker issue per work package with dependencies, milestone and acceptance criteria | – | ADR-024 |
@@ -24,7 +24,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-DAT-05 | Corpora | Ghalib text, differential set, spot-check and broken sets; development and held-out split with the hash list. Metre labels are Pritchett's (ADR-033); golden v0 and the broken-set check come through WP-QA-06 (ADR-029) | DAT-03 | QR-01, QR-16 |
 | WP-DAT-07 | Lexicon coverage pack | Cited rows for the spellings Ghalib's diwan sends to heuristics, marked unreviewed; noon-ghunna rule. The maintainer's check of the rows went through WP-QA-06 (ADR-029) | DAT-01 | FR-TAQ-07 |
 | WP-DAT-06 | Catalogue expansion | Additional metres, each with a cited source | DAT-03, MS-4 | FR-TAQ-01 |
-| WP-DAT-08 | Unknown-word collection | After v1 (ADR-023): opt-in, table, weekly pull request of candidate entries. Needs an issue | API-01, MS-4 | FR-LEX-03 |
+| WP-DAT-08 | Unknown-word collection | After v1 (ADR-023): opt-in, table, weekly pull request of candidate entries (#196) | API-01, MS-4 | FR-LEX-03 |
 | **Engine** |  |  |  |  |
 | WP-ENG-01 | Normaliser, tokeniser | Rules and property tests | DAT-04 | FR-TAQ-05 |
 | WP-ENG-02 | Lexicon build and read | Trie artefact; size measured | DAT-01, ENG-01 | QR-06 |
@@ -42,8 +42,8 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-13 | Repair suggestions | Pattern index; closed-class swaps; reordering; rescans | ENG-08 | FR-ISL-05 |
 | WP-ENG-15 | Improved lookup sources | Costed suffix derivation, compound split and noon-ghunna reading in the improved profile; measured on and off | ENG-02, QA-02 | FR-TAQ-07 |
 | WP-ENG-16 | Improved reading rules | The improved profile's proposed reading rules and their costs (R-LEX-010, R-LEX-040, R-LEX-050, R-LEX-060, R-NRM-041, R-WGT-020, R-WGT-030, R-WGT-070 for known words); measured on and off. R-WGT-080, and R-WGT-070 for words weighed from their letters, came with WP-ENG-10 (#34) | ENG-03, QA-02 | FR-TAQ-05, FR-TAQ-07 |
-| WP-ENG-17 | Qafiya and radif | After v1 (ADR-023): rhyme rules (R-QAF) from cited sources, the rime key, the check across a ghazal ([§@sec-future-rhyme]). Needs an issue | ENG-07, MS-4 | FR-ISL-06 |
-| WP-ENG-18 | Devanagari input | After v1 (ADR-023): transliteration to Urdu script, and a Devanagari test subset. Needs an issue | ENG-01, MS-4 | FR-TAQ-11 |
+| WP-ENG-17 | Qafiya and radif | After v1 (ADR-023): rhyme rules (R-QAF) from cited sources, the rime key, the check across a ghazal ([§@sec-future-rhyme]) (#197) | ENG-07, MS-4 | FR-ISL-06 |
+| WP-ENG-18 | Devanagari input | After v1 (ADR-023): transliteration to Urdu script, and a Devanagari test subset (#198) | ENG-01, MS-4 | FR-TAQ-11 |
 | **Quality** |  |  |  |  |
 | WP-QA-01 | Behaviour diff | CI comment listing changed results | ENG-12 | QR-02 |
 | WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR; built with the first matcher so each later improvement is measured on and off | ENG-05 | QR-03..06, QR-16 |
@@ -51,8 +51,8 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
 | WP-QA-06 | Golden lines from published scansions | Golden v0: ≥400 lines, 2–3 per metre, every rule twice (§7), copied from published worked scansions with their pages and checked a second time, after a 20-line pilot; a sample of the broken set checked by the maintainer (ADR-036). The review sheets of ADR-029 are built and not sent | ENG-12 | QR-01, QR-16 |
 | WP-QA-07 | Prosody questions answered from sources | Each question of `docs/evidence/expert-questions.md` answered, disputed or without a published answer, with citations (ADR-036, #183) | – | QR-02, QR-12 |
-| WP-QA-08 | Regression corpus | The file for lines from confirmed reports and fixed bugs ([§@sec-corpora]), its lint, and the test that reads it. Needs an issue | API-01 | QR-02 |
-| WP-QA-09 | QR-16 measurement | The three rates of QR-16 on the scale benchmark's inputs ([§@sec-ev-scale]), prose included, in one run. Needs an issue | ENG-09 | QR-16 |
+| WP-QA-08 | Regression corpus | The file for lines from confirmed reports and fixed bugs ([§@sec-corpora]), its lint, and the test that reads it (#199) | API-01 | QR-02 |
+| WP-QA-09 | QR-16 measurement | The three rates of QR-16 on the scale benchmark's inputs ([§@sec-ev-scale]), prose included, in one run (#200) | ENG-09 | QR-16 |
 | WP-QA-05 | Public benchmark | After v1 (ADR-023): datasets, scoring script, docs | QA-03, DAT-05 | *Measured in public* ([Ch. @sec-intro]) |
 | **Research** |  |  |  |  |
 | WP-RES-01 | Evaluation protocol | Research questions, hypotheses, metrics, baselines, cutoffs, statistics and the development/test split, fixed before the matcher is tuned; the tested scoring script ([Ch. @sec-research], ADR-027) | DAT-05 | RQ1–RQ5 |
@@ -68,7 +68,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
 | WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
 | WP-WEB-08 | Report flow | Form, consent, bot check | API-01 | FR-REP-01/02 |
-| WP-WEB-09 | Rhythm playback | After v1 (ADR-023): plays a metre's pattern on its page; no milestone yet. Needs an issue | WEB-05, MS-4 | FR-MTR-02 |
+| WP-WEB-09 | Rhythm playback | After v1 (ADR-023): plays a metre's pattern on its page; no milestone yet (#201) | WEB-05, MS-4 | FR-MTR-02 |
 | **API and agents** |  |  |  |  |
 | WP-API-01 | Worker and reports | Static assets routing, router, migrations, bot check, limits, hourly triage job | ENG-12 | FR-REP-01/02 |
 | WP-API-02 | Public API | Endpoints, OpenAPI, CPU measurements | API-01 | FR-DEV-02, FR-AGT-01 |
