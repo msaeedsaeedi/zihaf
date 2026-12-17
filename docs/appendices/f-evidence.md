@@ -125,4 +125,4 @@ The legacy lexicon as shipped with Aruuz-Nigar: 79,943 base rows, 12,361 plurals
 
 ## Open items
 
-The open prosody questions (licence costs, word weights, metre frequency classes, the Hindi metre boundary, the broken test lines) are in `docs/evidence/expert-questions.md` and are answered from published, cited work (ADR-036, #183). Where the handbook answers them, its answer is used as a provisional default and marked so. Until a cited source gives it, every expected metre in the test set is unverified.
+The open prosody questions (licence costs, word weights, metre frequency classes, the Hindi metre boundary, the broken test lines) are in `docs/evidence/expert-questions.md` and are answered from published, cited work (ADR-036, #183). Where the handbook answers them, its answer is used as a provisional default and marked so. Of the 25 clean and tricky lines, 18 have a published metre; the other seven expected metres are unverified (C4).

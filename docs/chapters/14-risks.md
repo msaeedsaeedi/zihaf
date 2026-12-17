@@ -6,7 +6,7 @@ Likelihood (L) and impact (I); reviewed when a milestone closes.
 
 | ID | Risk | L | I | Mitigation |
 |-------------|-------------------------------------------------------------|:---------:|:---------:|------------------------------------------------------------|
-| RSK-01 | Finding and reading published sources takes longer than planned. | [Med]{.badge} | [High]{.badge} | One question at a time, the ones that change most results first (#183); a 20-line pilot before the golden lines (#116); generated corpora need no source. |
+| RSK-01 | Finding and reading published sources takes longer than planned. | [Med]{.badge} | [High]{.badge} | The open questions of parts A to C are answered (#183); a 20-line pilot before the golden lines (#116); generated corpora need no source. |
 | RSK-02 | Dictionary provenance or licence is restrictive. | [Med]{.badge} | [High]{.badge} | Use under the upstream GPL-2.0 (ADR-025); the author was asked and has not replied (OQ-01, ADR-029); keep per-entry origin IDs; be ready to rebuild disputed parts. |
 | RSK-03 | Original author objects to a competing rebuild. | [Med]{.badge} | [Med]{.badge} | Contacted 2 Dec 2026, no reply (OQ-01, ADR-029); collaboration stays open; credit prominently. |
 | RSK-04 | Legacy classes do not build or run headless. | [Med]{.badge} | [High]{.badge} | Shims only; Windows runner fallback. |

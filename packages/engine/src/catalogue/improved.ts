@@ -14,7 +14,7 @@
 // catalogue patterns: each `(=)` is a long that may be read as two shorts in
 // its place (token `L`, the automaton track), at `licence.hindi_split` per
 // split. The handbook's freer rule (shorts in pairs anywhere, a long between
-// them) waits for a published source (B1, #183).
+// them) is rare in the sources and is not used here (B1, #208).
 
 import { type Catalogue, compile } from "../kernel/compile.ts";
 import { type Counters, matchAll } from "../kernel/match.ts";

@@ -31,7 +31,7 @@ The 2015 engine is the executable definition of "parity".
 4. **Fallback.** Not needed: the classes compile and run unchanged under Mono on Linux (6 December 2026).
 5. **Caching.** Outputs are stored per corpus line with the oracle build hash, so CI does not need MySQL on every run.
 
-Every disagreement is classified as a *legacy bug* (new behaviour kept, rule decided), a *new bug* (fixed) or a *question for the sources* (#183).
+Every disagreement is classified as a *legacy bug* (new behaviour kept, rule decided), a *new bug* (fixed) or a *question for the sources* (a new issue, answered as in #183).
 
 **A second reference.** Aruuz-Nigar [@R23] is run locally as a black box on the same corpora and its disagreements are classified the same way. Its code is GPL-3.0 and is never imported or read into Zihaf. Web tools are never part of CI (C-07); they are compared only by hand on small samples, as in [§@sec-ev-tools].
 

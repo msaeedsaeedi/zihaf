@@ -1,6 +1,6 @@
 # Zihaf rule specification
 
-Status: v0.8, 17 December 2026 (WP-DAT-04; WP-ENG-01, WP-DAT-03 and WP-ENG-03 tests linked). The first rules are settled from published sources (ADR-036, WP-QA-07); `docs/evidence/prosody-answers.md` has each citation. Every other rule is *legacy-only* or *proposed* until a cited source settles it (#183).
+Status: v0.8, 17 December 2026 (WP-DAT-04; WP-ENG-01, WP-DAT-03 and WP-ENG-03 tests linked). The first rules are settled from published sources (ADR-036, WP-QA-07); `docs/evidence/prosody-answers.md` has each citation. The questions of parts A to C are answered there (#183). Every other rule is *legacy-only* or *proposed* until a cited source settles it.
 
 This file is the normative source for engine behaviour (architecture document §6, "Rule families"). Every behaviour of the engine belongs to one rule here, and every rule has tests whose names contain its ID. If the engine and this file disagree, one of them is fixed in the same pull request.
 
@@ -118,13 +118,13 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 |---|---|---|---|---|
 | R-MTR-001 | Pattern as written | legacy-only | `codeTree.cs:279–316`, `:524–531` | – |
 | R-MTR-002 | Extra final short (per-metre flag) | confirmed; decided for ہزج مثمن سالم, which has none | `codeTree.cs:270`, `:317–355`; Faruqi 6.18.2.6; handbook §6.1; Thiesen §41, §187 | A7 |
-| R-MTR-003 | Short at a caesura (per-metre flag) | confirmed; which metres proposed | `codeTree.cs:272`, `:395–433`; handbook §6.1; Thiesen §187 | A7 |
+| R-MTR-003 | Short at a caesura (per-metre flag) | confirmed | `codeTree.cs:272`, `:395–433`; handbook §6.1; Thiesen §187 | A7 |
 | R-MTR-004 | Both variants together | legacy-only | `codeTree.cs:271`, `:356–394` | – |
 | R-MTR-010 | No word across a caesura | legacy-only (partial); proposed (full); decided for a carried izafat: at a cost, not built (#205) | `codeTree.cs:533–550`; Hasrat Mohani §25 | A3, A4 |
-| R-MTR-020 | Hindi and zamzama: a long may be two shorts | legacy-only (state machines); catalogue patterns proposed (improved) | `StateMachine.cs:9–23`, `patternTree.cs:18–454`, `codeTree.cs:140–183` | B1 |
+| R-MTR-020 | Hindi and zamzama: a long may be two shorts | legacy-only (state machines); catalogue patterns confirmed (improved) | `StateMachine.cs:9–23`, `patternTree.cs:18–454`, `codeTree.cs:140–183`; handbook §6.2; Thiesen §323 | B1 |
 | R-MTR-030 | Rubai metre set | confirmed | `Meters.cs:12`, `:419`, `:512`; Faruqi 6.21; handbook §6.3; Thiesen §256 | A8 |
 | R-MTR-040 | Catalogue sanity checks (no three shorts, no final short, …) | proposed | §7 "Catalogue" | B2 |
-| R-MTR-050 | Common metres first; rare metres marked | legacy-only | `codeTree.cs:70–86`, `Meters.cs:21`, `Scansion.cs:4283–4297` | B4, OQ-14 |
+| R-MTR-050 | Common metres first; rare metres marked | legacy-only | `codeTree.cs:70–86`, `Meters.cs:21`, `Scansion.cs:4283–4297`; handbook §6.1 | B4, OQ-14 |
 | R-MTR-060 | Feet over the syllables of a match | proposed; built (regular, rubai) | `data/catalogue/feet.tsv`, `metres.tsv`; FR-TAQ-03 | – |
 | R-MTR-070 | The weights each word gives in a match | proposed; built | FR-TAQ-02; App. A | – |
 
@@ -902,11 +902,11 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | confirmed; the list of metres that allow it is proposed |
+| Status | confirmed |
 | Profiles | both |
 | Source | `codeTree.cs:272` (`+` → `-`), `:395–433`. Handbook §6.1, which names eight metres; Thiesen §187 ("quite rare"). |
 | Statement | The first half-line of a metre with a caesura may end with one extra short. |
-| Applies | Metres with `+`. The catalogue's list is to be matched to the handbook's eight metres (#183). |
+| Applies | Metres with `+`. The catalogue marks seven of the handbook's eight; the eighth, متقارب مثمن اثرم (#2), is to get its caesura (#207). Two more it marks have the same shape, foot A, foot B, break, foot A, foot B, and are not in the handbook's list. |
 | Effect | `-` inserted at the caesura. Parity: legacy checks each word against any of the forms and the whole line against one of them (`codeTree.cs:812–915`, `:247–440`). So in a metre with a caesura, a line one syllable longer than the metre whose final syllable is `x` fits when it fits the final-short form and its last word also fits the caesura-short form; inside the last word, where the two forms differ, only `x` fits both. Improved: only metres whose entry lists `caesura_short`; `x` fills the extra short like any short; the extra short ends the first half-line, so the caesura (R-MTR-010) falls after it. |
 | Cost | Parity: 0. Improved: `licence.caesura_short`. |
 | Examples | `=-=-===+=-=-===` also accepts `=-=-===-=-=-===`. |
@@ -944,12 +944,12 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (the state machines, parity); proposed (the catalogue patterns, improved, ADR-031) |
+| Status | legacy-only (the state machines, parity); confirmed (the catalogue patterns, improved, ADR-031; B1). The freer forms are rare in the sources; allowing them only in a poem already in this metre is proposed, not built (#208) |
 | Profiles | both |
-| Source | `StateMachine.cs:9–23` (transition tables); `patternTree.cs:52–89` (the original Hindi and the zamzama machines run; a third Hindi machine is commented out), `:120–450` (lengths); `codeTree.cs:140–183`; names and patterns `Meters.cs:422–432`, `:515–524`. |
+| Source | `StateMachine.cs:9–23` (transition tables); `patternTree.cs:52–89` (the original Hindi and the zamzama machines run; a third Hindi machine is commented out), `:120–450` (lengths); `codeTree.cs:140–183`; names and patterns `Meters.cs:422–432`, `:515–524`. The catalogue patterns: handbook §6.2 (Russell's model) and Thiesen §323, note 52. Two entries let the last long split, against the handbook (#207). |
 | Statement | In the Hindi (mutaqarib-based) and zamzama (mutadarik-based) metres a long may be replaced by two shorts. Parity checks lines with legacy's state machines and a total length in morae, not a fixed pattern. Improved, proposed: each metre's catalogue pattern, where `(=)` is a long that may be two shorts in its place (Pritchett and Khaliq's Russell model, R1 §6.2). |
 | Applies | Every reading path, after the fixed metres, including a path whose first reading is empty, which the fixed metres skip (R-MTR-001; `getCode`, `codeTree.cs:784`). Each `x` is tried as `-` and `=` (`patternTree.cs:18–51`); the last syllable of the last word's reading counts as `=` if it is `x`, and nothing changes when that reading is empty (`codeTree.cs:162–167`). The original Hindi machine runs first, then zamzama (`patternTree.cs:52–89`). |
-| Effect | A path fits if no transition fails and its morae (long 2, short 1) are one of the metre's even totals ending in a long, or that total plus one ending in a long and a short (zamzama: 32/33, 24/25, 16/17, `patternTree.cs:130–177`; Hindi: 30/31, 22/23, 32/33, 14/15, 16/17, 10/11, 24/25, 8/9, `:323–450`). Legacy does not check the machine's final state. A character other than `=`, `-` or `x` has no transition (`StateMachine.cs:28–37`); two held legacy rows have one (`held.tsv`), and the parity lattice drops such readings. Legacy reports one result per accepted expansion of `x`, so a path can give a metre more than once. The lengths are legacy's, kept in the engine by legacy index: for zamzama 151 (16/17) the catalogue pattern `(=)=/(=)=/(=)=/(=)` gives 14 morae, a mismatch left for a published source (C-08, #183). Improved: a path fits the metre's pattern with each `(=)` read as `=` or `--`, and every other syllable as written, so shorts come in pairs and a long splits only where the catalogue marks it. Two entries end in `(=)`, so their last long may split: Hindi 148 (`=(=)/=(=)`) and zamzama 151; the handbook says the line ends in a long, a mismatch left for a published source (C-08, B1); the extra final short where the entry lists `final_short` (R-MTR-002); no caesura, as the catalogue gives none. Zamzama 151 follows its pattern (14 morae). The handbook's freer rule (shorts in pairs anywhere, at most one long between the two, any length) and syncopation (`- = -`) are not built: measured on the improved lattices, they accept far more broken lines and prose (ADR-031). They wait for a published source (B1, #183). |
+| Effect | A path fits if no transition fails and its morae (long 2, short 1) are one of the metre's even totals ending in a long, or that total plus one ending in a long and a short (zamzama: 32/33, 24/25, 16/17, `patternTree.cs:130–177`; Hindi: 30/31, 22/23, 32/33, 14/15, 16/17, 10/11, 24/25, 8/9, `:323–450`). Legacy does not check the machine's final state. A character other than `=`, `-` or `x` has no transition (`StateMachine.cs:28–37`); two held legacy rows have one (`held.tsv`), and the parity lattice drops such readings. Legacy reports one result per accepted expansion of `x`, so a path can give a metre more than once. The lengths are legacy's, kept in the engine by legacy index: for zamzama 151 (16/17) the catalogue pattern `(=)=/(=)=/(=)=/(=)` gives 14 morae; the handbook has the last syllable long, which neither the pattern nor legacy's length keeps, and the entry is to be corrected (#207). Improved: a path fits the metre's pattern with each `(=)` read as `=` or `--`, and every other syllable as written, so shorts come in pairs and a long splits only where the catalogue marks it. Two entries end in `(=)`, so their last long may split: Hindi 148 (`=(=)/=(=)`) and zamzama 151; the handbook says the line ends in a long, a mismatch left for a published source (C-08, B1); the extra final short where the entry lists `final_short` (R-MTR-002); no caesura, as the catalogue gives none. Zamzama 151 follows its pattern (14 morae). The handbook's freer rule (shorts in pairs anywhere, at most one long between the two, any length) and syncopation (`- = -`) are not built: measured on the improved lattices, they accept far more broken lines and prose (ADR-031). The sources call them rare; using them only in a poem already in this metre is proposed, not built (B1, #208). |
 | Cost | Parity: 0. Improved: `licence.hindi_split` per long read as two shorts, learned (R-RNK-010; 1, the floor, in the cross-poet costs), plus `licence.final_short` for the extra final short. |
 | Examples | Ghazal 3 of the validation set: the poem mode also lists بحرِ ہندی/ متقارب مسدس مضاعف (`docs/evidence/oracle-validation.md`). |
 | Tests | `packages/data/test/hindi-parity.test.ts`: on every line of the `metre` fixture, each Hindi and zamzama metre is found as often as legacy finds it (legacy's `compressList` garbles the per-path codes, so lines are compared by counts). `packages/data/test/scan-parity.test.ts`: whole lines through the parity pipeline against the oracle's `scan` mode (`packages/data/test/fixtures/scan.jsonl`, 3,611 lines (3,561 of Mir, 50 of the spot-check set)). `packages/engine/test/lattice.test.ts`, "R-MTR-020: a code with another symbol has no edge". Improved: `packages/engine/test/matcher.test.ts` (the kernel against the reference matcher, with split costs, and on patterns over one machine word), `packages/engine/test/catalogue.test.ts` (forms and costs, "R-MTR-020: …"), `packages/data/test/matcher-improved.test.ts` (every fixture path against a string definition from `metres.tsv`), `packages/data/test/hindi-improved.test.ts` (Mir's lines, and the prose and broken lines that still fit), and the generated corpora (`packages/data/test/generated.test.ts`). |
@@ -979,7 +979,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Applies | Every catalogue entry, at build time. |
 | Effect | Build error, listing the entry. A legacy entry kept for parity names the check in its `waive` column with a note; it is then listed, not an error (L-26). Eight legacy entries are waived: two end in مفعولاتُ, three pairs share a pattern (`data/catalogue/anomalies.md`). |
 | Cost | None. |
-| Examples | `21212222121222` has two names (B2), kept as an alias. `===-` at the end of منسرح مثمن سالم is a waived final short. |
+| Examples | `21212222121222` has two names (B2): ہزج مثمن اشتر is the handbook's and comes first, and the other is an alias. `===-` at the end of منسرح مثمن سالم is a waived final short. |
 | Tests | `packages/data/test/catalogue.test.ts`; names contain `R-MTR-040`. |
 
 #### R-MTR-050 Common metres first; rare metres marked
@@ -1074,7 +1074,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 |---|---|
 | Status | proposed; built (WP-ENG-09) |
 | Profiles | improved |
-| Source | §6 "Stage 6"; catalogue `frequency` (OQ-14's default: legacy's usage flag). |
+| Source | §6 "Stage 6"; catalogue `frequency`, today legacy's usage flag. Classes from the handbook's list are proposed, not built (B4, OQ-14, #207). |
 | Statement | A match costs `metre.prior` by its metre's frequency class: per metre, the class's training lines over its metres, add-one smoothed, in bits below the best class, rounded, between 0 and 8. |
 | Applies | Every improved match. |
 | Effect | Added to the match's cost; matches are reordered by cost, ties keeping search order (R-RNK-050). |

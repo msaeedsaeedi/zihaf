@@ -1,12 +1,12 @@
 # Answers to the prosody questions, from published work
 
-Status: 17 December 2026, parts 1 and 2 of 3 (WP-QA-07, #183, ADR-036). The questions are in [`expert-questions.md`](expert-questions.md), which stays as it was written. This file gives each one an outcome:
+Status: 17 December 2026, complete for parts A to C (WP-QA-07, #183, ADR-036). The questions are in [`expert-questions.md`](expert-questions.md), which stays as it was written. This file gives each one an outcome:
 
 - **answered**: a cited source says so;
 - **sources disagree**: each is cited, with the maintainer's choice and the reason;
 - **no published answer found**: with where was searched. The engine's default stays and is marked provisional.
 
-Covered here: A1–A10, the two open letter rules and part C. Still to come under #183: part B (part 3).
+Covered here: parts A, B and C and the two open letter rules. Parts D and E have other owners, named near the end.
 
 ## How the sources were read
 
@@ -25,6 +25,8 @@ An agent found the passages and compared each one cited below with the page itse
 | Pybus [R56] | G. D. Pybus, *A Textbook of Urdu Prosody and Rhetoric* (Lahore, 1924) | An army officer's textbook, listed in Thiesen's bibliography. Used only to support another source |
 | Hasrat [R57] | Hasrat Mohani, *Nukat-e-Sukhan* (Ghazanfar Academy, Karachi, 1987), ch. 2, "معائبِ سخن" (faults of verse) | A poet and critic. The handbook (§6.1) credits his *Ma'aib-e-Sukhan* (Kanpur, 1941) with the first study of the caesura. The edition read has a foreword by Abul Lais Siddiqi |
 | Safdar [R58] | Safdar Mirzapuri, *Mashshata-e-Sukhan* (Siddiq Book Depot, Lucknow; foreword dated 1 February 1918) | Corrections that Mus'hafi, Atish, Nasikh and others made in their pupils' verse. The foreword, by Mirza Muhammad Hadi Aziz of Lucknow, gives rules for correcting a pupil; it is cited here as "Aziz" |
+| Deo and Kiparsky [R59] | Ashwini Deo and Paul Kiparsky, "Poetries in Contact: Arabic, Persian, and Urdu" (2011) | Linguists; a paper on these metres in an academic volume. Its Urdu column rests on the handbook and an anthology, so it is not fully independent |
+| Pritchett's Mir [R60] | F. W. Pritchett, *A Garden of Kashmir*: chart of Mir's metres, and an index with a metre for each ghazal | The same author as the handbook, applying it to a whole body of work |
 
 The scan of Thiesen was read without the corrigenda slip that the review's heading mentions.
 
@@ -73,7 +75,7 @@ The scan of Thiesen was read without the corrigenda slip that the review's headi
 
 **Decided by the maintainer, 17 December 2026:** follow the handbook, as the catalogue does now. It speaks of Urdu verse; Thiesen's statement is in his Persian chapters, and his Urdu chapter does not return to it.
 
-At a caesura, handbook §6.1 allows the extra short in its metres 2, 4, 7, 20, 21, 22, 25 and 36. Thiesen §187 agrees for metres that pause in the middle: an overlong syllable may stand before the pause, but is "quite rare" there. Matching the catalogue's list against these eight is part 3 (#183).
+At a caesura, handbook §6.1 allows the extra short in its metres 2, 4, 7, 20, 21, 22, 25 and 36. Thiesen §187 agrees for metres that pause in the middle: an overlong syllable may stand before the pause, but is "quite rare" there. The catalogue's list is compared with these eight below, after B4.
 
 ## A8. Rubai: 24 forms or 12?
 
@@ -202,6 +204,88 @@ No source gives a cost, or says where a reader should not supply one.
 
 The lexicon already has both weights for رکھا، دکان and شکر.
 
+## B1. Mir's Hindi metre
+
+**Answered: the catalogue's pattern is the published one. Freer forms exist and are rare. Where the metre ends and prose begins: no published answer found.**
+
+- The pattern. Handbook §6.2 recommends Russell's model: 15 longs, a break after the eighth, and every even long but the eighth replaceable by two shorts. Thiesen §323, note 52 (p. 209, scan 235) prints the same pattern as the Hindi rhythm "most commonly met with". Both are what the catalogue writes (ADR-031).
+- The eighth long. Pritchett's chart of Mir's metres [R60], M1: replacing it is "rare".
+- Syncopation, `-=-` for `=--`. The same chart: "very rarely". Handbook §6.2: "once in a while", with verses cited.
+- The extra short. Allowed at the end of the line, never before the break (handbook §6.2).
+- How free. Faruqi 6.17.3 (p. 99, scan 51) sets apart two metres, which he calls Mir's metres for ease: the number of feet is fixed, the order of the feet is not. One is scanned as متقارب, the other as متدارک. These are the catalogue's Hindi and zamzama groups. The handbook's metre #6 is the second, where any odd long may be two shorts.
+- Not a fixed spec. The handbook adds that Mir used the metre in "more complex and idiosyncratic ways" than any diagram shows.
+
+T04 and T05: Pritchett gives both ghazals (1736 and 7) this metre. Both lines now fit it in the improved profile.
+
+The boundary with prose. The handbook gives marks and no test: great length, a last long, shorts in pairs, lines of a poem that all differ. Searched: handbook §6.2 and ch. 7; Thiesen ch. XXIV; Faruqi 6.17; Deo and Kiparsky [R59].
+
+**Proposed, for the maintainer to decide:** keep the pattern for a line alone. Allow the two rare forms, at a cost, only in a poem whose metre is already this one, by its other lines or a pin. On any line, syncopation alone raised the broken lines accepted from 4.3% to 25.5% (ADR-031). Not built (#208).
+
+The two mismatches ADR-031 left open: two entries let the last long split. Every source has the line end in a long, so the entries are wrong (#207).
+
+## B2. One pattern, two names
+
+**Answered: ہزج مثمن اشتر first.** The handbook names the pattern so (§6.1, #20). Faruqi 6.15 (p. 96, scan 50) lists مقتضب among the metres so little used in Urdu that one need not know them. The catalogue already shows ہزج and keeps the other name as an alias.
+
+The same question arises once more in the catalogue, unasked: `==-/=-==//==-/=-==` has two entries. The handbook calls it مضارع مثمن اخرب (#4); the entry with the caesura is named رمل مثمن مشکول مسکن. **Proposed:** show the handbook's name, with the other as an alias (#207).
+
+## B3. Variants inside a family
+
+**Answered: one metre, with a note.**
+
+| Variants | Source | In the catalogue |
+|---|---|---|
+| the second-to-last long as two shorts | Handbook §6.1: five pairs (#1 and 9, 14 and 15, 16 and 17, 18 and 19, 33 and 34) that work as "permutations of a single meter", though in theory "quite separate". Deo and Kiparsky [R59] (p. 160): some poets interchange them, others do not | each pair is one family |
+| فاعلاتن or فعلاتن in the first foot | Handbook §6.1, at #14–19: the first syllable is "properly long, but may be replaced with a short". The question sheet says the handbook does not address this; it does. Deo and Kiparsky (p. 157): only in رمل and خفیف, only at the start | one family |
+| محذوف or مقصور | Faruqi 6.16.15 (p. 98, scan 51): the change called قصر has no practical use. It is the extra short of A7 | one entry with `final_short` |
+
+Behind the first row is a general licence. Faruqi 6.16.3.3 (p. 97, scan 50): wherever three moving letters meet, the middle one may be made still. That is why #1 and #9 mix.
+
+So the note for such a line names the variant, never a fault. R-POEM-010 already works by family.
+
+## B4. Common and rare metres
+
+**Answered for two classes: the handbook's metres are common, and the rest are rare. Nothing published was found to draw a middle class.**
+
+- Handbook §6.1: the 37 are "the meters commonly used in Urdu", and those left out are "very rare indeed". §7: they cover "something like 95%".
+- Faruqi 6.15 (p. 96, scan 50): طویل، مدید، وافر، مقتضب، جدید، قریب and مشاکل are very little used in Urdu.
+- Deo and Kiparsky [R59], table 4 (p. 155): طویل، بسیط، مدید and وافر are not used in Urdu. For the rest they mark use only, because they found no count for Urdu.
+- Thiesen §322 (p. 209, scan 235): سریع is "very rare in Urdu"; the sound eight-foot کامل (§262) is "quite common".
+
+| Asked about | Used in Urdu? |
+|---|---|
+| کامل | yes, as مثمن سالم (handbook #37, Thiesen) |
+| طویل، وافر، مدید | no, or very little (Faruqi; Deo and Kiparsky) |
+| بسیط | not used (Deo and Kiparsky); Faruqi lists it (p. 95) without a remark |
+
+**One poet counted.** Pritchett's index [R60] gives a metre for 1,915 of Mir's 1,916 ghazals and marks the last as a rubai's (counted by script on 17 December 2026). They use 23 metres. Twenty-two are in the handbook's list and the other is Mir's own.
+
+| Metre | Ghazals | Share |
+|---|--:|--:|
+| مضارع مثمن اخرب مکفوف محذوف | 396 | 20.7% |
+| خفیف مسدس مخبون محذوف (with مقطوع) | 261 | 13.6% |
+| مضارع مثمن اخرب | 248 | 13.0% |
+| Mir's Hindi metre | 189 | 9.9% |
+| رمل مثمن محذوف | 163 | 8.5% |
+| رمل مثمن مخبون محذوف (with مقطوع) | 127 | 6.6% |
+| the next eight | 481 | 25.1% |
+| the last nine together | 50 | 2.6% |
+
+**The handbook's 37 against the catalogue** (by pattern, with a script). 34 are there, all marked common now. Missing: #12 in eight feet (its four-foot form is there), #13 and #31. #6 is the zamzama metre of eight feet.
+
+**Proposed, for the maintainer to decide:** common for the handbook's 37 and the forms it allows in them, rubai and Mir's metre; rare for every other metre, about 88 in place of 13; *occasional* left unused. One poet's count cannot fill a middle class for Urdu: کامل is 0.2% of Mir and "quite common" for Thiesen. T. Grahame Bailey's count over some 400 poems (1939, named by Deo and Kiparsky) could not be opened.
+
+A trial on the development lines of Ghalib, not committed: the right family is the first match for 1,935 of 2,160 lines (89.6%), against 1,827 (84.6%) now. Not built (#207).
+
+## Which metres have a caesura
+
+**Answered, with one correction to the catalogue.** The handbook's eight (§6.1) are 2, 4, 7, 20, 21, 22, 25 and 36.
+
+- Seven carry the caesura and the extra short in the catalogue. #2, متقارب مثمن اثرم, has neither and should (#207).
+- The catalogue marks two more, ہزج مربع محذوف مضاعف and رجز مثمن مخبون مطوی. The handbook does not list these metres. They have the shape it describes, foot A, foot B, break, foot A, foot B, so they keep it.
+- #35 "does not have caesura", and the catalogue gives it none.
+- Faruqi (6.12, p. 95, scan 49; ch. 10, p. 167, scan 85) describes the same shape under the name شکستہ بحر, with a pause in the middle that is compulsory.
+
 ## C1. Order of checks
 
 **Answered: the question's list is the handbook's, but it is not given as an order.**
@@ -248,9 +332,9 @@ Aziz's rules for correcting a pupil (Safdar, pp. 13–14, same scans): change on
 
 ## C4. The broken test lines
 
-**The metres of 16 clean lines are published. Whether the altered lines are broken: no published answer found, and none can be, because the project made them up.**
+**The metres of 18 of the 25 clean and tricky lines are published. Whether the altered lines are broken: no published answer found, and none can be, because the project made them up.**
 
-The metres. Sixteen of the 25 clean and tricky lines are by Ghalib and were matched to their poem in the development corpus, whose metre Pritchett publishes (ADR-033). All 16 labels agree with hers in family. Five (C03, C05, C07, C10, T08) name the other form of a pair that may be mixed in one poem. The other nine were not checked: five lines of Ghalib were not found in the development corpus as typed, two are Iqbal's, and two are Mir's (B1). C11 fits سالم with اور as `=-` and محذوف with اور as `=`, so the line alone does not support its label.
+The metres. Sixteen of the 25 clean and tricky lines are by Ghalib and were matched to their poem in the development corpus, whose metre Pritchett publishes (ADR-033). All 16 labels agree with hers in family. Five (C03, C05, C07, C10, T08) name the other form of a pair that may be mixed in one poem. Mir's two are published as well (B1). The other seven were not checked: five lines of Ghalib were not found in the development corpus as typed, and two are Iqbal's. C11 fits سالم with اور as `=-` and محذوف with اور as `=`, so the line alone does not support its label.
 
 The altered lines, by the rules as the improved profile has them (engine run, 17 December 2026; not a source, C-08):
 
@@ -267,6 +351,10 @@ So B04, B05, B06 and B13 should not count as errors a tool failed to catch. In t
 ## C5. Rating explanations and suggestions
 
 **Replaced.** ADR-036 has the maintainer, or a contributor they name, check a fixed sample of 50 against the rule and its source.
+
+## Parts D and E
+
+Not part of this work. Part D (qafiya) is after v1 and belongs to WP-ENG-17 (#197), which asks for an outcome for each of its questions. Part E is the wording on the screen and belongs to #190.
 
 ## R-NRM-013. When does ه stand for ھ?
 
