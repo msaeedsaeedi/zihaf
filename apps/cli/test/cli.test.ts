@@ -122,7 +122,7 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     const r = await zihaf(["scan", "--format", "json", "--profile", "parity"], C02);
     const poem = JSON.parse(r.out) as PoemResult;
     const legacy0 = (
-      artefacts.catalogue as { metres: { id: string; legacyIndex: number }[] }
+      artefacts.catalogue as { metres: { id: string; legacyIndex: number | null }[] }
     ).metres.find((m) => m.legacyIndex === 0)?.id;
     expect(poem.lines[0]?.level).toBe("fits");
     expect(poem.lines[0]?.matches.map((m) => m.metreId)).toEqual([legacy0 ?? "?"]);
@@ -327,7 +327,7 @@ describe("WP-ENG-12 INT-08: zihaf islah", () => {
 describe("WP-ENG-12 INT-08: zihaf metres and version", () => {
   test("the list is the catalogue's, filtered by --group and --query", async () => {
     const all = await zihaf(["metres", "--format", "json"]);
-    expect((JSON.parse(all.out) as MetreEntry[]).length).toBe(152);
+    expect((JSON.parse(all.out) as MetreEntry[]).length).toBe(154);
     const rubai = await zihaf(["metres", "--format", "json", "--group", "rubai"]);
     expect((JSON.parse(rubai.out) as MetreEntry[]).map((m) => m.group)).toEqual(
       Array(12).fill("rubai"),

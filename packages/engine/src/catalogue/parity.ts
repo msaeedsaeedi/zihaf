@@ -56,8 +56,17 @@ export interface ParityCatalogue {
  */
 export function searchRank(m: CatalogueMetre): number {
   const block = m.group === "regular" ? (m.usage === 1 ? 0 : 1) : m.group === "rubai" ? 2 : 3;
-  return block * 100_000 + m.legacyIndex;
+  return block * 100_000 + (m.legacyIndex ?? 0);
 }
+
+/**
+ * The metres legacy has, as legacy writes them: without those added since,
+ * and with its own pattern where the catalogue corrects it.
+ */
+const legacyMetres = (a: CatalogueArtefact): CatalogueMetre[] =>
+  a.metres
+    .filter((m) => m.legacyIndex !== null)
+    .map((m) => (m.legacyPattern === null ? m : { ...m, pattern: m.legacyPattern }));
 
 /** Tokens of a regular or rubai pattern, and its caesura as a syllable count. */
 function parse(pattern: string): { tokens: Token[]; caesura: number | undefined } {
@@ -76,7 +85,7 @@ function parse(pattern: string): { tokens: Token[]; caesura: number | undefined 
  * lattice (hindi.ts).
  */
 export function parityCatalogue(artefact: CatalogueArtefact): ParityCatalogue {
-  const metres = [...artefact.metres].sort((a, b) => searchRank(a) - searchRank(b));
+  const metres = legacyMetres(artefact).sort((a, b) => searchRank(a) - searchRank(b));
   const patterns: Pattern[] = [];
   const forms: { metre: number; form: PatternForm }[] = [];
   metres.forEach((m, metre) => {
@@ -158,7 +167,7 @@ export function matchParityPaths(
   }
   const hindi = matchHindiParity(lattice);
   cat.metres.forEach((m, i) => {
-    if (hindi.has(m.legacyIndex) && (m.group === "hindi" || m.group === "zamzama"))
+    if (hindi.has(m.legacyIndex ?? -1) && (m.group === "hindi" || m.group === "zamzama"))
       found.set(i, { metre: m, form: "hindi", path: null });
   });
   return [...found.entries()].sort(([a], [b]) => a - b).map(([, m]) => m);

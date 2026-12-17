@@ -358,6 +358,8 @@ export function exportCatalogue(m: LegacyMeters): Exported {
         ...(caesura.length > 0 ? ["caesura_short" as const] : []),
       ],
       usage: r.usage,
+      legacyPattern: null,
+      supersededBy: null,
       examples: [],
       waive: known?.waive ?? [],
       note: known?.note(idOf) ?? "",
@@ -368,7 +370,7 @@ export function exportCatalogue(m: LegacyMeters): Exported {
   metres.forEach((x) => {
     if (x.group !== "hindi" && x.group !== "zamzama") return;
     const afail = x.feet.map((f) => feet.find((y) => y.id === f)?.nameUr).join(" ");
-    const want = m.specialMetersAfail[x.legacyIndex - s0];
+    const want = m.specialMetersAfail[(x.legacyIndex ?? -1) - s0];
     if (afail !== want) throw new Error(`metre ${x.id}: feet names "${afail}", legacy "${want}"`);
   });
   return { feet, metres };

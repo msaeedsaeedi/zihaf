@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Exports the legacy metre catalogue into data/catalogue/ (WP-DAT-03).
+// Exports the legacy metre catalogue (WP-DAT-03).
 //
-//   bun run --cwd tools/oracle migrate:catalogue [Meters.cs]
+//   bun run --cwd tools/oracle migrate:catalogue OUT_DIR [Meters.cs]
 //
+// data/catalogue/ is the source since its first reviewed edit (§7, #207), so
+// the export never writes there; it is kept to reproduce where it came from.
 // Without an argument the file is downloaded from the pinned upstream
 // commit. Either way its SHA-256 must match. The export fails unless the
 // round trip rebuilds the legacy arrays and the lint finds no error.
 
 import { createHash } from "node:crypto";
 import { deepStrictEqual } from "node:assert/strict";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   cleanLegacy,
   digest,
@@ -29,9 +31,13 @@ import {
 import { writeAll } from "@zihaf/data/write";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
-const OUT = join(ROOT, "data", "catalogue");
+const out = process.argv[2];
+if (out === undefined) throw new Error("usage: migrate:catalogue OUT_DIR [Meters.cs]");
+const OUT = resolve(out);
+if (OUT === join(ROOT, "data", "catalogue"))
+  throw new Error("data/catalogue/ is edited by pull request; export to another directory");
 
-const path = process.argv[2];
+const path = process.argv[3];
 const bytes = path
   ? new Uint8Array(await Bun.file(path).arrayBuffer())
   : new Uint8Array(await (await fetch(METERS_URL)).arrayBuffer());

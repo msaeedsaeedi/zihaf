@@ -23,10 +23,10 @@ export interface Foot {
 
 export interface Metre {
   readonly id: string;
-  /** Index in legacy's combined search order: regular, rubai, then special. */
-  readonly legacyIndex: number;
-  /** The metre ID legacy reports (`Meters.id`; -2 for rubai; -2 - k for special). */
-  readonly legacyId: number;
+  /** Index in legacy's combined search order: regular, rubai, then special; null for a metre legacy lacks. */
+  readonly legacyIndex: number | null;
+  /** The metre ID legacy reports (`Meters.id`; -2 for rubai; -2 - k for special); null with `legacyIndex`. */
+  readonly legacyId: number | null;
   readonly group: Group;
   readonly nameUr: string;
   readonly nameEn: string;
@@ -41,8 +41,12 @@ export interface Metre {
   /** Legacy notation: feet separated by `/`, `+` at a caesura. */
   readonly pattern: string;
   readonly variants: readonly Variant[];
-  /** Legacy `usage` flag; null outside the regular metres. */
+  /** Legacy `usage` flag; null outside legacy's regular metres. */
   readonly usage: number | null;
+  /** Legacy's own pattern, where `pattern` corrects it; the parity profile uses it. */
+  readonly legacyPattern: string | null;
+  /** The entry the improved profile uses in this one's place; parity keeps both (R-MTR-040). */
+  readonly supersededBy: string | null;
   readonly examples: readonly string[];
   /** Lint findings accepted for a legacy entry, each explained in `note`. */
   readonly waive: readonly string[];
@@ -75,6 +79,8 @@ export const METRE_COLUMNS = [
   "pattern",
   "variants",
   "usage",
+  "legacy_pattern",
+  "superseded_by",
   "examples",
   "waive",
   "note",
@@ -94,8 +100,8 @@ export function footLine(f: Foot): string {
 export function metreLine(m: Metre): string {
   return [
     m.id,
-    m.legacyIndex,
-    m.legacyId,
+    m.legacyIndex ?? "",
+    m.legacyId ?? "",
     m.group,
     m.nameUr,
     m.nameEn,
@@ -108,6 +114,8 @@ export function metreLine(m: Metre): string {
     m.pattern,
     list(m.variants),
     m.usage ?? "",
+    m.legacyPattern ?? "",
+    m.supersededBy ?? "",
     list(m.examples),
     list(m.waive),
     m.note,
@@ -146,8 +154,8 @@ export function readMetres(text: string, file = "metres.tsv"): Metre[] {
     const at = `${file}:${i + 2}`;
     return {
       id: c[0] ?? "",
-      legacyIndex: int(c[1] ?? "", `${at} legacy_index`),
-      legacyId: int(c[2] ?? "", `${at} legacy_id`),
+      legacyIndex: c[1] === "" ? null : int(c[1] ?? "", `${at} legacy_index`),
+      legacyId: c[2] === "" ? null : int(c[2] ?? "", `${at} legacy_id`),
       group: (c[3] ?? "") as Group,
       nameUr: c[4] ?? "",
       nameEn: c[5] ?? "",
@@ -160,9 +168,11 @@ export function readMetres(text: string, file = "metres.tsv"): Metre[] {
       pattern: c[12] ?? "",
       variants: unlist(c[13] ?? "") as Variant[],
       usage: c[14] === "" ? null : int(c[14] ?? "", `${at} usage`),
-      examples: unlist(c[15] ?? ""),
-      waive: unlist(c[16] ?? ""),
-      note: c[17] ?? "",
+      legacyPattern: c[15] || null,
+      supersededBy: c[16] || null,
+      examples: unlist(c[17] ?? ""),
+      waive: unlist(c[18] ?? ""),
+      note: c[19] ?? "",
     };
   });
 }

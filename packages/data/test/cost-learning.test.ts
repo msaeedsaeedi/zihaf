@@ -16,7 +16,7 @@ import {
   DEFAULT_CONFIG,
   FLOOR_COSTS,
   resolveConfig,
-  searchRank,
+  improvedOrder,
 } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
@@ -146,10 +146,11 @@ describe("R-RNK-030: the metre prior per frequency class", () => {
 
 describe("R-RNK-050: equal totals keep search order after the metre prior", () => {
   test("a rare metre tied with a common one at the same total goes in search order", () => {
+    const order = improvedOrder(artefact).map((m) => m.id);
     const searchIndex = (id: string): number => {
-      const m = artefact.metres.find((x) => x.id === id);
-      if (!m) throw new Error(id);
-      return searchRank(m);
+      const i = order.indexOf(id);
+      if (i < 0) throw new Error(id);
+      return i;
     };
     const costs = { ...FLOOR_COSTS, metrePrior: { ...FLOOR_COSTS.metrePrior, rare: 1 } };
     // The reviewer's line: a rare metre at matcher cost 0 + prior 1 ties a

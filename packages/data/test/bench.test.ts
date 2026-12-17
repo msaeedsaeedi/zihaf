@@ -142,7 +142,7 @@ describe("WP-QA-02: the suite", () => {
     lexicon,
     catalogue: JSON.parse(JSON.stringify(artefact)) as unknown,
   });
-  const idOf = new Map(artefact.metres.map((m) => [m.legacyIndex, m.id]));
+  const idOf = new Map(artefact.metres.map((m) => [m.legacyIndex ?? -1, m.id]));
 
   test("the work summed by run() equals the sum of each line's work from the engine", () => {
     const lines = developmentLines(ROOT).slice(0, 120);

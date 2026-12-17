@@ -4,8 +4,10 @@
 // packages/data/scripts/build-catalogue.ts. The engine trusts nothing in it:
 // decodeCatalogue checks every field and throws on the first fault.
 
-// Format 2 added the feet (R-MTR-060); format 3 adds the families (R-POEM-010).
-export const CATALOGUE_FORMAT = 3;
+// Format 2 added the feet (R-MTR-060), format 3 the families (R-POEM-010),
+// format 4 the metres legacy lacks, its own patterns where ours are corrected,
+// and the superseded entries (R-MTR-040).
+export const CATALOGUE_FORMAT = 4;
 
 export const METRE_GROUPS = ["regular", "rubai", "hindi", "zamzama"] as const;
 export type MetreGroup = (typeof METRE_GROUPS)[number];
@@ -26,8 +28,8 @@ export interface CatalogueFoot {
 
 export interface CatalogueMetre {
   readonly id: string;
-  /** Index in legacy's metre arrays; legacy reports matches by it. */
-  readonly legacyIndex: number;
+  /** Index in legacy's metre arrays; legacy reports matches by it. Null for a metre legacy lacks. */
+  readonly legacyIndex: number | null;
   readonly group: MetreGroup;
   readonly nameUr: string;
   readonly nameEn: string;
@@ -37,7 +39,7 @@ export interface CatalogueMetre {
    */
   readonly family: string;
   readonly frequency: MetreFrequency;
-  /** Legacy usage flag (1 used, 0 not used); null outside the regular metres. */
+  /** Legacy usage flag (1 used, 0 not used); null outside legacy's regular metres. */
   readonly usage: number | null;
   /**
    * Weights as legacy writes them: `/` between feet, `+` at a caesura. Hindi
@@ -46,6 +48,10 @@ export interface CatalogueMetre {
    * no caesura (`+`).
    */
   readonly pattern: string;
+  /** Legacy's own pattern, where `pattern` corrects it; only the parity profile uses it. */
+  readonly legacyPattern: string | null;
+  /** The entry the improved profile uses in this one's place (R-MTR-040); null for a current entry. */
+  readonly supersededBy: string | null;
   readonly variants: readonly MetreVariant[];
   /** Foot IDs in order; their patterns joined are the pattern's feet. */
   readonly feet: readonly string[];
@@ -56,6 +62,10 @@ export interface CatalogueArtefact {
   readonly feet: readonly CatalogueFoot[];
   readonly metres: readonly CatalogueMetre[];
 }
+
+/** The entries the improved profile uses: all but the superseded ones (R-MTR-040). */
+export const currentMetres = (a: CatalogueArtefact): CatalogueMetre[] =>
+  a.metres.filter((m) => m.supersededBy === null);
 
 /** The pattern's feet, split at `/` and `+`. */
 export const patternFeet = (pattern: string): string[] => pattern.split(/[/+]/);
@@ -86,16 +96,23 @@ function metre(v: unknown, i: number): CatalogueMetre {
   if (typeof v !== "object" || v === null || Array.isArray(v)) fail(at, "expected an object");
   const o = v as Record<string, unknown>;
   const legacyIndex = o["legacyIndex"];
-  if (!Number.isInteger(legacyIndex) || (legacyIndex as number) < 0)
-    fail(`${at} legacyIndex`, "expected a whole number from 0");
+  if (legacyIndex !== null && (!Number.isInteger(legacyIndex) || (legacyIndex as number) < 0))
+    fail(`${at} legacyIndex`, "expected a whole number from 0, or null");
   const usage = o["usage"];
   if (usage !== null && usage !== 0 && usage !== 1) fail(`${at} usage`, "expected 0, 1 or null");
   const group = oneOf(o["group"], METRE_GROUPS, `${at} group`);
-  const pattern = text(o["pattern"], `${at} pattern`);
   const fixed = group === "regular" || group === "rubai";
-  if (!(fixed ? FIXED_PATTERN : SUBSTITUTABLE_PATTERN).test(pattern))
-    fail(`${at} pattern`, `${JSON.stringify(pattern)} is not a ${group} pattern`);
-  if ((pattern.match(/\+/g)?.length ?? 0) > 1) fail(`${at} pattern`, "more than one caesura");
+  const patternIn = (field: string): string => {
+    const p = text(o[field], `${at} ${field}`);
+    if (!(fixed ? FIXED_PATTERN : SUBSTITUTABLE_PATTERN).test(p))
+      fail(`${at} ${field}`, `${JSON.stringify(p)} is not a ${group} pattern`);
+    if ((p.match(/\+/g)?.length ?? 0) > 1) fail(`${at} ${field}`, "more than one caesura");
+    return p;
+  };
+  const pattern = patternIn("pattern");
+  const legacyPattern = o["legacyPattern"] === null ? null : patternIn("legacyPattern");
+  if (legacyPattern !== null && legacyIndex === null)
+    fail(`${at} legacyPattern`, "on a metre legacy lacks");
   const list = o["variants"];
   if (!Array.isArray(list)) fail(`${at} variants`, "expected a list");
   const variants = list.map((x, k) => oneOf(x, METRE_VARIANTS, `${at} variants[${k}]`));
@@ -108,7 +125,7 @@ function metre(v: unknown, i: number): CatalogueMetre {
   if (!Array.isArray(feet)) fail(`${at} feet`, "expected a list");
   return {
     id: text(o["id"], `${at} id`),
-    legacyIndex: legacyIndex as number,
+    legacyIndex: legacyIndex as number | null,
     group,
     nameUr: text(o["nameUr"], `${at} nameUr`),
     nameEn: text(o["nameEn"], `${at} nameEn`),
@@ -116,6 +133,8 @@ function metre(v: unknown, i: number): CatalogueMetre {
     frequency: oneOf(o["frequency"], METRE_FREQUENCIES, `${at} frequency`),
     usage: usage as number | null,
     pattern,
+    legacyPattern,
+    supersededBy: o["supersededBy"] === null ? null : text(o["supersededBy"], `${at} supersededBy`),
     variants,
     feet: feet.map((f, k) => text(f, `${at} feet[${k}]`)),
   };
@@ -160,8 +179,10 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     const prev = seen.get(m.id);
     if (prev !== undefined) fail(`metre ${i}`, `id ${m.id} repeats metre ${prev}`);
     seen.set(m.id, i);
-    if (indices.has(m.legacyIndex)) fail(`metre ${i}`, `legacyIndex ${m.legacyIndex} repeats`);
-    indices.add(m.legacyIndex);
+    if (m.legacyIndex !== null) {
+      if (indices.has(m.legacyIndex)) fail(`metre ${i}`, `legacyIndex ${m.legacyIndex} repeats`);
+      indices.add(m.legacyIndex);
+    }
     // R-MTR-060: the feet must spell the pattern, or they cannot be aligned.
     const parts = patternFeet(m.pattern);
     const named = m.feet.map(
@@ -169,6 +190,12 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     );
     if (named.length !== parts.length || named.some((p, k) => p !== parts[k]))
       fail(`metre ${i} feet`, `${m.feet.join("|")} do not spell ${m.pattern}`);
+  });
+  metres.forEach((m, i) => {
+    if (m.supersededBy === null) return;
+    const by = metres[seen.get(m.supersededBy) ?? -1];
+    if (by === undefined || by.supersededBy !== null)
+      fail(`metre ${i} supersededBy`, `${m.supersededBy} is not a current metre`);
   });
   // A family is named by its first metre, so each has one name (L-27).
   metres.forEach((m, i) => {

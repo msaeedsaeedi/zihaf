@@ -14,7 +14,13 @@ import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { type Costs, createEngine, FLOOR_COSTS, METRE_FREQUENCIES } from "@zihaf/engine";
+import {
+  type Costs,
+  createEngine,
+  currentMetres,
+  FLOOR_COSTS,
+  METRE_FREQUENCIES,
+} from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readMetreLabels, readTable } from "../src/corpus/index.ts";
 import { CHOICES, type Choice, learnCosts, type Poem, selectTraining } from "../src/costs/index.ts";
@@ -50,7 +56,7 @@ for (const r of rows) (byPoem.get(r.poem) ?? byPoem.set(r.poem, []).get(r.poem))
 const poems: Poem[] = [...byPoem].map(([id, lines]) => ({ id, lines }));
 
 const selection = selectTraining(engine, poems);
-const learned = learnCosts(engine, selection, artefact.metres);
+const learned = learnCosts(engine, selection, currentMetres(artefact));
 if (!learned.converged) throw new Error(`cost learning did not converge in ${learned.iterations}`);
 if (learned.lost > 0) throw new Error(`${learned.lost} training lines lost their metre`);
 
@@ -84,7 +90,8 @@ const floor = (k: Choice): number =>
     : FLOOR_COSTS.metre[k as keyof typeof FLOOR_COSTS.metre];
 const n = (x: number): string => x.toLocaleString("en-GB");
 const pct = (a: number, b: number): string => (b === 0 ? "–" : `${((100 * a) / b).toFixed(1)}%`);
-const metresIn = (f: string): number => artefact.metres.filter((m) => m.frequency === f).length;
+const metresIn = (f: string): number =>
+  currentMetres(artefact).filter((m) => m.frequency === f).length;
 
 // Development check: Ghalib's development lines whose poem Pritchett gives
 // a metre for (the labels, ADR-033; not used in this learning). Of the lines

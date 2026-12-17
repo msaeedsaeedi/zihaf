@@ -23,6 +23,8 @@ const metre = (
 ): CatalogueMetre => ({
   id: "m",
   legacyIndex: 0,
+  legacyPattern: null,
+  supersededBy: null,
   group,
   nameUr: "بحر",
   nameEn: "Bahr",

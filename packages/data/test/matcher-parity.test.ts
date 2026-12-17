@@ -58,7 +58,7 @@ const cases: Case[] = readFileSync(
 /** Legacy indices from 141 are the Hindi and zamzama machines (WP-ENG-06). */
 const HINDI_FROM = 141;
 const fixedOf = (ms: readonly number[]): number[] => ms.filter((m) => m < HINDI_FROM);
-const indices = (ms: readonly CatalogueMetre[]): number[] => ms.map((m) => m.legacyIndex);
+const indices = (ms: readonly CatalogueMetre[]): number[] => ms.map((m) => m.legacyIndex ?? -1);
 
 /** The oracle's input format: words split by TAB, each word|length|ids|codes. */
 function parse(line: string): LegacyWord[] {
@@ -195,7 +195,7 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004 R-MTR-010 R-MTR-030 R-MTR-050:
         // Legacy's codeRef for each word: the reading the edge stands for.
         const refs = m.path?.map((e, w) => lattice[w]?.[e]?.reading);
         const legacy = (c.results ?? [])
-          .filter((p) => p.meters.includes(m.metre.legacyIndex))
+          .filter((p) => p.meters.includes(m.metre.legacyIndex ?? -1))
           .map((p) => JSON.stringify(p.refs));
         checked++;
         if (!legacy.includes(JSON.stringify(refs)))

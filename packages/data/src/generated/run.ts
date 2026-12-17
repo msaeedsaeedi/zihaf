@@ -37,7 +37,11 @@ export function vocabulary(engine: Engine, words: Iterable<string>, profile: Pro
  * against the oracle instead (hindi-parity.test.ts).
  */
 export const tiledMetres = (metres: readonly Metre[], profile: Profile): Metre[] =>
-  metres.filter((m) => profile === "improved" || m.group === "regular" || m.group === "rubai");
+  profile === "improved"
+    ? metres.filter((m) => m.supersededBy === null)
+    : metres
+        .filter((m) => m.legacyIndex !== null && (m.group === "regular" || m.group === "rubai"))
+        .map((m) => (m.legacyPattern === null ? m : { ...m, pattern: m.legacyPattern }));
 
 export interface TiledLine {
   readonly id: string;

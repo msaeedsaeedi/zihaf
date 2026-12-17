@@ -232,7 +232,7 @@ describe("FR-TAQ-06: islah reads a word as the user chose", () => {
 
 describe("R-ISL-020: a poem with no metre, and the line's neighbours", () => {
   const sound = "دلِ ناداں تجھے ہوا کیا ہے";
-  const bad = "آخر اس بہت درد کی دوا کیا ہے";
+  const bad = "آخر اس پرانے درد کی دوا کیا ہے";
   const family = (id: string | undefined): string | undefined =>
     metres.find((m) => m.id === id)?.family;
   const fits = (l: string): Set<string> => new Set(engine.scanLine(l).matches.map((m) => m.family));

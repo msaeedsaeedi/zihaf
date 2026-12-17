@@ -20,8 +20,13 @@ import { type Catalogue, compile } from "../kernel/compile.ts";
 import { type Counters, matchAll } from "../kernel/match.ts";
 import { comparePaths, type Lattice, type Pattern, type Token } from "../kernel/model.ts";
 import { cheapestPath } from "../kernel/paths.ts";
-import type { CatalogueArtefact, CatalogueMetre } from "./artefact.ts";
-import { searchRank } from "./parity.ts";
+import {
+  type CatalogueArtefact,
+  type CatalogueMetre,
+  currentMetres,
+  METRE_FREQUENCIES,
+  METRE_GROUPS,
+} from "./artefact.ts";
 
 /** Licence costs of the metre forms (§6 "Stage 6"). */
 export interface MetreCosts {
@@ -44,7 +49,7 @@ export const PROVISIONAL_METRE_COSTS: MetreCosts = {
 export type ImprovedForm = "as-written" | "final-short" | "caesura-short" | "both";
 
 export interface ImprovedCatalogue {
-  /** Metres in legacy's search order, the last tie-break (R-MTR-050). */
+  /** Metres in search order, the last tie-break (R-MTR-050). */
   readonly metres: readonly CatalogueMetre[];
   readonly patterns: readonly Pattern[];
   readonly forms: readonly { readonly metre: number; readonly form: ImprovedForm }[];
@@ -79,12 +84,25 @@ export function patternTokens(pattern: string): { tokens: Token[]; caesura: numb
   return { tokens: ts, caesura: at >= 0 ? at : undefined };
 }
 
-/** Expands every metre into the forms its entry allows (R-MTR-001..004, R-MTR-020). */
+/**
+ * The improved profile's metres in search order (R-MTR-050): common before
+ * rare, then regular, rubai, Hindi and zamzama, then legacy's order, with the
+ * metres legacy lacks after its own.
+ */
+export function improvedOrder(artefact: CatalogueArtefact): CatalogueMetre[] {
+  const key = (m: CatalogueMetre): number =>
+    (METRE_FREQUENCIES.indexOf(m.frequency) * METRE_GROUPS.length + METRE_GROUPS.indexOf(m.group)) *
+      100_000 +
+    (m.legacyIndex ?? 99_999);
+  return currentMetres(artefact).sort((a, b) => key(a) - key(b));
+}
+
+/** Expands every current metre into the forms its entry allows (R-MTR-001..004, R-MTR-020). */
 export function improvedCatalogue(
   artefact: CatalogueArtefact,
   costs: MetreCosts = PROVISIONAL_METRE_COSTS,
 ): ImprovedCatalogue {
-  const metres = [...artefact.metres].sort((a, b) => searchRank(a) - searchRank(b));
+  const metres = improvedOrder(artefact);
   const patterns: Pattern[] = [];
   const forms: { metre: number; form: ImprovedForm }[] = [];
   metres.forEach((m, metre) => {

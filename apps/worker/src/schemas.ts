@@ -210,6 +210,7 @@ export const MetreEntry = named(
     frequency: z.enum(METRE_FREQUENCIES),
     pattern: text,
     variants: z.array(z.enum(METRE_VARIANTS)),
+    supersededBy: z.string().nullable(),
     examples: z.array(text),
   }),
 );

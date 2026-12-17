@@ -89,8 +89,31 @@ export function lintCatalogue(
     if (ids.has(m.id)) err("L-22", m.id, "duplicate metre ID");
     ids.add(m.id);
     if (!ID.test(m.id)) err("L-27", m.id, "metre ID is not kebab-case");
-    if (legacyIndex.has(m.legacyIndex)) err("L-27", m.id, "duplicate legacy_index");
-    legacyIndex.add(m.legacyIndex);
+    if (m.legacyIndex !== null) {
+      if (legacyIndex.has(m.legacyIndex)) err("L-27", m.id, "duplicate legacy_index");
+      legacyIndex.add(m.legacyIndex);
+    }
+    if ((m.legacyId === null) !== (m.legacyIndex === null))
+      err("L-27", m.id, "legacy_id is set exactly with legacy_index");
+    if (m.legacyPattern !== null) {
+      if (m.legacyIndex === null) err("L-27", m.id, "legacy_pattern without a legacy_index");
+      if (m.legacyPattern === m.pattern) err("L-27", m.id, "legacy_pattern is the pattern");
+      const fine = m.group === "hindi" || m.group === "zamzama" ? SPECIAL : FIXED;
+      if (m.legacyPattern.split(/[/+]/).some((p) => !fine.test(p)))
+        err("L-20", m.id, `legacy_pattern "${m.legacyPattern}"`);
+      if (m.note === "") err("L-27", m.id, "legacy_pattern without a note");
+    }
+    if (m.supersededBy !== null) {
+      const by = metres.find((x) => x.id === m.supersededBy);
+      if (by === undefined || by.supersededBy !== null || by.group !== m.group)
+        err("L-27", m.id, `superseded_by "${m.supersededBy}" is not a current ${m.group} metre`);
+      else if (weights(by.pattern) !== weights(m.pattern))
+        err("L-27", m.id, `superseded_by "${m.supersededBy}" has other weights`);
+      else if (!by.aliases.includes(m.nameUr) && by.nameUr !== m.nameUr)
+        err("L-27", m.id, `its name is not an alias of "${m.supersededBy}"`);
+      // Only the parity profile reads a superseded entry.
+      if (m.legacyIndex === null) err("L-27", m.id, "superseded, yet legacy does not have it");
+    }
     if (!GROUPS.includes(m.group)) err("L-27", m.id, `group "${m.group}"`);
     if (!FREQUENCIES.includes(m.frequency)) err("L-27", m.id, `frequency "${m.frequency}"`);
     for (const v of m.variants) if (!VARIANTS.includes(v)) err("L-27", m.id, `variant "${v}"`);
@@ -98,8 +121,8 @@ export function lintCatalogue(
       err("L-27", m.id, "caesura_short without a caesura");
     if (m.nameUr === "") err("L-27", m.id, "no Urdu name");
     if (!all.has(m.family)) err("L-27", m.id, `family "${m.family}" is not a metre`);
-    if ((m.usage === null) !== (m.group !== "regular"))
-      err("L-27", m.id, "usage is set exactly for regular metres");
+    if ((m.usage !== null) !== (m.group === "regular" && m.legacyIndex !== null))
+      err("L-27", m.id, "usage is set exactly for legacy's regular metres");
     if (m.usage !== null && m.usage !== 0 && m.usage !== 1) err("L-27", m.id, "usage is 0 or 1");
 
     // L-20: notation.
@@ -155,6 +178,8 @@ export function lintCatalogue(
       const a = metres[i];
       const b = metres[j];
       if (a === undefined || b === undefined || weights(a.pattern) !== weights(b.pattern)) continue;
+      // Settled: the improved profile uses only one of the two.
+      if (a.supersededBy === b.id || b.supersededBy === a.id) continue;
       for (const [x, y] of [
         [a, b],
         [b, a],
