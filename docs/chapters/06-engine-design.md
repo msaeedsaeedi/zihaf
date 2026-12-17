@@ -239,7 +239,7 @@ Islah is a cascade, so the expensive step sees only a few candidates.
 
 **Target first.** The pattern a line is diagnosed against comes from the poem (Stage 8) or from a metre the user pinned. A single line with no context gets a hedged diagnosis: a metre guessed from one broken line was usually wrong in the spot checks. Between the two is a sher with one broken line: the poem has no metre, and the line is held first to the metres its other line fits, still hedged (R-ISL-020, ADR-037).
 
-**Typo or metre error** (FR-ISL-07). An unknown word whose close spelling (a dot-group confusion, a joined or split word, a missing madd or hamza) is in the lexicon and scans is reported as "probably a typo of X"; a rare valid word with a common neighbour gets both explanations. Nothing is corrected automatically. The user may say whether the text is *a classical poem* (prefer the typo explanation: a copying error is more likely than a line out of metre [@R1]) or *my own verse* (prefer the metre explanation).
+**Typo or metre error** (FR-ISL-07). An unknown word whose close spelling (a dot-group confusion, a joined or split word, a missing madd or hamza) is in the lexicon and scans is reported as "probably a typo of X"; a rare valid word with a common neighbour gets both explanations. Nothing is corrected automatically. The user may say whether the text is *a classical poem* (prefer the typo explanation: a copying error is more likely than a line out of metre [@R1]) or *my own verse* (prefer the metre explanation; no published source was found for this half, C2).
 
 **A missing izafat mark.** Most typed text leaves the izafat zer out, and one is enough to put a line off its metre. Reading izafat where it is not typed needs parts of speech (R-CRW-012, #97). Until then the scan of a poem says where a mark may be missing (R-ISL-050): the lines off the metre are matched once more with the mark allowed, on words whose origin permits it, and at most two. It is a hint beside the result and changes nothing in it.
 
@@ -259,7 +259,7 @@ The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, s
 
 ## Repair suggestions {#sec-repair}
 
-The build also writes an index from weight strings to lexicon words, ordered by corpus frequency. When a diagnosis says a word should weigh `=-=`{.wt}, candidates come from one index lookup, and each candidate line is rescanned to confirm it fits in context. Suggestions are part of the islah result only; there is no separate word-search feature.
+The build also writes an index from weight strings to lexicon words, ordered by corpus frequency. When a diagnosis says a word should weigh `=-=`{.wt}, candidates come from one index lookup, and each candidate line is rescanned to confirm it fits in context. Suggestions are part of the islah result only; there is no separate word-search feature. Published rules for correcting a pupil (C3, `docs/evidence/prosody-answers.md`) say to change the words and not the thought, to give the reason for each change, and not to write the line for the pupil. Marks for each kind of fix are proposed there (#37).
 
 Beyond one-word swaps: closed-class swaps (اک/ایک, پہ/پر, نہ/نہیں, مجھ/مجھے) and reordering of words within a small window, each rescanned, returned as a deterministic k-best list. Synonym swaps are not planned: they would need a synonym list Zihaf does not have.
 

@@ -1,6 +1,6 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R56 on 17 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R58 on 17 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
@@ -158,4 +158,10 @@ R55
 
 R56
 : G. D. Pybus. *A Textbook of Urdu Prosody and Rhetoric*. Rama Krishna and Sons, Lahore, 1924. Scan: <https://archive.org/details/a-textbook-of-urdu-prosody-and-rhetoric>
+
+R57
+: Hasrat Mohani. *Nukat-e-Sukhan*. Ghazanfar Academy Pakistan, Karachi, 1987. In Urdu. Scan: <https://archive.org/details/nukkat-e-sukhan>
+
+R58
+: Safdar Mirzapuri. *Mashshata-e-Sukhan, maʿruf bah Shamʿ-e-Sukhanvari*. Siddiq Book Depot, Lucknow; foreword by Mirza Muhammad Hadi Aziz, 1918. In Urdu. Scan: <https://archive.org/details/ahmady-org-deobandi_pak_o_hind_archive_literature_4880_mshath_skhn_marwf_9576>
 :::
