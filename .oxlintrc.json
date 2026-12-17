@@ -1,4 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["**/dist/**", "**/.astro/**", "**/node_modules/**", "**/test/fixtures/**"]
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/dist-changeover/**",
+    "**/.astro/**",
+    "**/node_modules/**",
+    "**/test/fixtures/**"
+  ]
 }

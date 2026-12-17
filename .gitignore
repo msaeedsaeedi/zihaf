@@ -15,6 +15,7 @@ node_modules/
 .cache/
 coverage/
 dist/
+dist-changeover/
 
 # Local environment and secrets
 .env
