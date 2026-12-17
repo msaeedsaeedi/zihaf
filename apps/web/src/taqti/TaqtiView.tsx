@@ -15,6 +15,7 @@ import { LineView, metreName } from "./LineView.tsx";
 import {
   DIACRITICS,
   type Doc,
+  clearDoc,
   editDoc,
   type Fixes,
   fixedFor,
@@ -287,12 +288,14 @@ export function TaqtiView() {
 
   function edit(next: string[], focus?: { line: number; caret: number }): void {
     if (focus) focusNext.current = focus;
-    const after = editDoc(doc, next);
+    become(editDoc(doc, next), focus?.line);
+  }
+  function become(after: Doc, line?: number): void {
     setPast(remember(past, doc, after, Date.now()));
     setFuture([]);
     setDoc(after);
     const at = after.lines.findIndex((l, i) => l !== lines[i]);
-    working(after.ids[focus?.line ?? at] ?? null);
+    working(after.ids[line ?? at] ?? null);
   }
 
   /** Puts back `to`, with the caret at the end of the first line it changes. */
@@ -318,8 +321,8 @@ export function TaqtiView() {
     goTo(step);
   }
   function clear(): void {
-    setOpen(new Set());
-    edit([""], { line: 0, caret: 0 });
+    focusNext.current = { line: 0, caret: 0 };
+    become(clearDoc(doc), 0);
   }
 
   function onKeyDown(i: number, e: KeyboardEvent): void {
@@ -591,6 +594,9 @@ export function TaqtiView() {
           </button>
           <button type="button" class="quiet" disabled={past.length === 0} onClick={undo}>
             {t("taqti.undo")}
+          </button>
+          <button type="button" class="quiet" disabled={future.length === 0} onClick={redo}>
+            {t("taqti.redo")}
           </button>
           {/* No "are you sure": Undo, beside it, brings the verse back. */}
           <button

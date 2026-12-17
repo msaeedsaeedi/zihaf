@@ -367,6 +367,12 @@ export function editDoc(doc: Doc, lines: readonly string[]): Doc {
   };
 }
 
+/**
+ * An empty verse in place of `doc`. Its line is a new row, so a taqti opened
+ * on the old verse is not open on the next one, and is again after Undo.
+ */
+export const clearDoc = (doc: Doc): Doc => editDoc({ lines: [], ids: doc.ids }, [""]);
+
 /** What Undo goes back to: `doc` and when it was left. */
 export interface Past {
   readonly doc: Doc;

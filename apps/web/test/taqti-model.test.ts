@@ -19,6 +19,7 @@ import {
   brokenGrid,
   distinctMatches,
   type Doc,
+  clearDoc,
   editDoc,
   type Fixes,
   resultKey,
@@ -909,4 +910,9 @@ describe("undo goes back one step of the writer's", () => {
     expect(past.length).toBeLessThanOrEqual(200);
     expect(past.at(-1)?.doc.lines).toEqual(["499"]);
   });
+});
+
+test("a cleared verse is one empty line on a new row, so what was open stays with the old one", () => {
+  expect(clearDoc({ lines: ["a", "b"], ids: [4, 1] })).toEqual({ lines: [""], ids: [5] });
+  expect(clearDoc({ lines: ["a"], ids: [0] })).toEqual({ lines: [""], ids: [1] });
 });

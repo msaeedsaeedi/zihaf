@@ -264,6 +264,11 @@ describe("R-ISL-020: a poem with no metre, and the line's neighbours", () => {
     expect([poem.basis, poem.hedged]).toEqual(["poem", false]);
     // Neighbours that fit nothing, or are not checked, say nothing.
     expect(engine.islah([bad, bad, ""], 1).basis).toBe("line");
+    // Nor do the lines of free verse: what metre they have the length of is chance.
+    const sher = engine.scanPoem([sound, bad]);
+    const foot = { footId: "x", nameUr: "", nameEn: "", group: "regular" } as const;
+    expect(engine.diagnose(sher, 1).basis).toBe("others");
+    expect(engine.diagnose({ ...sher, free: { ...foot, lines: [] } }, 1).basis).toBe("line");
   });
 });
 
