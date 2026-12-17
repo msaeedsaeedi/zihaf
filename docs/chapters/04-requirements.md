@@ -49,7 +49,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 
 ## Quality requirements {#sec-qr}
 
-All numeric targets are [Target]{.badge} until fixed by an ADR after the first baseline (WP-QA-02); ADR-038 proposes which budgets bind. The reference device is Chromium with 4× CPU throttling on a "Fast 4G" profile. #112 gives QR-07 to QR-11 a work package and a check, which they do not have yet.
+All numeric targets are [Target]{.badge} until fixed by an ADR after the first baseline (WP-QA-02). ADR-038 makes QR-06 and QR-15 binding; the others are still targets. The reference device is Chromium with 4× CPU throttling on a "Fast 4G" profile. #112 gives QR-07 to QR-11 a work package and a check, which they do not have yet.
 
 | ID | Scenario | Measure | Verified by |
 |------------|----------------------------------------|--------------------------------------------------------------------------------|------------------------|

@@ -1,10 +1,10 @@
 ---
 id: ADR-038
 title: "The first baselines, and which budgets bind"
-status: proposed
+status: accepted
 ---
 
-**Context.** Every numeric target in Chapter 4 is an estimate until an ADR fixes it after the first baseline. The baselines exist: the benchmark suite (WP-QA-02, 11 December 2026) and the browser checks (WP-QA-04, 13 December 2026). No ADR followed, so the document still calls all the numbers estimates, while the build already fails over some of them. The current figures, from `docs/evidence/browser-performance.md` and `docs/evidence/benchmark.md` (both measured on 16 December 2026):
+**Context.** Every numeric target in Chapter 4 is an estimate until an ADR fixes it after the first baseline. The baselines exist: the benchmark suite (WP-QA-02, 11 December 2026) and the browser checks (WP-QA-04, 13 December 2026). No ADR followed, so the document still called all the numbers estimates, while the build already fails over some of them. The current figures, from `docs/evidence/browser-performance.md` and `docs/evidence/benchmark.md` (both measured on 16 December 2026):
 
 | Requirement | Budget | Measured | Met |
 |---|---|---|---|
@@ -23,5 +23,7 @@ status: proposed
 - A change to a binding budget, in either direction, needs an ADR.
 
 **Consequences.** A reader can tell a limit from a hope. The size budgets leave room: the engine uses about a third of its budget and so does the lexicon. QR-04 is met with little to spare, on one development machine. This record does not say whether v1 may launch with QR-03 or QR-05 missed; that is for the launch checklist (WP-OPS-03).
+
+**Approved.** By the maintainer, 17 December 2026.
 
 **Rejected.** Making the timing budgets CI gates: shared runners vary too much (ADR-015), and the browser run does not slow the workers down. Lowering the size budgets to today's sizes: the vowelled forms and the repair index are still to come (WP-ENG-16, WP-ENG-13).
