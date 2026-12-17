@@ -166,6 +166,24 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect(held.out).toContain(`Held to ${engine.metre(id)?.nameEn} (${id}).`);
   });
 
+  test("R-ISL-050: a line that may lack an izafat mark is given with it, by input number", async () => {
+    // M. H. Azad, "Hubb-e vatan", with no izafat marks.
+    const rest = [
+      "تو ہے کدھر کہ کچھ نہیں آتا نظر ہے آج",
+      "تجھ بن جہاں ہے آنکھوں میں اندھیر ہو رہا",
+      "اور انتظام دل ہے زبر زیر ہو رہا",
+    ];
+    const scan = async (first: string) =>
+      (await zihaf(["scan"], [...rest, "", first].join("\n"))).out.trimEnd().split("\n");
+    const name = engine.metre("muzare-musamman-akhrab-makfuf-mahzuf")?.nameEn;
+    expect((await scan("اے آفتاب حب وطن تو کدھر ہے آج")).slice(-3)).toEqual([
+      "   not in it: 5",
+      `   an izafat mark may be missing; with it the line would be in ${name}:`,
+      "   5: اے آفتاب حبِ وطن تو کدھر ہے آج",
+    ]);
+    expect((await scan("اے آفتاب حبِ وطن تو کدھر ہے آج")).join("\n")).not.toContain("izafat");
+  });
+
   test("R-POEM-030: free verse names its foot and gives each line's feet", async () => {
     // Amir Minai's and Ghalib's mutaqarib, laid out again in lines of two to six feet.
     const lines = [

@@ -58,6 +58,13 @@ export function poemText(engine: Engine, r: PoemResult, at: (i: number) => numbe
   )
     // The parity profile chooses no metre for a poem, so it says nothing (R-POEM-001).
     out.push("poem: no one metre fits most of the lines");
+  const { missingZer } = r;
+  if (missingZer) {
+    // R-ISL-050: a hint, so it names the metre and never says the lines fit.
+    const name = engine.metre(missingZer.metreId)?.nameEn ?? missingZer.metreId;
+    out.push(`   an izafat mark may be missing; with it the line would be in ${name}:`);
+    missingZer.lines.forEach((l, i) => l && out.push(`   ${at(i)}: ${l.text}`));
+  }
   return out.join("\n");
 }
 

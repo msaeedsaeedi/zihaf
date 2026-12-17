@@ -60,6 +60,7 @@ Generators use fixed seeds; every CI run rebuilds the same sets.
 - **First run (11 December 2026).** 2,990 of 2,990 tiled lines get their metre in each profile, and no corruption still fits its metre.
 - **Gates.** A test runs both generators through the engine and fails on any miss. A second test breaks one metre in the catalogue artefact and expects exactly that metre's lines to miss, which shows the gate can fail.
 - **Islah (BM-ACC-05).** Measured on the corruption set and on development Ghalib lines broken the same way (`docs/evidence/generated-corpora.md`, "Islah"). Against the true metre, the broken word is among the words named on 95.5% and 92.0% of the lines, and is the one named first on 66.9% and 62.3%. FR-ISL-04 asks for 90% among the words named, which a given metre meets. With the metre taken from the poem (R-ISL-020) the Ghalib lines reach 86.8%, so there it is not met (#32): for 46 of the 1,522 lines the poem settles no metre, and a line held to a family has more ways to be mended. It asked for 90% at rank 1 until the maintainer changed it on 16 December 2026, because the report shows that no method can reach that on this set. FR-ISL-01 is not met (#32).
+- **Missing izafat marks (R-ISL-050).** Measured on development Ghalib with its typed marks taken off, on lines with a broken word and nothing missing, and on lines of different poems put together (`docs/evidence/generated-corpora.md`, "The missing-zer hint").
 - **Not built yet.** The metamorphic checks (#122).
 
 ## Benchmark suite

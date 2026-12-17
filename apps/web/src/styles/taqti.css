@@ -93,6 +93,22 @@
   color: var(--weight-break);
   animation: after-pause 1ms 1.5s both;
 }
+/* R-ISL-050: a hint, shown after the same pause. */
+.zer,
+.summary .with-zers {
+  animation: after-pause 1ms 1.5s both;
+}
+.zer {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+.zer bdi {
+  font-family: var(--font-verse);
+  line-height: 2;
+}
 @keyframes after-pause {
   from {
     visibility: hidden;

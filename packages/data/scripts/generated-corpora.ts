@@ -25,6 +25,7 @@ import {
   wordBound,
 } from "../src/generated/islah.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
+import { scoreZer, zerReport } from "../src/generated/zer.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 import { writeAll } from "../src/write.ts";
 
@@ -120,11 +121,23 @@ const islah = islahReport(
   wordBound(broken, metres, vocab),
   scoreInPoem(engine, inPoem, metres),
 );
-const report = generatedReport(runs, { seed: v.seed, perForm, commit }, islah);
+const familyOf = new Map(metres.map((m) => [m.id, m.family]));
+const zer = zerReport(
+  scoreZer(
+    engine,
+    [...Map.groupBy(ghalib, (r) => r.poem)].flatMap(([poem, rows]) => {
+      const family = familyOf.get(labels.get(poem) ?? "");
+      return family === undefined ? [] : [{ lines: rows.map((r) => r.text), family }];
+    }),
+    inPoem,
+    v.seed,
+  ),
+);
+const report = generatedReport(runs, { seed: v.seed, perForm, commit }, [...islah, ...zer]);
 if (v.report) await Bun.write(join(ROOT, "docs", "evidence", "generated-corpora.md"), report);
 for (const g of runs)
   console.log(
     `${g.profile}: vocabulary ${g.vocabulary}; tiled ${g.tiled.filter((t) => t.ok).length} of ${g.tiled.length} with their metre, ${g.untiled.length} forms not tiled; corruptions still in their metre ${g.corrupted.filter((c) => c.accepted).length} of ${g.corrupted.length}`,
   );
-console.log(islah.join("\n"));
+console.log([...islah, ...zer].join("\n"));
 if (runs.some((g) => g.tiled.some((t) => !t.ok))) process.exit(1);

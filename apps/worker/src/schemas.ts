@@ -131,6 +131,21 @@ export const FreeVerse = named(
     ),
   }),
 );
+export const MissingZer = named(
+  "MissingZer",
+  z.strictObject({
+    metreId: text,
+    family: text,
+    lines: z.array(
+      z
+        .strictObject({
+          words: z.array(z.strictObject({ word: count, spelling: text })),
+          text,
+        })
+        .nullable(),
+    ),
+  }),
+);
 export const PoemResult = named(
   "PoemResult",
   z.strictObject({
@@ -140,6 +155,7 @@ export const PoemResult = named(
       .nullable(),
     free: FreeVerse.nullable(),
     outliers: z.array(count),
+    missingZer: MissingZer.nullable(),
   }),
 );
 

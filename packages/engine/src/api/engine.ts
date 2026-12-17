@@ -42,6 +42,7 @@ import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
 import { nearestMetres } from "./islah.ts";
 import { mostInOneFamily, poemResult } from "./poem.ts";
+import { type ImpliedMatch, MAX_MISSING, mayLackZer, missingOn, missingZer } from "./zer.ts";
 import type {
   Confidence,
   DiagnosticResult,
@@ -52,6 +53,7 @@ import type {
   LineResult,
   MetreEntry,
   MetreMatchResult,
+  MissingZer,
   PoemResult,
   ReadingResult,
   ReadingSource,
@@ -504,6 +506,7 @@ export function createEngine(
     fixed: readonly FixedReading[] = [],
     trace?: (t: ImprovedTrace) => void,
     family?: string,
+    implied?: readonly boolean[],
   ): Partial<LineResult> {
     const line = tokenise(text);
     const diagnostics: DiagnosticResult[] = line.diagnostics.map((d: Diagnostic) =>
@@ -595,6 +598,7 @@ export function createEngine(
     const built = improvedLattice(
       spelt.map((word, i) => ({ word, readings: priced[i] ?? [] })),
       c.costs.licence,
+      scanned.map((w) => implied?.[w] ?? false),
     );
     const lattice = built.map((col, i) => {
       const w = scanned[i] ?? -1;
@@ -663,12 +667,13 @@ export function createEngine(
     c: EngineConfig,
     family?: string,
     fixed: readonly FixedReading[] = [],
+    implied?: readonly boolean[],
   ): ImprovedTrace | undefined {
     let t: ImprovedTrace | undefined;
     const keep = (x: ImprovedTrace): void => {
       t = x;
     };
-    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, fixed, keep, family);
+    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, fixed, keep, family, implied);
     return t;
   }
 
@@ -695,15 +700,54 @@ export function createEngine(
     const c = resolve(base, overrides);
     // Legacy chooses no metre for a poem (R-POEM-001).
     if (c.profile === "parity")
-      return { lines: [...lines], dominant: null, free: null, outliers: [] };
+      return { lines: [...lines], dominant: null, free: null, outliers: [], missingZer: null };
     const pin = artefact.metres.find((m) => m.id === c.metre) ?? null;
     const poem = poemResult(lines, searchOrder, pin);
     const free = pin ? null : freeVerse(poem, c, fixed);
-    if (!free) return poem;
+    if (!free) return { ...poem, missingZer: zerHint(poem, c, fixed) };
     const outliers = lines.flatMap((l, i) =>
       l.level !== "notChecked" && !free.lines[i] ? [i] : [],
     );
-    return { lines: poem.lines, dominant: null, free, outliers };
+    return { lines: poem.lines, dominant: null, free, outliers, missingZer: null };
+  }
+
+  /** R-ISL-050: where a line would be in the poem's metre with an izafat mark it lacks. */
+  function zerHint(
+    poem: PoemResult,
+    c: EngineConfig,
+    fixed: readonly PoemFixedReading[],
+  ): MissingZer | null {
+    const family = poem.dominant?.family;
+    return missingZer(
+      poem,
+      (i) => {
+        const line = poem.lines[i];
+        if (!line) return [];
+        const { words } = line;
+        const implied = mayLackZer(lex, words);
+        // No word can take a mark: the scan has said all there is.
+        if (!implied.includes(true))
+          return line.matches.map((m) => ({
+            metreId: m.metreId,
+            family: m.family,
+            cost: m.cost,
+            missing: [],
+          }));
+        const own = fixed.filter((f) => f.line === i);
+        const t = traceLine(line.input, c, family, own, implied);
+        if (!t) return [];
+        const guessed = guesses(words, new Set(own.map((f) => f.word)));
+        return t.matches.flatMap((m): ImpliedMatch[] => {
+          const missing = missingOn(words, t.words, t.lattice, m.path);
+          const path = widenPath(words.length, t.words, readingPath(t.lattice, m.path));
+          return missing.length <= MAX_MISSING &&
+            (missing.length === 0 || surePath(words, guessed, path, c.costs.lookup.model))
+            ? [{ metreId: m.metre.id, family: m.metre.family, cost: m.cost, missing }]
+            : [];
+        });
+      },
+      searchOrder,
+    );
   }
 
   /**

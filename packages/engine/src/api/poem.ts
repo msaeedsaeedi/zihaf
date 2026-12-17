@@ -24,6 +24,15 @@ export const CLOSE_COST = 3;
  */
 export const MAX_PAIR_STRAIN = 2;
 
+/** What the choice reads of a match. */
+type Fit = Pick<MetreMatchResult, "metreId" | "family" | "cost">;
+/** What it reads of a line. */
+export interface Readable {
+  readonly level: LineResult["level"];
+  /** Cheapest first. */
+  readonly matches: readonly Fit[];
+}
+
 interface Vote {
   readonly family: string;
   lines: number;
@@ -35,8 +44,8 @@ interface Vote {
 }
 
 /** Each family's cheapest match of a line; `matches` come cheapest first. */
-function bestPerFamily(line: LineResult): Map<string, MetreMatchResult> {
-  const best = new Map<string, MetreMatchResult>();
+function bestPerFamily(line: Pick<Readable, "matches">): Map<string, Fit> {
+  const best = new Map<string, Fit>();
   for (const m of line.matches) if (!best.has(m.family)) best.set(m.family, m);
   return best;
 }
@@ -55,7 +64,7 @@ export function mostInOneFamily(lines: readonly LineResult[]): number {
  * total cost, then the earlier in `order`, the matcher's search order.
  */
 export function dominantMetre(
-  lines: readonly LineResult[],
+  lines: readonly Readable[],
   order: ReadonlyMap<string, number>,
 ): Dominant | null {
   const checked = lines.filter((l) => l.level !== "notChecked");
@@ -99,6 +108,7 @@ export function poemResult(
     lines: [...lines],
     dominant,
     free: null,
+    missingZer: null,
     outliers: dominant
       ? lines.flatMap((l, i) =>
           l.level !== "notChecked" && !l.matches.some((m) => m.family === dominant.family)

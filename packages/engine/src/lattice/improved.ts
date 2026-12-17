@@ -57,6 +57,15 @@ export interface LicenceCosts {
 
 export const PROVISIONAL_COSTS: LicenceCosts = { izafatLong: 1, atafLong: 1, alifWasl: 1 };
 
+/**
+ * Cost of reading izafat where no mark is typed, for the missing-zer hint
+ * only (R-ISL-050): the most a licence may cost, as an islah edit, so a line
+ * takes the fewest added marks.
+ */
+export const IMPLIED_IZAFAT = 8;
+/** The rule an edge read so carries. */
+export const IMPLIED_RULE = "R-ISL-050";
+
 /** A word ending in zer, hamza or ۂ (R-CRW-010, `isIzafat` Scansion.cs:253). */
 const typedIzafat = (word: string): boolean => {
   const c = word[word.length - 1];
@@ -158,10 +167,14 @@ function toWeights(code: string): Weight[] {
  * there (R-MTR-010). The vowel that izafat or ataf adds is a flexible final
  * syllable; it becomes two edges, short at no cost and long at the licence
  * cost, so the matcher's cost is the licence cost.
+ *
+ * `implied` marks words that may also be read in izafat though no mark is
+ * typed, at IMPLIED_IZAFAT each (R-ISL-050). The scan never sets it.
  */
 export function improvedLattice(
   words: readonly WordReadings[],
   costs: LicenceCosts = PROVISIONAL_COSTS,
+  implied: readonly boolean[] = [],
 ): ImprovedEdge[][] {
   const n = words.length;
   // Readings after the rules the text asks for, word by word.
@@ -220,6 +233,16 @@ export function improvedLattice(
         return;
       }
       out.push({ ...r, reading, to: PLAIN });
+      if (implied[i] && next !== undefined && r.code !== "")
+        for (const code of izafatCodes(w.word, r.code))
+          out.push({
+            code,
+            reading,
+            rules: [...r.rules, IMPLIED_RULE],
+            cost: r.cost + IMPLIED_IZAFAT,
+            to: VOWEL_CARRIED,
+            longCost: costs.izafatLong,
+          });
       if (ataf[i + 1]) {
         const code = atafCode(w.word, r.code);
         if (code !== undefined)
