@@ -42,7 +42,7 @@ What the checks suggest, with the sample sizes in mind:
 - **A metre guessed from one broken line is unreliable.** arooz.org's nearest metre was wrong for 9 of 10 broken lines; Aruuz-Nigar's nearest metre tied with 2–8 others. This motivates diagnosing against the poem's metre.
 - **Mir's Hindi metre:** of the first three tools, none passed both lines, and one accepted prose as Hindi metre. urdubahr.com, built on the handbook's model, passed both lines and hedged ("one line proves little"). This is why Hindi metre is a Must with negative tests (FR-TAQ-09).
 - **Small input problems break clean lines:** a joined word (ہےکس), a misplaced zer, Arabic ي/ه, an unmarked izafat (دل ناداں).
-- **Tools disagree on spelling variants** such as ایک read as اک. The engine needs an answer from a cited source (A6, #183), not a copy of one tool.
+- **Tools disagree on spelling variants** such as ایک read as اک. The published sources disagree too: the handbook calls it a misspelling, Thiesen says it is occasionally found (A6, `docs/evidence/prosody-answers.md`).
 
 ## Real text: Ghalib's diwan {#sec-ev-ghalib}
 

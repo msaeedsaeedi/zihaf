@@ -1,12 +1,12 @@
 # Answers to the prosody questions, from published work
 
-Status: 17 December 2026, part 1 of 3 (WP-QA-07, #183, ADR-036). The questions are in [`expert-questions.md`](expert-questions.md), which stays as it was written. This file gives each one an outcome:
+Status: 17 December 2026, parts 1 and 2 of 3 (WP-QA-07, #183, ADR-036). The questions are in [`expert-questions.md`](expert-questions.md), which stays as it was written. This file gives each one an outcome:
 
 - **answered**: a cited source says so;
 - **sources disagree**: each is cited, with the maintainer's choice and the reason;
 - **no published answer found**: with where was searched. The engine's default stays and is marked provisional.
 
-Covered here: A1, A4, A7, A8, A9, A10 and the two open letter rules. Still to come under #183: A2, A3, A5, A6 and part C (part 2), and part B (part 3).
+Covered here: A1–A10, the two open letter rules and part C. Still to come under #183: part B (part 3).
 
 ## How the sources were read
 
@@ -23,6 +23,8 @@ An agent found the passages and compared each one cited below with the page itse
 | Thiesen [R53] | Finn Thiesen, *A Manual of Classical Persian Prosody, with chapters on Urdu, Karakhanidic and Ottoman prosody* (Harrassowitz, 1982) | An academic press, with a grant from the Danish Research Council for the Humanities; reviewed by L. P. Elwell-Sutton in the *Journal of the Royal Asiatic Society* (1984; the review was not read). Ch. XXIV is on Urdu |
 | Platts [R55] | J. T. Platts, *A Grammar of the Hindustani or Urdu Language* (1892 printing) | The author of *A Dictionary of Urdu, Classical Hindi, and English* (1884), to which the handbook sends its readers (§1.4); used for letters only |
 | Pybus [R56] | G. D. Pybus, *A Textbook of Urdu Prosody and Rhetoric* (Lahore, 1924) | An army officer's textbook, listed in Thiesen's bibliography. Used only to support another source |
+| Hasrat [R57] | Hasrat Mohani, *Nukat-e-Sukhan* (Ghazanfar Academy, Karachi, 1987), ch. 2, "معائبِ سخن" (faults of verse) | A poet and critic. The handbook (§6.1) credits his *Ma'aib-e-Sukhan* (Kanpur, 1941) with the first study of the caesura. The edition read has a foreword by Abul Lais Siddiqi |
+| Safdar [R58] | Safdar Mirzapuri, *Mashshata-e-Sukhan* (Siddiq Book Depot, Lucknow; foreword dated 1 February 1918) | Corrections that Mus'hafi, Atish, Nasikh and others made in their pupils' verse. The foreword, by Mirza Muhammad Hadi Aziz of Lucknow, gives rules for correcting a pupil; it is cited here as "Aziz" |
 
 The scan of Thiesen was read without the corrigenda slip that the review's heading mentions.
 
@@ -41,7 +43,7 @@ The scan of Thiesen was read without the corrigenda slip that the review's headi
 | میرے، تیرے؛ کا، کی، کے، کو، سے؛ تھا، تھی، تھے؛ جانا، دیکھا | fine |
 | دنیا، تمنا، خدا، صبا، دریا | allowed but rare |
 
-No source calls any of them a fault.
+**Corrected 17 December 2026 (part 2).** This section first said that no source calls any of these a fault. Hasrat does, and by the kind of word, not its origin alone: see A2. That does not change how often poets shorten them.
 
 **What it means.** Legacy forbids the short reading for Arabic words in ا or ی and Persian words in ا (R-WGT-020). The sources disagree with that ban. **Decided by the maintainer, 17 December 2026:** the improved profile allows the short reading, at a cost that is higher for these words, because the sources describe a tendency. It is built under #110; parity keeps the ban. The sources differ on loanwords in ی: Thiesen counts their shortening as rare, the handbook as almost always possible. Learning the cost from verse can settle its size; no source gives one.
 
@@ -60,6 +62,7 @@ No source calls any of them a fault.
 **Line end: sources disagree on one metre. Caesura: answered.**
 
 - Faruqi 6.18.2.6 (p. 101, scan 52): a lone unvowelled letter left at the end of a line is generally ignored in taqti'; آج at a line end is his example. Ch. 10, "ساکن حرف" (p. 166, scan 85) repeats it. He names no exception there. His pages on single metres were not read (see below).
+- What the extra short may be: handbook §6.1 says it is "almost always" a one-letter syllable, or hamza and a vowel. Faruqi's is a lone unvowelled letter. Neither gives a whole word such as ہیں (see C4, B07).
 - Thiesen calls a long syllable with one more consonant *overlong* (§35, p. 15, scan 41) and counts it `=-` inside a line (§36, same page). An overlong syllable where the metre ends in `=` is therefore the handbook's extra short. §41 (p. 18, scan 44): the last syllable "may be short, long or overlong". §187 (p. 119, scan 145): overlong syllables are "quite common" at the end of a line in all metres. Appendix One, no. 84 (p. 236, scan 262) gives ہزج مثمن سالم itself a form with an overlong end.
 - Handbook §6.1: the extra short is "permitted in all the meters except #26", which is ہزج مثمن سالم. Abbas and Asif's list has the same exception, but they took their rules from Pritchett (Evidence appendix), so it is not a second source.
 
@@ -119,6 +122,152 @@ The lexicon already has the main weights for دوست، خود، آئینہ، ا
 
 **Decided by the maintainer, 17 December 2026:** short as the plain reading, and long as an extra reading at a cost, the same for نہ. That fits both sources: they differ on whether the long reading is alive, not on which is usual. Today the lexicon has only the short reading. Building it is part of #110's lists.
 
+## A2. Can the licences be ranked?
+
+**Partly answered: some are called faults, some are not. No source ranks all ten.**
+
+Two sources treat the matter, and they ask different questions. Thiesen says what poets do. Hasrat says what they should avoid.
+
+- Thiesen §114–115 (p. 61, scan 87): grafting, long or short izafat and و, and the like "cannot be called poetic licence", because speech has the same choices. Licence is changing the word itself, as in A6. §315 (p. 205, scan 231) applies this to Urdu, and adds that Urdu poets use licence less than Persian ones because their language leaves more open.
+- Faruqi 6.18.1 (p. 100, scan 52) lists where a word may be read shorter or longer: with izafat; with و or ے between two words; at a final ا، ں، و، ہ، ی or ے; in a word with more than one pronunciation; and in grafting. He calls it a freedom (آزادی) and does not rank the cases.
+- Hasrat §6–8 (pp. 146–154, same scans): a ی، و or ا that comes out pressed (دب کر نکلنا) is counted a fault, but not everywhere.
+
+| Final vowel shortened in | Hasrat | Page |
+|---|---|---|
+| particles: میں، سے، کو، کے، کا، تو، جو; also ہے and تھا | allowed | 147 |
+| pronouns: the ی or ے of مری، تری، مجھے، اسے | general, not a fault | 149 |
+| the ا of مرا | does not sound good | 154 |
+| nouns and adjectives, Persian ones above all (مستی; in ا: سودا، سناٹا) | a fault | 148, 152 |
+| verbs (اٹھے، دی; in ا worse than in nouns) | a fault, "certainly" | 147–148, 152 |
+
+He reports that Nasikh told his pupils not to drop these letters freely, and quotes Tabatabai that nobody managed to obey (p. 146).
+
+| Licence of the question | What the sources say |
+|---|---|
+| 1. final vowel, function word | allowed (Hasrat); common (Thiesen, handbook) |
+| 2. final vowel, content word | common in native words (Thiesen §301); a fault (Hasrat) |
+| 3. grafting | less common than not (A4). Doing it over a spoken ع is never allowed (Hasrat §24, p. 193) |
+| 4. izafat on a consonant | no licence at all, an ordinary choice (Thiesen) |
+| 5. izafat on ی | ordinary as `=-x`. With the ی doubled it is an agreed fault, though every age has examples (Hasrat §11, p. 162) |
+| 6. joined و | an ordinary choice (Thiesen); Faruqi defines it without comment (ch. 10, p. 169, scan 86) |
+| 7. extra short, line end | ignored in taqti' (A7) |
+| 8. extra short, caesura | "quite rare" (A7) |
+| 9. ں weightless | a rule: it is not counted (Faruqi 6.18.2.2, p. 100) |
+| 10. اک، مرا | "the commonest poetic licence" (Thiesen §316, A6) |
+
+Searched for a full ranking: the handbook, ch. 2, 3, 6 and 7; Thiesen, ch. XII and XXIV; Faruqi 6.18 and ch. 10; Pybus, Part I ch. 2 and the chapter on defects; Hasrat's chapter on faults.
+
+**What it means.** The costs stay learned from verse (R-RNK-010): they say what a poet probably did, and Thiesen's evidence is of that kind. Hasrat's grades are not a reason to prefer another scansion, since the poets he quotes did shorten these words. They are something to tell the writer (A3).
+
+## A3. Is there a "tolerated flaw"?
+
+**Answered: yes. Criticism has a long list of faults (معائب) in verse that scans. Whether a learner understands the middle verdict: no published answer found.**
+
+- Hasrat's chapter 2 is such a list. Its faults of metre are the pressed letters of A2, a dropped ع، ک or ح (§24, p. 193), and شکستِ ناروا (§25, pp. 194–195): where a metre falls into two halves, a word or phrase that straddles them. His examples are by Mir, Iqbal and others, so a fault does not put a line out of metre. A missing or extra foot is a separate section (§30, p. 213).
+- Pybus, "Defects in poetry" (pp. 122–123, scan 66) draws the same line: seven changes are allowed by licence, and "any other change than these is held to be a 'defect'".
+
+**Decided by the maintainer, 17 December 2026:** no fourth result level, and no change to a cost. The level says whether the line scans, and a fault is a note on a line that fits: its name, the word, and whose judgement it is. Not built (#205).
+
+**A rule this touches.** Hasrat's first example, by Mir, has an izafat carried over the middle of the line (زلفِ / سیہ). The improved profile rejects that line: R-MTR-010 forbids a carried boundary at a caesura. A source that calls it a fault in a real line shows that the ban is too strong. **Decided by the maintainer, 17 December 2026:** allow a boundary carried by izafat there at a cost, with the note. Not built (#205).
+
+## A5. Izafat with no zer typed
+
+**Answered: the reader supplies it.** This is the question's choice (a).
+
+- Handbook §7, on a syllable that does not fit its column: one thing to consider is "the possible presence" of an izafat, "even if it is not written". It also warns of the opposite, an izafat the calligrapher put in by mistake.
+- Faruqi, ch. 10, "تقطیع" (p. 164, scan 84): taqti' goes by the letters heard, not the letters written.
+- Thiesen §84 (p. 39, scan 65), on Persian: a ن after a long vowel that counts in the metre tells the reader that an izafat follows it.
+
+No source gives a cost, or says where a reader should not supply one.
+
+**What it means.** R-CRW-012 stands: an extra reading at a cost, which is provisional (A5). It waits for parts of speech (#97). Until then the hint of R-ISL-050 names the word, which is choice (b).
+
+## A6. Spelling variants
+
+**The optional tashdid and the short forms are answered. For ایک and میرا spelt in full and read short, the sources disagree.**
+
+- Short forms. Handbook §2.4 lists میرا/مرا، وہاں/واں، ایک/اک/یک and more, and says such words are "always scanned exactly as they are written". Thiesen §316 (p. 206, scan 232) calls مرا، ترا and اک "the commonest poetic licence".
+- Full spelling, short reading. Thiesen §317 (pp. 206–207, scans 232–233): "we occasionally find" میرا، تیرا and ایک in the script "where the metre requires" the short form. §312 (p. 204, scan 230) has an example by Iqbal, with میری. Handbook §7 meets the same thing and calls it a misspelling by the calligrapher, ایک for اک being "the most common".
+- وہاں، یہاں. Thiesen §309 (p. 202, scan 228): the contraction is written واں، یاں. §310 (p. 203, scan 229) knows وھاں، یھاں, with ھ, as a "very rarely" used spelling of it. No source reads the spelling with ہ as one syllable.
+- نہیں is different. Thiesen §307 and §310 (pp. 202–203) have it as `-=` or contracted to `=`, "whether written" نئیں or نہیں. Faruqi 6.18.1 (p. 100) also lets its ی be barely heard.
+- ن and ں. Handbook §2.4: a final ن after ا، و، ی or ے may become ں and the reverse, by spelling. Handbook §7 adds that a copyist may confuse them. جہان before a vowel needs no variant: grafting gives the same weights.
+- Tashdid. Handbook §2.4: often not written and still to be assumed. Very often in رکھا، چکھا; sometimes in پکا، اٹھا; rarely in لکھا; more often absent in دکان، شکر. Thiesen §312: elsewhere, doubling for the metre is "very rare".
+
+| | ایک, میرا in full, short needed |
+|---|---|
+| Handbook | a misspelling of اک, مرا |
+| Thiesen | occasionally found; read it short |
+
+**Decided by the maintainer, 17 December 2026:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. Today the lexicon reads ایک as `=` at no cost and without a word (its variation rows), and میرا only as `=x`. No such reading for وہاں، یہاں. نہیں as `=` is answered, and the lexicon lacks it. Building both is R-LEX-040 (#110).
+
+The lexicon already has both weights for رکھا، دکان and شکر.
+
+## C1. Order of checks
+
+**Answered: the question's list is the handbook's, but it is not given as an order.**
+
+Handbook §7 has two lists and says only to "consider" what is in them.
+
+1. The line is too long or too short: اور as one syllable or two, grafting, then the choices its metre allows (two shorts for a long, a short first syllable, the extra short at a caesura).
+2. One syllable has the wrong weight: grafting, tashdid, izafat, irregular words, a misspelling, ن or ں, و/ی/ے as vowel or consonant.
+
+Only the last step has a fixed place: "if none of these possibilities" explains the line, suspect the text and compare another edition. No other source read here gives an order.
+
+**What it means.** The explanations (#35) try what applies to the kind of break: list 1 for a syllable too many or missing, list 2 for a wrong weight, and a fault in the text last. Within a list the order is ours.
+
+## C2. Typo or mistake?
+
+**Answered for classical verse. For a learner's own line, no published answer found.**
+
+- Handbook §7: a mistake in transmission is "much more likely" than a line "flagrantly out of meter". It excepts the oldest poets, who may have archaic usages, and the newest, who may be experimenting.
+- Hasrat §30 (p. 213): in some metres even practised poets lose or add a foot unawares. So a poet's own mistake is possible, above all a whole foot.
+
+Searched for learners: the handbook, ch. 7; Aziz's rules for correcting a pupil (C3), which take the line as the pupil wrote it.
+
+**What it means.** R-ISL-040 keeps its default: the typo first for a classical poem, the metre first for one's own verse. The second half is provisional (C2).
+
+## C3. Which fixes may be suggested?
+
+**Answered in part, from a teacher's rules and from critics.** The marks are this file's reading of the sources, for the maintainer to decide.
+
+Aziz's rules for correcting a pupil (Safdar, pp. 13–14, same scans): change only the words, not the thought (2); if a whole line needs rewriting, tell the pupil to try again (3); explain the reason for every change (4); do not compose verse for the pupil, who then relies on the teacher (6).
+
+| Fix | Proposed | Source |
+|---|---|---|
+| another word of the right weight, same meaning | suggest | Aziz 2. Most corrections on the pages read are of this kind: زخم to داغ (Safdar, p. 23), جانو to سمجھو (p. 34) |
+| new order of the words | suggest with care | Tabatabai and Hasrat mend lines this way (Hasrat, pp. 148, 154). Moving a word from its natural place without need is itself a fault, تعقید (pp. 133–134, quoting Shauq Nimvi) |
+| another function word | suggest with care | No source names it. کا/کی/کے and ہے/تھا also change the grammar or the sense |
+| drop a short word | suggest with care | Leaving out a needed کو، ہے، تو، کا، وہ or پر is a fault, at times bearable (Hasrat §5, p. 139) |
+| add a short word | suggest with care | A word that adds nothing is a fault, حشو (Hasrat §28, p. 209) |
+| spelling variant, ایک to اک | suggest | A6 |
+| add an izafat mark | suggest | A5; handbook §7 |
+| remove an izafat mark | suggest with care | handbook §7 names only a copyist's mistake |
+| rewrite the line | never | Aziz 3 and 6 |
+
+**What it means.** For #37: a suggestion changes words, gives its reason (Aziz 4), and is never a new line.
+
+## C4. The broken test lines
+
+**The metres of 16 clean lines are published. Whether the altered lines are broken: no published answer found, and none can be, because the project made them up.**
+
+The metres. Sixteen of the 25 clean and tricky lines are by Ghalib and were matched to their poem in the development corpus, whose metre Pritchett publishes (ADR-033). All 16 labels agree with hers in family. Five (C03, C05, C07, C10, T08) name the other form of a pair that may be mixed in one poem. The other nine were not checked: five lines of Ghalib were not found in the development corpus as typed, two are Iqbal's, and two are Mir's (B1). C11 fits سالم with اور as `=-` and محذوف with اور as `=`, so the line alone does not support its label.
+
+The altered lines, by the rules as the improved profile has them (engine run, 17 December 2026; not a source, C-08):
+
+| Lines | Result |
+|---|---|
+| B04, B05, B06 | not broken: they fit the metre they came from. B04 reads ایک as اک (A6); B06 grafts جہان onto اور |
+| B13 | a sound line typed without its zer (A5); it fits none as typed |
+| B07 | fits its metre only if the whole word ہیں is the extra short, which A7's sources do not describe |
+| B02, B03, B09, B10, B14, B15 | fit only some other metre |
+| B01, B08, B11, B12 | fit none |
+
+So B04, B05, B06 and B13 should not count as errors a tool failed to catch. In the improved profile any flexible syllable can be the extra short (R-MTR-002); limiting it to what the handbook describes is not built (#110).
+
+## C5. Rating explanations and suggestions
+
+**Replaced.** ADR-036 has the maintainer, or a contributor they name, check a fixed sample of 50 against the rule and its source.
+
 ## R-NRM-013. When does ه stand for ھ?
 
 **Answered: the letter alone cannot tell.**
@@ -136,4 +285,4 @@ Handbook §1.2 names 11 consonants that commonly take ھ (ب پ ت ٹ ج چ د �
 
 ## Verse seen while reading
 
-The evaluation protocol keeps pages that scan held-out Ghalib poems unread until the systems are frozen. Some pages cited here quote Ghalib with a scansion. At least one line, in Thiesen §298, is held out. No answer above rests on a line of Ghalib. Faruqi's pages on single metres, which are full of examples, were left unread after p. 101 for this reason. The exposure is recorded in §8 of [`eval-protocol.md`](eval-protocol.md).
+The evaluation protocol keeps pages that scan held-out Ghalib poems unread until the systems are frozen. Some pages cited here quote Ghalib with a scansion. At least one line, in Thiesen §298, is held out. No answer above rests on a line of Ghalib. Faruqi's pages on single metres, which are full of examples, were left unread after p. 101 for this reason. Hasrat's chapter quotes many lines of Ghalib as examples of faults, and says which letter is pressed in some. The three couplets read at full size (pp. 147 and 149) were compared with the held-out hashes: none matched, though most match no line of the corpus as typed. The exposure is recorded in §8 of [`eval-protocol.md`](eval-protocol.md).
