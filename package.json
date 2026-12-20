@@ -21,6 +21,7 @@
     "format:root:check": "oxfmt --check package.json tsconfig.json tsconfig.base.json turbo.json .oxlintrc.json .oxfmtrc.json commitlint.config.ts",
     "zihaf": "bun apps/cli/src/main.ts",
     "lint:data": "turbo run lint:data",
+    "lint:deps": "turbo run lint:deps",
     "dev": "turbo run dev --filter=@zihaf/web",
     "prepare": "lefthook install",
     "commitlint": "commitlint"

@@ -10,10 +10,10 @@ const { violations, workspaces, files } = await scanRepository(root);
 
 if (violations.length > 0) {
   for (const v of violations) {
-    console.error(`${v.file}${v.line === undefined ? "" : `:${v.line}`}: ${v.message}`);
+    console.error(`${v.file}${v.line === undefined ? "" : `:${v.line}`}: ${v.message} [${v.rule}]`);
   }
   console.error(`\n${violations.length} dependency rule violation(s) in ${workspaces} workspaces`);
   process.exit(1);
 }
 
-console.log(`dependency rules hold: ${workspaces} workspaces, ${files} source files`);
+console.log(`dependency rules hold: ${workspaces} workspaces, ${files.length} source files`);

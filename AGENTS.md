@@ -12,7 +12,7 @@ An engine and site for Urdu taqti' (metrical scansion) and islah, rebuilt from t
 bun install && bun run check
 ```
 
-`bun run check` runs, through Turborepo, each package's type check, Oxlint, Oxfmt check and tests, and the data lint (`bun run lint:data`). Unchanged packages are replayed from the cache. CI runs the same through the required `ci` check. Run `bun run format` to format.
+`bun run check` runs, through Turborepo, each package's type check, Oxlint, Oxfmt check and tests, the data lint (`bun run lint:data`) and the dependency rules between packages (`bun run lint:deps`, which needs Node 22.18 or later). Unchanged packages are replayed from the cache. CI runs the same through the required `ci` check. Run `bun run format` to format.
 
 Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format` and `format:check` scripts, `test` where it has tests (all but `docs`, `research` and `tools/corpus`), and `build` where it builds something. Its other jobs are named scripts in its own `package.json`: list them with `bun run --cwd <package>`, and run one with `bun run --cwd <package> <script>`. Do not add path lists or command chains to the root `package.json`; give the package a script and, if Turborepo should run it, a task in `turbo.json`. Packages import each other by name (`@zihaf/data/lexicon`), never by relative path. The legacy oracle (`tools/oracle/`, needs Docker) is the executable definition of parity; see its README.
 
@@ -28,6 +28,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 | `tools/oracle` | The 2015 engine run unchanged in Docker (`bun run --cwd tools/oracle run <mode>`), the legacy migration and the oracle parity generators. |
 | `tools/corpus` | Fetches the corpora from their pinned sources and checks the text against Pritchett's. |
 | `tools/review` | Review sheets for a prosody expert (ADR-029; not sent since ADR-036): a PDF per batch, built with headless Chrome (`bun run --cwd tools/review sheets`), and the reader for returned sheets (`fields`). |
+| `tools/deps` | Checks the dependency rules between packages (architecture §5): `bun run lint:deps`, part of `bun run check`. The rules are the table in `src/rules.ts`; change them there and in §5 together. Built on dependency-cruiser (ADR-039). |
 | `docs/`, `research/` | Also workspaces, with a `pdf` script each. |
 
 ## Non-negotiables

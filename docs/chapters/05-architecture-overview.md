@@ -48,6 +48,7 @@ Versions are the current major lines as of December 2026 (basis in document cont
 | Language | TypeScript 7 (native compiler), strictest settings | One language for browser, Worker and tools; the Go-based compiler makes type-checking fast enough to run on every save. Go or Rust to WASM rejected (ADR-002). |
 | Toolchain | Bun 1.4: install, workspaces, scripts, tests, CLI runtime | One tool instead of pnpm, Node, tsx and Vitest; runs TypeScript directly, so internal packages need no build step (ADR-017). |
 | Lint, format | Oxlint (type-aware through `oxlint-tsgolint`), Oxfmt | Fast Rust tools with one small config each; typescript-eslint does not yet support TypeScript 7. |
+| Dependency rules | dependency-cruiser, run by Node, and a script for what it does not read | An existing tool for resolving imports; an own checker for all of it, and Oxlint's import rule, rejected (ADR-039). |
 | Site | Astro 7 (Vite 8, Rolldown), static output; Preact islands with signals; `astro check` on TypeScript 6 until it supports 7 (OQ-11) | No JavaScript on content pages; island runtime of a few kilobytes instead of React's tens (ADR-018). |
 | Hosting | One Cloudflare Worker with static assets | Site, API and MCP deploy and roll back together (ADR-019). |
 | API | Hono 5 | Small typed router; runs in Workers and in Bun for tests. |
@@ -69,12 +70,17 @@ One Bun workspace with five packages and a tools folder. Fewer packages mean few
 Packages and allowed dependencies; arrows point from user to dependency. Dashed from `apps/web`: applications load artefacts from `@zihaf/data`.
 :::
 
-Dependency rules. `bun run check` enforces them through `lint:deps` (the package `tools/deps`, `bun run --cwd tools/deps lint:deps`). The check reads the manifests of every workspace and every import in its TypeScript, JavaScript and Astro files, and fails on an edge the rules below do not allow. It also fails on a workspace that is not classified in the table in `tools/deps/src/rules.ts`, so a new package is classified when it is added. Each rule the check covers (1 to 4 and 6) has a test in `tools/deps/test/`. The check does not follow globals or values computed at run time, does not run the code, and does not read a type-only import that is not the first thing on its line. Packages import each other by name, never by relative path (AGENTS.md).
+Dependency rules. `bun run check` enforces them through `lint:deps`, in the package `tools/deps` (ADR-039). The rules are one table, `tools/deps/src/rules.ts`, read by two checks:
 
-1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs (globals are not checked). Inside it, the readable *shell* may use the optimised *kernel*, never the reverse: the check fails on a kernel file that imports a file outside the kernel. The engine's tests may import `bun:test`, `fast-check` and `node:` modules.
-2. The build scripts in `@zihaf/data` reuse the engine's shell, so keys are normalised and weights computed by the same code that reads them. `@zihaf/data` depends on the engine and on nothing else.
-3. Applications (`web`, `worker`, `cli`) depend on the engine and data, never on each other. One exception is named: a test in `apps/web` may import `@zihaf/worker/report` (a devDependency), to check the form's payload against the Worker's own schema. Runtime code may not.
+- **dependency-cruiser** checks every import in the TypeScript and JavaScript files, type-only imports included, by the file it resolves to. An import that does not resolve fails.
+- **A script of ours** checks what dependency-cruiser does not read: the dependencies in each `package.json`, the imports in Astro files, and that every workspace is in the table, so a new package is classified when it is added.
+
+Both cover rules 1 to 4 and 6, and that packages import each other by name, never by relative path (AGENTS.md). Neither sees the use of globals, or a path computed at run time. Build output and `docs/evidence/` are not read.
+
+1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs (globals are not checked). Inside it, the readable *shell* may use the optimised *kernel*, never the reverse: a kernel file may import only kernel files. The engine's tests may import `fast-check` and the modules of Bun and Node.
+2. The build scripts in `@zihaf/data` reuse the engine's shell, so keys are normalised and weights computed by the same code that reads them. `@zihaf/data` depends on the engine and on no npm package; its tests may import `fast-check`.
+3. Applications (`web`, `worker`, `cli`) depend on the engine and data, never on each other. One exception is named: a test in `apps/web` may import `@zihaf/worker/report`, and nothing else of the Worker, to check the form's payload against the Worker's own schema. Code outside the tests may not.
 4. Nothing depends on `tools/*` or `apps/*`, and tools depend on the engine and data only. The original C\# code is not vendored: the oracle image fetches it from upstream at the pinned commit (`058fcd6`), so the repository holds no Aruuz source (`NOTICE`).
-   Shared code that a tool and an application both need goes in a package they may use, as the DevTools client did: it is `@zihaf/data/cdp`, used by `apps/web` (performance runs) and `tools/review` (print).
+   Shared code that a tool and an application both need goes in a package they may use, as the DevTools client did: it is `@zihaf/data/cdp`, used by `apps/web` (performance runs) and `tools/review` (print). It stays out of the npm release (#194).
 5. Sources use only erasable TypeScript syntax, so Bun and Node run them without a build. Published packages are compiled once to ESM with declarations.
 6. `research` depends on `@zihaf/docs` only, for its Docker helper (`docs/docker`). `docs` depends on nothing.

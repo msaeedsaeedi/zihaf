@@ -12,5 +12,8 @@
     "format:check": "oxfmt --check .",
     "test": "bun test",
     "lint:deps": "bun src/cli.ts"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.1"
   }
 }

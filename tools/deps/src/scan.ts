@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Reads the repository for the dependency check: the workspaces named in the
-// root package.json, their manifests, and the import specifiers in their
-// source. TypeScript and JavaScript are parsed by Bun, so strings and comments
-// are not read as imports. Astro files are not parsed, so their import
-// statements are matched by pattern; a quoted import in an Astro comment is
-// read as an import and the check then fails on it, the safe direction.
+// The whole check of a repository: the manifests and Astro files read here,
+// and the TypeScript and JavaScript read by dependency-cruiser (cruiser.ts),
+// which reads neither. Astro files are not parsed: their imports are matched
+// by pattern, so an import quoted in a comment is read too, and the check
+// then fails on it, the safe direction.
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { runCruiser } from "./cruiser.ts";
 import {
-  checkDependencyRules,
+  checkWorkspaces,
   type DependencyField,
   type SourceFile,
   type Violation,
   type Workspace,
 } from "./rules.ts";
 
-const SOURCE = /\.(?:[cm]?[jt]sx?|astro)$/;
 /** Folders never read: installed packages and build output. */
 const SKIPPED_DIRS = new Set(["node_modules", "dist", "build", ".astro", ".turbo", "coverage"]);
 const FIELDS: readonly DependencyField[] = [
@@ -26,75 +25,15 @@ const FIELDS: readonly DependencyField[] = [
   "optionalDependencies",
 ];
 
-/** Static import and re-export statements, type-only ones included, anchored to the start of a line so that text inside a string is not read. */
-const STATIC_STATEMENT = /^[ \t]*(?:import|export)\b[^'"`;]*?\bfrom\s*['"`]([^'"`\n]+)['"`]/gm;
-/** Import specifiers in Astro files, which Bun does not parse: any statement or call that names one. */
-const ASTRO_PATTERNS: readonly RegExp[] = [
-  STATIC_STATEMENT,
-  /\bimport\s*['"`]([^'"`\n]+)['"`]/g,
-  /\bimport\s*\(\s*['"`]([^'"`\n]+)['"`]\s*\)/g,
-  /\brequire\s*\(\s*['"`]([^'"`\n]+)['"`]\s*\)/g,
-];
+/** Anything that names a module: "from '…'", "import '…'", "import('…')" (a type too) and "require('…')". */
+const IMPORT = /\b(?:from|import|import\s*\(|require\s*\()\s*(['"`])([^'"`\n]+)\1/g;
 
-/** The Bun loader for a file, or undefined for a format Bun does not parse. */
-function loaderFor(path: string): "ts" | "tsx" | "js" | "jsx" | undefined {
-  if (/\.[cm]?ts$/.test(path)) return "ts";
-  if (path.endsWith(".tsx")) return "tsx";
-  if (path.endsWith(".jsx")) return "jsx";
-  if (/\.[cm]?js$/.test(path)) return "js";
-  return undefined;
-}
-
-function lineAt(text: string, index: number): number {
-  return text.slice(0, index).split("\n").length;
-}
-
-/**
- * The import specifiers in a file's text, with the line each one is on.
- * TypeScript and JavaScript: Bun's parser finds value, dynamic and require
- * imports (so strings and comments are not read), and a line-anchored pattern
- * adds the type-only statements that the parser drops. Astro: patterns only.
- */
-export function extractImports(text: string, path: string): { specifier: string; line: number }[] {
-  const found = new Map<string, { specifier: string; line: number }>();
-  const add = (specifier: string, line: number): void => {
-    found.set(`${line}:${specifier}`, { specifier, line });
-  };
-
-  const loader = loaderFor(path);
-  if (loader === undefined) {
-    for (const pattern of ASTRO_PATTERNS) {
-      for (const match of text.matchAll(pattern)) {
-        const specifier = match[1];
-        if (specifier !== undefined)
-          add(specifier, lineAt(text, (match.index ?? 0) + match[0].indexOf(specifier)));
-      }
-    }
-  } else {
-    let cursor = 0;
-    const transpiler = new Bun.Transpiler({ loader });
-    // A shebang is not TypeScript; a comment of the same length keeps the lines.
-    const code = text.startsWith("#!") ? `//${text.slice(2)}` : text;
-    for (const { path: specifier } of transpiler.scanImports(code)) {
-      const quoted = text
-        .slice(cursor)
-        .search(new RegExp(`['"\`]${escapeRegExp(specifier)}['"\`]`));
-      const at = quoted === -1 ? cursor : cursor + quoted + 1;
-      cursor = at;
-      add(specifier, lineAt(text, at));
-    }
-    for (const match of text.matchAll(STATIC_STATEMENT)) {
-      const specifier = match[1];
-      if (specifier !== undefined)
-        add(specifier, lineAt(text, (match.index ?? 0) + match[0].indexOf(specifier)));
-    }
-  }
-
-  return [...found.values()].sort((a, b) => a.line - b.line);
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The import specifiers in an Astro file, with the line each one is on. */
+export function extractImports(text: string): { specifier: string; line: number }[] {
+  return [...text.matchAll(IMPORT)].map((match) => ({
+    specifier: match[2] ?? "",
+    line: text.slice(0, match.index + match[0].length).split("\n").length,
+  }));
 }
 
 type Manifest = Partial<Record<DependencyField | "name" | "workspaces", unknown>>;
@@ -131,21 +70,21 @@ async function workspaceDirs(root: string): Promise<string[]> {
 
 async function workspaceOf(root: string, dir: string): Promise<Workspace | undefined> {
   const manifest = await readManifest(join(root, dir));
-  if (typeof manifest?.name !== "string") return undefined;
+  if (!manifest) return undefined;
   const dependencies = FIELDS.flatMap((field) => {
     const entries = manifest[field];
     if (!entries || typeof entries !== "object") return [];
     return Object.keys(entries).map((name) => ({ name, field }));
   });
-  return { dir, name: manifest.name, dependencies };
+  return { dir, name: typeof manifest.name === "string" ? manifest.name : dir, dependencies };
 }
 
 /**
- * The source files under a workspace, as repo-relative paths. A folder with
+ * The Astro files under a workspace, as repo-relative paths. A folder with
  * its own package.json is a nested project, not part of the workspace, and
  * is not descended into.
  */
-async function sourceFiles(root: string, dir: string): Promise<string[]> {
+async function astroFiles(root: string, dir: string): Promise<string[]> {
   const out: string[] = [];
   const walk = async (rel: string): Promise<void> => {
     const abs = join(root, dir, rel);
@@ -155,7 +94,7 @@ async function sourceFiles(root: string, dir: string): Promise<string[]> {
         if (SKIPPED_DIRS.has(entry.name)) continue;
         if (await readManifest(join(root, dir, child))) continue;
         await walk(child);
-      } else if (entry.isFile() && SOURCE.test(entry.name)) {
+      } else if (entry.isFile() && entry.name.endsWith(".astro")) {
         out.push(`${dir}/${child}`);
       }
     }
@@ -167,10 +106,11 @@ async function sourceFiles(root: string, dir: string): Promise<string[]> {
 export interface RepositoryCheck {
   readonly violations: readonly Violation[];
   readonly workspaces: number;
-  readonly files: number;
+  /** The source files read, Astro files included. */
+  readonly files: readonly string[];
 }
 
-/** Runs the dependency check over the workspaces of the repository at `root`. */
+/** Runs both parts of the dependency check over the repository at `root`. */
 export async function scanRepository(root: string): Promise<RepositoryCheck> {
   const workspaces: Workspace[] = [];
   for (const dir of await workspaceDirs(root)) {
@@ -178,17 +118,21 @@ export async function scanRepository(root: string): Promise<RepositoryCheck> {
     if (ws) workspaces.push(ws);
   }
 
-  const files: SourceFile[] = [];
-  for (const ws of workspaces) {
-    for (const path of await sourceFiles(root, ws.dir)) {
-      const imports = extractImports(await readFile(join(root, path), "utf8"), path);
-      files.push({ path, workspace: ws.dir, imports });
+  const astro: SourceFile[] = [];
+  for (const { dir } of workspaces) {
+    for (const path of await astroFiles(root, dir)) {
+      const imports = extractImports(await readFile(join(root, path), "utf8"));
+      astro.push({ path, workspace: dir, imports });
     }
   }
 
+  const cruised = runCruiser(
+    root,
+    workspaces.map((w) => w.dir),
+  );
   return {
-    violations: checkDependencyRules(workspaces, files),
+    violations: [...checkWorkspaces(workspaces, astro), ...cruised.violations],
     workspaces: workspaces.length,
-    files: files.length,
+    files: [...astro.map((f) => f.path), ...cruised.files],
   };
 }
