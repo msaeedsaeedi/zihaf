@@ -75,7 +75,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-LEX-020 | Plural and variant derivation by suffix | legacy-only (parity); costed in improved, cost proposed | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
 | R-LEX-030 | Compound split, with a penalty | legacy-only (split); built in improved, penalty proposed | `Scansion.cs:3183–3260`, called `:3690–3692` | – |
 | R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided, not built (#110) | Handbook §2.4, §7; Thiesen §307–317; §6 "Readings" | A6 |
-| R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (flexible two-letter words); lists decided, not built (#110) | `Scansion.cs:682–697`; handbook §2.1; Thiesen §293, §295 | A10 |
+| R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (parity); lists decided and built (improved, switch `flexLists`) | `Scansion.cs:682–697`; handbook §2.1; Thiesen §293, §295 | A10 |
 | R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
 
 ### R-WGT: weights
@@ -83,7 +83,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | ID | Title | Status | Source | Question |
 |---|---|---|---|---|
 | R-WGT-010 | Syllable shapes to weights (`assignCode`) | legacy-only | `Scansion.cs:409–456`, `:668–1516` | – |
-| R-WGT-020 | Final long vowel is flexible unless Arabic, or Persian ending in alif | legacy-only (parity); decided (improved): a higher cost by origin, not a ban; not built (#110) | `Scansion.cs:457–518`, `:3677–3687`; Thiesen §298–301; handbook §2.2; Faruqi 6.18.1.3 | A1 |
+| R-WGT-020 | Final long vowel is flexible unless Arabic, or Persian ending in alif | legacy-only (parity); decided (improved): a cost by origin, not a ban; built (switch `loanFinalShort`, off by default, #33) | `Scansion.cs:457–518`, `:3677–3687`; Thiesen §298–301; handbook §2.2; Faruqi 6.18.1.3 | A1 |
 | R-WGT-030 | Final consonant cluster (دوست `=-`, never `==`) | confirmed (legacy has no general rule) | Handbook §4.2; Thiesen §39; Faruqi 6.18.2.5 | A9 |
 | R-WGT-040 | Overlong syllables | legacy-only | `Scansion.cs:444–451`, `:698–1516` | A9 |
 | R-WGT-050 | Noon ghunna adds no weight; ں-final variant of a ن entry | legacy-only (ں, and ن with jazm); variant proposed | `Scansion.cs:413–414`, `:521–667`, `:1884–1920` | – |
@@ -429,12 +429,12 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Status | proposed |
 | Profiles | improved (parity deletes it, R-NRM-900) |
 | Source | Unicode appendix. |
-| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. |
+| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. The cross-word rules (R-CRW-*), which read a word's last letter and mark, read the word without it. |
 | Applies | Every occurrence. |
-| Effect | The compound splitter (R-LEX-030) tries this boundary first. |
+| Effect | The compound splitter (R-LEX-030) tries this boundary first. At the end of a word it has no effect. |
 | Cost | None. |
 | Examples | دل‌نشیں is one token; the split دل + نشیں is tried first. |
-| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-010`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; `packages/data/test/zwnj.test.ts` (through the engine, #211); names contain `R-TOK-010`. |
 
 #### R-TOK-020 Urdu punctuation separates tokens
 
@@ -568,15 +568,15 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (the two-letter rule); the lists are decided (A10, 17 Dec 2026), and their test comes with the build (#110) |
+| Status | legacy-only (the two-letter rule, parity); the lists are decided (A10, 17 Dec 2026) and built in the improved profile |
 | Profiles | both |
 | Source | `Scansion.cs:682–697`, which cites handbook §2.1: "by treating ALL one-syllable words of the forms given above as potentially flexible one never makes errors in ascertaining the meter". Thiesen §293, §295 and §298; Faruqi 6.18.1.3. |
 | Statement | A two-letter word ending in ا ی ے و ہ is flexible (`x`). A two-letter word starting with آ is `=-`; any other is `=`. |
 | Applies | Parity: two-letter words weighed by the heuristics or by `assignCode` (`:419–422`). Improved: the closed lists of handbook §2.1 (flexible: بھی، تو، تھا، کا، …; always long; always short: بہ، کہ، نہ). The sources disagree on کہ: the handbook has it always short in modern usage, with long readings in Mir; Thiesen §295 has it generally short but allows it long. Decided: short, with the long reading as an extra one at a cost, and the same for نہ. چھ and پہ are to be added: always short in Thiesen §293; the handbook has پہ flexible. |
 | Effect | Code as above. ھ and ں are removed before letters are counted. |
-| Cost | Parity: 0. Improved: none for listed words; `wgt.flex_unlisted` for an unlisted word read short. |
-| Examples | کی `x`, ہے `x` *(oracle: resolved to `-` and `=`)*; دل `=`; آج `=-` *(oracle)*. |
-| Tests | WP-ENG-03; names contain `R-LEX-050`. Improved: the lists and `wgt.flex_unlisted` are not built (#110). |
+| Cost | Parity: 0. Improved: none for listed words read as listed; `wgt.flex_unlisted` for an unlisted word read short; `wgt.short_listed_long` for کہ، نہ or پہ read long; `wgt.long_listed_short` for گو، یا، واں or یاں read short. The last two keep the readings a source allows at the margin: the handbook's glossary has پہ flexible and rare short readings of گو and یا, and §2.1 has واں and یاں short "once in a while" in older poetry. Without them, 33 development lines by Dagh, Zauq, Nazir, Momin, Sauda and Dard with پہ long or یا، یاں short stopped fitting (behaviour diff); decided by the maintainer, 20 Dec 2026. No source gives تا short or بہ, چھ long. |
+| Examples | کی `x`, ہے `x` *(oracle: resolved to `-` and `=`)*; دل `=`; آج `=-` *(oracle)*. Improved: کہ `-`, and `=` at `wgt.short_listed_long`; یا `=`, and `-` at `wgt.long_listed_short`; تا `=` only; جا `=`, and `-` at `wgt.flex_unlisted`. |
+| Tests | WP-ENG-03; names contain `R-LEX-050`. Improved: `packages/engine/src/lexicon/reading-rules.ts`, switch `flexLists`; `packages/data/test/reading-rules.test.ts`. The lists apply to a word's own lexicon rows, and to each part of a compound (R-LEX-030), which is read as the word alone; a list-made reading cites every row of the word: a listed word's readings are replaced, an unlisted two-letter word in ا ی ے و ہ has its `x` split into `=` and a costed `-`. |
 
 #### R-LEX-060 Three-letter words in final alif
 
@@ -588,9 +588,9 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Statement | A known three-letter word ending in ا also gets the reading `-=` (or `==` if it starts with آ), unless its first reading is already that or ends in `x` instead. |
 | Applies | Words found in the lexicon, three letters after removing marks, ھ and ں. |
 | Effect | One extra reading. |
-| Cost | Parity: 0. Improved: `lex.alif_final` (A9). |
+| Cost | Parity: 0. Improved: `lex.alif_final` (A9), unless another row of the word gives the same weight. |
 | Examples | دوا: `-=` *(oracle)*. Negative: ہوا keeps `-x` and gets no extra reading, because its first reading ends in `x` *(oracle)*. |
-| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-060`. The extra reading is stored in the lexicon artefact. Improved: its cost `lex.alif_final` is not built (#110). |
+| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-060`. The extra reading is stored in the lexicon artefact. Improved: its cost `lex.alif_final`, `packages/data/test/reading-rules.test.ts`; a cost, not a switch, so a cost variant measures it. |
 
 ### Weights
 
@@ -612,15 +612,15 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (parity); decided for the improved profile (A1, 17 Dec 2026), and its test comes with the build (#110) |
+| Status | legacy-only (parity); decided for the improved profile (A1, 17 Dec 2026) and built there behind `loanFinalShort`, off by default until its cost is learned (#33; decided 20 Dec 2026) |
 | Profiles | both |
 | Source | `Scansion.cs:457–518` (lexicon words), `:3677–3687` (heuristic words). Against the exception: Thiesen §298 and §301, handbook §2.2, Faruqi 6.18.1.3. |
 | Statement | A word-final `=` or `x` after ا ی ے و ہ ؤ becomes `x`. It stays `=` if the word is Arabic and ends in ا or ی, or Persian and ends in ا, and was not derived (R-LEX-020). |
 | Applies | Every reading ending in a long vowel letter. The language is that of any `mastertable` row found for the word so far (`Scansion.cs:1742`); plural and variation rows have none of their own. Thiesen lets every final long vowel be short; the handbook keeps a few loanwords always long (رہا "released"). Both find it rarer in Persian and Arabic loanwords than in native words; they differ on loanwords in ی (rare in Thiesen, almost always possible in the handbook). Decided for the improved profile, because the sources describe a tendency: no ban, and a higher cost for these loanwords. Parity keeps legacy's ban. |
 | Effect | Last weight `x` or `=`. |
-| Cost | Parity: 0. Improved: none yet. A cost for shortening a final long, and the Arabic and Persian exception as a cost instead of a ban (A1), are not built (#110). |
+| Cost | Parity: 0. Improved, with `loanFinalShort` on (off by default, so the default keeps legacy's ban): the exception becomes a cost instead of a ban (A1): a reading the ban kept long also gets its final short at `wgt.loan_final_short`. A native word's final stays `x` at no cost, since the sources find shortening as common as not there (Thiesen §301). |
 | Examples | راجا `=x`; دنیا (Arabic) `==` *(oracle: both shown as `==`)*. Negative: دل is not affected. |
-| Tests | WP-ENG-03; names contain `R-WGT-020`. |
+| Tests | WP-ENG-03; names contain `R-WGT-020`. Improved: `packages/engine/src/lexicon/reading-rules.ts`, switch `loanFinalShort`, off by default until its cost is learned (#33); `packages/data/test/reading-rules.test.ts`. In the artefact a reading the ban kept is one of three letters or more ending in `=` after ا or ی; rows from legacy's exceptions table and R-LEX-060's extra reading are left alone. |
 
 #### R-WGT-030 Final consonant cluster
 
@@ -1048,7 +1048,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | ADR-008; §6 "Stage 6". |
 | Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
-| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`; R-LEX-050, R-LEX-060, R-WGT-020) also stay at the floor for now: they could be learned from which path wins, but the learner counts only licences and metre forms (#33). |
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. A2: no source ranks all the licences. Hasrat Mohani calls some of them faults, but in verse where poets did use them, so his grades do not change a cost; noting them is not built (#205). |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |

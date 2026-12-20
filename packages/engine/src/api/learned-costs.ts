@@ -22,6 +22,11 @@ export const CROSS_POET_COSTS: Costs = {
     noonVariant: 1,
     model: 1,
     tashdidDropped: 1,
+    alifFinal: 1,
+    flexUnlisted: 1,
+    shortListedLong: 1,
+    longListedShort: 1,
+    loanFinalShort: 1,
   },
   metrePrior: {
     common: 0,

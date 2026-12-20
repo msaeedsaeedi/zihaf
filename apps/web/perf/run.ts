@@ -9,7 +9,7 @@
 // workers through the protocol, so the engine itself runs at full speed. Times are taken inside
 // the page: navigation start, or the input event's own time stamp, to the
 // animation frame after the result for that text is in the DOM.
-import type { Cdp } from "./cdp.ts";
+import type { Cdp } from "@zihaf/data/cdp";
 import type { Link, Served } from "./serve.ts";
 
 export const CPU_SLOWDOWN = 4;

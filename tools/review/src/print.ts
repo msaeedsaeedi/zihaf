@@ -3,7 +3,7 @@
 // Headless Chrome lays out and shapes the Nastaliq; pdf-lib then puts a
 // field on each answer box, where Chrome measured it. A field is a
 // convenience: every box also works on paper.
-import { launch } from "@zihaf/web/perf/cdp";
+import { launch } from "@zihaf/data/cdp";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

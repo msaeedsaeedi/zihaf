@@ -103,7 +103,14 @@ if (process.argv.includes("--report")) {
   const lex = openLexicon(
     encodeLexicon(new Map([...readings].filter(([k]) => /\s/u.test(k) || kept.has(k)))).bytes,
   );
-  const switches = { derived: true, compound: true, noonVariant: true, model: false };
+  const switches = {
+    derived: true,
+    compound: true,
+    noonVariant: true,
+    model: false,
+    lists: false,
+    loanShort: false,
+  };
   const reaches = (w: TrainingWord): boolean =>
     lookupImproved(lex, { key: w.key, joins: [] }, switches).readings.length === 0;
   const readers: [string, (key: string) => string[]][] = [

@@ -4,6 +4,7 @@
 // the module's default export, so this one file has one.
 import { createApp } from "./app.ts";
 import type { Env } from "./env.ts";
+import { consoleSink, logLine } from "./log.ts";
 import { triage } from "./triage.ts";
 
 const app = createApp();
@@ -11,13 +12,14 @@ const app = createApp();
 const worker = {
   fetch: (request: Request, env: Env, ctx: unknown) => app.fetch(request, env, ctx as never),
   scheduled: (_controller: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) => {
-    // A failed run is retried by the next; the warning makes one that keeps
-    // failing (an issue that cannot be edited, GitHub refusing) visible in
-    // the Worker's logs.
+    // A failed run is retried by the next. A finished run is logged
+    // with its counts (WP-OPS-02), so one that keeps failing shows in the logs.
     ctx.waitUntil(
-      triage(env).then((r) => {
-        if (r.failed) console.warn("triage: run failed", r);
-      }),
+      triage(env).then((r) =>
+        consoleSink(
+          logLine({ event: "triage", opened: r.opened, resolved: r.resolved, failed: r.failed }),
+        ),
+      ),
     );
   },
 };
