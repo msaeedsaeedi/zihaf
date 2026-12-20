@@ -294,9 +294,8 @@ function spellShort(
   metres: readonly CatalogueMetre[],
 ): DiagnosticResult[] {
   const last = words.findLastIndex((w) => w.readings.length > 0);
+  // Read as one long, ایک ends the line in a long: the extra short is unused.
   const extra =
-    best.variant !== "finalShort" &&
-    best.variant !== "both" &&
     metres.find((m) => m.id === best.metreId)?.variants.includes("final_short") === true;
   return words.flatMap((w, i) => {
     const r = w.readings[best.path?.[i] ?? -1];
