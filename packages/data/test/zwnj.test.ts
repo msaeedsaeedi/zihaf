@@ -2,7 +2,8 @@
 // R-TOK-010 (#211): the cross-word rules read a word's last letter and mark,
 // and a ZWNJ typed there does not hide them. Lines from Ghalib, on the
 // committed lexicon. Each is compared with itself typed without the ZWNJ,
-// which must be in a metre, so that "both fail" cannot pass.
+// which must be in a metre, so that "both fail" cannot pass. The parity
+// cases and the hamza on he passed before the fix: they guard what worked.
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -49,9 +50,11 @@ describe("R-TOK-010: a ZWNJ at a word's end changes nothing (#211)", () => {
             .map((w) => (w === word ? form : w))
             .join(" ");
         expect(scan(at(`${word}${ZWNJ}`), profile)).toEqual(plain);
-        // Typed between the last letter and its mark, where there is one.
-        const before = word.replace(/(\p{M}+)$/u, `${ZWNJ}$1`);
-        expect(scan(at(before), profile)).toEqual(plain);
+        if (/\p{M}$/u.test(word)) {
+          // Typed between the last letter and its mark.
+          const before = word.replace(/(\p{M}+)$/u, `${ZWNJ}$1`);
+          expect(scan(at(before), profile)).toEqual(plain);
+        }
       });
     }
   }
