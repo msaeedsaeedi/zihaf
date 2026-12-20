@@ -429,12 +429,12 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Status | proposed |
 | Profiles | improved (parity deletes it, R-NRM-900) |
 | Source | Unicode appendix. |
-| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. |
+| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. The cross-word rules (R-CRW-*), which read a word's last letter and mark, read the word without it. |
 | Applies | Every occurrence. |
-| Effect | The compound splitter (R-LEX-030) tries this boundary first. |
+| Effect | The compound splitter (R-LEX-030) tries this boundary first. At the end of a word it has no effect. |
 | Cost | None. |
 | Examples | دل‌نشیں is one token; the split دل + نشیں is tried first. |
-| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-010`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; `packages/data/test/zwnj.test.ts` (through the engine, #211); names contain `R-TOK-010`. |
 
 #### R-TOK-020 Urdu punctuation separates tokens
 

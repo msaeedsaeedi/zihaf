@@ -567,8 +567,10 @@ export function createEngine(
         // For the cross-word rules the hamza is a mark of its own, as legacy
         // rewrites it (R-NRM-900), unless another vowel mark was typed there:
         // a zabar before ال is the article (R-CRW-040), not izafat.
-        const typed = /\p{M}*$/u.exec(t.text.replaceAll("\u200C", ""))?.[0];
-        spelt.push(found.izafatOn === null ? t.text : `${found.izafatOn}${typed || "\u0654"}`);
+        // They read the word's last letter and mark, so without any ZWNJ (R-TOK-010).
+        const bare = t.text.replaceAll("\u200C", "");
+        const typed = /\p{M}*$/u.exec(bare)?.[0];
+        spelt.push(found.izafatOn === null ? bare : `${found.izafatOn}${typed || "\u0654"}`);
         for (const r of found.readings) {
           if (readings.length >= c.maxReadingsPerWord) break;
           if (readings.some((x) => x.weights === r.weight)) continue;
