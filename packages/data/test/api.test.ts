@@ -406,6 +406,8 @@ describe("WP-ENG-12: configuration", () => {
       lookupCompound: true,
       lookupNoonVariant: true,
       lookupModel: true,
+      flexLists: true,
+      loanFinalShort: false,
       costs: CROSS_POET_COSTS,
     });
   });
