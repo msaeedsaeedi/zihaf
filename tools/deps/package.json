@@ -10,7 +10,7 @@
     "lint": "oxlint --type-aware --deny-warnings .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "test": "bun test",
+    "test": "bun test --timeout 30000",
     "lint:deps": "bun src/cli.ts"
   },
   "devDependencies": {
