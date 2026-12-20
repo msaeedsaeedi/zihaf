@@ -410,6 +410,7 @@ describe("WP-ENG-12: configuration", () => {
       loanFinalShort: false,
       finalCluster: true,
       spellingVariants: true,
+      hehAspirate: true,
       costs: CROSS_POET_COSTS,
     });
   });

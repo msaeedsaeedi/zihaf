@@ -39,7 +39,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-NRM-010 | Arabic yeh to Farsi yeh | proposed | Unicode appendix | – |
 | R-NRM-011 | Alef maksura to Farsi yeh | proposed | Unicode appendix | – |
 | R-NRM-012 | Arabic kaf to keheh | proposed | Unicode appendix | – |
-| R-NRM-013 | Heh to heh goal (the letter alone cannot show aspiration) | confirmed | Unicode appendix; handbook §1.2; Thiesen §274; Platts §1 | – |
+| R-NRM-013 | Heh to heh goal (the letter alone cannot show aspiration) | confirmed; a typed ه also read as ھ (improved, switch `hehAspirate`) | Unicode appendix; handbook §1.2; Thiesen §274; Platts §1 | – |
 | R-NRM-014 | Heh with yeh above to heh goal with hamza | proposed | Unicode appendix; legacy decomposes ۂ, `HelperClasses.cs:572` | – |
 | R-NRM-015 | Teh marbuta, sounded ت | confirmed | Unicode appendix; Platts §1; handbook §4.4 | – |
 | R-NRM-016 | Unify hamza on yeh | proposed | Unicode appendix; legacy rewrites final ئ, `HelperClasses.cs:564` | – |
@@ -218,11 +218,11 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both |
 | Source | Unicode appendix, letter-form table. Older Urdu texts often write ہ for both letters (handbook §1.2), and Platts §1 says the distinction is not generally kept; in modern spelling ھ marks aspiration and ہ a separate consonant (Thiesen §274). So the letter alone cannot tell. |
 | Statement | ه (U+0647) becomes ہ (U+06C1) by default. |
-| Applies | Every occurrence. After one of the 15 consonants that form an aspirate (ب پ ت ٹ ج چ د ڈ ر ڑ ک گ ل م ن) the right letter may be ھ (U+06BE), which only the word can show; those cases stay ہ and get a diagnostic. The sources read name all of them but ر, which is provisional. Trying the ھ spelling when the ہ spelling is not a word is not built (#110). |
-| Effect | None on weights by itself. Choosing ھ would remove a syllable (R-WGT-060), so the aspirate decision matters. |
-| Cost | None. |
-| Examples | كه → کہ. Open: پهر → پہر or پھر. |
-| Tests | `packages/engine/test/normalise.test.ts`; names contain `R-NRM-013`. |
+| Applies | Every occurrence. After one of the 15 consonants that form an aspirate (ب پ ت ٹ ج چ د ڈ ر ڑ ک گ ل م ن) the right letter may be ھ (U+06BE), which only the word can show; the normaliser writes ہ there and gives a diagnostic. The sources read name all of them but ر, which is provisional. Improved: the lookup reads such a word with ہ and with ھ, each ه by itself, if the lexicon has the spelling or it derives (switch `hehAspirate`; decided 20 Dec 2026). Only for a typed ه, never for a typed ہ: بہتے "they flow" is not بھتے. A word with more than four such ه is read with ہ alone. |
+| Effect | None on weights by itself. Choosing ھ would remove a syllable (R-WGT-060), so the aspirate decision matters. Improved: where the ہ spelling is a word, both readings are kept, ہ first; where it only derives, both are kept too; where it is only a compound or unknown, the ھ spelling takes its place. The cross-word rules and the letters shown follow the spelling read; the word's key stays in ہ. |
+| Cost | Parity: none. Improved: `lex.heh_aspirate` for the ھ spelling where the ہ spelling is in the lexicon too; the floor of 1 until learned (#33). |
+| Examples | كه → کہ. Improved: هاته is ہاتھ `=-`; پهر is پہر `-=`, and پھر `=` at `lex.heh_aspirate`; دهوكه is دھوکہ. |
+| Tests | `packages/engine/test/normalise.test.ts`, `packages/data/test/typed-heh.test.ts`; names contain `R-NRM-013`. Measured in `docs/evidence/typed-heh.md`. |
 
 #### R-NRM-014 Heh with yeh above to heh goal with hamza
 
@@ -1062,7 +1062,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | ADR-008; §6 "Stage 6". |
 | Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
-| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`; R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) and `licence.final_short_open` (R-MTR-002) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`, `lex.heh_aspirate`; R-NRM-013, R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) and `licence.final_short_open` (R-MTR-002) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. A2: no source ranks all the licences. Hasrat Mohani calls some of them faults, but in verse where poets did use them, so his grades do not change a cost; noting them is not built (#205). |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |

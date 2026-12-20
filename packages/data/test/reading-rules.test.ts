@@ -33,6 +33,7 @@ const OFF: LookupSwitches = {
   loanShort: false,
   finalCluster: false,
   spelling: false,
+  hehAspirate: false,
 };
 const LISTS: LookupSwitches = { ...OFF, lists: true };
 const LOAN: LookupSwitches = { ...OFF, loanShort: true };
@@ -295,7 +296,13 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
   const engine = createEngine({ lexicon: encodeLexicon(keyReadings(rows)).bytes, catalogue });
 
   test("a non-boolean switch is refused", () => {
-    for (const k of ["flexLists", "loanFinalShort", "finalCluster", "spellingVariants"] as const)
+    for (const k of [
+      "flexLists",
+      "loanFinalShort",
+      "finalCluster",
+      "spellingVariants",
+      "hehAspirate",
+    ] as const)
       expect(() => resolveConfig(DEFAULT_CONFIG, { [k]: 1 as unknown as boolean })).toThrow(
         `${k} must be true or false`,
       );
@@ -309,6 +316,7 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
       longListedShort: 1,
       loanFinalShort: 1,
       speltFull: 1,
+      hehAspirate: 1,
     });
     expect(FLOOR_COSTS.metre.finalShortOpen).toBe(1);
     const { alifFinal: _, ...missing } = FLOOR_COSTS.lookup;

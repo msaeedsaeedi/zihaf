@@ -34,6 +34,8 @@ export interface PricedCode {
   readonly rules: readonly string[];
   /** Reading prior (R-RNK-020); 0 until learned. */
   readonly cost: number;
+  /** The word as this reading spells it, where that differs: ھ for a typed ه (R-NRM-013). */
+  readonly word?: string;
 }
 
 export interface WordReadings {
@@ -153,6 +155,7 @@ interface Variant {
   readonly rules: readonly string[];
   readonly cost: number;
   readonly to: Carry;
+  readonly word?: string;
   /** Cost of reading a final rule-made `x` long; undefined leaves `x` as it is. */
   readonly longCost?: number;
   /** The licence this variant offers (with longCost: reading the `x` long). */
@@ -218,17 +221,26 @@ export function improvedLattice(
       rs = rs.map((r) =>
         r.code === ""
           ? r
-          : { ...r, code: beforeArticle(w.word, r.code), rules: [...r.rules, "R-CRW-040"] },
+          : {
+              ...r,
+              code: beforeArticle(r.word ?? w.word, r.code),
+              rules: [...r.rules, "R-CRW-040"],
+            },
       );
     // Izafat at the line end links to nothing (R-CRW-010 "Applies").
     izafat[i] = typedIzafat(w.word) && i < n - 1;
     if (izafat[i]) {
-      const rule = removeAraab(w.word).length === 2 ? "R-CRW-010" : izafatRule(w.word);
+      const rule = (word: string): string =>
+        removeAraab(word).length === 2 ? "R-CRW-010" : izafatRule(word);
       rs = rs.flatMap((r) =>
         // An empty reading has no syllable for the vowel to join.
         r.code === ""
           ? [r]
-          : izafatCodes(w.word, r.code).map((code) => ({ ...r, code, rules: [...r.rules, rule] })),
+          : izafatCodes(r.word ?? w.word, r.code).map((code) => ({
+              ...r,
+              code,
+              rules: [...r.rules, rule(r.word ?? w.word)],
+            })),
       );
     }
     base.push(rs);
@@ -242,6 +254,7 @@ export function improvedLattice(
     const next = words[i + 1];
     const out: Variant[] = [];
     rs.forEach(({ origin: reading, ...r }) => {
+      const word = r.word ?? w.word;
       if (izafat[i] && r.code !== "") {
         out.push({
           ...r,
@@ -254,7 +267,7 @@ export function improvedLattice(
       }
       out.push({ ...r, reading, to: PLAIN });
       if (implied[i] && next !== undefined && r.code !== "")
-        for (const code of izafatCodes(w.word, r.code))
+        for (const code of izafatCodes(word, r.code))
           out.push({
             code,
             reading,
@@ -264,7 +277,7 @@ export function improvedLattice(
             longCost: costs.izafatLong,
           });
       if (ataf[i + 1]) {
-        const code = atafCode(w.word, r.code);
+        const code = atafCode(word, r.code);
         if (code !== undefined)
           out.push({
             code,
@@ -281,7 +294,7 @@ export function improvedLattice(
         next !== undefined &&
         (first === "ا" || first === "آ") &&
         !articleBefore[i] &&
-        !isVowelPlusH(lastLetter(w.word))
+        !isVowelPlusH(lastLetter(word))
       ) {
         const code = alifWaslCode(r.code);
         if (code !== undefined)
@@ -344,7 +357,7 @@ export function improvedLattice(
             licence: { kind: "alifWasl", used: true },
           });
         else {
-          const open = i === n - 1 && openFinal(w.word, v);
+          const open = i === n - 1 && openFinal(v.word ?? w.word, v);
           edges.push({ ...common, weights, cost: v.cost, ...(open && { openFinal: true }) });
         }
       }

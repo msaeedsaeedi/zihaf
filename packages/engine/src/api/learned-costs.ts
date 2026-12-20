@@ -29,6 +29,7 @@ export const CROSS_POET_COSTS: Costs = {
     longListedShort: 1,
     loanFinalShort: 1,
     speltFull: 1,
+    hehAspirate: 1,
   },
   metrePrior: {
     common: 0,

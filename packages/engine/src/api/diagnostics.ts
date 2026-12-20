@@ -16,7 +16,7 @@ export const DIAGNOSTICS = {
   "nrm.heh_aspirate": {
     severity: "info",
     rule: "R-NRM-013",
-    en: "ه after a letter that may form an aspirate was kept as ہ.",
+    en: "ه after a letter that may form an aspirate was read as ہ, and also as ھ where that spells a word.",
   },
   "nrm.orphan_mark": {
     severity: "warning",
