@@ -22,9 +22,10 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 | Text in a report | with consent | Consent per report; cleared at resolution, in D1 and in the triage issue's body, unless kept for the regression corpus; deleting the issue also resolves the report and clears it. GitHub keeps earlier issue bodies in the edit history of the private triage repository until a maintainer deletes them. |
 | Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
 | API and MCP input | sent by caller | Not logged; cached results expire with the cache. |
+| Worker request and error logs | to Cloudflare, which runs the Worker | Route label, method, status and time per request; the error's class name. Never the body, query, note, word, address, header, user agent or an error message (WP-OPS-02, §Observability). |
 | IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
 | Bot check on reports | when the report form opens | Cloudflare Turnstile checks the browser before a report is sent; its script is loaded only when the form is opened. |
-| Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02). |
+| Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02, #61). |
 
 The published privacy policy states exactly this table; any new data flow changes both in the same PR.
 
@@ -50,11 +51,17 @@ HTML is network-first with an offline copy; scripts, fonts and artefacts have co
 
 ## Observability
 
-Not built yet (WP-OPS-02, #61):
+**Built (WP-OPS-02, #61).** The Worker writes one JSON line for each request that reaches the script, each error and each triage run (`apps/worker/src/log.ts`; Workers Logs is switched on in `apps/worker/wrangler.jsonc`). A request line holds five fields: the route label (`/api/v1/reports`, `/api/*` or `asset`, never the raw path), the method, the status and the time in milliseconds. An error line holds the route and the error's class name, not its message, which can carry what the request sent. A triage line holds the run's counts. Nothing else is written: no body, query, note, word, address, header or user agent. The shape and the privacy are tested in `apps/worker/test/log.test.ts`. CPU time per invocation is recorded by the platform's own invocation logs; the script does not write it, and it has not yet been read in the dashboard.
 
-- Worker logs: errors and CPU time per request, with alerts on error rate and CPU-limit failures.
-- A scheduled job scans a golden line through the production API every 30 minutes and compares the result.
-- Reviewed monthly: golden pass rate, open high-priority issues, median report-to-fix time, Worker requests per day, CPU p99.
+**Built (WP-OPS-02, #61).** The synthetic check is `apps/worker/scripts/synthetic-check.ts`, run every 30 minutes by the workflow `synthetic` (GitHub may run a schedule late). It reads the production home page, the manifest and each artefact the manifest names, and checks each artefact against its SHA-256, the same check the engine makes on a visitor's device. It also sends one request to the report intake without an origin, which the intake refuses before it reads a body, so no report is sent or stored. When a check fails, the workflow opens one issue labelled `synthetic-check` that names the failed checks with their status codes and error names; when the checks pass again it comments and closes that issue. The run is red in both cases, so a failed run shows in the Actions tab. The issue quotes no response body.
+
+**Open items, each with its owner:**
+
+- Alerts on the error rate and on CPU-limit failures. The repository configures none; the maintainer sets them in the Cloudflare dashboard once Workers Logs has data. Owner: #61.
+- A golden line scanned through the production API every 30 minutes and compared with its expected result. The public API's scanning endpoint is WP-API-02, so the check waits for it. Owner: #56.
+- Fault injection for QR-13: with the API or the database down, scanning and the offline pages still work. Owner: #61.
+- Cookie-less web analytics ([§@sec-privacy]). Owner: #61.
+- Monthly review of the golden pass rate, open high-priority issues, median report-to-fix time, Worker requests per day and CPU p99. Owner: #61.
 
 ## Licensing and attribution
 

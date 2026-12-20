@@ -62,6 +62,8 @@ function setup(env: Partial<Env> = {}, turnstileOk = true, without: (keyof Env)[
   const verified: string[] = [];
   const app = createApp({
     now: () => NOW,
+    // The request lines are tested in log.test.ts; these tests keep the console quiet.
+    log: () => {},
     fetch: async (_url, init) => {
       verified.push(typeof init.body === "string" ? init.body : "");
       return Response.json({ success: turnstileOk, action: "report", hostname: "zihaf.test" });

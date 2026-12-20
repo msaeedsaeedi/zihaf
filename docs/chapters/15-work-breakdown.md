@@ -77,7 +77,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-AGT-03 | WebMCP adapter | After v1 (ADR-023): feature-detected tools | WEB-02 | FR-AGT-03 |
 | WP-AGT-04 | Code Mode evaluation | After v1 (ADR-023): report and ADR | AGT-02 | ADR-013 |
 | **Operations** |  |  |  |  |
-| WP-OPS-02 | Observability | Logs, alerts, synthetic check; the cookie-less web analytics of [§@sec-privacy] | API-01 | QR-13 |
+| WP-OPS-02 | Observability | Logs and synthetic check built (#61); alerts, analytics and QR-13 fault injection open (#61), golden line through the API waits for WP-API-02 (#56) | API-01 | QR-13 |
 | WP-OPS-03 | Launch readiness | Privacy policy, attribution page, checklist | The rest of MS-4 | C-06 |
 
 QR-07 to QR-11 have no work package yet: #112 gives each an owner and a check.

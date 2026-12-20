@@ -1,0 +1,58 @@
+name: synthetic
+
+# The synthetic check of the live site and API (WP-OPS-02, QR-13; docs: ch. 10,
+# "Observability"): every 30 minutes it reads the production site's home page,
+# manifest and artefacts, checks each artefact against its SHA-256, and sends one
+# request to the report intake that the intake refuses before reading a body.
+# It sends no report. When a check fails it opens one issue labelled
+# `synthetic-check`, and closes that issue when the checks pass again; the run
+# itself is then red, so it shows in the Actions tab.
+# GitHub may run a schedule late.
+#
+# The token is given only to the last step, which opens or closes the issue,
+# not to the install. The job runs from main only, so a branch cannot run code
+# with the token, even by a manual run.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One check at a time; a waiting run is not cancelled, so an issue is never
+# opened twice by two runs at once.
+concurrency:
+  group: synthetic
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  SITE: https://zihaf.msaeedsaeedi.workers.dev
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # Checks the site, then opens or closes the issue. The run is red when a
+      # check fails or the issue cannot be written.
+      - name: Check the live site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun run --cwd apps/worker synthetic

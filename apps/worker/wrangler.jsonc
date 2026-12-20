@@ -17,6 +17,9 @@
   },
   // The hourly triage job (ADR-022).
   "triggers": { "crons": ["0 * * * *"] },
+  // Workers Logs: one JSON line per request and per triage run, with no
+  // request content (WP-OPS-02; src/log.ts, docs ch. 10).
+  "observability": { "enabled": true },
   // 5 reports a minute per client (INT-04); approximate, per location.
   "ratelimits": [
     { "name": "REPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
