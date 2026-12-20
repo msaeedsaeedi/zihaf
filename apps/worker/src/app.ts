@@ -6,7 +6,7 @@
 import { Hono } from "hono";
 import type { Env } from "./env.ts";
 import { metreIds } from "./catalogue.ts";
-import { consoleSink, logLine, routeOf, safeName, type Sink } from "./log.ts";
+import { consoleSink, logLine, routeOf, type Sink } from "./log.ts";
 import { isWeights, MAX_BODY, ReportInput, storeReport } from "./report.ts";
 import { REPORT_ACTION, verifyTurnstile } from "./turnstile.ts";
 
@@ -60,7 +60,7 @@ export function createApp(deps: AppDeps = {}) {
       logLine({
         event: "error",
         route: routeOf(c.req.path),
-        name: safeName(err instanceof Error ? err.name : "unknown"),
+        name: err instanceof Error ? err.name : "unknown",
       }),
     );
     return problem(500, "Internal error");

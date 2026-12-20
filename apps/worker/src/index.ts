@@ -12,8 +12,8 @@ const app = createApp();
 const worker = {
   fetch: (request: Request, env: Env, ctx: unknown) => app.fetch(request, env, ctx as never),
   scheduled: (_controller: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) => {
-    // A failed run is retried by the next. Every run is logged with its
-    // counts (WP-OPS-02), so one that keeps failing shows in the logs.
+    // A failed run is retried by the next. A finished run is logged
+    // with its counts (WP-OPS-02), so one that keeps failing shows in the logs.
     ctx.waitUntil(
       triage(env).then((r) =>
         consoleSink(
