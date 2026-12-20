@@ -31,6 +31,8 @@ const ALL: LookupSwitches = {
   model: true,
   lists: false,
   loanShort: false,
+  finalCluster: false,
+  spelling: false,
 };
 const NONE: LookupSwitches = {
   derived: false,
@@ -39,6 +41,8 @@ const NONE: LookupSwitches = {
   model: false,
   lists: false,
   loanShort: false,
+  finalCluster: false,
+  spelling: false,
 };
 const look = (key: string, sw: LookupSwitches, joins: number[] = []) =>
   lookupImproved(built, { key, joins }, sw).readings;
@@ -67,6 +71,7 @@ describe("R-LEX-001: the improved lookup takes the first source with readings", 
       shortListedLong: 1,
       longListedShort: 1,
       loanFinalShort: 1,
+      speltFull: 1,
     });
   });
 });
@@ -256,6 +261,8 @@ describe("R-LEX-001: what a line can look up (#146)", () => {
       model: false,
       lists: false,
       loanShort: false,
+      finalCluster: false,
+      spelling: false,
     };
     const text = readFileSync(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8");
     for (const { text: line } of readTable("ghalib", text, "ghalib.tsv")) {

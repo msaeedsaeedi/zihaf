@@ -8,7 +8,6 @@
 // begin at the end of one line and end at the beginning of the next
 // (Pritchett and Khaliq), so the lines of a poem are laid out together.
 
-import type { Edge, Lattice } from "../kernel/model.ts";
 import {
   type CatalogueArtefact,
   type CatalogueFoot,
@@ -16,7 +15,7 @@ import {
   type MetreGroup,
   patternFeet,
 } from "./artefact.ts";
-import type { MetreCosts } from "./improved.ts";
+import type { FinalLattice, MetreCosts } from "./improved.ts";
 
 /** A form of the foot: the one repeated, or one that only opens or closes a line. */
 export interface FootForm {
@@ -84,6 +83,8 @@ export function freeFeet(
 interface Step {
   readonly to: number;
   readonly cost: number;
+  /** On an extra final short: what it costs more as an open vowel (R-MTR-002). */
+  readonly open?: number;
   readonly read: "=" | "-";
   /** The syllable opens this form. */
   readonly opens: number | null;
@@ -147,7 +148,13 @@ function automaton(f: FreeFoot, costs: MetreCosts): Automaton {
         if (next.place !== "first") end.push(...from(starts[j] ?? 0));
       });
     if (f.finalShort)
-      end.push({ to: state(k, "whole"), cost: costs.finalShort, read: "-", opens: null });
+      end.push({
+        to: state(k, "whole"),
+        cost: costs.finalShort,
+        open: costs.finalShortOpen,
+        read: "-",
+        opens: null,
+      });
   });
   return { size: steps.length, steps, starts, whole, inside, form };
 }
@@ -163,12 +170,16 @@ interface Trail {
 }
 
 /** The cheapest trail to each state over the line, from `starts`; only plain boundaries end it. */
-function lay(lattice: Lattice, a: Automaton, starts: readonly number[]): (Trail | undefined)[] {
+function lay(
+  lattice: FinalLattice,
+  a: Automaton,
+  starts: readonly number[],
+): (Trail | undefined)[] {
   let now: (Trail | undefined)[] = [];
   for (const s of starts) now[s] = { before: null, cost: 0, state: s, edge: null, step: null };
   for (const column of lattice) {
     const next: (Trail | undefined)[] = [];
-    const word = (e: Edge, edge: number): void => {
+    const word = (e: FinalLattice[number][number], edge: number): void => {
       for (let s = 0; s < a.size; s++) {
         const t = now[e.from * a.size + s];
         if (!t) continue;
@@ -179,7 +190,7 @@ function lay(lattice: Lattice, a: Automaton, starts: readonly number[]): (Trail 
           for (const x of live)
             for (const step of x ? (a.steps[x.state] ?? []) : []) {
               if (!x || (w !== "x" && w !== step.read)) continue;
-              const cost = x.cost + step.cost;
+              const cost = x.cost + step.cost + (e.openFinal ? (step.open ?? 0) : 0);
               if (cost < (on[step.to]?.cost ?? Number.POSITIVE_INFINITY))
                 on[step.to] = { before: x, cost, state: step.to, edge: null, step };
             }
@@ -316,7 +327,7 @@ export const FREE_EVIDENCE = 6;
 
 /** A line to lay out; a null lattice is a line that was not scanned. */
 export interface FreeInput {
-  readonly lattice: Lattice | null;
+  readonly lattice: FinalLattice | null;
   /** The line is evidence: it was checked, and its text has not come before. */
   readonly counts: boolean;
 }

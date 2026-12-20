@@ -40,7 +40,7 @@ export interface LearnOptions {
 
 export const LEARN_DEFAULTS: LearnOptions = { minLines: 5, minShare: 0.6, maxIterations: 20 };
 
-/** The choices a cost is learned from: one per field of Costs.licence and Costs.metre. */
+/** The choices a cost is learned from: the fields of Costs.licence, and of Costs.metre but `finalShortOpen`. */
 export type Choice = Licence | "finalShort" | "caesuraShort" | "hindiSplit";
 export const CHOICES: readonly Choice[] = [
   "izafatLong",
@@ -175,6 +175,8 @@ export function countLine(
     const used = FORM_FINAL.has(m.form);
     add("finalShort", used ? 1 : 0, 1);
     if (used) formCost += costs.metre.finalShort;
+    const last = t.lattice.at(-1)?.[m.path.at(-1) ?? -1];
+    if (used && last?.openFinal) formCost += costs.metre.finalShortOpen;
   }
   if (m.metre.pattern.includes("+") && variants.includes("caesura_short")) {
     const used = FORM_CAESURA.has(m.form);
@@ -259,6 +261,8 @@ export function learnCosts(
       },
       metre: {
         finalShort: learned("finalShort"),
+        // Not learned yet: the floor (#33).
+        finalShortOpen: costs.metre.finalShortOpen,
         caesuraShort: learned("caesuraShort"),
         hindiSplit: learned("hindiSplit"),
       },

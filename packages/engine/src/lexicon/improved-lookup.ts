@@ -30,8 +30,13 @@ import type { G2pModel } from "../g2p/model.ts";
 import { derivedReadings } from "./legacy-lookup.ts";
 import { removeAraab } from "../weights/legacy.ts";
 import type { Source } from "./format.ts";
-import type { Lexicon } from "./read.ts";
-import { type ReadingCosts, readingRules, type ReadingSwitches } from "./reading-rules.ts";
+import type { Lexicon, Reading } from "./read.ts";
+import {
+  closedCluster,
+  type ReadingCosts,
+  readingRules,
+  type ReadingSwitches,
+} from "./reading-rules.ts";
 
 const HEH_GOAL = "ہ";
 const HEH_GOAL_HAMZA = "ۂ";
@@ -78,6 +83,7 @@ export const PROVISIONAL_LOOKUP_COSTS: LookupCosts = {
   shortListedLong: 1,
   longListedShort: 1,
   loanFinalShort: 1,
+  speltFull: 1,
 };
 
 export type LookupSource = Source | "derived" | "compound" | "g2p";
@@ -88,7 +94,7 @@ export interface LookupReading {
   readonly source: LookupSource;
   /** Lexicon rows used: the word's own, the stem's, or both parts'. */
   readonly ids: readonly string[];
-  /** Rules that made the reading (R-LEX-060, R-WGT-050, R-LEX-020, R-LEX-030). */
+  /** Rules that made the reading (R-LEX-060, R-WGT-050, R-WGT-030, R-LEX-020, …). */
   readonly rules: readonly string[];
   readonly cost: number;
   /** The letters under each weight (R-WGT-090); null for a reading no row gives. */
@@ -125,11 +131,25 @@ const SOURCE_RULE: Partial<Record<Source, string>> = {
   "noon-ghunna": "R-WGT-050",
 };
 
+/** A lexicon row as the improved profile reads it. */
+interface Row extends Reading {
+  /** Its final cluster was closed (R-WGT-030). */
+  readonly closed?: true;
+}
+
+/** R-WGT-030 on one row; only a row in `=--` has its syllables decoded. */
+function closeCluster(r: Reading): Row {
+  const syllables = r.weight.endsWith("=--") ? closedCluster(r.weight, r.syllables) : null;
+  if (syllables === null) return r;
+  return { ...r, weight: r.weight.slice(0, -1), syllables, closed: true };
+}
+
 /** The lexicon's rows the improved profile reads: all, the ں variant only when on. */
-const rows = (lex: Lexicon, key: string, sw: LookupSwitches) =>
-  lex.find(key) < 0
-    ? []
-    : lex.readings(key).filter((r) => sw.noonVariant || r.source !== "noon-ghunna");
+function rows(lex: Lexicon, key: string, sw: LookupSwitches): readonly Row[] {
+  if (lex.find(key) < 0) return [];
+  const out = lex.readings(key).filter((r) => sw.noonVariant || r.source !== "noon-ghunna");
+  return sw.finalCluster ? out.map(closeCluster) : out;
+}
 
 /**
  * Step 1: the key's rows, one reading per weight in lexicon order, the rows
@@ -162,7 +182,7 @@ function fromLexicon(
       }
       continue;
     }
-    const rule = SOURCE_RULE[r.source];
+    const rule = r.closed ? "R-WGT-030" : SOURCE_RULE[r.source];
     out.push({
       weight: r.weight,
       source: r.source,
@@ -184,7 +204,10 @@ function fromLexicon(
  * The lexicon as derivation sees it in the improved profile: every row the
  * improved lookup reads counts as found, shadowed or not.
  */
-function improvedView(lex: Lexicon, sw: LookupSwitches): Lexicon {
+function improvedView(lex: Lexicon, switches: LookupSwitches): Lexicon {
+  // Inside a longer word the cluster's first consonant keeps its short
+  // (انداختہ ==-x, as دوستی =-x): R-WGT-030 is about the end of a word.
+  const sw = { ...switches, finalCluster: false };
   return {
     keys: lex.keys,
     records: lex.records,

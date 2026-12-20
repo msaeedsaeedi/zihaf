@@ -13,6 +13,7 @@ export const CROSS_POET_COSTS: Costs = {
   },
   metre: {
     finalShort: 2,
+    finalShortOpen: 1,
     caesuraShort: 5,
     hindiSplit: 1,
   },
@@ -27,6 +28,7 @@ export const CROSS_POET_COSTS: Costs = {
     shortListedLong: 1,
     longListedShort: 1,
     loanFinalShort: 1,
+    speltFull: 1,
   },
   metrePrior: {
     common: 0,

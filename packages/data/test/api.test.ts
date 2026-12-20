@@ -408,6 +408,8 @@ describe("WP-ENG-12: configuration", () => {
       lookupModel: true,
       flexLists: true,
       loanFinalShort: false,
+      finalCluster: true,
+      spellingVariants: true,
       costs: CROSS_POET_COSTS,
     });
   });

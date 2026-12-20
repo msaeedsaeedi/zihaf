@@ -4,7 +4,12 @@
 // out of it. A cascade: the approximate pass counts the edits to every
 // pattern, and only those that can still make the list are aligned.
 
-import type { ImprovedCatalogue } from "../catalogue/improved.ts";
+import {
+  endsShort,
+  finalShortLattice,
+  type ImprovedCatalogue,
+  type ImprovedForm,
+} from "../catalogue/improved.ts";
 import {
   type AlignedSyllable,
   type Alignment,
@@ -15,7 +20,6 @@ import {
 import { fewestEdits } from "../kernel/errors.ts";
 import type { ImprovedEdge } from "../lattice/improved.ts";
 import type { Costs } from "./costs.ts";
-import type { ImprovedForm } from "../catalogue/improved.ts";
 import type { CatalogueMetre } from "../catalogue/artefact.ts";
 import type { Candidate, Deviation, Place } from "./result.ts";
 
@@ -79,6 +83,9 @@ export function nearestMetres(x: IslahInputs): Candidate[] {
     })
     .sort((a, b) => a.bound - b.bound);
 
+  // As in the scan (R-MTR-002). The cost is the reading's, so an
+  // edit at the end of that word does not lift it.
+  const ending = finalShortLattice(lattice, cat.finalShortOpen);
   const best = new Map<number, Alignment & { readonly form: ImprovedForm }>();
   for (const c of least) {
     // What the pattern must not cost more than: its metre's cost by another
@@ -91,7 +98,13 @@ export function nearestMetres(x: IslahInputs): Candidate[] {
       best.get(c.metre)?.cost ?? Number.POSITIVE_INFINITY,
     );
     const align = (ceiling: number): Alignment | undefined =>
-      cheapestAlignment(lattice, c.p, x.budget, EDIT_COSTS, Math.min(ceiling, most) - c.prior);
+      cheapestAlignment(
+        endsShort(c.form) ? ending : lattice,
+        c.p,
+        x.budget,
+        EDIT_COSTS,
+        Math.min(ceiling, most) - c.prior,
+      );
     // Most alignments cost little over the least they can, and a low ceiling
     // is quick to search; only one that is dearer is searched again.
     const a = align(c.bound + NEAR) ?? (c.bound + NEAR < most ? align(most) : undefined);

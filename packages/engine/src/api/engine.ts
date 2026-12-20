@@ -26,6 +26,7 @@ import { type ImprovedEdge, improvedLattice, type PricedCode } from "../lattice/
 import { crossWordParity } from "../lattice/legacy.ts";
 import { type G2pModel, openG2p } from "../g2p/model.ts";
 import { lookupImproved } from "../lexicon/improved-lookup.ts";
+import { SPELT_FULL } from "../lexicon/reading-rules.ts";
 import { type Entry, lookupParity } from "../lexicon/legacy-lookup.ts";
 import type { Source } from "../lexicon/format.ts";
 import { type Lexicon, openLexicon } from "../lexicon/read.ts";
@@ -279,6 +280,30 @@ function checkFixes(
       );
   }
   return { keep, diagnostics };
+}
+
+/**
+ * R-LEX-040: where the line's best match reads a word spelt in full as its
+ * short form, the spelling the handbook (§7) asks for. Not where the full
+ * form fits as well: ایک at the end of a line whose metre takes the extra
+ * short (R-MTR-002), which its ک is.
+ */
+function spellShort(
+  words: readonly WordAnalysis[],
+  best: MetreMatchResult,
+  metres: readonly CatalogueMetre[],
+): DiagnosticResult[] {
+  const last = words.findLastIndex((w) => w.readings.length > 0);
+  // Read as one long, ایک ends the line in a long: the extra short is unused.
+  const extra =
+    metres.find((m) => m.id === best.metreId)?.variants.includes("final_short") === true;
+  return words.flatMap((w, i) => {
+    const r = w.readings[best.path?.[i] ?? -1];
+    const spelt = SPELT_FULL.get(w.key);
+    if (!r || !spelt || !r.rules.includes("R-LEX-040")) return [];
+    if (i === last && extra && w.readings.some((x) => x.weights === `${r.weights}-`)) return [];
+    return [diagnostic("lex.spell_short", w.span, `${w.key} → ${spelt.short}`)];
+  });
 }
 
 /**
@@ -546,6 +571,8 @@ export function createEngine(
       model: c.lookupModel,
       lists: c.flexLists,
       loanShort: c.loanFinalShort,
+      finalCluster: c.finalCluster,
+      spelling: c.spellingVariants,
     };
     for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];
@@ -650,6 +677,8 @@ export function createEngine(
       feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),
       cost: m.cost,
     }));
+    const best = matches[0];
+    if (best) diagnostics.push(...spellShort(words, best, cat.metres));
     const guessed = guesses(words, new Set(fix.keep.keys()));
     if (matches.length === 0 && guessed.length > 0) {
       // The guesses may miss the word's true weights, so the line cannot be

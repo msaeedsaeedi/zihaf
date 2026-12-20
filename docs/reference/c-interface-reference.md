@@ -31,6 +31,8 @@
 | `lookupModel` | improved profile: guess the weights of a word no other source reads (R-G2P-001, `lex.model`), when the engine was given the model artefact | true |
 | `flexLists` | improved profile: the closed lists of monosyllables on the lexicon's rows (R-LEX-050): listed words as the lists say, an unlisted two-letter word long and short only at `wgt.flex_unlisted`, کہ and نہ long only at `wgt.short_listed_long` | true |
 | `loanFinalShort` | improved profile: the final long vowel that legacy keeps long in an Arabic or Persian word may be short, at `wgt.loan_final_short` (R-WGT-020); off until its cost is learned (#33) | false |
+| `finalCluster` | improved profile: a lexicon row whose final cluster after a long vowel is marked with a jazm ends `=-` (R-WGT-030) | true |
+| `spellingVariants` | improved profile: ایک, میرا, تیرا and the inflected forms are also read as اک, مرا, ترا, at `lex.spelt_full` (R-LEX-040) | true |
 | `costs` | improved profile: ranking costs, `{licence, metre, lookup, metrePrior}` (R-RNK-010, R-RNK-030); licences 1–8, metre prior 0–8; `FLOOR_COSTS` for the ablation with every cost flat | `CROSS_POET_COSTS` (learned, WP-ENG-09) |
 
 `traceImproved(text, overrides)` returns the improved scan's lattice and metre matches for cost learning (WP-ENG-09). It is not an operation and no channel exposes it.

@@ -11,6 +11,11 @@
 //   short, rarely (Thiesen §298, §301; handbook §2.2), so the improved
 //   profile adds the short final at a cost (A1).
 //
+// - R-LEX-040: ایک, میرا, تیرا and the inflected forms also read as اک, مرا,
+//   ترا, at a cost (A6).
+// - R-WGT-030: a row whose final cluster is marked with a jazm (دوسْت) ends
+//   `=-`, where legacy's assignCode gives `=--`.
+//
 // R-LEX-060's cost is not a switch: it is set in the lexicon step
 // (./improved-lookup.ts), and a cost variant measures it.
 
@@ -22,6 +27,10 @@ export interface ReadingSwitches {
   readonly lists: boolean;
   /** R-WGT-020's short final of an Arabic or Persian word. */
   readonly loanShort: boolean;
+  /** R-WGT-030's final cluster. */
+  readonly finalCluster: boolean;
+  /** R-LEX-040's spelling variants. */
+  readonly spelling: boolean;
 }
 
 /** Costs of the reading rules (§6 "Stage 6"). */
@@ -34,6 +43,8 @@ export interface ReadingCosts {
   readonly longListedShort: number;
   /** `wgt.loan_final_short`: an Arabic or Persian word's final long read short (R-WGT-020). */
   readonly loanFinalShort: number;
+  /** `lex.spelt_full`: ایک, میرا or تیرا and its forms, read as اک, مرا, ترا (R-LEX-040). */
+  readonly speltFull: number;
 }
 
 /** Handbook §2.1: flexible monosyllables, long or short at no cost. */
@@ -86,6 +97,21 @@ export const SHORT_WORDS: ReadonlySet<string> = new Set(["بہ", "کہ", "نہ",
  */
 const LONG_AT_COST: ReadonlySet<string> = new Set(["کہ", "نہ", "پہ"]);
 
+/**
+ * R-LEX-040: a word spelt in full and the short spelling it is read as
+ * (Thiesen §312, §317; handbook §7), with that spelling's weights.
+ */
+export const SPELT_FULL: ReadonlyMap<string, { readonly short: string; readonly weight: string }> =
+  new Map([
+    ["ایک", { short: "اک", weight: "=" }],
+    ["میرا", { short: "مرا", weight: "-x" }],
+    ["میری", { short: "مری", weight: "-x" }],
+    ["میرے", { short: "مرے", weight: "-x" }],
+    ["تیرا", { short: "ترا", weight: "-x" }],
+    ["تیری", { short: "تری", weight: "-x" }],
+    ["تیرے", { short: "ترے", weight: "-x" }],
+  ]);
+
 /** One reading as the lexicon step gives it. */
 export interface RowReading {
   readonly weight: string;
@@ -95,6 +121,8 @@ export interface RowReading {
   readonly ids: readonly string[];
   readonly rules: readonly string[];
   readonly cost: number;
+  /** The letters under each weight (R-WGT-090). */
+  readonly syllables: readonly string[] | null;
 }
 
 const VOWEL_FINAL = new Set(["ا", "ی", "ے", "و", "ہ"]);
@@ -186,6 +214,49 @@ function loanShort<R extends RowReading>(
   return merge([...rs, ...added]);
 }
 
+/** R-LEX-040: the short reading of a full spelling, last and at its cost. */
+function spelling<R extends RowReading>(
+  key: string,
+  rs: readonly R[],
+  costs: ReadingCosts,
+): readonly R[] {
+  const weight = SPELT_FULL.get(key)?.weight;
+  const first = rs[0];
+  if (weight === undefined || first === undefined) return rs;
+  // A variation row already gives ایک as اک, free; it takes the cost instead.
+  const own = rs.find((r) => r.weight === weight);
+  const ids = own?.ids ?? rs.reduce<string[]>((a, r) => union(a, r.ids), []);
+  const added: R = {
+    ...first,
+    weight,
+    ids,
+    source: own?.source ?? first.source,
+    rules: ["R-LEX-040"],
+    cost: costs.speltFull,
+    syllables: own?.syllables ?? null,
+  };
+  return [...rs.filter((r) => r !== own), added];
+}
+
+const JAZM = "\u0652";
+
+/**
+ * R-WGT-030: the letters under each weight of a row that reads `=--` because
+ * its final cluster is marked with a jazm (دو|سْ|ت), as `=-` (دوسْ|ت);
+ * null for any other row. Only the mark shows the cluster: کاغذ, with the
+ * same letters' shape, has a vowel between its last two consonants.
+ */
+export function closedCluster(
+  weight: string,
+  syllables: readonly string[] | null,
+): readonly string[] | null {
+  if (!weight.endsWith("=--") || syllables === null) return null;
+  const [long, mid, last] = syllables.slice(-3);
+  if (long === undefined || mid === undefined || last === undefined) return null;
+  if (!mid.includes(JAZM) || !/[اآویے]$/u.test(removeAraab(long))) return null;
+  return [...syllables.slice(0, -3), long + mid, last];
+}
+
 /** The reading rules that are on, applied to a key's own lexicon readings. */
 export function readingRules<R extends RowReading>(
   key: string,
@@ -196,5 +267,6 @@ export function readingRules<R extends RowReading>(
   let out = rs;
   if (sw.lists) out = lists(key, out, costs);
   if (sw.loanShort) out = loanShort(key, out, costs);
+  if (sw.spelling) out = spelling(key, out, costs);
   return out;
 }
