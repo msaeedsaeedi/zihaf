@@ -1,8 +1,9 @@
 # Generated corpora
 
-Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at 955cea9; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
+Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at 0e874e6; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
 
 - **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.
+- **Metamorphic:** an in-metre line (tiled, or a development line in its poem's metre) with its words given extra or doubled spaces, a ZWNJ at the end of each word, or diacritics from the reading the engine chose, keeps its verdict (level and set of metres), or the intended metre among its matches for diacritics (R-TOK-010, R-NRM-040). Known bugs are listed in `KNOWN_FAILURES` (metamorphic.ts) with their issue.
 - **Corruption:** one word of a tiled line dropped, added or replaced by a word of other weights, so that the line fits no form of its metre that the profile accepts (parity: both extra shorts in every metre, R-MTR-002, R-MTR-003), by construction. The truth (metre, operation, word) is known without labels. Over-acceptance is the share for which the engine still lists the true metre (BM-ACC-07). Islah accuracy on this set (BM-ACC-05) is below.
 
 | Profile | Vocabulary | Tiled lines with their metre | Forms not tiled | Corruptions still in their metre | Corruptions given *fits* (any metre) |
@@ -39,6 +40,17 @@ Ghalib's 168 labelled development ghazals with every typed izafat mark taken off
 Read as on the site, with the guesser for words the lexicon lacks. Left out: 2 ghazals that are not in their labelled metre even as typed, 3 that fall into another metre or free verse once the marks are off, and 53 lines already off as typed, 10 of which get a hint; what those lines lack is not known.
 
 In the last row the marks are as typed and a word was changed, so every hint counts as wrong, by definition: it would send the writer to a zer and not to the broken word. The broken lines are those of the islah section. Lines of different ghazals put together, marks off, have no metre to find; a hint is given for 17 of 373 (4.6%) of groups of 2, 29 of 383 (7.6%) of groups of 4, 6 of 398 (1.5%) of groups of 8, 2 of 400 (0.5%) of groups of 14. Some of those groups do share a metre by chance.
+
+## Metamorphic checks (BM-ACC-08)
+
+Lines the engine places in their metre are changed in ways that should not change the verdict. A whitespace or ZWNJ variant keeps the level and the set of metres; a diacritic variant, made from the reading the engine chose, keeps the intended metre among the matches. Development lines are Ghalib's, with Pritchett's metre, and the tiled lines above.
+
+| Profile | Lines in their metre | Whitespace kept | ZWNJ kept | Diacritics kept (metre) | Failures a known bug explains | Failures not explained |
+|---|--:|--:|--:|--:|--:|--:|
+| parity | 4660 | 4660 of 4660 (100.0%) | 4660 of 4660 (100.0%) | 4451 of 4451 (100.0%) | 0 | 0 |
+| improved | 4792 | 4792 of 4792 (100.0%) | 4214 of 4792 (87.9%) | 4639 of 4639 (100.0%) | 578 | 0 |
+
+Known failures in improved: #211. The rule that names them is in `KNOWN_FAILURES` (`packages/data/src/generated/metamorphic.ts`). It is broader than the cause so far: it covers any line with an izafat word, the token و, or a word ending in ہ, ا, ر, ل or ب, so a new fault on such a line would also be reported as known.
 
 ## Tiled lines without their metre
 
