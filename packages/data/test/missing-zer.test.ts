@@ -69,6 +69,22 @@ describe("R-ISL-050: the missing-zer hint", () => {
     expect(engine.scanPoem(line, { metre: MUZARE }).missingZer).toBeNull();
   });
 
+  test("R-ISL-050, R-TOK-010: a ZWNJ typed at the word's end does not hide it, and is not in the spelling (#211)", () => {
+    const ZWNJ = "\u200C";
+    // The last has a zero-width joiner before it, which normalising removes (R-NRM-031).
+    for (const end of [ZWNJ, ZWNJ + ZWNJ, `\u200D${ZWNJ}`]) {
+      const r = engine.scanPoem([`دل${end} ناداں تجھے ہوا کیا ہے`], { metre: KHAFIF });
+      expect(texts(r)).toEqual(["دلِ ناداں تجھے ہوا کیا ہے"]);
+      expect(r.missingZer?.lines[0]?.words).toEqual([{ word: 0, spelling: "دلِ" }]);
+    }
+    // A silent ہ takes the hamza in its place (Ghalib).
+    const heh = "سینہ شمشیر سے باہر ہے دم شمشیر کا";
+    const pinned = { metre: "ramal-musamman-mahzuf" };
+    const plain = texts(engine.scanPoem([heh], pinned));
+    expect(plain?.[0]).toStartWith("سینۂ شمشیر");
+    expect(texts(engine.scanPoem([heh.replace("سینہ", `سینہ${ZWNJ}`)], pinned))).toEqual(plain);
+  });
+
   test("R-ISL-050: the mark a word takes: hamza on a silent ہ, else zer", () => {
     const first = ghalib.find((g) => g.lines[0]?.startsWith("نقش فریادی"));
     const bare = (first?.lines ?? []).map((l) => unmarkLine(l).text);

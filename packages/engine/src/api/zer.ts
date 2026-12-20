@@ -36,6 +36,12 @@ function joinsIzafat(lex: Lexicon, key: string): boolean {
 }
 
 /**
+ * The word as typed, less a ZWNJ or other invisible character at its end: it
+ * joins nothing there (R-TOK-010, R-NRM-031).
+ */
+const unjoined = (w: WordAnalysis): string => w.surface.replace(/\p{Cf}+$/u, "");
+
+/**
  * The words of a line that may lack the mark: no mark is typed on the last
  * letter, the letter takes one (after ا, و and ے izafat is a letter of its
  * own, and ں would be a ن), and this word and the next both take izafat with
@@ -49,7 +55,7 @@ export function mayLackZer(lex: Lexicon, line: Pick<LineResult, "input" | "words
     const next = words[i + 1];
     return (
       next !== undefined &&
-      /[^\P{L}اآوےںؤئۂۓ]$/u.test(w.surface) &&
+      /[^\P{L}اآوےںؤئۂۓ]$/u.test(unjoined(w)) &&
       takes[i] === true &&
       takes[i + 1] === true &&
       // \p{Cf}: direction marks and the like, which no reader sees.
@@ -89,7 +95,9 @@ export function missingOn(
     const word = scanned[i] ?? -1;
     const w = words[word];
     if (!w || !edge?.rules.includes(IMPLIED_RULE)) return [];
-    return [{ word, spelling: marked(w.surface, w.key, w.readings[edge.reading]?.weights ?? "") }];
+    return [
+      { word, spelling: marked(unjoined(w), w.key, w.readings[edge.reading]?.weights ?? "") },
+    ];
   });
 }
 

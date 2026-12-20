@@ -429,12 +429,12 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Status | proposed |
 | Profiles | improved (parity deletes it, R-NRM-900) |
 | Source | Unicode appendix. |
-| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. |
+| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. The cross-word rules (R-CRW-*), which read a word's last letter and mark, read the word without it, and so does the missing-zer hint (R-ISL-050). |
 | Applies | Every occurrence. |
-| Effect | The compound splitter (R-LEX-030) tries this boundary first. |
+| Effect | The compound splitter (R-LEX-030) tries this boundary first. At the end of a word it does not change the reading. |
 | Cost | None. |
 | Examples | دل‌نشیں is one token; the split دل + نشیں is tried first. |
-| Tests | `packages/engine/test/tokenise.test.ts`; names contain `R-TOK-010`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; `packages/data/test/zwnj.test.ts` and `packages/data/test/missing-zer.test.ts` (through the engine, #211); names contain `R-TOK-010`. |
 
 #### R-TOK-020 Urdu punctuation separates tokens
 
@@ -1177,7 +1177,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | Handbook §3.2: izafat is "borrowed from Persian", stands "between two nouns" or "between a noun and an adjective", and is "commonly used both with Persian nouns and names and with Arabic ones as well". That a hint is worth giving, and its limits, are Zihaf's own, set on the measurements below. `packages/engine/src/api/zer.ts`. |
 | Statement | When a line is off the poem's metre, and would be in it with an izafat mark the text leaves out, the result says which word may lack one. |
 | Applies | A poem scan, not in free verse. With a metre (the poem's or a pin), each line off it is tried against that family, or against the pin alone. Without one, the poem's metre is chosen as in R-POEM-010 from the lines read with the marks they may lack, and a hint is given only if its margin is clear. A line may lack at most two marks. A word may lack one if it is not the line's last, its last letter is typed bare and is not ا, آ, و, ے, ۓ, ں, ؤ, ئ or ۂ, and both it and the next word are in the lexicon with a Persian or Arabic origin, one that came through them (Turkish, Greek, Hebrew, Pahlavi, Avestan), or no origin but *unknown*. Nothing but space stands between the two. The و that joins two words is neither. A line that fits only on an unlikely guess of a word (R-RNK-040) is not used. |
-| Effect | `missingZer` gives the metre and, for each line, the words as they would be spelt and the line's text with the marks in it. The mark is a hamza on a silent ہ (قطرۂ), else a zer (راہِ). A ہ is silent when the reading ends flexible, the word has more than two letters and no ا stands before it. **It is a hint and not a reading:** no level, match, metre or outlier depends on it, nothing is added to the lexicon, and the text changes only if the writer asks. |
+| Effect | `missingZer` gives the metre and, for each line, the words as they would be spelt and the line's text with the marks in it. The mark is a hamza on a silent ہ (قطرۂ), else a zer (راہِ). A ہ is silent when the reading ends flexible, the word has more than two letters and no ا stands before it. A ZWNJ typed at the word's end is left out of the spelling. **It is a hint and not a reading:** no level, match, metre or outlier depends on it, nothing is added to the lexicon, and the text changes only if the writer asks. |
 | Cost | 8 for each mark, as for an edit (R-ISL-010), so the fewest marks come first. Not learned, and never part of a scan's cost. |
 | Examples | اے آفتاب حب وطن تو کدھر ہے آج: حبِ. دل ناداں (B13) pinned to khafif: دلِ. With no metre, a lone line gets no hint. |
 | Limits | The lexicon has no parts of speech (#97), so the rule goes by origin, and by the metre. Some lines broken in another way can be mended by a zer that makes no sense, and then the hint is wrong. A few words of Persian or Arabic origin that seldom take izafat (کہ, ہر, یعنی) can be named. Words of no recorded origin (plurals, variations) are left out, so some missing marks are not found. |
