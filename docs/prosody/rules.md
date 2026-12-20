@@ -612,13 +612,13 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (parity); decided for the improved profile (A1, 17 Dec 2026) and built there |
+| Status | legacy-only (parity); decided for the improved profile (A1, 17 Dec 2026) and built there behind `loanFinalShort`, off by default until its cost is learned (#33; decided 20 Dec 2026) |
 | Profiles | both |
 | Source | `Scansion.cs:457–518` (lexicon words), `:3677–3687` (heuristic words). Against the exception: Thiesen §298 and §301, handbook §2.2, Faruqi 6.18.1.3. |
 | Statement | A word-final `=` or `x` after ا ی ے و ہ ؤ becomes `x`. It stays `=` if the word is Arabic and ends in ا or ی, or Persian and ends in ا, and was not derived (R-LEX-020). |
 | Applies | Every reading ending in a long vowel letter. The language is that of any `mastertable` row found for the word so far (`Scansion.cs:1742`); plural and variation rows have none of their own. Thiesen lets every final long vowel be short; the handbook keeps a few loanwords always long (رہا "released"). Both find it rarer in Persian and Arabic loanwords than in native words; they differ on loanwords in ی (rare in Thiesen, almost always possible in the handbook). Decided for the improved profile, because the sources describe a tendency: no ban, and a higher cost for these loanwords. Parity keeps legacy's ban. |
 | Effect | Last weight `x` or `=`. |
-| Cost | Parity: 0. Improved: the exception becomes a cost instead of a ban (A1): a reading the ban kept long also gets its final short at `wgt.loan_final_short`. A native word's final stays `x` at no cost, since the sources find shortening as common as not there (Thiesen §301). |
+| Cost | Parity: 0. Improved, with `loanFinalShort` on (off by default, so the default keeps legacy's ban): the exception becomes a cost instead of a ban (A1): a reading the ban kept long also gets its final short at `wgt.loan_final_short`. A native word's final stays `x` at no cost, since the sources find shortening as common as not there (Thiesen §301). |
 | Examples | راجا `=x`; دنیا (Arabic) `==` *(oracle: both shown as `==`)*. Negative: دل is not affected. |
 | Tests | WP-ENG-03; names contain `R-WGT-020`. Improved: `packages/engine/src/lexicon/reading-rules.ts`, switch `loanFinalShort`, off by default until its cost is learned (#33); `packages/data/test/reading-rules.test.ts`. In the artefact a reading the ban kept is one of three letters or more ending in `=` after ا or ی; rows from legacy's exceptions table and R-LEX-060's extra reading are left alone. |
 
