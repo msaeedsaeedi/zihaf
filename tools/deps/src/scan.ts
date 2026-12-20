@@ -80,9 +80,8 @@ async function workspaceOf(root: string, dir: string): Promise<Workspace | undef
 }
 
 /**
- * The Astro files under a workspace, as repo-relative paths. A folder with
- * its own package.json is a nested project, not part of the workspace, and
- * is not descended into.
+ * The Astro files under a workspace, as repo-relative paths. The committed
+ * evidence is skipped, as in cruiser-config.ts.
  */
 async function astroFiles(root: string, dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -92,7 +91,7 @@ async function astroFiles(root: string, dir: string): Promise<string[]> {
       const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
       if (entry.isDirectory()) {
         if (SKIPPED_DIRS.has(entry.name)) continue;
-        if (await readManifest(join(root, dir, child))) continue;
+        if (`${dir}/${child}` === "docs/evidence") continue;
         await walk(child);
       } else if (entry.isFile() && entry.name.endsWith(".astro")) {
         out.push(`${dir}/${child}`);
@@ -130,9 +129,11 @@ export async function scanRepository(root: string): Promise<RepositoryCheck> {
     root,
     workspaces.map((w) => w.dir),
   );
+  const files = [...astro.map((f) => f.path), ...cruised.files];
+  if (files.length === 0) throw new Error(`no source file found under ${root}`);
   return {
     violations: [...checkWorkspaces(workspaces, astro), ...cruised.violations],
     workspaces: workspaces.length,
-    files: [...astro.map((f) => f.path), ...cruised.files],
+    files,
   };
 }

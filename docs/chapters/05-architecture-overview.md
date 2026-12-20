@@ -75,12 +75,12 @@ Dependency rules. `bun run check` enforces them through `lint:deps`, in the pack
 - **dependency-cruiser** checks every import in the TypeScript and JavaScript files, type-only imports included, by the file it resolves to. An import that does not resolve fails.
 - **A script of ours** checks what dependency-cruiser does not read: the dependencies in each `package.json`, the imports in Astro files, and that every workspace is in the table, so a new package is classified when it is added.
 
-Both cover rules 1 to 4 and 6, and that packages import each other by name, never by relative path (AGENTS.md). Neither sees the use of globals, or a path computed at run time. Build output and `docs/evidence/` are not read.
+Both cover rules 1 to 4 and 6, and that packages import each other by name, never by relative path (AGENTS.md). Neither sees the use of globals, a path computed at run time, or a path that is not in an import, as in `new URL("…", import.meta.url)`. Build output and `docs/evidence/` are not read.
 
 1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs (globals are not checked). Inside it, the readable *shell* may use the optimised *kernel*, never the reverse: a kernel file may import only kernel files. The engine's tests may import `fast-check` and the modules of Bun and Node.
 2. The build scripts in `@zihaf/data` reuse the engine's shell, so keys are normalised and weights computed by the same code that reads them. `@zihaf/data` depends on the engine and on no npm package; its tests may import `fast-check`.
 3. Applications (`web`, `worker`, `cli`) depend on the engine and data, never on each other. One exception is named: a test in `apps/web` may import `@zihaf/worker/report`, and nothing else of the Worker, to check the form's payload against the Worker's own schema. Code outside the tests may not.
 4. Nothing depends on `tools/*` or `apps/*`, and tools depend on the engine and data only. The original C\# code is not vendored: the oracle image fetches it from upstream at the pinned commit (`058fcd6`), so the repository holds no Aruuz source (`NOTICE`).
-   Shared code that a tool and an application both need goes in a package they may use, as the DevTools client did: it is `@zihaf/data/cdp`, used by `apps/web` (performance runs) and `tools/review` (print). It stays out of the npm release (#194).
+   Shared code that a tool and an application both need goes in a package they may use, as the DevTools client did: it is `@zihaf/data/cdp`, used by `apps/web` (performance runs) and `tools/review` (print). It is to stay out of the npm release (#194).
 5. Sources use only erasable TypeScript syntax, so Bun and Node run them without a build. Published packages are compiled once to ESM with declarations.
 6. `research` depends on `@zihaf/docs` only, for its Docker helper (`docs/docker`). `docs` depends on nothing.

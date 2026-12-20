@@ -104,7 +104,8 @@ export const FORBIDDEN: readonly IForbiddenRuleType[] = [
   },
   {
     name: "resolvable",
-    comment: "the import does not resolve, so the rules cannot be checked for it",
+    comment:
+      "the import does not resolve: the package is not declared in package.json, not installed, or does not export it",
     severity: "error",
     from: {},
     to: { couldNotResolve: true },

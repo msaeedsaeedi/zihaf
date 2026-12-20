@@ -52,6 +52,13 @@ const BAD: Readonly<Record<string, readonly [source: string, rule: string]>> = {
   "apps/cli/src/bad-tool.ts": ['import "@zihaf/review";', "rule-3"],
   "apps/web/src/bad-dynamic.ts": ['export const m = import("@zihaf/worker/app");', "rule-3"],
   "apps/web/src/bad-reexport.ts": ['export { x } from "@zihaf/worker/app";', "rule-3"],
+  "apps/web/src/bad-star.ts": ['export * from "@zihaf/worker/app";', "rule-3"],
+  "apps/web/src/bad-require.ts": ['require("@zihaf/worker/app");', "rule-3"],
+  "apps/web/src/bad-equals.ts": [
+    'import a = require("@zihaf/worker/app"); export { a };',
+    "rule-3",
+  ],
+  "apps/web/src/bad-common.cjs": ['require("@zihaf/worker/app");', "rule-3"],
   "apps/web/src/bad-type.ts": ['import type { T } from "@zihaf/worker/app";', "rule-3"],
   "apps/web/src/bad-type-inline.ts": ['export let t: import("@zihaf/worker/app").T;', "rule-3"],
   "apps/web/src/bad-type-midline.ts": [

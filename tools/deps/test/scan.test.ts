@@ -98,26 +98,45 @@ describe("scanRepository on a repository on disk", () => {
     }
   });
 
-  test("skips the Astro files of build output and nested projects", async () => {
+  test("skips the Astro files of build output and evidence, not of a nested project", async () => {
     const root = await mkdtemp(join(tmpdir(), "zihaf-deps-"));
     const bad = '---\nimport "@zihaf/nope";\n---\n';
     try {
       await writeTree(root, {
-        "package.json": JSON.stringify({ workspaces: ["apps/*"] }),
+        "package.json": JSON.stringify({ workspaces: ["apps/*", "docs"] }),
         "apps/web/package.json": MANIFEST("@zihaf/web"),
         "apps/web/src/index.astro": "<p>ok</p>\n",
         "apps/web/dist/x.astro": bad,
         "apps/web/node_modules/x/x.astro": bad,
-        "apps/web/spike/package.json": MANIFEST("spike"),
-        "apps/web/spike/x.astro": bad,
+        "apps/web/nested/package.json": MANIFEST("nested"),
+        "apps/web/nested/x.astro": bad,
+        "docs/package.json": MANIFEST("@zihaf/docs"),
+        "docs/evidence/spike/x.astro": bad,
       });
       const { violations, files } = await scanRepository(root);
-      expect(violations).toEqual([]);
-      expect(files).toEqual(["apps/web/src/index.astro"]);
+      expect(violations.map((v) => v.file)).toEqual(["apps/web/nested/x.astro"]);
+      expect(files.toSorted()).toEqual(["apps/web/nested/x.astro", "apps/web/src/index.astro"]);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
   });
+});
+
+test("a run that reads no source file is an error, not a pass", async () => {
+  const root = await mkdtemp(join(tmpdir(), "zihaf-deps-"));
+  try {
+    await writeTree(root, {
+      "package.json": JSON.stringify({ workspaces: ["packages/*"] }),
+      "packages/engine/package.json": MANIFEST("@zihaf/engine"),
+    });
+    const outcome = await scanRepository(root).then(
+      () => "passed",
+      (error: unknown) => String(error),
+    );
+    expect(outcome).toContain("no source file");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 describe("scanRepository on this repository", () => {
