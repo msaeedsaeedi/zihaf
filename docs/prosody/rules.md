@@ -83,7 +83,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | ID | Title | Status | Source | Question |
 |---|---|---|---|---|
 | R-WGT-010 | Syllable shapes to weights (`assignCode`) | legacy-only | `Scansion.cs:409–456`, `:668–1516` | – |
-| R-WGT-020 | Final long vowel is flexible unless Arabic, or Persian ending in alif | legacy-only (parity); decided (improved): a cost by origin, not a ban; built (switch `loanFinalShort`) | `Scansion.cs:457–518`, `:3677–3687`; Thiesen §298–301; handbook §2.2; Faruqi 6.18.1.3 | A1 |
+| R-WGT-020 | Final long vowel is flexible unless Arabic, or Persian ending in alif | legacy-only (parity); decided (improved): a cost by origin, not a ban; built (switch `loanFinalShort`, off by default, #33) | `Scansion.cs:457–518`, `:3677–3687`; Thiesen §298–301; handbook §2.2; Faruqi 6.18.1.3 | A1 |
 | R-WGT-030 | Final consonant cluster (دوست `=-`, never `==`) | confirmed (legacy has no general rule) | Handbook §4.2; Thiesen §39; Faruqi 6.18.2.5 | A9 |
 | R-WGT-040 | Overlong syllables | legacy-only | `Scansion.cs:444–451`, `:698–1516` | A9 |
 | R-WGT-050 | Noon ghunna adds no weight; ں-final variant of a ن entry | legacy-only (ں, and ن with jazm); variant proposed | `Scansion.cs:413–414`, `:521–667`, `:1884–1920` | – |
@@ -620,7 +620,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | Last weight `x` or `=`. |
 | Cost | Parity: 0. Improved: the exception becomes a cost instead of a ban (A1): a reading the ban kept long also gets its final short at `wgt.loan_final_short`. A native word's final stays `x` at no cost, since the sources find shortening as common as not there (Thiesen §301). |
 | Examples | راجا `=x`; دنیا (Arabic) `==` *(oracle: both shown as `==`)*. Negative: دل is not affected. |
-| Tests | WP-ENG-03; names contain `R-WGT-020`. Improved: `packages/engine/src/lexicon/reading-rules.ts`, switch `loanFinalShort`; `packages/data/test/reading-rules.test.ts`. In the artefact a reading the ban kept is one of three letters or more ending in `=` after ا or ی; rows from legacy's exceptions table and R-LEX-060's extra reading are left alone. |
+| Tests | WP-ENG-03; names contain `R-WGT-020`. Improved: `packages/engine/src/lexicon/reading-rules.ts`, switch `loanFinalShort`, off by default until its cost is learned (#33); `packages/data/test/reading-rules.test.ts`. In the artefact a reading the ban kept is one of three letters or more ending in `=` after ا or ی; rows from legacy's exceptions table and R-LEX-060's extra reading are left alone. |
 
 #### R-WGT-030 Final consonant cluster
 

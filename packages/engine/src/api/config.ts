@@ -47,7 +47,8 @@ export interface EngineConfig {
    * the closed lists of monosyllables (R-LEX-050, `wgt.flex_unlisted`,
    * `wgt.short_listed_long`) and the short final of an Arabic or Persian
    * word (R-WGT-020, `wgt.loan_final_short`). Each is a switch measured on
-   * and off (ADR-028).
+   * and off (ADR-028). The loanword short is off by default until WP-ENG-09
+   * learns its cost (#33); decided by the maintainer, 20 Dec 2026.
    */
   readonly flexLists: boolean;
   readonly loanFinalShort: boolean;
@@ -67,7 +68,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
   lookupNoonVariant: true,
   lookupModel: true,
   flexLists: true,
-  loanFinalShort: true,
+  loanFinalShort: false,
   costs: DEFAULT_COSTS,
 };
 
