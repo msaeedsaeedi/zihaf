@@ -544,6 +544,8 @@ export function createEngine(
       compound: c.lookupCompound,
       noonVariant: c.lookupNoonVariant,
       model: c.lookupModel,
+      lists: c.flexLists,
+      loanShort: c.loanFinalShort,
     };
     for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];

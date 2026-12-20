@@ -42,6 +42,15 @@ export interface EngineConfig {
    * (R-G2P-001, WP-ENG-10), when the engine was given a model artefact.
    */
   readonly lookupModel: boolean;
+  /**
+   * Improved profile, reading rules on a word's own lexicon rows (WP-ENG-16):
+   * the closed lists of monosyllables (R-LEX-050, `wgt.flex_unlisted`,
+   * `wgt.short_listed_long`) and the short final of an Arabic or Persian
+   * word (R-WGT-020, `wgt.loan_final_short`). Each is a switch measured on
+   * and off (ADR-028).
+   */
+  readonly flexLists: boolean;
+  readonly loanFinalShort: boolean;
   /** Improved profile: the ranking costs (R-RNK-010..030, WP-ENG-09). */
   readonly costs: Costs;
 }
@@ -57,6 +66,8 @@ export const DEFAULT_CONFIG: EngineConfig = {
   lookupCompound: true,
   lookupNoonVariant: true,
   lookupModel: true,
+  flexLists: true,
+  loanFinalShort: true,
   costs: DEFAULT_COSTS,
 };
 
@@ -77,7 +88,14 @@ export function resolveConfig(
     throw new RangeError(`config: profile ${JSON.stringify(c.profile)}`);
   if (!(LANGUAGES as readonly string[]).includes(c.language))
     throw new RangeError(`config: language ${JSON.stringify(c.language)}`);
-  for (const k of ["lookupDerived", "lookupCompound", "lookupNoonVariant", "lookupModel"] as const)
+  for (const k of [
+    "lookupDerived",
+    "lookupCompound",
+    "lookupNoonVariant",
+    "lookupModel",
+    "flexLists",
+    "loanFinalShort",
+  ] as const)
     if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
   checkCosts(c.costs);
   whole(c.islahBudget, 0, "islahBudget");
@@ -129,6 +147,8 @@ export function configHash(c: EngineConfig): string {
       c.lookupCompound,
       c.lookupNoonVariant,
       c.lookupModel,
+      c.flexLists,
+      c.loanFinalShort,
       canonicalCosts(c.costs),
     ]),
   );

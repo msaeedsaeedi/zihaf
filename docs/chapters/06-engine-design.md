@@ -104,6 +104,17 @@ Each word gets a list of readings, in the same source order as legacy (R-LEX-001
 
 The sources mostly bring more lines into checking. Among checked lines, Ghalib's acceptance stays near 97% and the broken set's near 25%. With both sources on, a split at any cut, one-letter parts included, gave 76.5% of Ghalib against 73.8%, but fitted only 95.6% of its checked lines against 96.9%, so parts are at least two letters. These numbers are from before the unknown-word model (below), which reads what is left.
 
+**Reading rules on the lexicon's rows** (WP-ENG-16, #110). The artefact keeps legacy's weights; `readingRules` (`packages/engine/src/lexicon/reading-rules.ts`) reprices a word's own rows at lookup time, in the improved profile only. The closed lists of monosyllables (R-LEX-050, switch `flexLists`) replace a listed word's readings: a flexible word stays `x`{.wt}, an always-short or always-long word gets its listed weight, and a reading a source allows at the margin is added at a cost (`wgt.short_listed_long`, `wgt.long_listed_short`); an unlisted two-letter word in a vowel letter is long, and short at `wgt.flex_unlisted`. The short final of a word legacy keeps long because it is Arabic or Persian (R-WGT-020, switch `loanFinalShort`) is added at `wgt.loan_final_short`. R-LEX-060's extra reading costs `lex.alif_final`. Each cost stays at the floor of 1 until the learner counts it (#33). Both switches are on by default, accepted on these numbers (`zihaf bench --variant`, ADR-028; Ghalib's labelled development lines, by family):
+
+| Improved, reading rules | Ghalib *fits* | differential *fits* | broken *fits* | right family, first match |
+|---|--:|--:|--:|--:|
+| both off | 96.2% | 87.8% | 23.6% | 89.4% |
+| lists only | 96.2% | 87.8% | 23.6% | 91.2% |
+| loanword short only | 96.6% | 88.4% | 26.0% | 89.7% |
+| both on | 96.6% | 88.4% | 26.2% | 91.5% |
+
+The lists mostly change ranking: the right family comes first on 1.8 points more of Ghalib's lines. The loanword short brings lines into fitting, and some broken ones too. The broken set is lines legacy rejects, and legacy's ban is what this rule lifts. Of the 15 broken lines it admits, 8 fit only Hindi, zamzama or kamil metres; the whole-ghazal metre is unchanged (98.8%). A word in final ں is left alone: its final is long by the nasal (R-WGT-050), not by the ban. A cost cannot change which lines fit, so costs of 3, 5 and 8 gave the same acceptance.
+
 **Reading priors.** Every reading carries an integer prior cost, learned like a licence cost (@sec-ranking). Where the metre cannot choose between two readings, only the prior can; Tiryaki's ablation lost 49 points of full-line accuracy with flat priors [@R37].
 
 **Closed lists are reviewed data:** flexible monosyllables (بھی، تو، کا، کی، ہے…), always-long words (تا، گو، یا، کیا) and always-short words (بہ، کہ، نہ), the final cluster rule (دوست `=-`{.wt}, never `==`{.wt}), optional tashdid, spelling variants as costed readings (ایک/اک, میرا/مرا, وہاں/واں), glides (ہوئی `-x`{.wt}), silent و after خ, and an exceptions table. Defaults follow the handbook [@R1]. Other published sources agree with it on the cluster rule, glides and silent و, and disagree on whether کہ may be long; the maintainer decided on short, with a costed long reading, not built yet (#110) (`docs/evidence/prosody-answers.md`, A9, A10); a spelling variant such as ایک for اک is read short at a cost (A6), not built yet (#110).

@@ -68,7 +68,18 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
   test("the configuration hash does not depend on the order of the cost fields", () => {
     const shuffled = {
       metrePrior: { rare: 0, occasional: 0, common: 0 },
-      lookup: { tashdidDropped: 1, model: 1, noonVariant: 1, compound: 1, derived: 1 },
+      lookup: {
+        loanFinalShort: 1,
+        shortListedLong: 1,
+        longListedShort: 1,
+        flexUnlisted: 1,
+        alifFinal: 1,
+        tashdidDropped: 1,
+        model: 1,
+        noonVariant: 1,
+        compound: 1,
+        derived: 1,
+      },
       metre: { hindiSplit: 1, caesuraShort: 1, finalShort: 1 },
       licence: { alifWasl: 1, atafLong: 1, izafatLong: 1 },
     };

@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// WP-ENG-16 (#110): the improved profile's final-vowel reading rules on the
+// lexicon's own rows. The expected readings come from the decisions in
+// docs/evidence/prosody-answers.md (A1, A9, A10) and the lists of handbook
+// §2.1 with Thiesen §293, not from the code: R-LEX-050's closed lists,
+// R-WGT-020's short final of a loanword at a cost, R-LEX-060's cost.
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  checkCosts,
+  createEngine,
+  DEFAULT_CONFIG,
+  FLOOR_COSTS,
+  type LookupCosts,
+  type LookupSwitches,
+  lookupImproved,
+  resolveConfig,
+} from "@zihaf/engine";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
+import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
+import { built, ROOT, rows } from "./dictionaries.ts";
+
+const OFF: LookupSwitches = {
+  derived: true,
+  compound: true,
+  noonVariant: true,
+  model: false,
+  lists: false,
+  loanShort: false,
+};
+const LISTS: LookupSwitches = { ...OFF, lists: true };
+const LOAN: LookupSwitches = { ...OFF, loanShort: true };
+// Distinct costs, so a test shows which one a reading pays.
+const COSTS: LookupCosts = {
+  ...FLOOR_COSTS.lookup,
+  alifFinal: 2,
+  flexUnlisted: 3,
+  shortListedLong: 4,
+  loanFinalShort: 5,
+  longListedShort: 6,
+};
+const look = (key: string, sw: LookupSwitches) =>
+  lookupImproved(built, { key, joins: [] }, sw, COSTS).readings.map((r) => [r.weight, r.cost]);
+
+describe("R-LEX-050: closed lists of monosyllables (handbook §2.1, Thiesen §293, A10)", () => {
+  test("R-LEX-050 کہ and نہ are short, with the long reading at a cost", () => {
+    expect(look("کہ", LISTS)).toEqual([
+      ["-", 0],
+      ["=", 4],
+    ]);
+    expect(look("نہ", LISTS)).toEqual([
+      ["-", 0],
+      ["=", 4],
+    ]);
+  });
+
+  test("R-LEX-050 پہ is short, and long at a cost (the handbook's glossary has it flexible)", () => {
+    expect(look("پہ", LISTS)).toEqual([
+      ["-", 0],
+      ["=", 4],
+    ]);
+  });
+
+  test("R-LEX-050 بہ and چھ are always short", () => {
+    for (const k of ["بہ", "چھ"]) expect(look(k, LISTS)).toEqual([["-", 0]]);
+  });
+
+  test("R-LEX-050 تا is always long", () => {
+    expect(look("تا", LISTS)).toEqual([["=", 0]]);
+  });
+
+  test("R-LEX-050 گو, یا, واں and یاں are long, and short only at wgt.long_listed_short", () => {
+    for (const k of ["گو", "یا", "واں", "یاں"])
+      expect(look(k, LISTS)).toEqual([
+        ["=", 0],
+        ["-", 6],
+      ]);
+  });
+
+  test("R-LEX-050 a listed flexible word stays flexible at no cost", () => {
+    for (const k of ["بھی", "کی", "ہے", "میں", "ہیں", "کو", "یوں"])
+      expect(look(k, LISTS)).toEqual([["x", 0]]);
+  });
+
+  test("R-LEX-050 an unlisted two-letter word is long, and short only at wgt.flex_unlisted", () => {
+    for (const k of ["جا", "پا", "ما"])
+      expect(look(k, LISTS)).toEqual([
+        ["=", 0],
+        ["-", 3],
+      ]);
+  });
+
+  test("R-LEX-050 a longer word or a closed one is not touched", () => {
+    for (const k of ["دل", "رہا", "دنیا", "ساقی"]) expect(look(k, LISTS)).toEqual(look(k, OFF));
+  });
+
+  test("R-LEX-050 off, the readings are the lexicon's as they are", () => {
+    // Legacy's exceptions table and rows give کہ both readings free, تا
+    // also flexible (Scansion.cs:682–697 and the exceptions table).
+    expect(look("کہ", OFF)).toEqual([
+      ["-", 0],
+      ["x", 0],
+    ]);
+    expect(look("تا", OFF)).toEqual([
+      ["=", 0],
+      ["x", 0],
+    ]);
+    expect(look("جا", OFF)).toEqual([["x", 0]]);
+  });
+});
+
+describe("R-WGT-020: a loanword's final long vowel may be short, at a cost (A1)", () => {
+  test("R-WGT-020 دنیا, دریا and ساقی get the short final at wgt.loan_final_short", () => {
+    expect(look("دنیا", LOAN)).toEqual([
+      ["==", 0],
+      ["=-", 5],
+    ]);
+    expect(look("دریا", LOAN)).toEqual([
+      ["==", 0],
+      ["=-", 5],
+    ]);
+    expect(look("ساقی", LOAN)).toEqual([
+      ["==", 0],
+      ["=-", 5],
+    ]);
+  });
+
+  test("R-WGT-020 خدا (Persian in ا) and تمنا's every reading get it too", () => {
+    expect(look("خدا", LOAN)).toEqual([
+      ["-=", 0],
+      ["--", 5],
+    ]);
+    expect(look("تمنا", LOAN)).toEqual([
+      ["-==", 0],
+      ["==", 0],
+      ["-=-", 5],
+      ["=-", 5],
+    ]);
+  });
+
+  test("R-WGT-020 a native word, already flexible, and a consonant-final word are not touched", () => {
+    for (const k of ["رہا", "دل", "دوست"]) expect(look(k, LOAN)).toEqual(look(k, OFF));
+  });
+
+  test("R-WGT-020 a word in final ں is long by the nasal, not the ban, and is not touched", () => {
+    // زمیں (Persian), نشاں, گماں end `=` from the ں (R-WGT-050), whatever the language.
+    for (const k of ["زمیں", "نشاں", "گماں"]) expect(look(k, LOAN)).toEqual(look(k, OFF));
+  });
+
+  test("R-WGT-020 off, legacy's ban stands", () => {
+    expect(look("دنیا", OFF)).toEqual([["==", 0]]);
+  });
+
+  test("R-WGT-020 a row from legacy's exceptions table keeps its readings", () => {
+    // گو, تا: listed long words, not loanword finals; the table is reviewed by hand.
+    expect(look("گو", LOAN)).toEqual([["=", 0]]);
+  });
+});
+
+describe("R-LEX-060: the extra reading of a three-letter word in final alif costs lex.alif_final (A9)", () => {
+  test("R-LEX-060 اچھا's extra reading pays the cost, its own does not", () => {
+    for (const sw of [OFF, LISTS, LOAN])
+      expect(look("اچھا", sw)).toEqual([
+        ["=x", 0],
+        ["-=", 2],
+      ]);
+  });
+
+  test("R-LEX-060 an extra reading another row also gives is free", () => {
+    // کیا has `-=` from legacy's exceptions table as well (rules.md R-LEX-060).
+    expect(look("کیا", OFF)).toContainEqual(["-=", 0]);
+  });
+});
+
+describe("WP-ENG-16: the switches and costs are engine configuration", () => {
+  const catalogue: unknown = JSON.parse(
+    JSON.stringify(
+      catalogueArtefact(
+        readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")),
+        readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
+      ),
+    ),
+  );
+  const engine = createEngine({ lexicon: encodeLexicon(keyReadings(rows)).bytes, catalogue });
+
+  test("a non-boolean switch is refused", () => {
+    for (const k of ["flexLists", "loanFinalShort"] as const)
+      expect(() => resolveConfig(DEFAULT_CONFIG, { [k]: 1 as unknown as boolean })).toThrow(
+        `${k} must be true or false`,
+      );
+  });
+
+  test("the new costs have a floor of 1 and are required", () => {
+    expect(FLOOR_COSTS.lookup).toMatchObject({
+      alifFinal: 1,
+      flexUnlisted: 1,
+      shortListedLong: 1,
+      longListedShort: 1,
+      loanFinalShort: 1,
+    });
+    const { alifFinal: _, ...missing } = FLOOR_COSTS.lookup;
+    expect(() => checkCosts({ ...FLOOR_COSTS, lookup: missing })).toThrow("costs.lookup must have");
+    expect(() =>
+      checkCosts({ ...FLOOR_COSTS, lookup: { ...FLOOR_COSTS.lookup, loanFinalShort: 0 } }),
+    ).toThrow("costs.lookup.loanFinalShort must be a whole number from 1");
+  });
+
+  test("the scan reads through the switches, and each changes the configuration hash", () => {
+    const on = engine.scanLine("دنیا", { loanFinalShort: true, flexLists: true });
+    const off = engine.scanLine("دنیا", { loanFinalShort: false, flexLists: false });
+    expect(on.words[0]?.readings.map((r) => [r.weights, r.rules])).toEqual([
+      ["==", []],
+      ["=-", ["R-WGT-020"]],
+    ]);
+    expect(off.words[0]?.readings.map((r) => r.weights)).toEqual(["=="]);
+    expect(on.versions.config).not.toBe(off.versions.config);
+    const lists = engine.scanLine("کہ", { flexLists: true });
+    expect(lists.words[0]?.readings.map((r) => [r.weights, r.rules])).toEqual([
+      ["-", ["R-LEX-050"]],
+      ["=", ["R-LEX-050"]],
+    ]);
+    expect(lists.versions.config).not.toBe(
+      engine.scanLine("کہ", { flexLists: false }).versions.config,
+    );
+  });
+});
