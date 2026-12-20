@@ -28,6 +28,7 @@ const SWITCHES = {
   loanShort: false,
   finalCluster: false,
   spelling: false,
+  hehAspirate: false,
 };
 
 describe("R-WGT-090: a split cut by its weights", () => {

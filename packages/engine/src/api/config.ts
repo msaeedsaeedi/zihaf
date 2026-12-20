@@ -59,6 +59,11 @@ export interface EngineConfig {
    */
   readonly finalCluster: boolean;
   readonly spellingVariants: boolean;
+  /**
+   * Improved profile: a word typed with ه (U+0647), an Arabic keyboard's one
+   * letter for ہ and ھ, is read as both (R-NRM-013, `lex.heh_aspirate`).
+   */
+  readonly hehAspirate: boolean;
   /** Improved profile: the ranking costs (R-RNK-010..030, WP-ENG-09). */
   readonly costs: Costs;
 }
@@ -78,6 +83,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
   loanFinalShort: false,
   finalCluster: true,
   spellingVariants: true,
+  hehAspirate: true,
   costs: DEFAULT_COSTS,
 };
 
@@ -107,6 +113,7 @@ export function resolveConfig(
     "loanFinalShort",
     "finalCluster",
     "spellingVariants",
+    "hehAspirate",
   ] as const)
     if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
   checkCosts(c.costs);
@@ -163,6 +170,7 @@ export function configHash(c: EngineConfig): string {
       c.loanFinalShort,
       c.finalCluster,
       c.spellingVariants,
+      c.hehAspirate,
       canonicalCosts(c.costs),
     ]),
   );

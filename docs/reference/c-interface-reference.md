@@ -33,6 +33,7 @@
 | `loanFinalShort` | improved profile: the final long vowel that legacy keeps long in an Arabic or Persian word may be short, at `wgt.loan_final_short` (R-WGT-020); off until its cost is learned (#33) | false |
 | `finalCluster` | improved profile: a lexicon row whose final cluster after a long vowel is marked with a jazm ends `=-` (R-WGT-030) | true |
 | `spellingVariants` | improved profile: ایک, میرا, تیرا and the inflected forms are also read as اک, مرا, ترا, at `lex.spelt_full` (R-LEX-040) | true |
+| `hehAspirate` | improved profile: a word typed with ه (U+0647) after a letter that forms an aspirate is read with ہ and with ھ, the ھ spelling at `lex.heh_aspirate` where both are words (R-NRM-013) | true |
 | `costs` | improved profile: ranking costs, `{licence, metre, lookup, metrePrior}` (R-RNK-010, R-RNK-030); licences 1–8, metre prior 0–8; `FLOOR_COSTS` for the ablation with every cost flat | `CROSS_POET_COSTS` (learned, WP-ENG-09) |
 
 `traceImproved(text, overrides)` returns the improved scan's lattice and metre matches for cost learning (WP-ENG-09). It is not an operation and no channel exposes it.

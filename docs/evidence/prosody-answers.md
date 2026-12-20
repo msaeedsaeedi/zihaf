@@ -363,7 +363,7 @@ Not part of this work. Part D (qafiya) is after v1 and belongs to WP-ENG-17 (#19
 - Modern spelling keeps them apart. Thiesen §274 (pp. 183–184, scans 209–210): ھ marks aspiration and ہ a separate consonant, as in پھل "fruit" and پہل "side".
 - Older spelling does not. Handbook §1.2: "Older texts often use a simple h" (ہ) for both. Platts §1, rem. b (p. 8, scan 32): the distinction "is not generally regarded in India".
 
-So no rule on letters can choose; the word has to. ه stays ہ with a diagnostic. Trying the ھ spelling when the ہ spelling is not a word is not built (#110).
+So no rule on letters can choose; the word has to. ه stays ہ with a diagnostic. **Decided by the maintainer, 20 December 2026:** in the improved profile a typed ه is tried as ھ too, always, not only where the ہ spelling is no word, since بهی, پهر and گهر spell words both ways; at a cost where both are words. Built (#110); measured in `typed-heh.md`.
 
 Handbook §1.2 names 11 consonants that commonly take ھ (ب پ ت ٹ ج چ د ڈ ڑ ک گ), and ن and ل in a few words. The engine's list for the diagnostic also has ر and م. Thiesen's note 13 (p. 187, scan 213) supports م: initial nh and mh "are really aspirated nasals". No source was found for رھ, so ر stays on the list as a provisional default.
 

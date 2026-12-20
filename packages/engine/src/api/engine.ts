@@ -282,6 +282,16 @@ function checkFixes(
   return { keep, diagnostics };
 }
 
+/** A word as typed, marks in place, with ھ for ہ where `spelling`, a key, has it (R-NRM-013). */
+function respell(word: string, spelling: string): string {
+  let at = 0;
+  return word.replace(/\p{L}/gu, (ch) => {
+    // ۓ is two letters of a key (R-NRM-017), but it ends a word.
+    const letter = spelling[at++];
+    return ch === "ہ" ? (letter ?? ch) : ch;
+  });
+}
+
 /**
  * R-LEX-040: where the line's best match reads a word spelt in full as its
  * short form, the spelling the handbook (§7) asks for. Not where the full
@@ -573,6 +583,7 @@ export function createEngine(
       loanShort: c.loanFinalShort,
       finalCluster: c.finalCluster,
       spelling: c.spellingVariants,
+      hehAspirate: c.hehAspirate,
     };
     for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];
@@ -584,6 +595,7 @@ export function createEngine(
           {
             key: t.key,
             joins: t.joins,
+            hehs: t.hehs,
             followed: at < lastScanned,
             shadda: t.marks.filter((m) => m.mark === SHADDA).map((m) => m.at),
           },
@@ -607,7 +619,7 @@ export function createEngine(
             // A typed shadda doubles a letter (R-WGT-070), so letters and weights need not agree.
             ruleSyllables:
               r.syllables === null && !t.marks.some((m) => m.mark === SHADDA)
-                ? lettersByWeight(t.key, r.weight)
+                ? lettersByWeight(r.spelling ?? t.key, r.weight)
                 : null,
             cost: r.cost,
             rules: [...r.rules],
@@ -617,7 +629,12 @@ export function createEngine(
                 : SOURCE[r.source],
             entryIds: [...r.ids],
           });
-          codes.push({ code: r.weight, rules: [...r.rules], cost: r.cost });
+          codes.push({
+            code: r.weight,
+            rules: [...r.rules],
+            cost: r.cost,
+            ...(r.spelling !== undefined && { word: respell(spelt.at(-1) ?? "", r.spelling) }),
+          });
         }
         scanned.push(words.length);
         priced.push(codes);

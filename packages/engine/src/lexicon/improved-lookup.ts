@@ -20,6 +20,9 @@
 // looked up without it (R-NRM-014, R-NRM-016): the lexicon has بادہ, شوخی.
 // Final ئ only before another word.
 //
+// A ه typed on an Arabic keyboard stands for ہ or ھ: each of steps 1 and 2
+// reads both spellings (R-NRM-013).
+//
 // 4. The unknown-word model (R-G2P-001, WP-ENG-10) at `lex.model` and the
 //    guess's own cost, when the engine has a model. A hamza of izafat is
 //    taken off first here too. کئ, where the lexicon has کئی, is a
@@ -40,6 +43,7 @@ import {
 
 const HEH_GOAL = "ہ";
 const HEH_GOAL_HAMZA = "ۂ";
+const DO_CHASHMI_HE = "ھ";
 const YEH = "ی";
 const YEH_HAMZA = "ئ";
 
@@ -51,6 +55,8 @@ export interface LookupSwitches extends ReadingSwitches {
   readonly derived: boolean;
   readonly compound: boolean;
   readonly noonVariant: boolean;
+  /** R-NRM-013: a ه typed for ھ. */
+  readonly hehAspirate: boolean;
   /** The unknown-word model; without an artefact for it this does nothing. */
   readonly model: boolean;
 }
@@ -69,6 +75,8 @@ export interface LookupCosts extends ReadingCosts {
   readonly tashdidDropped: number;
   /** `lex.alif_final`: R-LEX-060's extra reading, where no other row gives it (A9). */
   readonly alifFinal: number;
+  /** `lex.heh_aspirate`: the ھ spelling of a word typed with ه whose ہ spelling is a word too (R-NRM-013). */
+  readonly hehAspirate: number;
 }
 
 /** A floor of 1 for each until WP-ENG-09 learns the costs. */
@@ -84,6 +92,7 @@ export const PROVISIONAL_LOOKUP_COSTS: LookupCosts = {
   longListedShort: 1,
   loanFinalShort: 1,
   speltFull: 1,
+  hehAspirate: 1,
 };
 
 export type LookupSource = Source | "derived" | "compound" | "g2p";
@@ -99,6 +108,8 @@ export interface LookupReading {
   readonly cost: number;
   /** The letters under each weight (R-WGT-090); null for a reading no row gives. */
   readonly syllables: readonly string[] | null;
+  /** The key this reading spells, where it is not the word's own (R-NRM-013). */
+  readonly spelling?: string;
 }
 
 /**
@@ -326,6 +337,53 @@ function readingsOf(
   return sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : [];
 }
 
+/** Most typed ه tried as ھ in one word; a word with more is read with ہ alone. */
+const MAX_HEHS = 4;
+
+/**
+ * R-NRM-013: the readings of a word typed with ه after letters that form
+ * aspirates. An Arabic keyboard has one letter for ہ and ھ, so only the word
+ * can tell: each ه is tried as ھ too, and a spelling counts if the lexicon
+ * has it or it derives. Where the ہ spelling is a word as well both are
+ * kept, ھ at `lex.heh_aspirate`; where ہ only derives, ھ costs no more than
+ * its own source; a split of the ہ spelling gives way to it.
+ */
+function withAspirates(
+  lex: Lexicon,
+  word: { readonly key: string; readonly hehs: readonly number[] },
+  own: readonly LookupReading[],
+  sw: LookupSwitches,
+  costs: LookupCosts,
+): readonly LookupReading[] {
+  const { key, hehs } = word;
+  if (!sw.hehAspirate || hehs.length === 0 || hehs.length > MAX_HEHS) return own;
+  const known = own.length > 0 && own[0]?.source !== "derived" && own[0]?.source !== "compound";
+  const found: LookupReading[] = [];
+  for (let chosen = 1; chosen < 1 << hehs.length; chosen++) {
+    const letters = key.split("");
+    hehs.forEach((at, i) => {
+      if (chosen & (1 << i)) letters[at] = DO_CHASHMI_HE;
+    });
+    const spelling = letters.join("");
+    const rs = readingsOf(lex, { key: spelling, joins: [] }, { ...sw, compound: false }, costs);
+    for (const r of rs)
+      found.push({
+        ...r,
+        spelling,
+        rules: [...r.rules, "R-NRM-013"],
+        cost: r.cost + (known ? costs.hehAspirate : 0),
+      });
+  }
+  if (found.length === 0) return own;
+  const out: LookupReading[] = [];
+  for (const r of own[0]?.source === "compound" ? found : [...own, ...found]) {
+    const k = out.findIndex((x) => x.weight === r.weight);
+    if (k < 0) out.push(r);
+    else if (r.cost < (out[k] as LookupReading).cost) out[k] = r;
+  }
+  return out;
+}
+
 /** Step 4: the model's guesses, each at `lex.model` and its own cost. */
 const fromModel = (
   model: G2pModel,
@@ -371,15 +429,19 @@ export function lookupImproved(
     readonly followed?: boolean;
     /** Letters of the key with a typed shadda, by index (R-WGT-070). */
     readonly shadda?: readonly number[];
+    /** Letters of the key typed ه that may be ھ, by index (R-NRM-013). */
+    readonly hehs?: readonly number[];
   },
   sw: LookupSwitches,
   costs: LookupCosts = PROVISIONAL_LOOKUP_COSTS,
   model: G2pModel | null = null,
 ): ImprovedLookup {
-  const { key, joins, followed = false, shadda = [] } = word;
+  const { key, joins, followed = false, shadda = [], hehs = [] } = word;
   const guesses = (k: string): LookupReading[] =>
     sw.model && model !== null ? fromModel(model, k, shadda, costs) : [];
-  const plain = readingsOf(lex, word, sw, costs);
+  const read = (k: string): readonly LookupReading[] =>
+    withAspirates(lex, { key: k, hehs }, readingsOf(lex, { key: k, joins }, sw, costs), sw, costs);
+  const plain = read(key);
   const last = key[key.length - 1];
   const heh = last === HEH_GOAL_HAMZA;
   if (plain.length > 0) return { readings: plain, izafatOn: null };
@@ -388,7 +450,7 @@ export function lookupImproved(
   if (!heh && fromLexicon(lex, `${key}${YEH}`, sw, costs).length > 0)
     return { readings: [], izafatOn: null };
   const base = key.slice(0, -1) + (heh ? HEH_GOAL : YEH);
-  const own = readingsOf(lex, { key: base, joins }, sw, costs);
+  const own = read(base);
   const readings = (own.length > 0 ? own : guesses(base)).map((r) => ({
     ...r,
     rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
