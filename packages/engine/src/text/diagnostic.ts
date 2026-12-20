@@ -3,7 +3,7 @@
 // stages 1–2). Each names the rule in docs/prosody/rules.md that raised it.
 
 export type DiagnosticCode =
-  /** ه after a letter that may form an aspirate; read as ہ and, in the improved profile, as ھ (R-NRM-013). */
+  /** ه after a letter that may form an aspirate; which can stand for ہ or ھ (R-NRM-013). */
   | "nrm.heh_aspirate"
   /** A combining mark with no letter before it in its token (R-NRM-040). */
   | "nrm.orphan_mark"

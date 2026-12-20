@@ -162,6 +162,7 @@ describe("R-NRM-013: in a line", () => {
       ["ساتهِ من", "ساتھِ من"],
       ["هاته و دل", "ہاتھ و دل"],
       ["ساتهُ الدل", "ساتھُ الدل"],
+      ["دكهُ الدل", "دکھُ الدل"],
     ] as const) {
       const codes = (s: string) =>
         engine
@@ -173,12 +174,12 @@ describe("R-NRM-013: in a line", () => {
     }
   });
 
-  test("R-NRM-013 a line typed with ه gets the verdict of the line typed right", () => {
+  test("R-NRM-013 where each ه spells one word only, a line gets the verdict of the line typed right", () => {
     const line = "ہاتھ کچھ مجھے آنکھ ساتھ";
     expect(verdict(engine.scanLine(retype(line)))).toEqual(verdict(engine.scanLine(line)));
   });
 
-  test("R-NRM-013 the letters shown are the spelling read, and the diagnostic says both were tried", () => {
+  test("R-NRM-013 the letters shown are the spelling read, and the diagnostic names both letters", () => {
     const r = engine.scanLine("هاته");
     expect(r.words[0]?.key).toBe("ہاتہ");
     expect(r.words[0]?.readings[0]).toMatchObject({ weights: "=-", syllables: ["ہا", "تھ"] });
@@ -212,7 +213,7 @@ describe("R-NRM-013: the development lines as an Arabic keyboard types them", ()
     const off = scoreTypedHeh(engine, ghalib, { hehAspirate: false });
     expect(on.lines).toBe(ghalib.length);
     expect(on.right).toBe(off.right);
-    // Measured on every line in docs/evidence/typed-heh.md; a floor here.
+    // No guesser here; every line, with it, is in docs/evidence/typed-heh.md.
     expect(on.fits / on.right).toBeGreaterThan(0.97);
     expect(off.fits / off.right).toBeLessThan(0.85);
   });
