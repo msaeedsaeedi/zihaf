@@ -92,6 +92,10 @@
         "@zihaf/engine": "workspace:*",
       },
     },
+    "tools/deps": {
+      "name": "@zihaf/deps",
+      "version": "0.0.0",
+    },
     "tools/oracle": {
       "name": "@zihaf/oracle",
       "version": "0.0.0",
@@ -106,7 +110,6 @@
       "dependencies": {
         "@zihaf/data": "workspace:*",
         "@zihaf/engine": "workspace:*",
-        "@zihaf/web": "workspace:*",
         "pdf-lib": "1.17.1",
       },
     },
@@ -611,6 +614,8 @@
     "@zihaf/corpus": ["@zihaf/corpus@workspace:tools/corpus"],
 
     "@zihaf/data": ["@zihaf/data@workspace:packages/data"],
+
+    "@zihaf/deps": ["@zihaf/deps@workspace:tools/deps"],
 
     "@zihaf/docs": ["@zihaf/docs@workspace:docs"],
 

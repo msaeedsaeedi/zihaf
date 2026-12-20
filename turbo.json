@@ -20,6 +20,10 @@
     "format:check": {
       "outputs": []
     },
+    "lint:deps": {
+      "cache": false,
+      "outputs": []
+    },
     "test": {
       "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/data/**"],

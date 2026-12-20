@@ -18,7 +18,6 @@
   "dependencies": {
     "@zihaf/data": "workspace:*",
     "@zihaf/engine": "workspace:*",
-    "@zihaf/web": "workspace:*",
     "pdf-lib": "1.17.1"
   }
 }

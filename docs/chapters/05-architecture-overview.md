@@ -69,10 +69,12 @@ One Bun workspace with five packages and a tools folder. Fewer packages mean few
 Packages and allowed dependencies; arrows point from user to dependency. Dashed from `apps/web`: applications load artefacts from `@zihaf/data`.
 :::
 
-Dependency rules. CI does not enforce them yet, and two imports break rules 3 and 4 (#192):
+Dependency rules. `bun run check` enforces them through `lint:deps` (the package `tools/deps`, `bun run --cwd tools/deps lint:deps`). The check reads the manifests of every workspace and every import in its TypeScript, JavaScript and Astro files, and fails on an edge the rules below do not allow. It also fails on a workspace that is not classified in the table in `tools/deps/src/rules.ts`, so a new package is classified when it is added. Each rule the check covers (1 to 4 and 6) has a test in `tools/deps/test/`. The check does not follow globals or values computed at run time, does not run the code, and does not read a type-only import that is not the first thing on its line. Packages import each other by name, never by relative path (AGENTS.md).
 
-1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs. Inside it, the readable *shell* may use the optimised *kernel*, never the reverse. The operation table of the registry (ADR-021) lives in the engine as plain data; its Zod schemas live in `apps/worker`.
-2. The build scripts in `@zihaf/data` reuse the engine's shell, so keys are normalised and weights computed by the same code that reads them.
-3. Applications (`web`, `worker`, `cli`) depend on the engine and data, never on each other.
-4. Nothing depends on `tools/*` or `apps/*`. The original C\# code is not vendored: the oracle image fetches it from upstream at the pinned commit (`058fcd6`), so the repository holds no Aruuz source (`NOTICE`).
+1. The engine depends on nothing: no runtime packages, no I/O, no globals beyond web-standard APIs (globals are not checked). Inside it, the readable *shell* may use the optimised *kernel*, never the reverse: the check fails on a kernel file that imports a file outside the kernel. The engine's tests may import `bun:test`, `fast-check` and `node:` modules.
+2. The build scripts in `@zihaf/data` reuse the engine's shell, so keys are normalised and weights computed by the same code that reads them. `@zihaf/data` depends on the engine and on nothing else.
+3. Applications (`web`, `worker`, `cli`) depend on the engine and data, never on each other. One exception is named: a test in `apps/web` may import `@zihaf/worker/report` (a devDependency), to check the form's payload against the Worker's own schema. Runtime code may not.
+4. Nothing depends on `tools/*` or `apps/*`, and tools depend on the engine and data only. The original C\# code is not vendored: the oracle image fetches it from upstream at the pinned commit (`058fcd6`), so the repository holds no Aruuz source (`NOTICE`).
+   Shared code that a tool and an application both need goes in a package they may use, as the DevTools client did: it is `@zihaf/data/cdp`, used by `apps/web` (performance runs) and `tools/review` (print).
 5. Sources use only erasable TypeScript syntax, so Bun and Node run them without a build. Published packages are compiled once to ESM with declarations.
+6. `research` depends on `@zihaf/docs` only, for its Docker helper (`docs/docker`). `docs` depends on nothing.

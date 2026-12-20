@@ -10,7 +10,7 @@
   ],
   "type": "module",
   "scripts": {
-    "check": "turbo run typecheck lint format:check format:root:check test lint:data",
+    "check": "turbo run typecheck lint format:check format:root:check test lint:data lint:deps",
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
