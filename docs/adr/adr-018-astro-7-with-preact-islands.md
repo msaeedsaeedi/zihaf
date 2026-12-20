@@ -14,6 +14,8 @@ status: accepted
 
 **Amended 6 December 2026.** The toolchain spike (`docs/evidence/toolchain-spike/`) confirmed Astro 7.4, Preact 11 and signals with a static build. `apps/web` pins TypeScript 6 as a dev dependency for `astro check` only; the rest of the workspace uses TypeScript 7. Revisit when TypeScript 7.1 and `@astrojs/ts-content-mapper` are stable.
 
+**Amended 20 December 2026.** The rest of the workspace uses TypeScript 7.1.2. `apps/web` stays on TypeScript 6, because `@astrojs/check` 0.9.12 accepts only TypeScript 5 and 6 (OQ-11).
+
 **Amended 11 December 2026.** The site (WP-WEB-01) pins Astro 7.5.0, `@astrojs/preact` 6.1.7, Preact 11.3.0 and `@preact/signals` 2.12.0, the current releases; `astro check` still runs on TypeScript 6.0.3.
 
 **Supersedes.** ADR-005.
