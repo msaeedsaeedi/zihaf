@@ -4,7 +4,9 @@
 // Whitespace and ZWNJ variants keep the level and the set of matched metres:
 // ZWNJ is removed from the lookup key (R-TOK-010). A diacritic that agrees
 // with the reading the engine chose may only remove readings, so the metre
-// stays among the matches (R-NRM-040, R-LEX-010).
+// stays among the matches (R-NRM-040, R-LEX-010). That shows that correct
+// marks do no harm, not that marks choose a reading: until R-LEX-010 is built
+// (#110), marks that contradict the reading pass too.
 
 import type { Engine, LineResult, Profile } from "@zihaf/engine";
 
@@ -92,8 +94,6 @@ export type MetamorphicCheck = "whitespace" | "zwnj" | "diacritic";
 export interface MetamorphicFailure {
   readonly id: string;
   readonly check: MetamorphicCheck;
-  /** The line's words, without ZWNJ, as the variants were made. */
-  readonly words: readonly string[];
   /** The variant as scanned. */
   readonly text: string;
   readonly expected: string;
@@ -109,13 +109,18 @@ export interface Metamorphic {
   readonly failures: readonly MetamorphicFailure[];
 }
 
-/** The two text variants whose verdict must not change. */
+/** How each check changes a line. */
 export interface Variants {
   readonly whitespace: (words: readonly string[]) => string;
   readonly zwnj: (words: readonly string[]) => string;
+  readonly diacritic: (words: readonly string[], marks: readonly (string | null)[]) => string;
 }
 
-export const STANDARD_VARIANTS: Variants = { whitespace: whitespaceVariant, zwnj: zwnjVariant };
+export const STANDARD_VARIANTS: Variants = {
+  whitespace: whitespaceVariant,
+  zwnj: zwnjVariant,
+  diacritic: diacriticVariant,
+};
 
 /**
  * Runs the checks on the in-metre lines of `sources` in `profile`. The lines
@@ -146,12 +151,11 @@ export function checkMetamorphic(
     ];
     for (const [check, text] of same) {
       const got = verdictOf(scan(text));
-      if (got !== verdict)
-        failures.push({ id: s.id, check, words: s.words, text, expected: verdict, got });
+      if (got !== verdict) failures.push({ id: s.id, check, text, expected: verdict, got });
     }
     const marks = chosenMarks(base, s.metre, s.words);
     if (marks === null) continue;
-    const text = diacriticVariant(s.words, marks);
+    const text = variants.diacritic(s.words, marks);
     if (text === s.words.join(" ")) continue;
     diacritic++;
     const r = scan(text);
@@ -159,7 +163,6 @@ export function checkMetamorphic(
       failures.push({
         id: s.id,
         check: "diacritic",
-        words: s.words,
         text,
         expected: `metre ${s.metre}`,
         got: verdictOf(r),
@@ -168,94 +171,32 @@ export function checkMetamorphic(
   return { profile, inMetre, diacritic, failures };
 }
 
-/**
- * A known engine bug, by the inputs it explains: a failure of `check` in
- * `profile` whose line has a word `applies` to is reported, not gated. An
- * entry that explains no failure is stale and fails the gate, so the list
- * shrinks as bugs are fixed. Keep `applies` no wider than the bug.
- */
-export interface KnownFailure {
-  readonly issue: string;
-  readonly profile: Profile;
-  readonly check: MetamorphicCheck;
-  readonly applies: (words: readonly string[]) => boolean;
-}
+/** Each failure on a line of its own: profile, check and line ID. Any failure fails the check. */
+export const failureLines = (m: Metamorphic): string[] =>
+  m.failures.map((f) => `${m.profile} ${f.check} ${f.id}: ${f.expected}, got ${f.got}`);
 
 /**
- * ZWNJ at a word's end changes the verdict in the improved profile: #211. The
- * words seen so far are izafat words (R-CRW-010) and the token و (ataf,
- * R-CRW-020), which most of the failures come from, and words ending in ہ, ا,
- * ر, ل or ب (`کہ`, `کیا`), whose cause is not yet located. R-TOK-010 says ZWNJ
- * is removed from the key, so the rules should not see it.
+ * The report's section (docs/evidence/generated-corpora.md): per profile, the
+ * lines checked and how many kept their verdict in each check.
  */
-export const KNOWN_FAILURES: readonly KnownFailure[] = [
-  {
-    issue: "#211",
-    profile: "improved",
-    check: "zwnj",
-    applies: (words) => words.some((w) => IZAFAT_END.test(w) || w === "و" || /[ہاربل]$/u.test(w)),
-  },
-];
-
-/** Whether a failure is explained by a known bug. */
-const isKnown = (f: MetamorphicFailure, m: Metamorphic, known: readonly KnownFailure[]): boolean =>
-  known.some((k) => k.profile === m.profile && k.check === f.check && k.applies(f.words));
-
-/**
- * The gate: failures no known bug explains (each as `profile check line-ID`),
- * and known bugs that explain no failure now (their issue, as stale).
- */
-export function gateMetamorphic(
-  m: Metamorphic,
-  known: readonly KnownFailure[] = KNOWN_FAILURES,
-): { readonly unexpected: string[]; readonly stale: string[] } {
-  const unexpected = m.failures
-    .filter((f) => !isKnown(f, m, known))
-    .map((f) => `${m.profile} ${f.check} ${f.id}`);
-  const stale = known
-    .filter(
-      (k) =>
-        k.profile === m.profile &&
-        !m.failures.some((f) => f.check === k.check && k.applies(f.words)),
-    )
-    .map((k) => k.issue);
-  return { unexpected, stale };
-}
-
-/**
- * The report's section (docs/evidence/generated-corpora.md), per profile:
- * the lines checked and each check's failures, and how many of the failures
- * a known bug explains (`known`, as #211).
- */
-export function metamorphicReport(
-  runs: readonly Metamorphic[],
-  known: readonly KnownFailure[] = KNOWN_FAILURES,
-): string[] {
-  const pct = (n: number, d: number): string => (d === 0 ? "–" : `${((100 * n) / d).toFixed(1)}%`);
+export function metamorphicReport(runs: readonly Metamorphic[]): string[] {
   const rows = runs.map((m) => {
-    const count = (c: MetamorphicCheck): number => m.failures.filter((f) => f.check === c).length;
-    const gate = gateMetamorphic(m, known);
-    const knownCount = m.failures.length - gate.unexpected.length;
-    const kept = (c: MetamorphicCheck, of: number): string =>
-      `${of - count(c)} of ${of} (${pct(of - count(c), of)})`;
-    return `| ${m.profile} | ${m.inMetre} | ${kept("whitespace", m.inMetre)} | ${kept("zwnj", m.inMetre)} | ${kept("diacritic", m.diacritic)} | ${knownCount} | ${gate.unexpected.length} |`;
+    const kept = (c: MetamorphicCheck, of: number): string => {
+      const n = of - m.failures.filter((f) => f.check === c).length;
+      return `${n} of ${of} (${of === 0 ? "–" : `${((100 * n) / of).toFixed(1)}%`})`;
+    };
+    return `| ${m.profile} | ${m.inMetre} | ${kept("whitespace", m.inMetre)} | ${kept("zwnj", m.inMetre)} | ${kept("diacritic", m.diacritic)} |`;
   });
   return [
     "## Metamorphic checks (BM-ACC-08)",
     "",
-    "Lines the engine places in their metre are changed in ways that should not change the verdict. A whitespace or ZWNJ variant keeps the level and the set of metres; a diacritic variant, made from the reading the engine chose, keeps the intended metre among the matches. Development lines are Ghalib's, with Pritchett's metre, and the tiled lines above.",
+    "Lines the engine places in their metre are changed in ways that should not change the verdict: extra and doubled spaces, a ZWNJ at the end of each word, or the diacritics of the reading the engine chose. With spaces and ZWNJ the line keeps its level and its set of metres; with diacritics it keeps the intended metre among the matches. The lines are the tiled lines above and the development lines of Ghalib, with Pritchett's metre.",
     "",
-    "| Profile | Lines in their metre | Whitespace kept | ZWNJ kept | Diacritics kept (metre) | Failures a known bug explains | Failures not explained |",
-    "|---|--:|--:|--:|--:|--:|--:|",
+    "| Profile | Lines in their metre | Whitespace kept | ZWNJ kept | Diacritics kept (metre) |",
+    "|---|--:|--:|--:|--:|",
     ...rows,
     "",
-    ...runs.flatMap((m) =>
-      m.failures.length === 0
-        ? []
-        : [
-            `Known failures in ${m.profile}: ${[...new Set(known.map((k) => k.issue))].join(", ")}. The rule that names them is in \`KNOWN_FAILURES\` (\`packages/data/src/generated/metamorphic.ts\`). It is broader than the cause so far: it covers any line with an izafat word, the token و, or a word ending in ہ, ا, ر, ل or ب, so a new fault on such a line would also be reported as known.`,
-            "",
-          ],
-    ),
+    "The diacritics column shows that correct marks do no harm. It does not show that marks choose a reading: the engine does not use them for that yet (R-LEX-010, #110), so marks that contradict the reading would pass too.",
+    "",
   ];
 }

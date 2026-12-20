@@ -10,9 +10,8 @@
 // corruption-<profile>.jsonl: one line each, with the text and its truth in
 // the scoring script's fields (id, unit, metre, broken). --report writes
 // docs/evidence/generated-corpora.md; otherwise a summary is printed. Exits
-// 1 if a tiled line misses its metre, or a metamorphic check fails outside a
-// known bug or a known bug no longer fails. The sets are not committed: the
-// same seed rebuilds them.
+// 1 if a tiled line misses its metre, or a metamorphic check fails. The sets
+// are not committed: the same seed rebuilds them.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,7 +29,7 @@ import {
 } from "../src/generated/islah.ts";
 import {
   checkMetamorphic,
-  gateMetamorphic,
+  failureLines,
   metamorphicReport,
   type MetamorphicSource,
 } from "../src/generated/metamorphic.ts";
@@ -98,7 +97,6 @@ const metamorphic = runs.map((g) =>
     g.profile,
   ),
 );
-const gates = metamorphic.map((m) => gateMetamorphic(m));
 
 if (v.out !== undefined) {
   const jsonl = (xs: readonly object[]): string =>
@@ -175,16 +173,11 @@ for (const g of runs)
   console.log(
     `${g.profile}: vocabulary ${g.vocabulary}; tiled ${g.tiled.filter((t) => t.ok).length} of ${g.tiled.length} with their metre, ${g.untiled.length} forms not tiled; corruptions still in their metre ${g.corrupted.filter((c) => c.accepted).length} of ${g.corrupted.length}`,
   );
-metamorphic.forEach((m, i) => {
-  const gate = gates[i];
+for (const m of metamorphic)
   console.log(
-    `${m.profile}: metamorphic, ${m.inMetre} lines in their metre, ${m.diacritic} with a diacritic variant; ${m.failures.length} failures, ${m.failures.length - (gate?.unexpected.length ?? 0)} known`,
+    `${m.profile}: metamorphic, ${m.inMetre} lines in their metre, ${m.diacritic} with a diacritic variant; ${m.failures.length} failures`,
   );
-});
 console.log([...islah, ...zer].join("\n"));
-const gateFailed = gates.some((g) => g.unexpected.length > 0 || g.stale.length > 0);
-for (const g of gates)
-  for (const id of g.unexpected) console.error(`unexpected metamorphic failure: ${id}`);
-for (const g of gates)
-  for (const issue of g.stale) console.error(`known bug ${issue} no longer fails`);
-if (runs.some((g) => g.tiled.some((t) => !t.ok)) || gateFailed) process.exit(1);
+const changed = metamorphic.flatMap(failureLines);
+for (const line of changed) console.error(`metamorphic failure: ${line}`);
+if (runs.some((g) => g.tiled.some((t) => !t.ok)) || changed.length > 0) process.exit(1);

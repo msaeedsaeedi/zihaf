@@ -13,15 +13,15 @@ import { readMetreLabels, readTable } from "../src/corpus/index.ts";
 import { generate, vocabulary } from "../src/generated/run.ts";
 import {
   checkMetamorphic,
-  type Metamorphic,
   diacriticVariant,
-  gateMetamorphic,
+  failureLines,
   verdictOf,
   vowelled,
   whitespaceVariant,
   ZWNJ,
   zwnjVariant,
   type MetamorphicSource,
+  STANDARD_VARIANTS,
 } from "../src/generated/metamorphic.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 
@@ -91,93 +91,55 @@ describe("the gate can fail (BM-ACC-08)", () => {
     ).tiled.map((t) => ({ id: t.id, metre: t.metre, words: t.words.map((w) => w.text) }));
 
   test("a whitespace variant that drops a word is reported on every line", () => {
-    const broken = (ws: readonly string[]) => ` ${ws.slice(1).join("  ")} `;
     const m = checkMetamorphic(engine, tiled("improved").slice(0, 40), "improved", {
-      whitespace: broken,
-      zwnj: zwnjVariant,
+      ...STANDARD_VARIANTS,
+      whitespace: (ws) => ` ${ws.slice(1).join("  ")} `,
     });
     expect(m.inMetre).toBe(40);
     expect(m.failures.length).toBeGreaterThan(30);
     expect(new Set(m.failures.map((f) => f.check))).toEqual(new Set(["whitespace"]));
-    expect(gateMetamorphic(m).unexpected.length).toBe(m.failures.length);
   });
 
-  test("a ZWNJ variant that moves the metre away is reported as a ZWNJ failure", () => {
-    // Replacing the vowels of every word by nothing: the verdict changes.
-    const broken = (ws: readonly string[]) => ws.map((w) => w.replace(/[ا-ی]/gu, "")).join(" ");
+  test("a ZWNJ variant that loses letters is reported as a ZWNJ failure", () => {
     const m = checkMetamorphic(engine, tiled("parity").slice(0, 40), "parity", {
-      whitespace: whitespaceVariant,
-      zwnj: broken,
+      ...STANDARD_VARIANTS,
+      zwnj: (ws) => ws.map((w) => w.replace(/[ا-ی]/gu, "")).join(" "),
     });
     expect(m.failures.length).toBeGreaterThan(0);
     expect(new Set(m.failures.map((f) => f.check))).toEqual(new Set(["zwnj"]));
-    // Parity has no known bug here, so every one is unexpected.
-    expect(gateMetamorphic(m).unexpected.length).toBe(m.failures.length);
   });
 
-  test("a known bug explains only the inputs it names: #211", () => {
-    const fail = (check: "zwnj" | "whitespace", words: string[]) => ({
-      id: "line",
-      check,
-      words,
+  test("a diacritic variant with a mark the reading does not have is reported: a final zer is izafat (R-CRW-010)", () => {
+    const m = checkMetamorphic(engine, tiled("improved").slice(0, 40), "improved", {
+      ...STANDARD_VARIANTS,
+      diacritic: (ws) => ws.map((w) => `${w}\u0650`).join(" "),
+    });
+    expect(m.failures.length).toBeGreaterThan(0);
+    expect(new Set(m.failures.map((f) => f.check))).toEqual(new Set(["diacritic"]));
+  });
+
+  test("a failure is named by its profile, check and line", () => {
+    const failure = {
+      id: "g1:2",
+      check: "zwnj",
       text: "",
-      expected: "",
-      got: "",
-    });
-    const m = (failures: ReturnType<typeof fail>[]) => ({
-      profile: "improved" as const,
-      inMetre: 1,
-      diacritic: 0,
-      failures,
-    });
-    expect(gateMetamorphic(m([fail("zwnj", ["جوہرِ", "اندیشہ"])]))).toEqual({
-      unexpected: [],
-      stale: [],
-    });
-    expect(gateMetamorphic(m([fail("zwnj", ["کیا", "دل", "و", "جان"])])).unexpected).toEqual([]);
-    // Without a word the bug names (izafat, ataf, a final letter of #211) it is not that bug.
-    expect(gateMetamorphic(m([fail("zwnj", ["سخن", "گوی"])])).unexpected).toEqual([
-      "improved zwnj line",
-    ]);
-    // A whitespace failure is not that bug either.
-    expect(gateMetamorphic(m([fail("whitespace", ["جوہرِ"])])).unexpected).toEqual([
-      "improved whitespace line",
-    ]);
-  });
-
-  test("a known bug that no longer fails is stale and fails the gate", () => {
-    const none: Metamorphic = { profile: "improved", inMetre: 1, diacritic: 0, failures: [] };
-    expect(gateMetamorphic(none)).toEqual({ unexpected: [], stale: ["#211"] });
-    const other: Metamorphic = { ...none, profile: "parity" };
-    expect(gateMetamorphic(other)).toEqual({ unexpected: [], stale: [] });
-  });
-
-  test("#211 (R-TOK-010): the two minimal inputs still change the verdict in improved only", () => {
-    const verdict = (text: string, profile: "parity" | "improved") =>
-      verdictOf(engine.scanLine(text, { profile }));
-    const cases: [string, string][] = [
-      ["لاف فریبِ سادہ دلی", `لاف فریبِ${ZWNJ} سادہ دلی`],
-      ["کیا دل و جان", `کیا دل و${ZWNJ} جان`],
-    ];
-    for (const [plain, joined] of cases) {
-      expect(verdict(joined, "improved")).not.toBe(verdict(plain, "improved"));
-      expect(verdict(joined, "parity")).toBe(verdict(plain, "parity"));
-    }
+      expected: "fits|a",
+      got: "noFit|",
+    } as const;
+    const m = { profile: "improved", inMetre: 1, diacritic: 0, failures: [failure] } as const;
+    expect(failureLines(m)).toEqual(["improved zwnj g1:2: fits|a, got noFit|"]);
   });
 });
 
 describe("through the engine (both profiles)", () => {
-  // Development lines with their poem's metre (Pritchett's labels, ADR-033); every
-  // third, so the test stays inside the time limit. The report runs them all.
-  const development: MetamorphicSource[] = ghalib
-    .flatMap((r) => {
-      const metre = labels.get(r.poem);
-      const lineWords = r.text.split(" ").filter((w) => w !== "");
-      return metre === undefined ? [] : [{ id: `${r.poem}:${r.n}`, metre, words: lineWords }];
-    })
-    .filter((_, i) => i % 3 === 0);
+  // Development lines with their poem's metre (Pritchett's labels, ADR-033).
+  const development: MetamorphicSource[] = ghalib.flatMap((r) => {
+    const metre = labels.get(r.poem);
+    const lineWords = r.text.split(" ").filter((w) => w !== "");
+    return metre === undefined ? [] : [{ id: `${r.poem}:${r.n}`, metre, words: lineWords }];
+  });
 
-  test("BM-ACC-08, R-TOK-010, R-NRM-040: whitespace and ZWNJ keep the verdict; diacritics keep the metre", () => {
+  test("BM-ACC-08, R-TOK-010, R-NRM-040: whitespace and ZWNJ keep the verdict; correct diacritics do no harm to the metre", () => {
     for (const p of PROFILES) {
       const tiled = generate(
         engine,
@@ -188,12 +150,10 @@ describe("through the engine (both profiles)", () => {
         "zihaf-metamorphic-test",
       ).tiled.map((t) => ({ id: t.id, metre: t.metre, words: t.words.map((w) => w.text) }));
       const m = checkMetamorphic(engine, [...tiled, ...development], p);
+      expect(failureLines(m)).toEqual([]);
       // Enough lines, and enough diacritic variants, for the check to mean something.
-      expect(m.inMetre).toBeGreaterThan(400);
-      expect(m.diacritic).toBeGreaterThan(200);
-      const gate = gateMetamorphic(m);
-      expect(gate.unexpected).toEqual([]);
-      expect(gate.stale).toEqual([]);
+      expect(m.inMetre).toBeGreaterThan(1500);
+      expect(m.diacritic).toBeGreaterThan(1400);
     }
   });
 });
