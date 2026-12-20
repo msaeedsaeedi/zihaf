@@ -118,6 +118,30 @@ describe("the gate can fail (BM-ACC-08)", () => {
     expect(new Set(m.failures.map((f) => f.check))).toEqual(new Set(["diacritic"]));
   });
 
+  test("a line that is not in its metre is counted and left out; words with marks are counted", () => {
+    const first = tiled("improved")[0];
+    if (!first) throw new Error("no tiled line");
+    const alone = checkMetamorphic(engine, [first], "improved");
+    const both = checkMetamorphic(
+      engine,
+      [first, { ...first, id: "off", metre: "no-such-metre" }],
+      "improved",
+    );
+    expect(both).toEqual({ ...alone, lines: 2 });
+    expect(alone.words).toBe(first.words.length);
+    const seen: (string | null)[][] = [];
+    const m = checkMetamorphic(engine, [first], "improved", {
+      ...STANDARD_VARIANTS,
+      diacritic: (ws, marks) => {
+        seen.push([...marks]);
+        return diacriticVariant(ws, marks);
+      },
+    });
+    expect(m.markedWords).toBe(
+      (seen[0] ?? []).filter((v) => v !== null && /\p{M}/u.test(v)).length,
+    );
+  });
+
   test("a failure is named by its profile, check and line", () => {
     const failure = {
       id: "g1:2",
@@ -126,7 +150,15 @@ describe("the gate can fail (BM-ACC-08)", () => {
       expected: "fits|a",
       got: "noFit|",
     } as const;
-    const m = { profile: "improved", inMetre: 1, diacritic: 0, failures: [failure] } as const;
+    const m = {
+      profile: "improved",
+      lines: 1,
+      inMetre: 1,
+      diacritic: 0,
+      words: 1,
+      markedWords: 0,
+      failures: [failure],
+    } as const;
     expect(failureLines(m)).toEqual(["improved zwnj g1:2: fits|a, got noFit|"]);
   });
 });

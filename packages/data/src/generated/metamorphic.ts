@@ -63,8 +63,8 @@ export function verdictOf(r: LineResult): string {
 
 /**
  * The marks of each word's chosen reading in the match for `metreId`, by the
- * match's path (R-MTR-070's reading index); null where the matcher keeps no
- * path (Hindi and zamzama, R-MTR-020) or the words do not line up.
+ * match's path (R-MTR-070's reading index); null where the match
+ * has no path or the words do not line up.
  */
 function chosenMarks(
   r: LineResult,
@@ -102,10 +102,15 @@ export interface MetamorphicFailure {
 
 export interface Metamorphic {
   readonly profile: Profile;
+  /** Lines given. */
+  readonly lines: number;
   /** Lines the engine places in their metre to begin with; only these are checked. */
   readonly inMetre: number;
   /** Lines with a diacritic variant that differs from the line. */
   readonly diacritic: number;
+  /** Words of the in-metre lines, and those the diacritic variants change. */
+  readonly words: number;
+  readonly markedWords: number;
   readonly failures: readonly MetamorphicFailure[];
 }
 
@@ -137,6 +142,8 @@ export function checkMetamorphic(
 ): Metamorphic {
   let inMetre = 0;
   let diacritic = 0;
+  let words = 0;
+  let markedWords = 0;
   const failures: MetamorphicFailure[] = [];
   const scan = (text: string): LineResult => engine.scanLine(text, { profile });
   for (const src of sources) {
@@ -144,6 +151,7 @@ export function checkMetamorphic(
     const base = scan(s.words.join(" "));
     if (!base.matches.some((m) => m.metreId === s.metre)) continue;
     inMetre++;
+    words += s.words.length;
     const verdict = verdictOf(base);
     const same: [MetamorphicCheck, string][] = [
       ["whitespace", variants.whitespace(s.words)],
@@ -158,6 +166,7 @@ export function checkMetamorphic(
     const text = variants.diacritic(s.words, marks);
     if (text === s.words.join(" ")) continue;
     diacritic++;
+    markedWords += marks.filter((m, i) => m !== null && m !== s.words[i]).length;
     const r = scan(text);
     if (!r.matches.some((m) => m.metreId === s.metre))
       failures.push({
@@ -168,7 +177,15 @@ export function checkMetamorphic(
         got: verdictOf(r),
       });
   }
-  return { profile, inMetre, diacritic, failures };
+  return {
+    profile,
+    lines: sources.length,
+    inMetre,
+    diacritic,
+    words,
+    markedWords,
+    failures,
+  };
 }
 
 /** Each failure on a line of its own: profile, check and line ID. Any failure fails the check. */
@@ -185,16 +202,18 @@ export function metamorphicReport(runs: readonly Metamorphic[]): string[] {
       const n = of - m.failures.filter((f) => f.check === c).length;
       return `${n} of ${of} (${of === 0 ? "–" : `${((100 * n) / of).toFixed(1)}%`})`;
     };
-    return `| ${m.profile} | ${m.inMetre} | ${kept("whitespace", m.inMetre)} | ${kept("zwnj", m.inMetre)} | ${kept("diacritic", m.diacritic)} |`;
+    return `| ${m.profile} | ${m.inMetre} of ${m.lines} | ${kept("whitespace", m.inMetre)} | ${kept("zwnj", m.inMetre)} | ${kept("diacritic", m.diacritic)} | ${m.markedWords} of ${m.words} |`;
   });
   return [
     "## Metamorphic checks (BM-ACC-08)",
     "",
     "Lines the engine places in their metre are changed in ways that should not change the verdict: extra and doubled spaces, a ZWNJ at the end of each word, or the diacritics of the reading the engine chose. With spaces and ZWNJ the line keeps its level and its set of metres; with diacritics it keeps the intended metre among the matches. The lines are the tiled lines above and the development lines of Ghalib, with Pritchett's metre.",
     "",
-    "| Profile | Lines in their metre | Whitespace kept | ZWNJ kept | Diacritics kept (metre) |",
-    "|---|--:|--:|--:|--:|",
+    "| Profile | Lines in their metre | Whitespace kept | ZWNJ kept | Metre kept with diacritics | Words given diacritics |",
+    "|---|--:|--:|--:|--:|--:|",
     ...rows,
+    "",
+    "A line that is not in its metre to begin with is left out, since it has no verdict to keep. A word gets no diacritics when its reading has none that spell the word's own letters, or when it is in izafat; a line where no word gets any has no diacritic variant.",
     "",
     "The diacritics column shows that correct marks do no harm. It does not show that marks choose a reading: the engine does not use them for that yet (R-LEX-010, #110), so marks that contradict the reading would pass too.",
     "",

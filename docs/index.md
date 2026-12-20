@@ -100,7 +100,7 @@
 | 1.0.84 | 20 Dec 2026 | TypeScript 7.0.2 to 7.1.2, needed by the dependency check (#192). `apps/web` keeps TypeScript 6 for `astro check`, whose package does not accept 7 yet (OQ-11). No result changes. |
 | 1.0.85 | 20 Dec 2026 | The dependency rules between packages (§5) are enforced by `bun run check` (#192), with dependency-cruiser and a script for manifests and Astro files (ADR-039). Rule 6 added for `docs` and `research`; `@zihaf/data` uses no npm package; one exception named. The DevTools client moves to `@zihaf/data`. |
 | 1.0.86 | 20 Dec 2026 | Fix (#211): in the improved profile a ZWNJ typed at the end of a word hid its last letter and mark from the cross-word rules, so izafat, ataf and alif-wasl were missed, and from the missing-zer hint (R-ISL-050). R-TOK-010 now says that they read the word without it. No result changes on the development corpora. |
-| 1.0.87 | 20 Dec 2026 | Metamorphic checks (WP-QA-03, BM-ACC-08, #122): extra spaces, a ZWNJ at the end of a word and the diacritics of the chosen reading leave the verdict of every in-metre development and tiled line as it was, in both profiles. They found #211. Marks that contradict a reading wait for R-LEX-010 (#110). |
+| 1.0.87 | 20 Dec 2026 | Metamorphic checks (WP-QA-03, BM-ACC-08, #122): on the development and tiled lines that are in their metre, in both profiles, extra spaces and a ZWNJ at the end of a word leave the verdict as it was, and the diacritics of the chosen reading keep the metre. They found #211. Marks that contradict a reading wait for R-LEX-010 (#110). |
 
 ## Status {.unnumbered}
 
