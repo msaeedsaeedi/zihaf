@@ -19,7 +19,14 @@ import type { LexRow } from "../src/lexicon/model.ts";
 import { built, byId, ROOT, rows } from "./dictionaries.ts";
 
 const bare = (s: string): string => s.replace(/[\p{M}]/gu, "");
-const SWITCHES = { derived: true, compound: true, noonVariant: true, model: true };
+const SWITCHES = {
+  derived: true,
+  compound: true,
+  noonVariant: true,
+  model: true,
+  lists: false,
+  loanShort: false,
+};
 
 describe("R-WGT-090: a split cut by its weights", () => {
   const cases: [string, string, string, string[] | null][] = [

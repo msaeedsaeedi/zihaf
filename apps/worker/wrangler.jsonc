@@ -17,6 +17,15 @@
   },
   // The hourly triage job (ADR-022).
   "triggers": { "crons": ["0 * * * *"] },
+  // Workers Logs (WP-OPS-02) stores the lines the script writes (src/log.ts).
+  // Cloudflare's own log of each request is off: it holds the URL and the
+  // headers, the IP address among them, and QR-10 allows none of that to be
+  // stored. Values after ? are hidden in any URL that is logged all the same.
+  // Decided by the maintainer, 20 Dec 2026; the privacy table is in docs ch. 10.
+  "observability": {
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+  },
   // 5 reports a minute per client (INT-04); approximate, per location.
   "ratelimits": [
     { "name": "REPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },

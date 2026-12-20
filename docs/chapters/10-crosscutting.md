@@ -22,9 +22,10 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 | Text in a report | with consent | Consent per report; cleared at resolution, in D1 and in the triage issue's body, unless kept for the regression corpus; deleting the issue also resolves the report and clears it. GitHub keeps earlier issue bodies in the edit history of the private triage repository until a maintainer deletes them. |
 | Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
 | API and MCP input | sent by caller | Not logged; cached results expire with the cache. |
+| Worker error and triage lines | to Cloudflare, which runs the Worker | An error's route label and class name, never its message; the triage job's counts. Nothing a caller sends. Kept for up to 7 days. Cloudflare's own log of each request is off (QR-10). |
 | IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
 | Bot check on reports | when the report form opens | Cloudflare Turnstile checks the browser before a report is sent; its script is loaded only when the form is opened. |
-| Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02). |
+| Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02, #61). |
 
 The published privacy policy states exactly this table; any new data flow changes both in the same PR.
 
@@ -50,11 +51,15 @@ HTML is network-first with an offline copy; scripts, fonts and artefacts have co
 
 ## Observability
 
-Not built yet (WP-OPS-02, #61):
+**Built (WP-OPS-02, #61).** The Worker writes two kinds of log line (`apps/worker/src/log.ts`), which Workers Logs keeps for up to 7 days: an error's route label and class name, never its message, which can carry what the request sent; and each triage run's counts. Cloudflare can also log each request by itself, with its URL, headers, status and CPU time. That log can hold the IP address, which QR-10 rules out, so it is off in `apps/worker/wrangler.jsonc`, and CPU time per request is not logged. `redact_query_string` hides the values after `?` in any URL that is logged all the same. `apps/worker/test/log.test.ts` checks the lines and the configuration.
 
-- Worker logs: errors and CPU time per request, with alerts on error rate and CPU-limit failures.
-- A scheduled job scans a golden line through the production API every 30 minutes and compares the result.
-- Reviewed monthly: golden pass rate, open high-priority issues, median report-to-fix time, Worker requests per day, CPU p99.
+**Open, each with its owner:**
+
+- Alerts by email on the error rate and on CPU-limit failures. The maintainer sets them in the Cloudflare dashboard. Owner: #61.
+- A scheduled job that scans a golden line through the production API every 30 minutes and compares the result. It needs the API's scan endpoint. Owner: #56.
+- Fault injection for QR-13. Owner: #61.
+- Cookie-less web analytics ([§@sec-privacy]). Owner: #61.
+- Monthly review: golden pass rate, open high-priority issues, median report-to-fix time, Worker requests per day, CPU p99. Owner: #61.
 
 ## Licensing and attribution
 
