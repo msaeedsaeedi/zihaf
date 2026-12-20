@@ -29,12 +29,16 @@ const ALL: LookupSwitches = {
   compound: true,
   noonVariant: true,
   model: true,
+  lists: false,
+  loanShort: false,
 };
 const NONE: LookupSwitches = {
   derived: false,
   compound: false,
   noonVariant: false,
   model: false,
+  lists: false,
+  loanShort: false,
 };
 const look = (key: string, sw: LookupSwitches, joins: number[] = []) =>
   lookupImproved(built, { key, joins }, sw).readings;
@@ -58,6 +62,11 @@ describe("R-LEX-001: the improved lookup takes the first source with readings", 
       noonVariant: 1,
       model: 1,
       tashdidDropped: 1,
+      alifFinal: 1,
+      flexUnlisted: 1,
+      shortListedLong: 1,
+      longListedShort: 1,
+      loanFinalShort: 1,
     });
   });
 });
@@ -240,7 +249,14 @@ describe("R-LEX-001: what a line can look up (#146)", () => {
   test("no lookup in development verse has a space, in either profile", () => {
     const seen = new Set<string>();
     const lex = recording(built, seen);
-    const on = { derived: true, compound: true, noonVariant: true, model: false };
+    const on = {
+      derived: true,
+      compound: true,
+      noonVariant: true,
+      model: false,
+      lists: false,
+      loanShort: false,
+    };
     const text = readFileSync(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8");
     for (const { text: line } of readTable("ghalib", text, "ghalib.tsv")) {
       for (const t of tokenise(line).tokens)

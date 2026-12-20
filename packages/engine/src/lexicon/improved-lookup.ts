@@ -31,14 +31,18 @@ import { derivedReadings } from "./legacy-lookup.ts";
 import { removeAraab } from "../weights/legacy.ts";
 import type { Source } from "./format.ts";
 import type { Lexicon } from "./read.ts";
+import { type ReadingCosts, readingRules, type ReadingSwitches } from "./reading-rules.ts";
 
 const HEH_GOAL = "ہ";
 const HEH_GOAL_HAMZA = "ۂ";
 const YEH = "ی";
 const YEH_HAMZA = "ئ";
 
-/** Which sources after the lexicon's own rows are read (engine configuration). */
-export interface LookupSwitches {
+/**
+ * Which sources after the lexicon's own rows are read, and which reading
+ * rules reprice those rows (./reading-rules.ts; engine configuration).
+ */
+export interface LookupSwitches extends ReadingSwitches {
   readonly derived: boolean;
   readonly compound: boolean;
   readonly noonVariant: boolean;
@@ -46,8 +50,8 @@ export interface LookupSwitches {
   readonly model: boolean;
 }
 
-/** Costs of the lookup sources (§6 "Stage 6"). */
-export interface LookupCosts {
+/** Costs of the lookup sources and reading rules (§6 "Stage 6"). */
+export interface LookupCosts extends ReadingCosts {
   /** `lex.derived`: a reading from suffix derivation (R-LEX-020). */
   readonly derived: number;
   /** `lex.compound`: a reading from the compound split (R-LEX-030). */
@@ -58,6 +62,8 @@ export interface LookupCosts {
   readonly model: number;
   /** `licence.tashdid_dropped`: a typed shadda not read, in a guessed word (R-WGT-070). */
   readonly tashdidDropped: number;
+  /** `lex.alif_final`: R-LEX-060's extra reading, where no other row gives it (A9). */
+  readonly alifFinal: number;
 }
 
 /** A floor of 1 for each until WP-ENG-09 learns the costs. */
@@ -67,6 +73,11 @@ export const PROVISIONAL_LOOKUP_COSTS: LookupCosts = {
   noonVariant: 1,
   model: 1,
   tashdidDropped: 1,
+  alifFinal: 1,
+  flexUnlisted: 1,
+  shortListedLong: 1,
+  longListedShort: 1,
+  loanFinalShort: 1,
 };
 
 export type LookupSource = Source | "derived" | "compound" | "g2p";
@@ -157,7 +168,12 @@ function fromLexicon(
       source: r.source,
       ids: [r.id],
       rules: rule ? [rule] : [],
-      cost: r.source === "noon-ghunna" ? costs.noonVariant : 0,
+      cost:
+        r.source === "noon-ghunna"
+          ? costs.noonVariant
+          : r.source === "alif-final"
+            ? costs.alifFinal
+            : 0,
       syllables: r.syllables,
     });
   }
@@ -234,10 +250,12 @@ function fromSplit(
   const cuts = [...new Set(joins.filter(inside))];
   for (let i = MIN_SPLIT_PART; inside(i); i++) if (!cuts.includes(i)) cuts.push(i);
   for (const i of cuts) {
-    const head = fromLexicon(lex, key.slice(0, i), sw, costs);
+    // Each part is read as the word alone, reading rules included (#110).
+    const own = (k: string) => [...readingRules(k, fromLexicon(lex, k, sw, costs), sw, costs)];
+    const head = own(key.slice(0, i));
     if (head.length === 0) continue;
     const rest = key.slice(i);
-    let tail = fromLexicon(lex, rest, sw, costs);
+    let tail = own(rest);
     if (tail.length === 0 && sw.derived) tail = fromDerivation(view, rest, costs);
     if (tail.length === 0) continue;
     // One reading per weight, as for the other sources: two pairs of parts
@@ -276,7 +294,7 @@ function readingsOf(
   costs: LookupCosts,
 ): LookupReading[] {
   const own = fromLexicon(lex, word.key, sw, costs);
-  if (own.length > 0) return own;
+  if (own.length > 0) return [...readingRules(word.key, own, sw, costs)];
   const view = improvedView(lex, sw);
   if (sw.derived) {
     const d = fromDerivation(view, word.key, costs);

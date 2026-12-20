@@ -47,7 +47,7 @@ The scan of Thiesen was read without the corrigenda slip that the review's headi
 
 **Corrected 17 December 2026 (part 2).** This section first said that no source calls any of these a fault. Hasrat does, and by the kind of word, not its origin alone: see A2. That does not change how often poets shorten them.
 
-**What it means.** Legacy forbids the short reading for Arabic words in ا or ی and Persian words in ا (R-WGT-020). The sources disagree with that ban. **Decided by the maintainer, 17 December 2026:** the improved profile allows the short reading, at a cost that is higher for these words, because the sources describe a tendency. It is built under #110; parity keeps the ban. The sources differ on loanwords in ی: Thiesen counts their shortening as rare, the handbook as almost always possible. Learning the cost from verse can settle its size; no source gives one.
+**What it means.** Legacy forbids the short reading for Arabic words in ا or ی and Persian words in ا (R-WGT-020). The sources disagree with that ban. **Decided by the maintainer, 17 December 2026:** the improved profile allows the short reading, at a cost that is higher for these words, because the sources describe a tendency. It is built under #110; parity keeps the ban. The sources differ on loanwords in ی: Thiesen counts their shortening as rare, the handbook as almost always possible. Learning the cost from verse can settle its size; no source gives one. **Decided by the maintainer, 20 December 2026:** built behind the switch `loanFinalShort` and off by default until its cost is learned (#33); measured in ch. 6.
 
 ## A4. Word-grafting: when is it disliked?
 
