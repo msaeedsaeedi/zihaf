@@ -15,8 +15,7 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "bun test",
-    "schema": "bun scripts/build-schema.ts",
-    "synthetic": "bun scripts/synthetic-check.ts"
+    "schema": "bun scripts/build-schema.ts"
   },
   "dependencies": {
     "@zihaf/engine": "workspace:*",

@@ -62,7 +62,7 @@ function setup(env: Partial<Env> = {}, turnstileOk = true, without: (keyof Env)[
   const verified: string[] = [];
   const app = createApp({
     now: () => NOW,
-    // The request lines are tested in log.test.ts; these tests keep the console quiet.
+    // The error lines are tested in log.test.ts; these tests keep the console quiet.
     log: () => {},
     fetch: async (_url, init) => {
       verified.push(typeof init.body === "string" ? init.body : "");
@@ -279,6 +279,27 @@ describe("FR-REP-01/02: report intake", () => {
     const limited = setup({ REPORT_LIMIT: { limit: async () => ({ success: false }) } });
     expect((await limited.send(report())).status).toBe(429);
     expect(limited.sqlite.query("SELECT count(*) AS n FROM reports").get()).toEqual({ n: 0 });
+  });
+
+  test("refused: no origin at all, before storage, the limit or the bot check is touched", async () => {
+    const touched: string[] = [];
+    const { app, env, sqlite, verified } = setup({
+      REPORT_LIMIT: {
+        limit: async () => {
+          touched.push("limit");
+          return { success: true };
+        },
+      },
+    });
+    // The same request with the site's origin is stored (the tests above).
+    const req = new Request(`${SITE}/api/v1/reports`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(report()),
+    });
+    expect((await app.fetch(req, env)).status).toBe(403);
+    expect([touched, verified]).toEqual([[], []]);
+    expect(sqlite.query("SELECT count(*) AS n FROM reports").get()).toEqual({ n: 0 });
   });
 
   test("the limit is keyed by client, and the key is not stored", async () => {

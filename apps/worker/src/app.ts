@@ -6,7 +6,7 @@
 import { Hono } from "hono";
 import type { Env } from "./env.ts";
 import { metreIds } from "./catalogue.ts";
-import { consoleSink, logLine, methodOf, routeOf, safeName, type Sink } from "./log.ts";
+import { consoleSink, logLine, routeOf, safeName, type Sink } from "./log.ts";
 import { isWeights, MAX_BODY, ReportInput, storeReport } from "./report.ts";
 import { REPORT_ACTION, verifyTurnstile } from "./turnstile.ts";
 
@@ -14,7 +14,7 @@ export interface AppDeps {
   /** For Turnstile's siteverify; a fake in tests. */
   readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
   readonly now?: () => Date;
-  /** Where the request and error lines go; the console by default (WP-OPS-02). */
+  /** Where the error lines go; the console by default (WP-OPS-02). */
   readonly log?: Sink;
 }
 
@@ -52,22 +52,6 @@ async function readCapped(req: Request, max: number): Promise<Uint8Array | null>
 export function createApp(deps: AppDeps = {}) {
   const app = new Hono<{ Bindings: Env }>();
   const emit = deps.log ?? consoleSink;
-
-  // One line per request that reaches the script (WP-OPS-02): route label,
-  // method, status and time. Nothing from the request itself is logged.
-  app.use("*", async (c, next) => {
-    const started = performance.now();
-    await next();
-    emit(
-      logLine({
-        event: "request",
-        route: routeOf(c.req.path),
-        method: methodOf(c.req.method),
-        status: c.res.status,
-        ms: Math.round(performance.now() - started),
-      }),
-    );
-  });
 
   // An uncaught error is logged by class name only: its message can carry
   // what the request sent (§10). The caller gets a problem, not the cause.

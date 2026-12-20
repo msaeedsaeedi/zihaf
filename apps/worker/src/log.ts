@@ -1,23 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// The Worker's structured logs (WP-OPS-02, QR-13). One JSON line per request,
-// per error and per triage run, with a fixed set of fields. Nothing a caller
+// The lines the Worker itself writes to its logs (WP-OPS-02): one JSON line per
+// error and per triage run, with a fixed set of fields. Nothing a caller
 // sends reaches a line: no body, query, note, address, header or user agent,
 // and no error message, which can carry input (§10, "Privacy"). A line type
 // that is not in the table below is refused, so a new kind of line is a
-// reviewed change.
+// reviewed change. Requests are not logged, here or by Cloudflare
+// (wrangler.jsonc, "observability"; QR-10).
 
 /** The routes a line may name: a fixed set, never the raw path. */
 export type Route = "/api/v1/reports" | "/api/*" | "asset";
-export type Method = "GET" | "HEAD" | "POST" | "OTHER";
 
 export type LogLine =
-  | {
-      readonly event: "request";
-      readonly route: Route;
-      readonly method: Method;
-      readonly status: number;
-      readonly ms: number;
-    }
   | { readonly event: "error"; readonly route: Route; readonly name: string }
   | {
       readonly event: "triage";
@@ -28,7 +21,6 @@ export type LogLine =
 
 /** The fields each line type keeps, in order. Anything else is dropped. */
 const FIELDS = {
-  request: ["event", "route", "method", "status", "ms"],
   error: ["event", "route", "name"],
   triage: ["event", "opened", "resolved", "failed"],
 } as const satisfies Record<LogLine["event"], readonly string[]>;
@@ -40,16 +32,11 @@ export function safeName(name: string): string {
   return name.replace(/[^A-Za-z0-9_]/g, "_").slice(0, NAME_MAX);
 }
 
-/** The route a request is logged under: one of the fixed labels, never the raw path. */
+/** The route an error is logged under: one of the fixed labels, never the raw path. */
 export function routeOf(path: string): Route {
   if (path === "/api/v1/reports") return "/api/v1/reports";
   if (path === "/api" || path.startsWith("/api/")) return "/api/*";
   return "asset";
-}
-
-/** The method, folded to the labels a line may name. */
-export function methodOf(method: string): Method {
-  return method === "GET" || method === "HEAD" || method === "POST" ? method : "OTHER";
 }
 
 /**
