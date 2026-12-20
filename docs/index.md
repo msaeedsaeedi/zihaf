@@ -97,6 +97,7 @@
 | 1.0.81 | 17 Dec 2026 | Metre classes from the handbook (#207): its metres common and the rest rare, 91 rare in place of 13. Three missing metres added, a caesura and two line ends corrected, one duplicate settled; the parity profile scans as before. Costs relearned. The right family comes first on 89.5% of Ghalib's development lines, from 84.6%. §6, §7, App. B, rules, ADR-031. |
 | 1.0.82 | 20 Dec 2026 | Improved-profile reading rules, first part (WP-ENG-16, #110): R-LEX-050's closed lists (switch `flexLists`, with پہ long and گو، یا، واں، یاں short at a cost, decided 20 Dec 2026), R-WGT-020's short final of an Arabic or Persian word at a cost (switch `loanFinalShort`, off by default until #33 learns its cost), R-LEX-060's cost `lex.alif_final`; measured on and off in ch. 6. |
 | 1.0.83 | 20 Dec 2026 | Worker logs (WP-OPS-02, #61): the Worker's own error and triage lines, kept by Workers Logs. Cloudflare's log of each request stays off, since it can hold the IP address (QR-10), so CPU time per request is not logged. The golden-line check waits for the public API (#56). |
+| 1.0.84 | 20 Dec 2026 | TypeScript 7.0.2 to 7.1.2, needed by the dependency check (#192). `apps/web` keeps TypeScript 6 for `astro check`, whose package does not accept 7 yet (OQ-11). No result changes. |
 
 ## Status {.unnumbered}
 
