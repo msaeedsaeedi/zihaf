@@ -74,7 +74,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | proposed, not built (#110) | §6 "Readings"; legacy ignores diacritics in lookup, `Scansion.cs:1671` | – |
 | R-LEX-020 | Plural and variant derivation by suffix | legacy-only (parity); costed in improved, cost proposed | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
 | R-LEX-030 | Compound split, with a penalty | legacy-only (split); built in improved, penalty proposed | `Scansion.cs:3183–3260`, called `:3690–3692` | – |
-| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided; built (improved, switch `spellingVariants`) | Handbook §2.4, §7; Thiesen §307–317; §6 "Readings" | A6 |
+| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided; built (improved, switch `spellingVariants`) | Handbook §2.4, §7; Thiesen §312, §317; §6 "Readings" | A6 |
 | R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (parity); lists decided and built (improved, switch `flexLists`) | `Scansion.cs:682–697`; handbook §2.1; Thiesen §293, §295 | A10 |
 | R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
 
@@ -572,7 +572,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | improved (parity: legacy's readings, which have ایک as `=` free from a variation row) |
 | Source | Thiesen §317: ایک, میرا and تیرا "occasionally" stand in the script where the metre requires the short form; §312 has an example by Iqbal with میری. Handbook §7 calls ایک for اک a misspelling. Pages in `docs/evidence/prosody-answers.md`, A6. |
 | Statement | A word spelt in full may be read as its short spelling, at a cost, and the writer is told to spell it short. |
-| Applies | ایک (اک), میرا، میری، میرے (مرا، مری، مرے), تیرا، تیری، تیرے (ترا، تری، ترے). Not وہاں, یہاں: no source reads the spelling with ہ as one syllable. Not نہیں: Thiesen §307 and §310 allow it as one long, "whether written" نئیں or نہیں, but the maintainer decided against it on 20 Dec 2026. With the other rules on, it let in 27 more development lines of verse and 10 broken ones. |
+| Applies | ایک (اک), میرا، میری، میرے (مرا، مری، مرے), تیرا، تیری، تیرے (ترا، تری، ترے). Not وہاں, یہاں: no source reads the spelling with ہ as one syllable. Not نہیں: Thiesen §307 and §310 allow it as one long, "whether written" نئیں or نہیں, but the maintainer decided against it on 20 Dec 2026. With the other rules on, it let in 27 more lines of verse (2 of Ghalib, 25 differential) and 10 broken ones (9 of the broken set, and B08 of the spot-check). |
 | Effect | One more reading: `=` for ایک, `-x` for the six. When the best match reads a word as its short spelling, the info diagnostic `lex.spell_short` names that spelling. ایک gets no note at the end of a line whose metre takes an extra final short (R-MTR-002): read in full it fits as well. The site does not show the note yet (#219). |
 | Cost | `lex.spelt_full`; the floor of 1 until learned (#33). |
 | Examples | ایک کوے نے کی تقلید تدرو (Mir): ایک as `=`, with the note. نہ ہووے گا سادات میں مرد ایک (Mir): no note. |

@@ -125,7 +125,7 @@ Two more rules work on the same rows, each behind a switch that is on by default
 | both on (default) | 2,281 | 16,932 | 148 | 1,973 |
 | lines | 2,371 | 19,264 | 622 | 2,160 |
 
-The gain in verse is small, and the spelling variants let in three more broken lines. The one-syllable نہیں of Thiesen §307 was tried and left out by the maintainer: it let in 27 more lines of verse and 10 broken ones. Two lines of verse stop fitting (atish:6180:17, sauda:1244:3): both lack a typed izafat and fit once it is typed, so the `=--`{.wt} had hidden that.
+The gain in verse is small, and the spelling variants let in three more broken lines. The one-syllable نہیں of Thiesen §307 was tried and left out by the maintainer: it let in 27 more lines of verse and 10 broken ones, 9 of them in the broken set. Two lines of verse stop fitting (atish:6180:17, sauda:1244:3): both lack a typed izafat and fit once it is typed, so the `=--`{.wt} had hidden that.
 
 **Reading priors.** Every reading carries an integer prior cost, learned like a licence cost (@sec-ranking). Where the metre cannot choose between two readings, only the prior can; Tiryaki's ablation lost 49 points of full-line accuracy with flat priors [@R37].
 
