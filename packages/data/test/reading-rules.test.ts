@@ -154,8 +154,31 @@ describe("R-WGT-020: a loanword's final long vowel may be short, at a cost (A1)"
   });
 
   test("R-WGT-020 a row from legacy's exceptions table keeps its readings", () => {
-    // گو, تا: listed long words, not loanword finals; the table is reviewed by hand.
-    expect(look("گو", LOAN)).toEqual([["=", 0]]);
+    // دولہا ends `==` in the table, which is reviewed by hand.
+    expect(look("دولہا", OFF)).toEqual([["==", 0]]);
+    expect(look("دولہا", LOAN)).toEqual([["==", 0]]);
+  });
+});
+
+describe("WP-ENG-16: the rules in a compound's parts, and the rows a reading cites", () => {
+  const full = (key: string, sw: LookupSwitches) =>
+    lookupImproved(built, { key, joins: [] }, sw, COSTS).readings;
+
+  test("R-LEX-050 R-WGT-020 a compound's parts are read as the words alone", () => {
+    // کہ + دنیا: کہ is never flexible, and دنیا may end short at its cost.
+    const both = { ...OFF, lists: true, loanShort: true };
+    expect(full("کہدنیا", both).map((r) => [r.weight, r.cost])).toEqual([
+      ["-==", 1],
+      ["-=-", 6],
+      ["===", 5],
+      ["==-", 10],
+    ]);
+  });
+
+  test("R-LEX-050 a list-made reading cites every row of the word, not only the first", () => {
+    const ids = (k: string) => [...new Set(built.readings(k).map((r) => r.id))].sort();
+    for (const k of ["نہ", "پہ"])
+      for (const r of full(k, LISTS)) expect([...r.ids].sort()).toEqual(ids(k));
   });
 });
 

@@ -91,6 +91,8 @@ export interface RowReading {
   readonly weight: string;
   /** A lexicon source (`Source`) or a lookup step's. */
   readonly source: string;
+  /** Lexicon rows used (provenance, `entryIds`). */
+  readonly ids: readonly string[];
   readonly rules: readonly string[];
   readonly cost: number;
 }
@@ -100,13 +102,19 @@ const VOWEL_FINAL = new Set(["ا", "ی", "ے", "و", "ہ"]);
 /** The key as legacy counts its letters: no marks, ھ or ں (R-WGT-010). */
 const counted = (key: string): string => removeAraab(key).replace(/[ھں]/gu, "");
 
-/** One reading per weight, the cheaper kept, first place kept. */
+const union = (a: readonly string[], b: readonly string[]): string[] => [...new Set([...a, ...b])];
+
+/** One reading per weight, the cheaper kept in the first place, both rows cited. */
 function merge<R extends RowReading>(rs: readonly R[]): R[] {
   const out: R[] = [];
   for (const r of rs) {
     const k = out.findIndex((x) => x.weight === r.weight);
-    if (k < 0) out.push(r);
-    else if (r.cost < (out[k] as R).cost) out[k] = r;
+    if (k < 0) {
+      out.push(r);
+      continue;
+    }
+    const was = out[k] as R;
+    out[k] = { ...(r.cost < was.cost ? r : was), ids: union(was.ids, r.ids) };
   }
   return out;
 }
@@ -124,15 +132,18 @@ function lists<R extends RowReading>(
     cost,
     rules: [...r.rules, "R-LEX-050"],
   });
+  // A listed word's readings come from the list, not from one row: each cites them all.
+  const all = rs.reduce<string[]>((a, r) => union(a, r.ids), []);
+  const listed = (r: R, weight: string, cost: number): R => ({ ...tag(r, weight, cost), ids: all });
   const first = rs[0];
   if (first === undefined) return rs;
   if (SHORT_WORDS.has(key)) {
-    const short = tag(first, "-", 0);
-    return LONG_AT_COST.has(key) ? [short, tag(first, "=", costs.shortListedLong)] : [short];
+    const short = listed(first, "-", 0);
+    return LONG_AT_COST.has(key) ? [short, listed(first, "=", costs.shortListedLong)] : [short];
   }
   if (LONG_WORDS.has(key)) {
-    const long = tag(first, "=", 0);
-    return SHORT_AT_COST.has(key) ? [long, tag(first, "-", costs.longListedShort)] : [long];
+    const long = listed(first, "=", 0);
+    return SHORT_AT_COST.has(key) ? [long, listed(first, "-", costs.longListedShort)] : [long];
   }
   // چھ is listed above, though legacy counts it as one letter.
   const bare = counted(key);

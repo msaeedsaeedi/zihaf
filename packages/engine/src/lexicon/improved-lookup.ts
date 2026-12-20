@@ -250,10 +250,12 @@ function fromSplit(
   const cuts = [...new Set(joins.filter(inside))];
   for (let i = MIN_SPLIT_PART; inside(i); i++) if (!cuts.includes(i)) cuts.push(i);
   for (const i of cuts) {
-    const head = fromLexicon(lex, key.slice(0, i), sw, costs);
+    // Each part is read as the word alone, reading rules included (#110).
+    const own = (k: string) => [...readingRules(k, fromLexicon(lex, k, sw, costs), sw, costs)];
+    const head = own(key.slice(0, i));
     if (head.length === 0) continue;
     const rest = key.slice(i);
-    let tail = fromLexicon(lex, rest, sw, costs);
+    let tail = own(rest);
     if (tail.length === 0 && sw.derived) tail = fromDerivation(view, rest, costs);
     if (tail.length === 0) continue;
     // One reading per weight, as for the other sources: two pairs of parts
