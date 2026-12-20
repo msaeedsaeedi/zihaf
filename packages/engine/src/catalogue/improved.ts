@@ -18,7 +18,13 @@
 
 import { type Catalogue, compile } from "../kernel/compile.ts";
 import { type Counters, matchAll } from "../kernel/match.ts";
-import { comparePaths, type Lattice, type Pattern, type Token } from "../kernel/model.ts";
+import {
+  comparePaths,
+  type Edge,
+  type Lattice,
+  type Pattern,
+  type Token,
+} from "../kernel/model.ts";
 import { cheapestPath } from "../kernel/paths.ts";
 import {
   type CatalogueArtefact,
@@ -32,6 +38,12 @@ import {
 export interface MetreCosts {
   /** `licence.final_short` (R-MTR-002). */
   readonly finalShort: number;
+  /**
+   * `licence.final_short_open`: added to `licence.final_short` when the extra
+   * short is an open vowel, not a one-letter syllable or hamza and a vowel
+   * (handbook §6.1, A7).
+   */
+  readonly finalShortOpen: number;
   /** `licence.caesura_short` (R-MTR-003). */
   readonly caesuraShort: number;
   /** `licence.hindi_split`, per long read as two shorts (R-MTR-020). */
@@ -41,6 +53,7 @@ export interface MetreCosts {
 /** A floor of 1 for each licence until WP-ENG-09 learns the costs. */
 export const PROVISIONAL_METRE_COSTS: MetreCosts = {
   finalShort: 1,
+  finalShortOpen: 1,
   caesuraShort: 1,
   hindiSplit: 1,
 };
@@ -48,12 +61,32 @@ export const PROVISIONAL_METRE_COSTS: MetreCosts = {
 /** The improved profile's forms of a metre (R-MTR-001..004). */
 export type ImprovedForm = "as-written" | "final-short" | "caesura-short" | "both";
 
+/** The forms with the extra final short (R-MTR-002). */
+export const endsShort = (f: ImprovedForm): boolean => f === "final-short" || f === "both";
+
 export interface ImprovedCatalogue {
   /** Metres in search order, the last tie-break (R-MTR-050). */
   readonly metres: readonly CatalogueMetre[];
   readonly patterns: readonly Pattern[];
   readonly forms: readonly { readonly metre: number; readonly form: ImprovedForm }[];
   readonly compiled: Catalogue;
+  /** `licence.final_short_open`, which depends on the line's last word. */
+  readonly finalShortOpen: number;
+}
+
+/**
+ * A lattice whose edges say whether their last syllable, left over as the
+ * extra final short, is an open vowel (R-MTR-002). Only the last word's do.
+ */
+export type FinalLattice = readonly (readonly (Edge & { readonly openFinal?: boolean })[])[];
+
+/** The lattice for a form with the extra final short: an open vowel there costs more. */
+export function finalShortLattice(lattice: FinalLattice, cost: number): Lattice {
+  const last = lattice.length - 1;
+  if (!lattice[last]?.some((e) => e.openFinal)) return lattice;
+  return lattice.map((col, i) =>
+    i < last ? col : col.map((e) => (e.openFinal ? { ...e, cost: e.cost + cost } : e)),
+  );
 }
 
 /** A metre the line fits, by its cheapest form and path. */
@@ -122,7 +155,13 @@ export function improvedCatalogue(
       if (final) add("both", [...cut, "-"], [caesura + 1], costs.finalShort + costs.caesuraShort);
     }
   });
-  return { metres, patterns, forms, compiled: compile(patterns) };
+  return {
+    metres,
+    patterns,
+    forms,
+    compiled: compile(patterns),
+    finalShortOpen: costs.finalShortOpen,
+  };
 }
 
 /**
@@ -132,13 +171,15 @@ export function improvedCatalogue(
  */
 export function matchImproved(
   cat: ImprovedCatalogue,
-  lattice: Lattice,
+  lattice: FinalLattice,
   counters?: Counters,
 ): MetreMatch[] {
   const best = new Map<number, MetreMatch>();
+  // The same edges in the same places, so membership and paths stay as matched.
+  const ending = finalShortLattice(lattice, cat.finalShortOpen);
   for (const p of matchAll(lattice, cat.compiled, counters)) {
     const f = cat.forms[p];
-    const m = f && cheapestPath(lattice, cat.patterns, p);
+    const m = f && cheapestPath(endsShort(f.form) ? ending : lattice, cat.patterns, p);
     const metre = f && cat.metres[f.metre];
     if (!f || !m || !metre) continue;
     const prev = best.get(f.metre);

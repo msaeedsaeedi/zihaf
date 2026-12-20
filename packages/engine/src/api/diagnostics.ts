@@ -58,6 +58,11 @@ export const DIAGNOSTICS = {
     rule: "R-G2P-001",
     en: "The word is not in the lexicon; its weights are guessed from its letters.",
   },
+  "lex.spell_short": {
+    severity: "info",
+    rule: "R-LEX-040",
+    en: "The metre needs the word's short form, which is better spelt as it is read.",
+  },
   "lex.guess_unfit": {
     severity: "error",
     rule: "R-RNK-040",

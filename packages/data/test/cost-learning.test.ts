@@ -69,6 +69,8 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
     const shuffled = {
       metrePrior: { rare: 0, occasional: 0, common: 0 },
       lookup: {
+        nahinOne: 1,
+        speltFull: 1,
         loanFinalShort: 1,
         shortListedLong: 1,
         longListedShort: 1,
@@ -80,7 +82,7 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
         compound: 1,
         derived: 1,
       },
-      metre: { hindiSplit: 1, caesuraShort: 1, finalShort: 1 },
+      metre: { finalShortOpen: 1, hindiSplit: 1, caesuraShort: 1, finalShort: 1 },
       licence: { alifWasl: 1, atafLong: 1, izafatLong: 1 },
     };
     expect(configHash(resolveConfig(DEFAULT_CONFIG, { costs: shuffled }))).toBe(
@@ -247,6 +249,29 @@ describe("WP-ENG-09: self-training counts", () => {
       const own = r.matches.find((m) => m.metreId === l.metre);
       expect(own?.cost).toBe(r.matches[0]?.cost);
     }
+  });
+
+  test("R-MTR-002 R-MTR-020 split counts are right on lines whose extra short costs more", () => {
+    // Splits counted from the weights: each adds one syllable to the pattern.
+    let open = 0;
+    for (const { text } of poems.flatMap((p) => p.lines.map((x) => ({ text: x })))) {
+      const t = engine.traceImproved(text, { ...lexiconOnly, costs: FLOOR_COSTS });
+      for (const m of t?.matches ?? []) {
+        if (!t || !m.metre.pattern.includes("(=)") || m.form !== "final-short") continue;
+        if (!t.lattice.at(-1)?.[m.path.at(-1) ?? -1]?.openFinal) continue;
+        open++;
+        const syllables = m.path.reduce(
+          (n, e, i) => n + (t.lattice[i]?.[e]?.weights.length ?? 0),
+          0,
+        );
+        const pattern = m.metre.pattern.replace(/\(=\)/g, "=").replace(/[^=-]/g, "").length;
+        expect(countLine(t, m.metre.id, FLOOR_COSTS)?.get("hindiSplit")?.uses).toBe(
+          syllables - pattern - 1,
+        );
+      }
+      if (open >= 30) break;
+    }
+    expect(open).toBeGreaterThanOrEqual(30);
   });
 
   test("form counts agree with the variant the scan reports", () => {

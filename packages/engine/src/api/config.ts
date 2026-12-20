@@ -52,6 +52,13 @@ export interface EngineConfig {
    */
   readonly flexLists: boolean;
   readonly loanFinalShort: boolean;
+  /**
+   * Improved profile: a final cluster marked with a jazm is `=-` (R-WGT-030),
+   * and ایک, میرا, تیرا and نہیں get their short readings at a cost
+   * (R-LEX-040, `lex.spelt_full`, `lex.nahin_one`).
+   */
+  readonly finalCluster: boolean;
+  readonly spellingVariants: boolean;
   /** Improved profile: the ranking costs (R-RNK-010..030, WP-ENG-09). */
   readonly costs: Costs;
 }
@@ -69,6 +76,8 @@ export const DEFAULT_CONFIG: EngineConfig = {
   lookupModel: true,
   flexLists: true,
   loanFinalShort: false,
+  finalCluster: true,
+  spellingVariants: true,
   costs: DEFAULT_COSTS,
 };
 
@@ -96,6 +105,8 @@ export function resolveConfig(
     "lookupModel",
     "flexLists",
     "loanFinalShort",
+    "finalCluster",
+    "spellingVariants",
   ] as const)
     if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
   checkCosts(c.costs);
@@ -150,6 +161,8 @@ export function configHash(c: EngineConfig): string {
       c.lookupModel,
       c.flexLists,
       c.loanFinalShort,
+      c.finalCluster,
+      c.spellingVariants,
       canonicalCosts(c.costs),
     ]),
   );

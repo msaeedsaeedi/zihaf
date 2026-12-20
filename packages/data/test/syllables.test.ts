@@ -26,6 +26,8 @@ const SWITCHES = {
   model: true,
   lists: false,
   loanShort: false,
+  finalCluster: false,
+  spelling: false,
 };
 
 describe("R-WGT-090: a split cut by its weights", () => {
@@ -246,7 +248,9 @@ describe("R-WGT-090: syllables in results", () => {
     expect(readings("کتاب", 0)).toEqual([["-=-", ["کِ", "تا", "ب"], null]]);
     expect(readings("کتاب", 0, "parity")).toContainEqual(["-=-", ["کِ", "تا", "ب"], null]);
     // A silent letter: neither.
-    expect(readings("دوست", 0)).toContainEqual(["=-", null, null]);
+    expect(readings("دوست", 0, "parity")).toContainEqual(["=-", null, null]);
+    // Improved: the row whose cluster is closed gives the letters (R-WGT-030).
+    expect(readings("دوست", 0)).toEqual([["=-", ["دوسْ", "ت"], null]]);
     // A typed shadda doubles its letter: the count could agree by chance.
     for (const profile of ["improved", "parity"] as const) {
       const typed = readings("میرّا", 0, profile) ?? [];

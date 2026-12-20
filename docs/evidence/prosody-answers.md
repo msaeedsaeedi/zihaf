@@ -200,7 +200,7 @@ No source gives a cost, or says where a reader should not supply one.
 | Handbook | a misspelling of اک, مرا |
 | Thiesen | occasionally found; read it short |
 
-**Decided by the maintainer, 17 December 2026:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. Today the lexicon reads ایک as `=` at no cost and without a word (its variation rows), and میرا only as `=x`. No such reading for وہاں، یہاں. نہیں as `=` is answered, and the lexicon lacks it. Building both is R-LEX-040 (#110).
+**Decided by the maintainer, 17 December 2026:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. No such reading for وہاں، یہاں. The lexicon had ایک as `=` at no cost and without a word (its variation rows), میرا only as `=x`, and نہیں only as `-x`. Built as R-LEX-040 (#110). **Decided by the maintainer, 20 December 2026:** the inflected forms میری، میرے، تیری، تیرے too; نہیں as `=` at a cost; the note to the writer only where the best match reads the word short.
 
 The lexicon already has both weights for رکھا، دکان and شکر.
 
@@ -346,7 +346,7 @@ The altered lines, by the rules as the improved profile has them (engine run, 17
 | B02, B03, B09, B10, B14, B15 | fit only some other metre |
 | B01, B08, B11, B12 | fit none |
 
-So B04, B05, B06 and B13 should not count as errors a tool failed to catch. In the improved profile any flexible syllable can be the extra short (R-MTR-002); limiting it to what the handbook describes is not built (#110).
+So B04, B05, B06 and B13 should not count as errors a tool failed to catch. In the improved profile any flexible syllable can be the extra short (R-MTR-002); one that is not what the handbook describes costs more since 20 December 2026 (#110), so B07 still fits, at a higher cost.
 
 ## C5. Rating explanations and suggestions
 

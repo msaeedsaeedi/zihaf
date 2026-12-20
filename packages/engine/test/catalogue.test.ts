@@ -388,7 +388,10 @@ describe("R-MTR-001: in parity an empty first reading never matches", () => {
 });
 
 describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's variants", () => {
-  const forms = (m: CatalogueMetre, costs = { finalShort: 2, caesuraShort: 3, hindiSplit: 4 }) => {
+  const forms = (
+    m: CatalogueMetre,
+    costs = { finalShort: 2, finalShortOpen: 5, caesuraShort: 3, hindiSplit: 4 },
+  ) => {
     const cat = improvedCatalogue(decodeCatalogue(artefact(m)) as never, costs);
     return cat.patterns.map((p, i) => ({
       form: cat.forms[i]?.form,
@@ -450,7 +453,12 @@ describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's v
   });
 
   test("the provisional costs are 1 each", () => {
-    expect(PROVISIONAL_METRE_COSTS).toEqual({ finalShort: 1, caesuraShort: 1, hindiSplit: 1 });
+    expect(PROVISIONAL_METRE_COSTS).toEqual({
+      finalShort: 1,
+      finalShortOpen: 1,
+      caesuraShort: 1,
+      hindiSplit: 1,
+    });
   });
 });
 
@@ -460,6 +468,27 @@ describe("R-MTR-010 R-RNK-050: improved matches, cheapest form first", () => {
     to,
     weights: Array.from(w) as ("=" | "-" | "x")[],
     cost,
+  });
+
+  test("R-MTR-002: an open vowel as the extra short costs more, on the last word and in that form only", () => {
+    const cat = improvedCatalogue(
+      decodeCatalogue(
+        artefact(
+          metre({ id: "long", legacyIndex: 0, pattern: "==-", variants: [] }),
+          metre({ id: "short", legacyIndex: 1, pattern: "==", variants: ["final_short"] }),
+        ),
+      ) as never,
+      { finalShort: 2, finalShortOpen: 5, caesuraShort: 3, hindiSplit: 4 },
+    );
+    const costs = (...col: ReturnType<typeof edge>[]) =>
+      Object.fromEntries(
+        matchImproved(cat, [[edge("=")], col]).map((m) => [m.metre.id, [m.cost, m.path]]),
+      );
+    const open = { ...edge("=x"), openFinal: true };
+    expect(costs(edge("=x"))).toEqual({ long: [0, [0, 0]], short: [2, [0, 0]] });
+    expect(costs(open)).toEqual({ long: [0, [0, 0]], short: [7, [0, 0]] });
+    // A dearer reading that ends in a consonant is then the cheaper way to end.
+    expect(costs(open, edge("=-", 3))).toEqual({ long: [0, [0, 0]], short: [5, [0, 1]] });
   });
 
   test("a line fitting a metre as written and another with a licence lists the free one first", () => {
@@ -588,6 +617,7 @@ describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference m
       fc.property(scanCaseImproved, ({ lattice: lat, metres }) => {
         const cat = improvedCatalogue(decodeCatalogue(artefact(...metres)) as never, {
           finalShort: 2,
+          finalShortOpen: 5,
           caesuraShort: 3,
           hindiSplit: 4,
         });

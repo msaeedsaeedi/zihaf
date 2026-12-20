@@ -101,6 +101,7 @@
 | 1.0.85 | 20 Dec 2026 | The dependency rules between packages (§5) are enforced by `bun run check` (#192), with dependency-cruiser and a script for manifests and Astro files (ADR-039). Rule 6 added for `docs` and `research`; `@zihaf/data` uses no npm package; one exception named. The DevTools client moves to `@zihaf/data`. |
 | 1.0.86 | 20 Dec 2026 | Fix (#211): in the improved profile a ZWNJ typed at the end of a word hid its last letter and mark from the cross-word rules, so izafat, ataf and alif-wasl were missed, and from the missing-zer hint (R-ISL-050). R-TOK-010 now says that they read the word without it. No result changes on the development corpora. |
 | 1.0.87 | 20 Dec 2026 | Metamorphic checks (WP-QA-03, BM-ACC-08, #122): on the development and tiled lines that are in their metre, in both profiles, extra spaces and a ZWNJ at the end of a word leave the verdict as it was, and the diacritics of the chosen reading keep the metre. They found #211. Marks that contradict a reading wait for R-LEX-010 (#110). |
+| 1.0.88 | 20 Dec 2026 | Improved-profile reading rules, second part (WP-ENG-16, #110): a final cluster the lexicon marks is `=-` (R-WGT-030, switch `finalCluster`); ایک, میرا, تیرا and the inflected forms read as اک, مرا, ترا at a cost, with a note to the writer, and نہیں as one long (R-LEX-040, switch `spellingVariants`); an extra final short that is an open vowel costs more (R-MTR-002, `licence.final_short_open`). Measured on and off in ch. 6. |
 
 ## Status {.unnumbered}
 

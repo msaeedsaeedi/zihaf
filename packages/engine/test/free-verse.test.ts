@@ -65,7 +65,7 @@ const lattice = (line: string): Lattice =>
     }),
   );
 const FIN = 1;
-const COSTS = { finalShort: FIN, caesuraShort: 1, hindiSplit: 1 };
+const COSTS = { finalShort: FIN, finalShortOpen: 4, caesuraShort: 1, hindiSplit: 1 };
 /** The choice for lines that all count; null is a line that was not scanned. */
 const choose = (feet: readonly FreeFoot[], lines: readonly (string | null)[], lead?: number) =>
   chooseFree(
@@ -252,6 +252,28 @@ describe("R-POEM-030: a foot may run over the line break", () => {
     expect(of([[open], [plain]])).toBeNull();
     // `-=` alone is a whole last form, but its consonant has nowhere to go.
     expect(of([[open]])).toBeNull();
+  });
+
+  test("R-MTR-002: an open vowel as the extra short costs more here too", () => {
+    const of = (openFinal: boolean, last: Weight[]) =>
+      chooseFree(
+        [
+          {
+            lattice: [
+              [{ from: 0, to: 0, weights: ["-", "=", "="], cost: 0 }],
+              [{ from: 0, to: 0, weights: last, cost: 0, ...(openFinal && { openFinal }) }],
+            ],
+            counts: true,
+          },
+        ],
+        A,
+        COSTS,
+        Number.NEGATIVE_INFINITY,
+      )?.lines[0]?.cost;
+    expect(of(false, ["-", "=", "=", "x"])).toBe(FIN);
+    expect(of(true, ["-", "=", "=", "x"])).toBe(FIN + 4);
+    // The same end as the foot's own last syllable.
+    expect(of(true, ["-", "=", "x"])).toBe(0);
   });
 
   test("the end of the poem finishes nothing", () => {

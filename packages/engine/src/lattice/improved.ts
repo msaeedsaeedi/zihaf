@@ -72,6 +72,24 @@ const typedIzafat = (word: string): boolean => {
   return c === ZER || c === HAMZA || c === HEH_GOAL_HAMZA;
 };
 
+/**
+ * R-MTR-002: whether a reading of the line's last word would give the extra
+ * final short an open vowel. The handbook (§6.1) has it "almost always" a
+ * one-letter syllable (دوست), or hamza and a vowel (جائے, جاؤ): those are
+ * not. A flexible end is; so is a `-` that R-LEX-050 or R-WGT-020 made of a
+ * final long vowel. کہ and نہ are short by themselves.
+ */
+function openFinal(word: string, r: PricedCode): boolean {
+  const bare = removeAraab(word);
+  if (/(?:ئ[اویےۓ]|[ؤۓ])ں?$/u.test(bare)) return false;
+  if (r.code.endsWith("x")) return true;
+  return (
+    r.code.endsWith("-") &&
+    /[اویے]ں?$/u.test(bare) &&
+    r.rules.some((x) => x === "R-LEX-050" || x === "R-WGT-020")
+  );
+}
+
 const lastLetter = (word: string): string => {
   const bare = removeAraab(word);
   return bare[bare.length - 1] ?? "";
@@ -151,6 +169,8 @@ export type Licence = keyof LicenceCosts;
  * them (WP-ENG-09); the matcher does not read it.
  */
 export interface ImprovedEdge extends LatticeEdge {
+  /** On the line's last word: as the extra final short, its end is an open vowel (R-MTR-002). */
+  readonly openFinal?: true;
   readonly licence?: { readonly kind: Licence; readonly used: boolean };
 }
 
@@ -323,7 +343,10 @@ export function improvedLattice(
             cost: v.cost,
             licence: { kind: "alifWasl", used: true },
           });
-        else edges.push({ ...common, weights, cost: v.cost });
+        else {
+          const open = i === n - 1 && openFinal(w.word, v);
+          edges.push({ ...common, weights, cost: v.cost, ...(open && { openFinal: true }) });
+        }
       }
     }
     return edges;

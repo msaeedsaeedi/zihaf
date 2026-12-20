@@ -110,6 +110,8 @@ if (process.argv.includes("--report")) {
     model: false,
     lists: false,
     loanShort: false,
+    finalCluster: false,
+    spelling: false,
   };
   const reaches = (w: TrainingWord): boolean =>
     lookupImproved(lex, { key: w.key, joins: [] }, switches).readings.length === 0;
