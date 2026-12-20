@@ -129,17 +129,18 @@ describe("the gate can fail (BM-ACC-08)", () => {
     );
     expect(both).toEqual({ ...alone, lines: 2 });
     expect(alone.words).toBe(first.words.length);
-    const seen: (string | null)[][] = [];
+    // The words of the text as scanned that are not those of the line.
+    let scanned: string[] = [];
     const m = checkMetamorphic(engine, [first], "improved", {
       ...STANDARD_VARIANTS,
       diacritic: (ws, marks) => {
-        seen.push([...marks]);
-        return diacriticVariant(ws, marks);
+        const text = diacriticVariant(ws, marks);
+        scanned = text.split(" ");
+        return text;
       },
     });
-    expect(m.markedWords).toBe(
-      (seen[0] ?? []).filter((v) => v !== null && /\p{M}/u.test(v)).length,
-    );
+    expect(m.markedWords).toBeGreaterThan(0);
+    expect(m.markedWords).toBe(scanned.filter((w, k) => w !== first.words[k]).length);
   });
 
   test("a failure is named by its profile, check and line", () => {
