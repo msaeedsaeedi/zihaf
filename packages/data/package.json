@@ -9,6 +9,7 @@
     "./behaviour": "./src/behaviour.ts",
     "./bench": "./src/bench.ts",
     "./catalogue": "./src/catalogue/index.ts",
+    "./cdp": "./src/cdp.ts",
     "./corpus": "./src/corpus/index.ts",
     "./costs": "./src/costs/index.ts",
     "./eval": "./src/eval/index.ts",

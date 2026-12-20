@@ -16,7 +16,7 @@ Then branch, commit, push and open a pull request:
 git switch -c fix/short-description
 ```
 
-For code, install [Bun](https://bun.sh) 1.4 and run `bun install && bun run check` before you push.
+For code, install [Bun](https://bun.sh) 1.4 and [Node](https://nodejs.org) 22.18 or later (one check runs in Node, ADR-039), and run `bun install && bun run check` before you push.
 
 Using an AI coding agent? Point it at [`AGENTS.md`](AGENTS.md); its rules apply to your pull request whoever wrote the code.
 

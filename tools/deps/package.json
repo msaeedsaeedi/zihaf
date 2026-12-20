@@ -1,0 +1,19 @@
+{
+  "name": "@zihaf/deps",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Checks the imports and workspace dependencies of the repository against the rules of architecture §5 (not published).",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test --timeout 30000",
+    "lint:deps": "bun src/cli.ts"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.1"
+  }
+}

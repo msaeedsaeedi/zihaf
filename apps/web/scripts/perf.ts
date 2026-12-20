@@ -5,7 +5,7 @@
 import { cpus } from "node:os";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { launch } from "../perf/cdp.ts";
+import { launch } from "@zihaf/data/cdp";
 import { report } from "../perf/report.ts";
 import { keystrokes, visits } from "../perf/run.ts";
 import { FAST_4G, serve } from "../perf/serve.ts";
