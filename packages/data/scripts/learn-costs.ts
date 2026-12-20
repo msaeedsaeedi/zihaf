@@ -185,7 +185,7 @@ ${CHOICES.map((k) => {
 
 The lookup costs (\`lex.derived\`, \`lex.compound\`, \`lex.noon_variant\`, \`lex.model\`, \`licence.tashdid_dropped\`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot be learned from which path wins.
 
-The reading-rule costs (\`lex.alif_final\`, \`wgt.flex_unlisted\`, \`wgt.short_listed_long\`, \`wgt.long_listed_short\`, \`wgt.loan_final_short\`, \`lex.spelt_full\`, \`lex.nahin_one\`; WP-ENG-16, #110) and \`licence.final_short_open\` (R-MTR-002) also stay at the floor. They price readings of words in the lexicon, and how a line ends, so they could be learned from which path wins, but this learner counts only the licences and metre forms above; extending it is part of #33.
+The reading-rule costs (\`lex.alif_final\`, \`wgt.flex_unlisted\`, \`wgt.short_listed_long\`, \`wgt.long_listed_short\`, \`wgt.loan_final_short\`, \`lex.spelt_full\`; WP-ENG-16, #110) and \`licence.final_short_open\` (R-MTR-002) also stay at the floor. They price readings of words in the lexicon, and how a line ends, so they could be learned from which path wins, but this learner counts only the licences and metre forms above; extending it is part of #33.
 
 ## Metre prior (R-RNK-030)
 

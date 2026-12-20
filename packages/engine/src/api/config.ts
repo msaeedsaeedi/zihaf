@@ -54,8 +54,8 @@ export interface EngineConfig {
   readonly loanFinalShort: boolean;
   /**
    * Improved profile: a final cluster marked with a jazm is `=-` (R-WGT-030),
-   * and ایک, میرا, تیرا and نہیں get their short readings at a cost
-   * (R-LEX-040, `lex.spelt_full`, `lex.nahin_one`).
+   * and ایک, میرا and تیرا get their short readings at a cost
+   * (R-LEX-040, `lex.spelt_full`).
    */
   readonly finalCluster: boolean;
   readonly spellingVariants: boolean;

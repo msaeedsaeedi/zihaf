@@ -115,17 +115,17 @@ The sources mostly bring more lines into checking. Among checked lines, Ghalib's
 
 The lists mostly change ranking: the right family comes first on 1.9 points more of Ghalib's lines. The loanword short brings lines into fitting, and some broken ones too. The broken set is lines legacy rejects, and legacy's ban is what this rule lifts. About half of the broken lines it admits fit only Hindi, zamzama or kamil metres; the whole-ghazal metre is unchanged (98.8%). A word in final ں is left alone: its final is long by the nasal (R-WGT-050), not by the ban. A cost cannot change which lines fit, so costs of 3, 5 and 8 gave the same acceptance.
 
-Two more rules work on the same rows, each behind a switch that is on by default. A row whose final cluster after a long vowel is marked with a jazm (دوسْت) ends `=-`{.wt} instead of legacy's `=--`{.wt} (R-WGT-030, switch `finalCluster`); the letters alone cannot show a cluster, since کاغذ has the same shape. ایک, میرا, تیرا and the inflected forms are also read as اک, مرا, ترا at `lex.spelt_full`, and نہیں as one long at `lex.nahin_one` (R-LEX-040, switch `spellingVariants`); where the best match reads a word as its short spelling, the diagnostic `lex.spell_short` names it. Measured on 20 Dec 2026, with the costlier open final short of R-MTR-002 (`licence.final_short_open`, below):
+Two more rules work on the same rows, each behind a switch that is on by default. A row whose final cluster after a long vowel is marked with a jazm (دوسْت) ends `=-`{.wt} instead of legacy's `=--`{.wt} (R-WGT-030, switch `finalCluster`); the letters alone cannot show a cluster, since کاغذ has the same shape. ایک, میرا, تیرا and the inflected forms are also read as اک, مرا, ترا at `lex.spelt_full` (R-LEX-040, switch `spellingVariants`); where the best match reads a word as its short spelling, the diagnostic `lex.spell_short` names it. Measured on 20 Dec 2026, with the costlier open final short of R-MTR-002 (`licence.final_short_open`, below):
 
 | Improved, part 2 | Ghalib *fits* | differential *fits* | broken *fits* | right family, first match |
 |---|--:|--:|--:|--:|
 | both off | 2,281 | 16,906 | 146 | 1,971 |
 | final cluster only | 2,281 | 16,913 | 145 | 1,971 |
-| spelling variants only | 2,283 | 16,951 | 158 | 1,972 |
-| both on (default) | 2,283 | 16,957 | 157 | 1,972 |
+| spelling variants only | 2,281 | 16,925 | 149 | 1,973 |
+| both on (default) | 2,281 | 16,932 | 148 | 1,973 |
 | lines | 2,371 | 19,264 | 622 | 2,160 |
 
-The gain in verse is small, and the spelling variants pay for it with 12 more broken lines, most of them by نہیں. Two lines of verse stop fitting (atish:6180:17, sauda:1244:3): both lack a typed izafat and fit once it is typed, so the `=--`{.wt} had hidden that.
+The gain in verse is small, and the spelling variants let in three more broken lines. The one-syllable نہیں of Thiesen §307 was tried and left out by the maintainer: it let in 27 more lines of verse and 10 broken ones. Two lines of verse stop fitting (atish:6180:17, sauda:1244:3): both lack a typed izafat and fit once it is typed, so the `=--`{.wt} had hidden that.
 
 **Reading priors.** Every reading carries an integer prior cost, learned like a licence cost (@sec-ranking). Where the metre cannot choose between two readings, only the prior can; Tiryaki's ablation lost 49 points of full-line accuracy with flat priors [@R37].
 

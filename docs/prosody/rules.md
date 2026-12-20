@@ -74,7 +74,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | proposed, not built (#110) | §6 "Readings"; legacy ignores diacritics in lookup, `Scansion.cs:1671` | – |
 | R-LEX-020 | Plural and variant derivation by suffix | legacy-only (parity); costed in improved, cost proposed | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
 | R-LEX-030 | Compound split, with a penalty | legacy-only (split); built in improved, penalty proposed | `Scansion.cs:3183–3260`, called `:3690–3692` | – |
-| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided; built (improved, switch `spellingVariants`) | Handbook §2.4, §7; Thiesen §307–317; Faruqi 6.18.1; §6 "Readings" | A6 |
+| R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided; built (improved, switch `spellingVariants`) | Handbook §2.4, §7; Thiesen §307–317; §6 "Readings" | A6 |
 | R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (parity); lists decided and built (improved, switch `flexLists`) | `Scansion.cs:682–697`; handbook §2.1; Thiesen §293, §295 | A10 |
 | R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
 
@@ -568,13 +568,13 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | decided (A6, 17 Dec 2026; the inflected forms and the cost of نہیں, 20 Dec 2026); built |
+| Status | decided (A6, 17 Dec 2026; the inflected forms, and no one-syllable نہیں, 20 Dec 2026); built |
 | Profiles | improved (parity: legacy's readings, which have ایک as `=` free from a variation row) |
-| Source | Thiesen §317: ایک, میرا and تیرا "occasionally" stand in the script where the metre requires the short form; §312 has an example by Iqbal with میری. Handbook §7 calls ایک for اک a misspelling. نہیں: Thiesen §307 and §310, one long syllable "whether written" نئیں or نہیں; Faruqi 6.18.1. Pages in `docs/evidence/prosody-answers.md`, A6. |
+| Source | Thiesen §317: ایک, میرا and تیرا "occasionally" stand in the script where the metre requires the short form; §312 has an example by Iqbal with میری. Handbook §7 calls ایک for اک a misspelling. Pages in `docs/evidence/prosody-answers.md`, A6. |
 | Statement | A word spelt in full may be read as its short spelling, at a cost, and the writer is told to spell it short. |
-| Applies | ایک (اک), میرا، میری، میرے (مرا، مری، مرے), تیرا، تیری، تیرے (ترا، تری، ترے); نہیں. Not وہاں, یہاں: no source reads the spelling with ہ as one syllable. |
-| Effect | One more reading: `=` for ایک, `-x` for the six, `=` for نہیں. When the best match reads a word as its short spelling, the info diagnostic `lex.spell_short` names that spelling. نہیں gets no note, since there is no shorter spelling to advise. Nor does ایک at the end of a line whose metre takes an extra final short (R-MTR-002): read in full it fits as well. The site does not show the note yet (#219). |
-| Cost | `lex.spelt_full`, for نہیں `lex.nahin_one`; the floor of 1 until learned (#33). |
+| Applies | ایک (اک), میرا، میری، میرے (مرا، مری، مرے), تیرا، تیری، تیرے (ترا، تری، ترے). Not وہاں, یہاں: no source reads the spelling with ہ as one syllable. Not نہیں: Thiesen §307 and §310 allow it as one long, "whether written" نئیں or نہیں, but the maintainer decided against it on 20 Dec 2026. With the other rules on, it let in 27 more development lines of verse and 10 broken ones. |
+| Effect | One more reading: `=` for ایک, `-x` for the six. When the best match reads a word as its short spelling, the info diagnostic `lex.spell_short` names that spelling. ایک gets no note at the end of a line whose metre takes an extra final short (R-MTR-002): read in full it fits as well. The site does not show the note yet (#219). |
+| Cost | `lex.spelt_full`; the floor of 1 until learned (#33). |
 | Examples | ایک کوے نے کی تقلید تدرو (Mir): ایک as `=`, with the note. نہ ہووے گا سادات میں مرد ایک (Mir): no note. |
 | Tests | `packages/data/test/reading-rules.test.ts`; names contain `R-LEX-040`. |
 
@@ -1062,7 +1062,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | ADR-008; §6 "Stage 6". |
 | Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
-| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`, `lex.nahin_one`; R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) and `licence.final_short_open` (R-MTR-002) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`; R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) and `licence.final_short_open` (R-MTR-002) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. A2: no source ranks all the licences. Hasrat Mohani calls some of them faults, but in verse where poets did use them, so his grades do not change a cost; noting them is not built (#205). |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |

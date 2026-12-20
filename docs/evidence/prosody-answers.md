@@ -200,7 +200,7 @@ No source gives a cost, or says where a reader should not supply one.
 | Handbook | a misspelling of اک, مرا |
 | Thiesen | occasionally found; read it short |
 
-**Decided by the maintainer, 17 December 2026:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. No such reading for وہاں، یہاں. The lexicon had ایک as `=` at no cost and without a word (its variation rows), میرا only as `=x`, and نہیں only as `-x`. Built as R-LEX-040 (#110). **Decided by the maintainer, 20 December 2026:** the inflected forms میری، میرے، تیری، تیرے too; نہیں as `=` at a cost; the note to the writer only where the best match reads the word short.
+**Decided by the maintainer, 17 December 2026:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. No such reading for وہاں، یہاں. The lexicon had ایک as `=` at no cost and without a word (its variation rows), and میرا only as `=x`. Built as R-LEX-040 (#110). **Decided by the maintainer, 20 December 2026:** the inflected forms میری، میرے، تیری، تیرے too; نہیں stays `-x`, though the sources allow `=`; the note to the writer only where the best match reads the word short.
 
 The lexicon already has both weights for رکھا، دکان and شکر.
 

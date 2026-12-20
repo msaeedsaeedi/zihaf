@@ -84,7 +84,6 @@ export const PROVISIONAL_LOOKUP_COSTS: LookupCosts = {
   longListedShort: 1,
   loanFinalShort: 1,
   speltFull: 1,
-  nahinOne: 1,
 };
 
 export type LookupSource = Source | "derived" | "compound" | "g2p";

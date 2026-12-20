@@ -72,7 +72,6 @@ describe("R-LEX-001: the improved lookup takes the first source with readings", 
       longListedShort: 1,
       loanFinalShort: 1,
       speltFull: 1,
-      nahinOne: 1,
     });
   });
 });

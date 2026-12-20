@@ -12,7 +12,7 @@
 //   profile adds the short final at a cost (A1).
 //
 // - R-LEX-040: ایک, میرا, تیرا and the inflected forms also read as اک, مرا,
-//   ترا, and نہیں as one long syllable, each at a cost (A6).
+//   ترا, at a cost (A6).
 // - R-WGT-030: a row whose final cluster is marked with a jazm (دوسْت) ends
 //   `=-`, where legacy's assignCode gives `=--`.
 //
@@ -45,8 +45,6 @@ export interface ReadingCosts {
   readonly loanFinalShort: number;
   /** `lex.spelt_full`: ایک, میرا or تیرا and its forms, read as اک, مرا, ترا (R-LEX-040). */
   readonly speltFull: number;
-  /** `lex.nahin_one`: نہیں read as one long syllable (R-LEX-040). */
-  readonly nahinOne: number;
 }
 
 /** Handbook §2.1: flexible monosyllables, long or short at no cost. */
@@ -113,8 +111,6 @@ export const SPELT_FULL: ReadonlyMap<string, { readonly short: string; readonly 
     ["تیری", { short: "تری", weight: "-x" }],
     ["تیرے", { short: "ترے", weight: "-x" }],
   ]);
-/** R-LEX-040: `=` "whether written" نئیں or نہیں (Thiesen §307, §310). */
-const NAHIN = "نہیں";
 
 /** One reading as the lexicon step gives it. */
 export interface RowReading {
@@ -224,7 +220,7 @@ function spelling<R extends RowReading>(
   rs: readonly R[],
   costs: ReadingCosts,
 ): readonly R[] {
-  const weight = SPELT_FULL.get(key)?.weight ?? (key === NAHIN ? "=" : undefined);
+  const weight = SPELT_FULL.get(key)?.weight;
   const first = rs[0];
   if (weight === undefined || first === undefined) return rs;
   // A variation row already gives ایک as اک, free; it takes the cost instead.
@@ -236,7 +232,7 @@ function spelling<R extends RowReading>(
     ids,
     source: own?.source ?? first.source,
     rules: ["R-LEX-040"],
-    cost: key === NAHIN ? costs.nahinOne : costs.speltFull,
+    cost: costs.speltFull,
     syllables: own?.syllables ?? null,
   };
   return [...rs.filter((r) => r !== own), added];

@@ -69,7 +69,6 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
     const shuffled = {
       metrePrior: { rare: 0, occasional: 0, common: 0 },
       lookup: {
-        nahinOne: 1,
         speltFull: 1,
         loanFinalShort: 1,
         shortListedLong: 1,

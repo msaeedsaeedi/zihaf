@@ -47,7 +47,6 @@ const COSTS: LookupCosts = {
   loanFinalShort: 5,
   longListedShort: 6,
   speltFull: 7,
-  nahinOne: 8,
 };
 const look = (key: string, sw: LookupSwitches) =>
   lookupImproved(built, { key, joins: [] }, sw, COSTS).readings.map((r) => [r.weight, r.cost]);
@@ -246,7 +245,7 @@ describe("R-WGT-030: two consonants after a long vowel at word end are `=-` (han
   });
 });
 
-describe("R-LEX-040: full spellings read short, and نہیں as one long, at a cost (A6)", () => {
+describe("R-LEX-040: full spellings read short at a cost (A6)", () => {
   test("R-LEX-040 ایک read as اک pays lex.spelt_full; its own reading is free", () => {
     expect(look("ایک", OFF)).toEqual([
       ["=-", 0],
@@ -265,12 +264,8 @@ describe("R-LEX-040: full spellings read short, and نہیں as one long, at a c
     }
   });
 
-  test("R-LEX-040 نہیں is also one long syllable, at lex.nahin_one", () => {
-    expect(look("نہیں", OFF)).toEqual([["-x", 0]]);
-    expect(look("نہیں", SPELLING)).toEqual([
-      ["-x", 0],
-      ["=", 8],
-    ]);
+  test("R-LEX-040 نہیں keeps its one reading, -x (decided 20 Dec 2026)", () => {
+    expect(look("نہیں", SPELLING)).toEqual([["-x", 0]]);
   });
 
   test("R-LEX-040 وہاں, یہاں and the short spellings are not touched: no source reads them so", () => {
@@ -314,7 +309,6 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
       longListedShort: 1,
       loanFinalShort: 1,
       speltFull: 1,
-      nahinOne: 1,
     });
     expect(FLOOR_COSTS.metre.finalShortOpen).toBe(1);
     const { alifFinal: _, ...missing } = FLOOR_COSTS.lookup;
@@ -346,9 +340,9 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
   test("R-WGT-030 R-LEX-040 the new switches are on by default, and change the configuration hash", () => {
     const base = engine.scanLine("دوست");
     expect(base.words[0]?.readings.map((r) => r.weights)).toEqual(["=-"]);
-    expect(engine.scanLine("نہیں").words[0]?.readings.map((r) => r.weights)).toEqual(["-x", "="]);
+    expect(engine.scanLine("میرا").words[0]?.readings.map((r) => r.weights)).toEqual(["=x", "-x"]);
     for (const k of ["finalCluster", "spellingVariants"] as const) {
-      const off = engine.scanLine("دوست نہیں", { [k]: false });
+      const off = engine.scanLine("دوست میرا", { [k]: false });
       expect(off.versions.config).not.toBe(base.versions.config);
       expect(off.words.map((w) => w.readings.length)).toEqual(
         k === "finalCluster" ? [2, 2] : [1, 1],
@@ -378,13 +372,6 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
     const r = engine.scanLine("نہ ہووے گا سادات میں مرد ایک");
     expect(r.matches[0]?.metreId).toBe("mutaqarib-musamman-mahzuf");
     expect(r.diagnostics.filter((d) => d.code === "lex.spell_short")).toEqual([]);
-  });
-
-  test("R-LEX-040 نہیں as one long has no shorter spelling to advise", () => {
-    const r = engine.scanLine("ان ابروؤں کے حلقہ میں وہ انکھڑیاں نہیں");
-    expect(r.level).toBe("fits");
-    expect(r.diagnostics.filter((d) => d.code === "lex.spell_short")).toEqual([]);
-    expect(engine.scanLine(r.input, { spellingVariants: false }).level).toBe("noFit");
   });
 
   describe("R-MTR-002: an extra final short that is an open vowel costs more (handbook §6.1, A7)", () => {

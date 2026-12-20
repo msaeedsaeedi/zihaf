@@ -110,6 +110,6 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
       const h = hindiOf(r).length;
       if (h > 0 && h === r.matches.length) onlyHindi++;
     }
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 528, 132, 32]);
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 528, 125, 28]);
   });
 });
