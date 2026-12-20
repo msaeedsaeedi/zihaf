@@ -35,8 +35,11 @@ function joinsIzafat(lex: Lexicon, key: string): boolean {
   return [...of].some((l) => ORIGINS.has(l)) || (of.size === 1 && of.has("unknown"));
 }
 
-/** The word as typed, less a ZWNJ at its end, which joins nothing (R-TOK-010). */
-const unjoined = (w: WordAnalysis): string => w.surface.replace(/\u200C+$/u, "");
+/**
+ * The word as typed, less a ZWNJ or other invisible character at its end: it
+ * joins nothing there (R-TOK-010, R-NRM-031).
+ */
+const unjoined = (w: WordAnalysis): string => w.surface.replace(/\p{Cf}+$/u, "");
 
 /**
  * The words of a line that may lack the mark: no mark is typed on the last

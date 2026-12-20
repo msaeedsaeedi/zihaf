@@ -71,7 +71,8 @@ describe("R-ISL-050: the missing-zer hint", () => {
 
   test("R-ISL-050, R-TOK-010: a ZWNJ typed at the word's end does not hide it, and is not in the spelling (#211)", () => {
     const ZWNJ = "\u200C";
-    for (const end of [ZWNJ, ZWNJ + ZWNJ]) {
+    // The last has a zero-width joiner before it, which normalising removes (R-NRM-031).
+    for (const end of [ZWNJ, ZWNJ + ZWNJ, `\u200D${ZWNJ}`]) {
       const r = engine.scanPoem([`دل${end} ناداں تجھے ہوا کیا ہے`], { metre: KHAFIF });
       expect(texts(r)).toEqual(["دلِ ناداں تجھے ہوا کیا ہے"]);
       expect(r.missingZer?.lines[0]?.words).toEqual([{ word: 0, spelling: "دلِ" }]);
