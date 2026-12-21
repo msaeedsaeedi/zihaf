@@ -9,6 +9,7 @@
 import type { LineResult, PoemResult } from "@zihaf/engine";
 import type { CorpusLine, Work } from "./behaviour.ts";
 import {
+  type MetrePatterns,
   fromLineResult,
   metreAccuracy,
   type MetreAccuracy,
@@ -132,10 +133,11 @@ export function benchmark<C, R extends BenchLine>(
     readonly lines: readonly CorpusLine[];
     readonly oracle: readonly OracleLine[];
     readonly timed: string;
-    /** Labelled lines, all of them among `lines`, and the catalogue's metre families. */
+    /** Labelled lines, all of them among `lines`, and the catalogue's metre families and patterns. */
     readonly labelled?: {
       readonly truth: readonly Truth[];
       readonly families: ReadonlyMap<string, string>;
+      readonly patterns: MetrePatterns;
     };
   },
   now: () => number = () => performance.now(),
@@ -160,7 +162,7 @@ export function benchmark<C, R extends BenchLine>(
       if (l.corpus === input.timed) us.push((now() - t) * 1000);
       add(r.work);
       if (labelledIds.has(l.id)) {
-        outputs.push(fromLineResult(l.id, r));
+        outputs.push(fromLineResult(l.id, r, labelled?.patterns ?? new Map()));
         scans.set(l.id, r);
       }
       if (r.level === "fits") fits.set(l.corpus, (fits.get(l.corpus) ?? 0) + 1);

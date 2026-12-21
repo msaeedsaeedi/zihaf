@@ -228,6 +228,15 @@ describe("input formats", () => {
   });
 });
 
+// Metre ID → pattern, in the catalogue's notation; h1 is a Hindi metre.
+const PATTERNS = new Map([
+  ["r1", "-=/="],
+  ["r2", "=="],
+  ["r3", "=-+="],
+  ["r4", "=-=-"],
+  ["h1", "(=)/="],
+]);
+
 describe("Zihaf's result schema", () => {
   const word = (w: string[]): object => ({ readings: w.map((weights) => ({ weights })) });
   const match = (
@@ -251,7 +260,7 @@ describe("Zihaf's result schema", () => {
         match("r2", 2, null, null),
       ],
     };
-    const o = fromLineResult("a", line);
+    const o = fromLineResult("a", line, PATTERNS);
     expect(o.metres).toEqual([["r1", "h1"], ["r2"]]);
     expect(o.accepted).toBe("fits");
     // Per-word weights are the line's realised weights cut by each chosen reading's length.
@@ -268,7 +277,7 @@ describe("Zihaf's result schema", () => {
       words,
       matches: [match("r2", 2, [0, 0], "=-="), match("h1", 1, [0, 0], "=-=")],
     };
-    const o = fromLineResult("a", unsorted);
+    const o = fromLineResult("a", unsorted, PATTERNS);
     expect(o.metres).toEqual([["h1"], ["r2"]]);
     expect(o.reading?.metre).toBe("h1");
     const parity = {
@@ -276,12 +285,86 @@ describe("Zihaf's result schema", () => {
       words,
       matches: [match("r1", 0, [0, 0], "=-="), match("h1", 0, [0, 0], "=-=")],
     };
-    expect(fromLineResult("a", parity).metres).toEqual([["r1", "h1"]]);
+    expect(fromLineResult("a", parity, PATTERNS).metres).toEqual([["r1", "h1"]]);
   });
+  test("BM-ACC-09: each x takes the weight of its place in the metre", () => {
+    // r1 is -= then =: the first x is under the short, the second under a long.
+    const line = {
+      level: "fits",
+      words: [word(["x="]), word(["x"])],
+      matches: [match("r1", 0, [0, 0], "x=x")],
+    };
+    expect(fromLineResult("a", line, PATTERNS).reading).toEqual({
+      metre: "r1",
+      weights: ["-=", "="],
+    });
+    const truth: Truth[] = [{ id: "a", unit: "p", metre: "r1", weights: ["-=", "="] }];
+    expect(acc09(truth, [fromLineResult("a", line, PATTERNS)]).map((x) => x.score)).toEqual([1]);
+  });
+
+  test("BM-ACC-09: the extra final and caesura shorts are short; a Hindi metre keeps x", () => {
+    const words = [word(["=="]), word(["x"])];
+    const final = {
+      level: "fits",
+      words,
+      matches: [{ ...match("r2", 0, [0, 0], "==x"), variant: "finalShort" }],
+    };
+    expect(fromLineResult("a", final, PATTERNS).reading?.weights).toEqual(["==", "-"]);
+    // r3 =- + =: the short at its caesura is the third syllable.
+    const caesura = {
+      level: "fits",
+      words: [word(["=-x"]), word(["x"])],
+      matches: [{ ...match("r3", 0, [0, 0], "=-xx"), variant: "caesuraShort" }],
+    };
+    expect(fromLineResult("a", caesura, PATTERNS).reading?.weights).toEqual(["=--", "="]);
+    // Without its variant the pattern is a syllable short, so nothing is settled.
+    const base = { ...caesura, matches: [match("r3", 0, [0, 0], "=-xx")] };
+    expect(fromLineResult("a", base, PATTERNS).reading?.weights).toEqual(["=-x", "x"]);
+    // Even where the pattern's text has the weights' length.
+    const even = {
+      level: "fits",
+      words: [word(["x="]), word(["x="])],
+      matches: [match("h1", 0, [0, 0], "x=x=")],
+    };
+    expect(fromLineResult("a", even, PATTERNS).reading?.weights).toEqual(["x=", "x="]);
+    const hindi = { level: "fits", words, matches: [match("h1", 0, [0, 0], "==x")] };
+    expect(fromLineResult("a", hindi, PATTERNS).reading?.weights).toEqual(["==", "x"]);
+    const truth: Truth[] = [{ id: "a", unit: "p", metre: "h1", weights: ["==", "="] }];
+    expect(acc09(truth, [fromLineResult("a", hindi, PATTERNS)]).map((x) => x.score)).toEqual([0]);
+  });
+
+  test("BM-ACC-09: words are cut by their spans, which count an izafat's syllable", () => {
+    // دلِ زار: the reading of دل is = alone; the izafat makes it =-.
+    const line = {
+      level: "fits",
+      words: [word(["="]), word(["=-"])],
+      matches: [
+        {
+          ...match("r4", 0, [0, 0], "=-=x"),
+          spans: [
+            { start: 0, end: 2 },
+            { start: 2, end: 4 },
+          ],
+        },
+      ],
+    };
+    expect(fromLineResult("a", line, PATTERNS).reading?.weights).toEqual(["=-", "=-"]);
+    // Spans that do not tile the weights give no reading.
+    const torn = { ...line, matches: [{ ...line.matches[0], spans: [{ start: 0, end: 2 }] }] };
+    expect(fromLineResult("a", torn, PATTERNS).reading).toBeNull();
+  });
+
+  test("a metre the catalogue lacks stops the run", () => {
+    const line = { level: "fits", words: [word(["x"])], matches: [match("nometre", 0, [0], "x")] };
+    expect(() => fromLineResult("a", line, PATTERNS)).toThrow("unknown metre nometre");
+  });
+
   test("noFit is not accepted; notChecked (the engine declined) is no answer", () => {
-    expect(fromLineResult("a", { level: "noFit", words: [], matches: [] }).accepted).toBe("no");
+    expect(fromLineResult("a", { level: "noFit", words: [], matches: [] }, PATTERNS).accepted).toBe(
+      "no",
+    );
     expect(
-      fromLineResult("a", { level: "notChecked", words: [], matches: [] }).accepted,
+      fromLineResult("a", { level: "notChecked", words: [], matches: [] }, PATTERNS).accepted,
     ).toBeNull();
   });
   test("islah: the first candidate's typo word, else its first deviation; near metres in order", () => {
@@ -294,11 +377,13 @@ describe("Zihaf's result schema", () => {
       typo: typo === null ? null : { word: typo, spelling: "" },
       deviations: devs.map((w) => ({ word: w })),
     });
-    expect(fromIslahResult("a", islah([cand("r1", 4, [1]), cand("h1", null, [])]))).toMatchObject({
+    expect(
+      fromIslahResult("a", islah([cand("r1", 4, [1]), cand("h1", null, [])]), PATTERNS),
+    ).toMatchObject({
       word: 4,
       near: ["r1", "h1"],
     });
-    expect(fromIslahResult("a", islah([cand("r1", null, [2, 0])])).word).toBe(2);
-    expect(fromIslahResult("a", islah([])).word).toBeNull();
+    expect(fromIslahResult("a", islah([cand("r1", null, [2, 0])]), PATTERNS).word).toBe(2);
+    expect(fromIslahResult("a", islah([]), PATTERNS).word).toBeNull();
   });
 });

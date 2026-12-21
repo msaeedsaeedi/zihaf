@@ -51,10 +51,8 @@ const readings = keyReadings(await readLexicon(join(ROOT, "data", "lexicon")));
 const lexicon = encodeLexicon(readings).bytes;
 const g2p = trainG2p(trainingWords(readings)).bytes;
 const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
-const artefact = catalogueArtefact(
-  metres,
-  readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8")),
-);
+const feet = readFeet(readFileSync(join(ROOT, "data", "catalogue", "feet.tsv"), "utf8"));
+const artefact = catalogueArtefact(metres, feet);
 const catalogue: unknown = JSON.parse(JSON.stringify(artefact));
 const engine = createEngine({ lexicon, catalogue, g2p });
 // A bad override fails here, before the long run (resolveConfig throws).
@@ -79,7 +77,11 @@ const results = benchmark(engine, variants, {
   lines,
   oracle,
   timed: "differential",
-  labelled: { truth, families: new Map(metres.map((m) => [m.id, m.family])) },
+  labelled: {
+    truth,
+    families: new Map(metres.map((m) => [m.id, m.family])),
+    patterns: new Map(metres.map((m) => [m.id, m.pattern])),
+  },
 });
 
 const bundle = await Bun.build({

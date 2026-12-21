@@ -31,12 +31,9 @@ import {
 } from "../src/eval/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
-const families = new Map(
-  readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8")).map((m) => [
-    m.id,
-    m.family,
-  ]),
-);
+const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
+const families = new Map(metres.map((m) => [m.id, m.family]));
+const patterns = new Map(metres.map((m) => [m.id, m.pattern]));
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
@@ -54,7 +51,7 @@ if (cmd === "plan") {
   const file = rest[0] ?? usage();
   const dir = dirname(resolve(file));
   const plan = JSON.parse(readFileSync(file, "utf8")) as Plan;
-  const results = runPlan(plan, (f) => readFileSync(resolve(dir, f), "utf8"), families);
+  const results = runPlan(plan, (f) => readFileSync(resolve(dir, f), "utf8"), families, patterns);
   console.log(rest.includes("--json") ? JSON.stringify(results, null, 2) : reportMarkdown(results));
 } else if (cmd === "metric") {
   const [metric, truth, output] = rest;
@@ -66,6 +63,7 @@ if (cmd === "plan") {
   const outputs = outputsOf(
     readFileSync(output ?? "", "utf8"),
     (flag("--format") ?? "score") as Format,
+    patterns,
   );
   const scores = scoreMetric(
     metric as Metric,

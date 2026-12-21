@@ -414,6 +414,8 @@ interface ZMatch {
   readonly cost: number;
   readonly path?: readonly number[] | null;
   readonly weights?: string | null;
+  readonly variant?: string;
+  readonly spans?: readonly { readonly start: number; readonly end: number }[] | null;
 }
 interface ZLine {
   readonly level: string;
@@ -421,18 +423,57 @@ interface ZLine {
   readonly matches: readonly ZMatch[];
 }
 
-/** Per-word realised weights: the line's weights cut by the length of each word's chosen reading. */
-function wordWeights(line: ZLine, m: ZMatch): string[] | null {
+/** Metre ID → pattern in the catalogue's notation (`/` between feet, `+` at a caesura). */
+export type MetrePatterns = ReadonlyMap<string, string>;
+
+/**
+ * The match's weights as its metre reads them: each `x` (a syllable the word
+ * allows either way) takes the weight of its place in the metre's pattern,
+ * with the extra final short (R-MTR-002) or the short at the caesura
+ * (R-MTR-003) when the match's variant has one. The pattern, not the match's
+ * feet, since the feet do not yet allow for a caesura short (#222). A Hindi
+ * or zamzama metre (a long may be two shorts, R-MTR-020) keeps its `x`, so
+ * such a match never has the golden weights.
+ */
+function realised(m: ZMatch, patterns: MetrePatterns): string {
+  const weights = m.weights ?? "";
+  const pattern = patterns.get(m.metreId);
+  if (pattern === undefined) throw new Error(`unknown metre ${m.metreId}`);
+  const v = m.variant ?? "base";
+  const place = (
+    pattern.replaceAll("+", v === "caesuraShort" || v === "both" ? "-" : "") +
+    (v === "finalShort" || v === "both" ? "-" : "")
+  ).replaceAll("/", "");
+  if (pattern.includes("(") || place.length !== weights.length) return weights;
+  return weights
+    .split("")
+    .map((c, i) => (c === "x" ? (place[i] ?? c) : c))
+    .join("");
+}
+
+/**
+ * Per-word weights: the realised weights cut by each word's span (R-MTR-070),
+ * which counts what cross-word rules add or take (an izafat's syllable);
+ * without spans, by the length of each word's chosen reading.
+ */
+function wordWeights(line: ZLine, m: ZMatch, patterns: MetrePatterns): string[] | null {
   if (!m.path || m.weights === null || m.weights === undefined) return null;
+  const weights = realised(m, patterns);
+  if (m.spans !== null && m.spans !== undefined) {
+    const tiled = m.spans.every((s, i) => s.start === (m.spans?.[i - 1]?.end ?? 0));
+    return tiled && m.spans.at(-1)?.end === weights.length
+      ? m.spans.map((s) => weights.slice(s.start, s.end))
+      : null;
+  }
   const out: string[] = [];
   let at = 0;
   for (const [i, r] of m.path.entries()) {
     const len = line.words[i]?.readings[r]?.weights.length;
     if (len === undefined) return null;
-    out.push(m.weights.slice(at, at + len));
+    out.push(weights.slice(at, at + len));
     at += len;
   }
-  return at === m.weights.length ? out : null;
+  return at === weights.length ? out : null;
 }
 
 /**
@@ -441,7 +482,7 @@ function wordWeights(line: ZLine, m: ZMatch): string[] | null {
  * least cost is the first-ranked one. Accepted: `fits` → fits, `notSure` →
  * notSure, `notChecked` → no answer, `noFit` → no.
  */
-export function fromLineResult(id: string, value: unknown): Output {
+export function fromLineResult(id: string, value: unknown, patterns: MetrePatterns): Output {
   const line = value as ZLine;
   // Grouped by cost, cheapest first, whatever order the matches come in;
   // the parity profile gives every match cost 0, so its list is one tie.
@@ -451,12 +492,12 @@ export function fromLineResult(id: string, value: unknown): Output {
     metres.push(line.matches.filter((m) => m.cost === c).map((m) => m.metreId));
   const readings: ReadingOut[] = [];
   for (const m of line.matches) {
-    const w = wordWeights(line, m);
+    const w = wordWeights(line, m, patterns);
     if (w !== null) readings.push({ metre: m.metreId, weights: w });
   }
   const least = costs[0];
   const firstMatch = line.matches.find((m) => m.cost === least);
-  const firstW = firstMatch === undefined ? null : wordWeights(line, firstMatch);
+  const firstW = firstMatch === undefined ? null : wordWeights(line, firstMatch, patterns);
   return {
     id,
     metres,
@@ -484,7 +525,7 @@ export function fromLineResult(id: string, value: unknown): Output {
  * first candidate names first (its typo word, else its first deviation's)
  * and the candidates' metres in order.
  */
-export function fromIslahResult(id: string, value: unknown): Output {
+export function fromIslahResult(id: string, value: unknown, patterns: MetrePatterns): Output {
   const r = value as {
     readonly line: unknown;
     readonly candidates: readonly {
@@ -495,5 +536,9 @@ export function fromIslahResult(id: string, value: unknown): Output {
   };
   const c = r.candidates[0];
   const word = c === undefined ? null : (c.typo?.word ?? c.deviations?.[0]?.word ?? null);
-  return { ...fromLineResult(id, r.line), word, near: r.candidates.map((x) => x.metreId) };
+  return {
+    ...fromLineResult(id, r.line, patterns),
+    word,
+    near: r.candidates.map((x) => x.metreId),
+  };
 }
