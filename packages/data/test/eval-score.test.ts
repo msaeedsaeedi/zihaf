@@ -320,6 +320,13 @@ describe("Zihaf's result schema", () => {
     // Without its variant the pattern is a syllable short, so nothing is settled.
     const base = { ...caesura, matches: [match("r3", 0, [0, 0], "=-xx")] };
     expect(fromLineResult("a", base, PATTERNS).reading?.weights).toEqual(["=-x", "x"]);
+    // Even where the pattern's text has the weights' length.
+    const even = {
+      level: "fits",
+      words: [word(["x="]), word(["x="])],
+      matches: [match("h1", 0, [0, 0], "x=x=")],
+    };
+    expect(fromLineResult("a", even, PATTERNS).reading?.weights).toEqual(["x=", "x="]);
     const hindi = { level: "fits", words, matches: [match("h1", 0, [0, 0], "==x")] };
     expect(fromLineResult("a", hindi, PATTERNS).reading?.weights).toEqual(["==", "x"]);
     const truth: Truth[] = [{ id: "a", unit: "p", metre: "h1", weights: ["==", "="] }];

@@ -444,8 +444,7 @@ function realised(m: ZMatch, patterns: MetrePatterns): string {
     pattern.replaceAll("+", v === "caesuraShort" || v === "both" ? "-" : "") +
     (v === "finalShort" || v === "both" ? "-" : "")
   ).replaceAll("/", "");
-  // A Hindi pattern, with its `(=)`, never has the weights' length.
-  if (place.length !== weights.length) return weights;
+  if (pattern.includes("(") || place.length !== weights.length) return weights;
   return weights
     .split("")
     .map((c, i) => (c === "x" ? (place[i] ?? c) : c))

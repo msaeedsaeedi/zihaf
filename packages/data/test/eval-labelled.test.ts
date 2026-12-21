@@ -226,6 +226,14 @@ describe("BM-ACC-09 on real scans: x is settled by the metre", () => {
       const reading = fromLineResult(r.poem, line, patterns).reading;
       expect(reading?.weights.join("").includes("x"), `${r.poem}:${r.n}`).toBe(false);
       expect(reading?.weights.length, `${r.poem}:${r.n}`).toBe(line.words.length);
+      // Every place is the metre's, with the variant's extra short.
+      const v = first.variant;
+      const want =
+        (patterns.get(first.metreId) ?? "").replaceAll(
+          "+",
+          v === "caesuraShort" || v === "both" ? "-" : "",
+        ) + (v === "finalShort" || v === "both" ? "-" : "");
+      expect(reading?.weights.join(""), `${r.poem}:${r.n}`).toBe(want.replaceAll("/", ""));
     }
     // The check means something only if such lines were among them.
     expect(flexible).toBeGreaterThan(10);
