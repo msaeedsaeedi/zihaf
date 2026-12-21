@@ -77,7 +77,7 @@ const plan: Plan = {
 };
 
 describe("runPlan", () => {
-  const r = runPlan(plan, load, families);
+  const r = runPlan(plan, load, families, new Map());
   test("p values and Holm: H1 and H3 rejected, H2 not", () => {
     expect(r.map((x) => x.comparison.p)).toEqual([1 / 1000, 1, 1 / 1000]);
     expect(r.map((x) => x.holmRejects)).toEqual([true, false, true]);
@@ -106,7 +106,9 @@ describe("runPlan", () => {
     expect(ptsAgainst(0.5, 0.01)).toBe("50.0");
   });
   test("an unknown output format is an error", () => {
-    expect(() => outputsOf('{"id":"a","result":{}}', "zihaf-scn" as Format)).toThrow("zihaf-scn");
+    expect(() => outputsOf('{"id":"a","result":{}}', "zihaf-scn" as Format, new Map())).toThrow(
+      "zihaf-scn",
+    );
   });
   test("partial credit is shown to one decimal", () => {
     expect(formatRate({ correct: 1.5, n: 4, rate: 0.375, noAnswer: 0 })).toBe("37.5% (1.5 of 4)");

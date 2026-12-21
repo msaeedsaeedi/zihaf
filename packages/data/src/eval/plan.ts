@@ -15,6 +15,7 @@ import {
   acc10,
   fromIslahResult,
   fromLineResult,
+  type MetrePatterns,
   type LineScore,
   type Output,
   readOutputs,
@@ -65,7 +66,7 @@ export interface Plan {
 }
 
 /** Outputs from a file in one of the formats; Zihaf's are JSON lines `{"id", "result"}`. */
-export function outputsOf(text: string, format: Format = "score"): Output[] {
+export function outputsOf(text: string, format: Format, patterns: MetrePatterns): Output[] {
   if (format === "score") return readOutputs(text);
   if (format !== "zihaf-scan" && format !== "zihaf-islah")
     throw new Error(`unknown format ${String(format)}; one of score, zihaf-scan, zihaf-islah`);
@@ -77,7 +78,7 @@ export function outputsOf(text: string, format: Format = "score"): Output[] {
       const v = JSON.parse(l) as { id?: unknown; result?: unknown };
       if (typeof v.id !== "string" || v.result === undefined)
         throw new Error(`${format} line ${i + 1}: needs id and result`);
-      return conv(v.id, v.result);
+      return conv(v.id, v.result, patterns);
     });
 }
 
@@ -132,9 +133,15 @@ export function runPlan(
   plan: Plan,
   load: (file: string) => string,
   families: ReadonlyMap<string, string>,
+  patterns: MetrePatterns,
 ): HypothesisResult[] {
   const scored = (truth: string, src: Source, metric: Metric): LineScore[] =>
-    scoreMetric(metric, load(truth), outputsOf(load(src.file), src.format), families);
+    scoreMetric(
+      metric,
+      load(truth),
+      outputsOf(load(src.file), src.format ?? "score", patterns),
+      families,
+    );
   const parts = plan.hypotheses.map((h) => {
     const s = scored(h.truth, h.system, h.metric);
     const b = scored(h.truth, h.baseline, h.metric);

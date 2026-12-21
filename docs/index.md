@@ -103,6 +103,7 @@
 | 1.0.87 | 20 Dec 2026 | Metamorphic checks (WP-QA-03, BM-ACC-08, #122): on the development and tiled lines that are in their metre, in both profiles, extra spaces and a ZWNJ at the end of a word leave the verdict as it was, and the diacritics of the chosen reading keep the metre. They found #211. Marks that contradict a reading wait for R-LEX-010 (#110). |
 | 1.0.88 | 20 Dec 2026 | Improved-profile reading rules, second part (WP-ENG-16, #110): a final cluster the lexicon marks is `=-` (R-WGT-030, switch `finalCluster`); ایک, میرا, تیرا and the inflected forms read as اک, مرا, ترا at a cost, with a note to the writer (R-LEX-040, switch `spellingVariants`); an extra final short that is an open vowel costs more (R-MTR-002, `licence.final_short_open`). Measured on and off in ch. 6. |
 | 1.0.89 | 21 Dec 2026 | Text from an Arabic keyboard (WP-ENG-16, #110): in the improved profile a word typed with ه is read with ہ and with ھ (R-NRM-013, switch `hehAspirate`). Of Ghalib's 2,371 development lines retyped so, 2,267 fit, from 1,793; 2,281 fit with the right letters (`docs/evidence/typed-heh.md`). |
+| 1.0.90 | 21 Dec 2026 | Scoring of full-line taqti fixed (BM-ACC-09, BM-ACC-10; eval-protocol §10): a syllable the word allows either way is read as the metre has it, and words are cut by their spans. Found by the golden pilot (#116); feet after a caesura short are off by one (#222). |
 
 ## Status {.unnumbered}
 

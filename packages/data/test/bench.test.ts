@@ -265,7 +265,10 @@ describe("WP-QA-02: the suite", () => {
       { name: "a", overrides: { swap: false } },
       { name: "b", overrides: { swap: true } },
     ];
-    const results = benchmark(fake, variants, { ...input, labelled: { truth, families } });
+    const results = benchmark(fake, variants, {
+      ...input,
+      labelled: { truth, families, patterns: new Map([...families.keys()].map((k) => [k, "="])) },
+    });
     expect(results.map((r) => r.metre?.all)).toEqual([
       { lines: 2, first: 1, any: 2, wrong: 0, none: 0 },
       { lines: 2, first: 0, any: 0, wrong: 0, none: 2 },
@@ -289,7 +292,14 @@ describe("WP-QA-02: the suite", () => {
     expect(json.results.map((r) => r.metre.misses)).toEqual([{}, { "p:1": [], "p:2": [] }]);
     const extra = [...truth, { id: "p:3", unit: "p", metre: "r1" }];
     expect(() =>
-      benchmark(fake, variants, { ...input, labelled: { truth: extra, families } }),
+      benchmark(fake, variants, {
+        ...input,
+        labelled: {
+          truth: extra,
+          families,
+          patterns: new Map([...families.keys()].map((k) => [k, "="])),
+        },
+      }),
     ).toThrow("2 of 3 labelled lines scanned");
   });
 
