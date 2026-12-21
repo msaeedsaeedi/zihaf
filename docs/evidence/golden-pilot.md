@@ -29,6 +29,10 @@ No error was common to both Opus copies, so on this sample a second blind copy w
 - **Agent work.** Each blind copy of the 20 lines took 2–3 minutes and about 83,000 tokens (Opus) or 87,000 (Haiku).
 - **The maintainer's check** of 20 lines against the pictures, in one sitting. The time was not recorded.
 
+## What the engine does with them
+
+Scanned once, after the check (`golden-pilot-scan.md`, with the scoring fix of #223). The improved profile gives 15 of the 20 lines every word's weight in the book's metre, the parity profile 14. Of the five lines the improved profile does not fit, four have an izafat written without a zer (فکرِ جور, دامنِ یار, قابلِ تعزیر, دلِ مضطر), which is #97; typed with the zer, three of them fit with the book's weights. The fifth reads the plural گھنگروؤں with a syllable more than the book (#224). The lines stay as the book has them: the engine is measured against them, never the other way round.
+
 ## For golden v0 (400 lines)
 
 - Copy with Opus, never with Haiku.
