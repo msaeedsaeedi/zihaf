@@ -35,6 +35,8 @@ Scanned once, after the check (`golden-pilot-scan.md`, with the scoring fix of #
 
 ## For golden v0 (400 lines)
 
+What the pilot suggests; the plan for golden v0 is decided under #116.
+
 - Copy with Opus, never with Haiku.
 - Two blind copies, and the maintainer checks every line where they differ. Whether the other lines also need a full check is the maintainer's decision; the pilot found no line wrong in both copies.
 - Use the page photos, not the PDF.

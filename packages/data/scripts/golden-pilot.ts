@@ -49,7 +49,7 @@ const out: string[] = [
   "",
   `Commit \`${(await Bun.$`git -C ${ROOT} rev-parse --short HEAD`.text()).trim()}\`. The 20 lines of \`data/corpus/golden-pilot.tsv\`, copied from *Bahr-ul-Fasahat* and checked by the maintainer before any engine scanned them (ADR-040). With the guesser. Development data: 20 lines measure nothing with precision, and a line the engine gets wrong is a finding to look into, not a result.`,
   "",
-  "| Profile | Right family first (BM-ACC-01) | Every word right, first reading (BM-ACC-09) | Golden reading shown (BM-ACC-10) |",
+  "| Profile | Right family first (BM-ACC-01; a tie shares the credit) | Every word right, first reading (BM-ACC-09) | Golden reading shown (BM-ACC-10) |",
   "|---|--:|--:|--:|",
 ];
 const lines: string[] = [];
@@ -63,7 +63,7 @@ for (const profile of ["parity", "improved"] as const) {
   for (const [i, o] of outputs.entries()) {
     const t = truth[i];
     if (t === undefined || o.reading === null) {
-      lines.push(`| ${profile} | ${t?.id ?? "?"} | no reading | | |`);
+      lines.push(`| ${profile} | ${t?.id ?? "?"} | no reading | |`);
       continue;
     }
     const words = (rows[i]?.text ?? "").split(" ");

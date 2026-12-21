@@ -25,7 +25,8 @@ export const GOLDEN_HEADER = [
 ] as const;
 export type GoldenLine = { readonly [K in (typeof GOLDEN_HEADER)[number]]: string };
 
-const OPTIONAL: readonly string[] = ["note", "checked"];
+// `checked` is required: a line counts only after the maintainer's check (ADR-040).
+const OPTIONAL: readonly string[] = ["note"];
 
 /** Parses a golden table; fails on a wrong header, column count or empty required cell. */
 export function readGolden(text: string, name: string): GoldenLine[] {
@@ -46,8 +47,11 @@ export function readGolden(text: string, name: string): GoldenLine[] {
 /** Foot names without marks or spaces: the books write فاع لن for فاعلن. */
 const footKey = (name: string): string => name.normalize("NFD").replace(/[\p{M}\s]/gu, "");
 
-/** Feet the catalogue has only as a foot and its extra short (Bahr-ul-Fasahat p. 199). */
-const WITH_SHORT: readonly (readonly [string, string])[] = [["فعلان", "==-"]];
+/** Feet the catalogue has only as a foot and its extra short (Bahr-ul-Fasahat p. 199): name, foot. */
+const WITH_SHORT: readonly (readonly [string, string])[] = [["فعلان", "=="]];
+
+/** Ghalib's names as a book or a sheet may give them; his lines also are caught by their text. */
+const GHALIB = /gh?aa?lib|غالب|اسد|asad|naushah|نوشہ/iu;
 
 export interface GoldenContext {
   readonly feet: readonly Foot[];
@@ -55,16 +59,19 @@ export interface GoldenContext {
   /** The corpora's lines by ID (`poem:n`). */
   readonly corpus: ReadonlyMap<string, { readonly poet: string; readonly text: string }>;
   readonly heldOut: ReadonlySet<string>;
+  /** Ghalib's development lines, as `lineKey`s; a held-out one is caught by `heldOut`. */
+  readonly ghalib: ReadonlySet<string>;
 }
 
 /** What is wrong with the rows, each finding after its row's ID; empty when nothing is. */
 export function checkGolden(rows: readonly GoldenLine[], context: GoldenContext): string[] {
-  const named = new Map<string, string[]>();
-  for (const [name, pattern] of [
-    ...context.feet.filter((f) => f.group === "regular").map((f) => [f.nameUr, f.pattern] as const),
-    ...WITH_SHORT,
-  ])
-    named.set(footKey(name), [...(named.get(footKey(name)) ?? []), pattern]);
+  // A printed name, with each pattern it may stand for; `short`: only as a foot and its extra short.
+  const named = new Map<string, { readonly pattern: string; readonly short: boolean }[]>();
+  const add = (name: string, pattern: string, short: boolean): void => {
+    named.set(footKey(name), [...(named.get(footKey(name)) ?? []), { pattern, short }]);
+  };
+  for (const f of context.feet) if (f.group === "regular") add(f.nameUr, f.pattern, false);
+  for (const [name, pattern] of WITH_SHORT) add(name, `${pattern}-`, true);
   const footPattern = new Map(context.feet.map((f) => [f.id, f.pattern]));
   const metres = new Map(context.metres.map((m) => [m.id, m]));
 
@@ -76,7 +83,8 @@ export function checkGolden(rows: readonly GoldenLine[], context: GoldenContext)
     };
     if (seen.has(r.id)) err("listed twice");
     seen.add(r.id);
-    if (/ghalib|غالب/iu.test(r.poet)) err("Ghalib is not taken from a book");
+    if (GHALIB.test(r.poet) || context.ghalib.has(lineKey(r.text)))
+      err("Ghalib is not taken from a book");
     if (context.heldOut.has(lineHash(r.text))) err("is a held-out line");
     if (r.text_source !== "book") {
       const line = context.corpus.get(r.text_source);
@@ -106,9 +114,11 @@ export function checkGolden(rows: readonly GoldenLine[], context: GoldenContext)
       const short =
         (i === metre.feet.length - 1 && metre.variants.includes("final_short")) ||
         (metre.caesura.includes(i + 1) && metre.variants.includes("caesura_short"));
-      const found = of.find((p) => p === plain || (short && p === `${plain}-`));
+      const found = of.find(
+        (p) => (!p.short && p.pattern === plain) || (short && p.pattern === `${plain}-`),
+      );
       if (found === undefined) fits = false;
-      return found ?? of[0] ?? "";
+      return (found ?? of[0])?.pattern ?? "";
     });
     if (!fits) err(`the feet are not those of ${r.metre}`);
 

@@ -11,6 +11,7 @@ import {
   checkGolden,
   GOLDEN_HEADER,
   lineHash,
+  lineKey,
   readGolden,
   readTable,
 } from "../src/corpus/index.ts";
@@ -21,6 +22,7 @@ const context = {
   metres: readMetres(readFileSync(join(CAT, "metres.tsv"), "utf8")),
   corpus: new Map([["mir:1:2", { poet: "mir", text: "یہ بات اور ہے" }]]),
   heldOut: new Set([lineHash("یہ لائن الگ ہے")]),
+  ghalib: new Set([lineKey("یہ غزل کی لائن ہے")]),
 };
 
 const GOOD = {
@@ -34,7 +36,7 @@ const GOOD = {
   book: "bahr-ul-fasahat-1927",
   page: "249",
   note: "",
-  checked: "",
+  checked: "maintainer, 21 Dec 2026",
 };
 type Sheet = typeof GOOD;
 const file = (...rows: readonly Partial<Sheet>[]): string =>
@@ -54,6 +56,8 @@ describe("golden lines (#116)", () => {
     expect(() => readGolden("id\tpoet\n", "golden.tsv")).toThrow("header");
     expect(() => readGolden(`${file({}).trimEnd()}\textra\n`, "golden.tsv")).toThrow("columns");
     expect(() => readGolden(file({ page: "" }), "golden.tsv")).toThrow("empty page");
+    // A line counts only once it is checked (ADR-040).
+    expect(() => readGolden(file({ checked: "" }), "golden.tsv")).toThrow("empty checked");
   });
 
   test("an ID used twice", () => {
@@ -116,6 +120,25 @@ describe("golden lines (#116)", () => {
     ).toEqual(["g:1a: the feet are not those of munsareh-musamman-matvi-maksuf"]);
   });
 
+  test("فعلان is a foot with its extra short, only where the metre allows that short", () => {
+    const line = {
+      text: "یہی دل ہے کہ ہوا تھا نہ کبھی بھی غمناک",
+      metre: "ramal-musamman-makhbun-mahzuf-maqtu-2",
+      split: "یِ ہ دل ہے=فعلاتن | ک ہوا تا=فعلاتن | ن کبی بی=فعلاتن | غمناک=فعلان",
+      weights: "-- = = - -= = - -= = ==-",
+    };
+    expect(check(line)).toEqual([]);
+    // Where the metre has مفعول (==-) as a foot, فعلان is not that foot.
+    expect(
+      check({
+        text: "آدم کا جسم جب کہ عناصر سے مل بنا",
+        metre: "muzare-musamman-akhrab-makfuf-mahzuf",
+        split: "اادم ک=فعلان | جسم جبک=فاع لات | عناصر س=مفاعیل | مل بنا=فاع لن",
+        weights: "== - =- = - -== - = -=",
+      }),
+    ).toEqual(["g:1a: the feet are not those of muzare-musamman-akhrab-makfuf-mahzuf"]);
+  });
+
   test("a text that claims a corpus line and is not it", () => {
     expect(check({ text_source: "mir:1:2" })).toEqual([
       "g:1a: the text is not that of mir:1:2",
@@ -142,12 +165,20 @@ describe("golden lines (#116)", () => {
         corpus: differential,
         // The held-out list is the data lint's to read (L-37, §7), not a test's.
         heldOut: new Set(),
+        ghalib: new Set(
+          readTable("ghalib", read("ghalib.tsv"), "ghalib.tsv").map((r) => lineKey(r.text)),
+        ),
       }),
     ).toEqual([]);
   });
 
   test("a held-out line and any line of Ghalib are refused", () => {
     expect(check({ text: "یہ لائن الگ ہے" })).toContain("g:1a: is a held-out line");
-    expect(check({ poet: "Ghalib" })).toEqual(["g:1a: Ghalib is not taken from a book"]);
+    for (const poet of ["Ghalib", "Galib", "Ghaalib", "Mirza Asadullah Khan", "غالب", "اسد"])
+      expect(check({ poet })).toEqual(["g:1a: Ghalib is not taken from a book"]);
+    // His line under another name is caught by its text.
+    expect(check({ poet: "Unknown", text: "یہ غزل کی لائن ہے" })).toContain(
+      "g:1a: Ghalib is not taken from a book",
+    );
   });
 });

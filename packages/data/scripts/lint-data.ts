@@ -19,7 +19,7 @@ import {
   readFeet,
   readMetres,
 } from "../src/catalogue/index.ts";
-import { checkGolden, lintCorpus, readGolden, readTable } from "../src/corpus/index.ts";
+import { checkGolden, lineKey, lintCorpus, readGolden, readTable } from "../src/corpus/index.ts";
 import {
   baselineFile,
   type LexFile,
@@ -62,11 +62,12 @@ const cat = lintCatalogue(readFeet(feetText), readMetres(metresText));
 const differentialText = await text(join(CORPUS, "differential.tsv"));
 const testHashes = await text(join(CORPUS, "test", "hashes.txt"));
 const goldenText = await text(join(CORPUS, "golden-pilot.tsv"));
+const ghalibText = await text(join(CORPUS, "ghalib.tsv"));
 // The held-out lines are read here only to check the hash list and the
 // split (L-33, L-34); nothing is learned or scored from them (§7).
 const corpus = lintCorpus({
   sources: await text(join(CORPUS, "sources.tsv")),
-  ghalib: await text(join(CORPUS, "ghalib.tsv")),
+  ghalib: ghalibText,
   differential: differentialText,
   spotCheck: await text(join(CORPUS, "spot-check.tsv")),
   broken: await text(join(CORPUS, "broken.tsv")),
@@ -88,6 +89,7 @@ const golden = ((): string[] => {
         ]),
       ),
       heldOut: new Set(testHashes.split("\n")),
+      ghalib: new Set(readTable("ghalib", ghalibText, "ghalib.tsv").map((r) => lineKey(r.text))),
     });
   } catch (e) {
     return [(e as Error).message];
