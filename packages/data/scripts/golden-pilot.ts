@@ -30,6 +30,7 @@ const engine = createEngine({
   g2p: trainG2p(trainingWords(readings)).bytes,
 });
 const families = new Map(metres.map((m) => [m.id, m.family]));
+const patterns = new Map(metres.map((m) => [m.id, m.pattern]));
 
 const rows = readGolden(read("corpus", "golden-pilot.tsv"), "golden-pilot.tsv");
 const truth: Truth[] = rows.map((r) => ({
@@ -53,7 +54,9 @@ const out: string[] = [
 ];
 const lines: string[] = [];
 for (const profile of ["parity", "improved"] as const) {
-  const outputs = rows.map((r) => fromLineResult(r.id, engine.scanLine(r.text, { profile })));
+  const outputs = rows.map((r) =>
+    fromLineResult(r.id, engine.scanLine(r.text, { profile }), patterns),
+  );
   out.push(
     `| ${profile} | ${n(summary(acc01(truth, outputs, families)))} | ${n(summary(acc09(truth, outputs)))} | ${n(summary(acc10(truth, outputs)))} |`,
   );

@@ -8,7 +8,7 @@ status: accepted
 
 **Decision.** The maintainer decided, on 21 December 2026, for the 20-line pilot (#116):
 
-- **Copying.** An agent copies the verse and its split from the page image. A second agent copies them again without seeing the first copy. Neither runs the engine on the lines, or sees its output, before the maintainer has checked them. The maintainer checks every line against a picture of the page. A line counts only after that check, and says who made it.
+- **Copying.** An agent (a model at least as strong as Claude Opus 5.5: the pilot's Haiku copy was unusable) copies the verse and its split from the page image. A second agent copies them again without seeing the first copy. Neither runs the engine on the lines, or sees its output, before the maintainer has checked them. The maintainer checks every line against a picture of the page. A line counts only after that check, and says who made it.
 - **Word weights** come from the printed split alone. Where the split does not settle a word, the word stays open with the reason (C-08).
 - **The verse** comes from Zihaf's corpora where they have it with the same words. Otherwise it is copied from the book, in modern spelling, if the edition and the poet are in the public domain (C-05). A book still in copyright is cited for its scansion only, as before.
 - **Ghalib** is not taken from such a book. Part of his poems is held out (§7 "Corpora"), and his lines have Pritchett's labels (ADR-033). Every other line is compared with the held-out hash list.

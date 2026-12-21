@@ -37,21 +37,3 @@ Fill in `verdict` with one of:
 | `unsure` | Say why in `note`. |
 
 Only `typo` rows change the corpus, through `../corrections.tsv` and `fetch-corpus.ts`, with the behaviour diff run. The rule for what is corrected is in ADR-030.
-
-## `golden-pilot.tsv`: the 20 pilot golden lines (#116, ADR-040)
-
-**Status:** written 21 December 2026, waiting for the maintainer's check. When checked, the rows go to `../golden-pilot.tsv` without the last five columns, and this sheet, `golden-pilot.md` and the pictures in `golden-pilot/` are removed.
-
-Ten couplets from *Bahr-ul-Fasahat* (1927), one for each of ten metre families, each the first usable couplet of its family from p. 182 on. An agent copied each line, its printed split and the word weights from the page; a second agent copied them again without seeing the first copy. Nobody has run the engine on them. `golden-pilot.md` shows each page picture beside what was copied, with `second_copy` listing where the second copy differs (vowel marks it added are left out).
-
-Check each line against its picture: the text, the split, and the weights. A word's weight comes from the foot its syllables stand in; a syllable that joins two words (دل م ہمپ: ہم اپنے) belongs to the word with its vowel, an izafat vowel to the word before it.
-
-Fill in `verdict` with one of:
-
-| Verdict | Meaning |
-|---|---|
-| `right` | Text, split and weights are all as the page has them. |
-| `wrong` | Something is not; say what in `reviewer_note`, with the right value. |
-| `unsure` | Say why in `reviewer_note`. |
-
-Where the two copies differ, the first copy is in the row; say in `reviewer_note` if the second is right instead.

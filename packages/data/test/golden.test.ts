@@ -124,7 +124,7 @@ describe("golden lines (#116)", () => {
     expect(check({ text_source: "mir:9:9" })).toEqual(["g:1a: no corpus line mir:9:9"]);
   });
 
-  test("the committed pilot lines pass, against the corpora and the held-out list", () => {
+  test("the committed pilot lines pass, against the catalogue and the corpora", () => {
     const corpus = join(CAT, "..", "corpus");
     const read = (f: string): string => readFileSync(join(corpus, f), "utf8");
     const rows = readGolden(read("golden-pilot.tsv"), "golden-pilot.tsv");
@@ -140,7 +140,8 @@ describe("golden lines (#116)", () => {
       checkGolden(rows, {
         ...context,
         corpus: differential,
-        heldOut: new Set(read("test/hashes.txt").split("\n")),
+        // The held-out list is the data lint's to read (L-37, §7), not a test's.
+        heldOut: new Set(),
       }),
     ).toEqual([]);
   });

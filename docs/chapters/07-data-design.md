@@ -49,7 +49,7 @@ The catalogue departs from legacy where the handbook does (`docs/evidence/prosod
 
 | Corpus | Content | Committed (once built) |
 |----------------------|--------------------------------------------------------------------------------------------------------------|------------------------|
-| Golden | Lines with metre, per-word weights and rules from a published worked scansion, with its page and who checked it (ADR-036). At least 400 lines, 2–3 per metre, every rule exercised twice. | yes |
+| Golden | Lines with metre, per-word weights and rules from a published worked scansion, with its page and who checked it (ADR-036, ADR-040). At least 400 lines, 2–3 per metre, every rule exercised twice. The 20-line pilot is `data/corpus/golden-pilot.tsv` (#116). | yes |
 | Labelled | Whole public-domain divans with one metre label per ghazal from a published source. Ghalib's labels are Pritchett's (ADR-033). | yes |
 | Regression | Lines from confirmed bug reports, added before the fix. | yes, with consent |
 | Differential | 10–20k unlabelled public-domain lines for oracle comparison and performance. | yes |

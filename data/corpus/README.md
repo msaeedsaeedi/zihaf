@@ -12,11 +12,14 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 | `broken.tsv` | Trusted broken set: corrupted Ghalib lines (see below) | 622 |
 | `corrections.tsv` | Typing errors in Wikisource's Ghalib corrected from Pritchett's text (see below) | 19 |
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
+| `golden-pilot.tsv` | The 20-line golden pilot: verse, metre, printed split and word weights from *Bahr-ul-Fasahat* (1927), checked by the maintainer (#116, ADR-040) | 20 |
 | `review/` | Sheets for a person to fill in; read by no code | |
 
 **Metre labels.** Ghalib's are Pritchett's, one metre per ghazal from *A Desertful of Roses* (R2), in `pritchett-ghalib.tsv` (ADR-033). A poem not matched there has no label. Golden v0, with per-word weights, is not here yet (#116). The file's columns are her code, the catalogue metre with the same pattern as her chart (empty when none has), Arshi's number, her first line, the development poem containing her first verse, matched by consonants (empty when none matches clearly, or the poem is held out or not in Wikisource's text), the match score and her page. `bun run --cwd tools/corpus fetch:pritchett` rebuilds it; her pages are cached outside the repository and not committed. The Ghalib text itself carries no labels.
 
 ## Sources and licence
+
+`golden-pilot.tsv` is the exception to what follows: its verse is copied from *Bahr-ul-Fasahat* (Najm-ul-Ghani, 1927, archive.org `bahrulfasaahat`, public domain mark there), cited line by line with its page. Its poets died between 1781 and 1941, all in the public domain in Pakistan and India (C-05); the dates and their sources are in `docs/evidence/golden-pilot.md`.
 
 The poems are in the public domain: every poet died before 1915 (C-05). The text is taken from Urdu Wikisource, whose transcriptions are licensed **CC BY-SA 4.0**; this directory is a separate data set under that licence, not under the code's GPL. Attribution is per page: `sources.tsv` lists each page's title, page ID (`ws:<id>`) and revision, which is at `https://ur.wikisource.org/w/index.php?oldid=<revision>`. Wikisource's typing errors are kept, as realistic input, except in Ghalib's lines where Pritchett's text shows them (see "Corrections").
 
