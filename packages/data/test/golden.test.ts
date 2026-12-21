@@ -7,7 +7,13 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readFeet, readMetres } from "../src/catalogue/index.ts";
-import { checkGolden, GOLDEN_HEADER, lineHash, readGolden } from "../src/corpus/index.ts";
+import {
+  checkGolden,
+  GOLDEN_HEADER,
+  lineHash,
+  readGolden,
+  readTable,
+} from "../src/corpus/index.ts";
 
 const CAT = join(import.meta.dir, "..", "..", "..", "data", "catalogue");
 const context = {
@@ -116,6 +122,27 @@ describe("golden lines (#116)", () => {
       "g:1a: mir:1:2 is by mir",
     ]);
     expect(check({ text_source: "mir:9:9" })).toEqual(["g:1a: no corpus line mir:9:9"]);
+  });
+
+  test("the committed pilot lines pass, against the corpora and the held-out list", () => {
+    const corpus = join(CAT, "..", "corpus");
+    const read = (f: string): string => readFileSync(join(corpus, f), "utf8");
+    const rows = readGolden(read("golden-pilot.tsv"), "golden-pilot.tsv");
+    expect(rows).toHaveLength(20);
+    expect(rows.every((r) => r.checked !== "")).toBe(true);
+    const differential = new Map(
+      readTable("differential", read("differential.tsv"), "differential.tsv").map((r) => [
+        `${r.poem}:${r.n}`,
+        { poet: r.poet, text: r.text },
+      ]),
+    );
+    expect(
+      checkGolden(rows, {
+        ...context,
+        corpus: differential,
+        heldOut: new Set(read("test/hashes.txt").split("\n")),
+      }),
+    ).toEqual([]);
   });
 
   test("a held-out line and any line of Ghalib are refused", () => {

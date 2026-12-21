@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Data lint for CI (WP-DAT-02, WP-DAT-03, WP-DAT-05, WP-ENG-03; FR-LEX-02):
 // the lexicon (L-01–L-12), the metre catalogue (L-20–L-27, R-MTR-040) and the
-// corpora (L-30–L-35). Exits non-zero on any error; L-12 only warns.
+// corpora (L-30–L-37). Exits non-zero on any error; L-12 only warns.
 //
 //   bun run --cwd packages/data lint:data                    check
 //   bun run --cwd packages/data lint:data --warnings         also list the L-12 warnings
@@ -19,7 +19,7 @@ import {
   readFeet,
   readMetres,
 } from "../src/catalogue/index.ts";
-import { lintCorpus } from "../src/corpus/index.ts";
+import { checkGolden, lintCorpus, readGolden, readTable } from "../src/corpus/index.ts";
 import {
   baselineFile,
   type LexFile,
@@ -56,23 +56,44 @@ const text = async (path: string): Promise<string> =>
   new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
     await Bun.file(path).arrayBuffer(),
   );
-const cat = lintCatalogue(
-  readFeet(await text(join(CAT, "feet.tsv"))),
-  readMetres(await text(join(CAT, "metres.tsv"))),
-);
+const feetText = await text(join(CAT, "feet.tsv"));
+const metresText = await text(join(CAT, "metres.tsv"));
+const cat = lintCatalogue(readFeet(feetText), readMetres(metresText));
+const differentialText = await text(join(CORPUS, "differential.tsv"));
+const testHashes = await text(join(CORPUS, "test", "hashes.txt"));
+const goldenText = await text(join(CORPUS, "golden-pilot.tsv"));
 // The held-out lines are read here only to check the hash list and the
 // split (L-33, L-34); nothing is learned or scored from them (§7).
 const corpus = lintCorpus({
   sources: await text(join(CORPUS, "sources.tsv")),
   ghalib: await text(join(CORPUS, "ghalib.tsv")),
-  differential: await text(join(CORPUS, "differential.tsv")),
+  differential: differentialText,
   spotCheck: await text(join(CORPUS, "spot-check.tsv")),
   broken: await text(join(CORPUS, "broken.tsv")),
   testGhalib: await text(join(CORPUS, "test", "ghalib.tsv")),
-  testHashes: await text(join(CORPUS, "test", "hashes.txt")),
+  testHashes,
   corrections: await text(join(CORPUS, "corrections.tsv")),
 });
 for (const i of corpus) console.error(`data/corpus/${i.file} ${i.rule}: ${i.message}`);
+// L-37: golden lines (#116, ADR-040), against the catalogue and the corpora only.
+const golden = ((): string[] => {
+  try {
+    return checkGolden(readGolden(goldenText, "golden-pilot.tsv"), {
+      feet: readFeet(feetText),
+      metres: readMetres(metresText),
+      corpus: new Map(
+        readTable("differential", differentialText, "differential.tsv").map((r) => [
+          `${r.poem}:${r.n}`,
+          { poet: r.poet, text: r.text },
+        ]),
+      ),
+      heldOut: new Set(testHashes.split("\n")),
+    });
+  } catch (e) {
+    return [(e as Error).message];
+  }
+})();
+for (const m of golden) console.error(`data/corpus/golden-pilot.tsv L-37: ${m}`);
 const lexErrors = lex.filter((i) => i.level === "error");
 const catErrors = catalogueErrors(cat);
 for (const i of lexErrors)
@@ -91,5 +112,5 @@ console.log(
 console.log(
   `catalogue: ${catErrors.length} errors, ${cat.filter((i) => i.level === "waived").length} waived findings`,
 );
-console.log(`corpus: ${corpus.length} errors`);
-if (lexErrors.length + catErrors.length + corpus.length > 0) process.exit(1);
+console.log(`corpus: ${corpus.length + golden.length} errors`);
+if (lexErrors.length + catErrors.length + corpus.length + golden.length > 0) process.exit(1);
