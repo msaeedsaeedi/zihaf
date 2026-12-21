@@ -63,6 +63,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-34 | The held-out hash list is exact, and no held-out line appears in another corpus. | error |
 | L-35 | Every broken line comes from a development line, differs from it and names a known change. | error |
 | L-36 | Every correction is of a known kind and names a development line, which has its corrected text (ADR-030). | error |
+| L-37 | Every golden line: its printed feet are the metre's (with its extra shorts), its weights add up to them, one per word; its text is the corpus line it names; it is not held out and not by Ghalib (ADR-040). | error |
 
 **Running the lint.** `bun run lint:data` checks the lexicon, the catalogue and the corpora; it is part of `bun run check`, which CI runs on every pull request that touches `packages/` or `data/`.
 
@@ -121,6 +122,8 @@ Every rule uses the same fields so tooling can parse the specification and CI ca
 ## Golden corpus entry
 
 Line ID; text; metre ID; expected weights per word; rules involved; source (poet, work, ghazal, couplet, line); reviewer, date and status.
+
+**Pilot table** (`data/corpus/golden-pilot.tsv`, #116, ADR-040): `id`; `poet`; `text`; `text_source` (the corpus line, `poem:n`, whose text it is, or `book`); `metre` (catalogue ID); `split`, the book's split as printed, `piece=foot` joined by ` | `; `weights`, one per word of the text, `?` where the split does not settle it (with a `note`); `book`; `page` (printed); `note`; `checked` (who, and when). Rules involved come with golden v0.
 
 ## Explanation template
 

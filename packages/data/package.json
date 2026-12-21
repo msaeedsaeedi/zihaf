@@ -36,6 +36,7 @@
     "report:generated": "bun scripts/generated-corpora.ts --report",
     "build": "bun scripts/build-lexicon.ts && bun scripts/build-catalogue.ts && bun scripts/build-g2p.ts",
     "report:g2p": "bun scripts/build-g2p.ts --report",
+    "report:golden-pilot": "bun scripts/golden-pilot.ts",
     "report:typed-heh": "bun scripts/typed-heh.ts",
     "report:lexicon": "bun scripts/build-lexicon.ts --report",
     "generated": "bun scripts/generated-corpora.ts"
