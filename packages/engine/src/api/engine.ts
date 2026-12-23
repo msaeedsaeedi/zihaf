@@ -377,7 +377,8 @@ const surePath = (
 ): boolean =>
   guessed.every((w) => {
     const r = words[w]?.readings[path?.[w] ?? -1];
-    return r === undefined || r.cost - modelCost <= SURE_GUESS;
+    // A guessed word may also have readings of two known words (R-LEX-030).
+    return r === undefined || r.source !== "g2p" || r.cost - modelCost <= SURE_GUESS;
   });
 
 /** R-CRW-012: whether a metre of this group may be read with an izafat supplied. */
@@ -684,7 +685,7 @@ export function createEngine(
         priced.push(codes);
         if (codes.length === 0)
           diagnostics.push(diagnostic("lex.unknown_word", { start: t.from, end: t.to }));
-        else if (found.readings[0]?.source === "g2p")
+        else if (found.readings.some((r) => r.source === "g2p"))
           diagnostics.push(diagnostic("lex.guessed_word", { start: t.from, end: t.to }));
       }
       words.push({

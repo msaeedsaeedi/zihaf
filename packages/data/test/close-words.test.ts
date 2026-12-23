@@ -86,11 +86,11 @@ describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
     expect(other.level).not.toBe("fits");
   });
 
-  // مشتاک is read as مشت + اک, of other weights than مشتاق.
+  // مشتاک can be cut as مشت + اک, of other weights than مشتاق.
   test("a letter of the same sound, in a word read only as two put together", () => {
     const line = "ہم ہیں مشتاک اور وہ بیزار";
-    const split = engine.scanLine(line).words[2]?.readings.map((r) => r.source);
-    expect(new Set(split)).toEqual(new Set(["compound"]));
+    const sources = plain.scanLine(line).words[2]?.readings.map((r) => r.source);
+    expect(new Set(sources)).toEqual(new Set(["compound"]));
     expect(brief(alone(line, { metre: KHAFIF }))).toEqual([[[2], "مشتاق"]]);
     // Two letters wrong: one is changed at a time.
     expect(alone("ہم ہیں مستاک اور وہ بیزار", { metre: KHAFIF })).toEqual([]);
