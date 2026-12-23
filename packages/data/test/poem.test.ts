@@ -105,8 +105,16 @@ describe("R-ISL-020: a line is held to its poem's metre", () => {
   });
   if (!p) throw new Error("no ghazal with every checked line in metre");
   // One line loses its first word.
-  const at = engine.scanPoem(p.lines).lines.findLastIndex((l) => l.level === "fits");
-  const broken = p.lines.map((l, i) => (i === at ? l.split(" ").slice(1).join(" ") : l));
+  const less = (l: string): string => l.split(" ").slice(1).join(" ");
+  // The last that is out of the metre without it: a supplied izafat can make up for a word (R-CRW-012).
+  const at = engine
+    .scanPoem(p.lines)
+    .lines.findLastIndex(
+      (l) =>
+        l.level === "fits" &&
+        !engine.scanLine(less(l.input)).matches.some((m) => m.family === p.family),
+    );
+  const broken = p.lines.map((l, i) => (i === at ? less(l) : l));
 
   test("FR-ISL-04: the poem's metre replaces the guesses, and its outlier is the default line", () => {
     const poem = engine.scanPoem(broken);

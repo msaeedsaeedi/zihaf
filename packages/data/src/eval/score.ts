@@ -431,7 +431,7 @@ export type MetrePatterns = ReadonlyMap<string, string>;
  * allows either way) takes the weight of its place in the metre's pattern,
  * with the extra final short (R-MTR-002) or the short at the caesura
  * (R-MTR-003) when the match's variant has one. The pattern, not the match's
- * feet, since the feet do not yet allow for a caesura short (#222). A Hindi
+ * feet, which say where the feet end and not what each place weighs. A Hindi
  * or zamzama metre (a long may be two shorts, R-MTR-020) keeps its `x`, so
  * such a match never has the golden weights.
  */

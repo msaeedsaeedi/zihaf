@@ -548,17 +548,6 @@ export function TaqtiView() {
                   ))}
                 </>
               )}
-              {summary.withZers && (
-                <span class="with-zers">
-                  {t("summary.withZers")}{" "}
-                  <span class="metre">
-                    {metreName(metres.get(summary.withZers.metreId), summary.withZers.metreId)}
-                  </span>{" "}
-                  ({formatNumber(summary.withZers.lines, lang.value)}/
-                  {formatNumber(summary.withZers.of, lang.value)})
-                  {lang.value === "ur" ? "۔ " : ". "}
-                </span>
-              )}
               {summary.allFit && t("summary.allFit")}
               {breakAt !== null && (
                 <>
@@ -654,7 +643,6 @@ export function TaqtiView() {
                   off={inPoem.off}
                   free={inPoem.free}
                   inFree={(poem?.result.free ?? null) !== null}
-                  zer={inPoem.zer}
                   onZer={(next) =>
                     edit(
                       lines.map((l, j) => (j === i ? next : l)),

@@ -40,7 +40,10 @@ export interface LearnOptions {
 
 export const LEARN_DEFAULTS: LearnOptions = { minLines: 5, minShare: 0.6, maxIterations: 20 };
 
-/** The choices a cost is learned from: the fields of Costs.licence, and of Costs.metre but `finalShortOpen`. */
+/**
+ * The choices a cost is learned from: the fields of Costs.licence but
+ * `izafatImplied`, and of Costs.metre but `finalShortOpen`.
+ */
 export type Choice = Licence | "finalShort" | "caesuraShort" | "hindiSplit";
 export const CHOICES: readonly Choice[] = [
   "izafatLong",
@@ -90,6 +93,8 @@ const LEXICON_ONLY: Partial<EngineConfig> = {
   profile: "improved",
   lookupDerived: false,
   lookupCompound: false,
+  // A cost is learned from what the text says, not from an izafat supplied (R-CRW-012).
+  impliedIzafat: false,
 };
 
 /**
@@ -258,6 +263,8 @@ export function learnCosts(
         izafatLong: learned("izafatLong"),
         atafLong: learned("atafLong"),
         alifWasl: learned("alifWasl"),
+        // Not learned yet: the floor (#33).
+        izafatImplied: costs.licence.izafatImplied,
       },
       metre: {
         finalShort: learned("finalShort"),

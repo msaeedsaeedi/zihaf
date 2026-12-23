@@ -115,6 +115,14 @@ export interface WordSpan {
   readonly rules: string[];
 }
 
+/** The izafats a reading supplies where the text has no mark (R-CRW-012). */
+export interface ImpliedIzafat {
+  /** The words, in order, each as it would be written with its mark. */
+  readonly words: { readonly word: number; readonly spelling: string }[];
+  /** The line's input with the marks put in. */
+  readonly text: string;
+}
+
 export interface MetreMatchResult {
   readonly metreId: string;
   /** The metre's family, as its first metre's ID; a poem's metre is a family (R-POEM-010). */
@@ -135,6 +143,8 @@ export interface MetreMatchResult {
   readonly feet: Foot[] | null;
   /** One span per word, in order, tiling `weights` (R-MTR-070); null with `path`. */
   readonly spans: WordSpan[] | null;
+  /** Null when it reads no izafat but those typed, and where there is no path. */
+  readonly impliedIzafat: ImpliedIzafat | null;
   readonly cost: number;
 }
 
@@ -171,7 +181,10 @@ export interface Dominant {
   readonly margin: Margin;
 }
 
-/** A line of free verse in the poem's foot (R-POEM-030). `path`, `weights` and `spans` are as in MetreMatchResult. */
+/**
+ * A line of free verse in the poem's foot (R-POEM-030), read as typed: no
+ * izafat is supplied. `path`, `weights` and `spans` are as in MetreMatchResult.
+ */
 export interface FreeLine {
   /** `notSure`: it rests on an unlikely guess of an unknown word (R-RNK-040). */
   readonly level: "fits" | "notSure";
@@ -200,23 +213,6 @@ export interface FreeVerse {
   readonly lines: (FreeLine | null)[];
 }
 
-/** A line that lacks izafat marks, as far as its metre tells (R-ISL-050). */
-export interface MissingZerLine {
-  /** The words, in order, each as it would be written with its mark. */
-  readonly words: { readonly word: number; readonly spelling: string }[];
-  /** The line's input with the marks put in. */
-  readonly text: string;
-}
-
-/** A hint, not a reading: the poem's lines that an izafat mark would bring into one metre. */
-export interface MissingZer {
-  /** The poem's metre, or without one the metre most lines would share with the marks. */
-  readonly metreId: string;
-  readonly family: string;
-  /** One per line of the poem; null for a line that needs no mark or that marks do not mend. */
-  readonly lines: (MissingZerLine | null)[];
-}
-
 export interface PoemResult {
   readonly lines: LineResult[];
   /** Null when no family fits most of the lines, in free verse, and in the parity profile (R-POEM-001). */
@@ -228,8 +224,6 @@ export interface PoemResult {
    * or its free verse's foot, as indices into `lines`; empty while it has neither.
    */
   readonly outliers: number[];
-  /** Null when there is nothing to suggest, in free verse and in the parity profile. */
-  readonly missingZer: MissingZer | null;
 }
 
 export type AlignmentOp = "match" | "sub" | "ins" | "del";
@@ -266,6 +260,7 @@ export interface Candidate {
   readonly path: number[];
   readonly weights: Weights;
   readonly spans: WordSpan[];
+  readonly impliedIzafat: ImpliedIzafat | null;
   /** One for each syllable of `weights`, and an `ins` for each the line lacks. */
   readonly alignment: AlignmentOp[];
   /** The metre's weights, `=` or `-`: one for each of `alignment` but the `del`s. */

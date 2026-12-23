@@ -44,6 +44,8 @@ export interface IslahInputs {
   readonly words: readonly number[];
   readonly costs: Costs;
   readonly budget: number;
+  /** The metres to look in, by ID; without it, all of them. */
+  readonly only?: ReadonlySet<string>;
   /** The line as a fix reads it, as a match gives it; the engine knows how. */
   reading(
     metre: CatalogueMetre,
@@ -53,7 +55,7 @@ export interface IslahInputs {
   ): Reading;
 }
 
-type Reading = Pick<Candidate, "variant" | "path" | "weights" | "spans" | "feet">;
+type Reading = Pick<Candidate, "variant" | "path" | "weights" | "spans" | "feet" | "impliedIzafat">;
 
 const NEED = { "=": "a long syllable", "-": "a short syllable" } as const;
 
@@ -76,6 +78,8 @@ export function nearestMetres(x: IslahInputs): Candidate[] {
       const f = cat.forms[i];
       const metre = f && cat.metres[f.metre];
       if (n === undefined || !f || !metre) return [];
+      // Left out here, before the list is cut to its length.
+      if (x.only && !x.only.has(metre.id)) return [];
       const cheapest = Math.min(EDIT_COSTS.sub, EDIT_COSTS.ins, EDIT_COSTS.del);
       const fixed = costs.metrePrior[metre.frequency];
       const bound = n * cheapest + (n > 0 ? EDIT_COSTS.word : 0) + (p.cost ?? 0) + fixed;

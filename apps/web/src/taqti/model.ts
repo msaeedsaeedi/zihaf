@@ -9,7 +9,7 @@ import type {
   LineResult,
   MetreEntry,
   MetreMatchResult,
-  MissingZerLine,
+  ImpliedIzafat,
   PoemFixedReading,
   PoemResult,
   WordAnalysis,
@@ -482,20 +482,11 @@ export interface PoemSummary {
   readonly allFit: boolean;
   /** The first line off the poem's metre or foot, or without one the first that fits none; -1 for no such line. */
   readonly breakAt: number;
-  /**
-   * No metre as typed, but one that most lines would share with the izafat
-   * marks they lack (R-ISL-050): how many lines would be in it, of those checked.
-   */
-  readonly withZers: {
-    readonly metreId: string;
-    readonly lines: number;
-    readonly of: number;
-  } | null;
 }
 
 /** The summary of a scanned poem, or null when there is nothing to say. */
 export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null {
-  const { dominant, free, outliers, lines, missingZer } = poem;
+  const { dominant, free, outliers, lines } = poem;
   const settled = dominant !== null || free !== null;
   const checked = lines.filter((l) => l.level !== "notChecked");
   const apart =
@@ -512,17 +503,6 @@ export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null
       outliers.length === 0 &&
       lines.every((l, i) => (free ? free.lines[i]?.level : l.level) === "fits"),
     breakAt: settled ? (outliers[0] ?? -1) : lines.findIndex((l) => l.level === "noFit"),
-    withZers:
-      settled || !missingZer
-        ? null
-        : {
-            metreId: missingZer.metreId,
-            lines: lines.filter(
-              (l, i) =>
-                missingZer.lines[i] || l.matches.some((m) => m.family === missingZer.family),
-            ).length,
-            of: checked.length,
-          },
   };
   return s.metreId !== null ||
     s.foot !== null ||
@@ -558,8 +538,7 @@ export const poemScan = (
 
 /**
  * What the poem says of the line `text` at `at`: whether it is off the
- * poem's metre or foot, its reading as free verse, and the izafat marks it
- * may lack (R-ISL-050). While a newer scan is
+ * poem's metre or foot, and its reading as free verse. While a newer scan is
  * on its way a moved line is found by its text. The same text can stand
  * twice in free verse and fit only once, as a foot may run on from the line
  * before, so the place comes first.
@@ -571,21 +550,19 @@ export function lineInPoem(
 ): {
   readonly off: boolean;
   readonly free: FreeLine | null;
-  readonly zer: MissingZerLine | null;
 } {
-  if (!scan) return { off: false, free: null, zer: null };
+  if (!scan) return { off: false, free: null };
   const same = (l: PoemLine): boolean => l.text === text;
   const here = scan.lines.findIndex((l) => l.at === at && same(l));
   const i = here >= 0 ? here : scan.lines.findIndex(same);
   return {
     off: scan.result.outliers.includes(i),
     free: scan.result.free?.lines[i] ?? null,
-    zer: scan.result.missingZer?.lines[i] ?? null,
   };
 }
 
-/** The words a line may lack a mark on, each with the word it joins: حبِ وطن (R-ISL-050). */
-export const zerPhrases = (line: LineResult, zer: MissingZerLine): string[] => {
+/** The izafats a reading supplies, each with the word it joins: حبِ وطن (R-CRW-012). */
+export const zerPhrases = (line: LineResult, zer: ImpliedIzafat): string[] => {
   const spelling = new Map(zer.words.map((w) => [w.word, w.spelling]));
   const out: string[] = [];
   for (const { word } of zer.words) {

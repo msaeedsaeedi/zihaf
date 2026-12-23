@@ -83,7 +83,7 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
         derived: 1,
       },
       metre: { finalShortOpen: 1, hindiSplit: 1, caesuraShort: 1, finalShort: 1 },
-      licence: { alifWasl: 1, atafLong: 1, izafatLong: 1 },
+      licence: { izafatImplied: 1, alifWasl: 1, atafLong: 1, izafatLong: 1 },
     };
     expect(configHash(resolveConfig(DEFAULT_CONFIG, { costs: shuffled }))).toBe(
       configHash(resolveConfig(DEFAULT_CONFIG, { costs: FLOOR_COSTS })),

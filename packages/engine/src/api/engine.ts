@@ -38,10 +38,11 @@ import { lettersByWeight } from "../weights/letters.ts";
 import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } from "./config.ts";
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
-import { nearestMetres, othersFirst } from "./islah.ts";
+import { MAX_CANDIDATES, nearestMetres, othersFirst } from "./islah.ts";
 import { familiesOfMost, mostInOneFamily, poemResult } from "./poem.ts";
-import { type ImpliedMatch, MAX_MISSING, mayLackZer, missingOn, missingZer } from "./zer.ts";
+import { asTyped, impliedOn, MAX_IMPLIED, mayBeInIzafat } from "./implied-izafat.ts";
 import type {
+  ImpliedIzafat,
   Confidence,
   DiagnosticResult,
   FreeLine,
@@ -53,7 +54,6 @@ import type {
   LineResult,
   MetreEntry,
   MetreMatchResult,
-  MissingZer,
   PoemResult,
   ReadingResult,
   ReadingSource,
@@ -378,6 +378,9 @@ const surePath = (
     return r === undefined || r.cost - modelCost <= SURE_GUESS;
   });
 
+/** R-CRW-012: whether a metre of this group may be read with an izafat supplied. */
+const mayImply = (group: MetreGroup): boolean => group !== "hindi" && group !== "zamzama";
+
 export function createEngine(
   artefacts: EngineArtefacts,
   config: Partial<EngineConfig> = {},
@@ -436,11 +439,19 @@ export function createEngine(
     parityCats.set(k, cat);
     return cat;
   };
-  // `family` narrows the selection to one family, for a line held to its poem's metre.
-  const improvedCat = (c: EngineConfig, family?: string): ImprovedCatalogue => {
-    const k = `${selection(c)} ${family ?? ""} ${JSON.stringify(c.costs.metre)}`;
-    const of = (a: CatalogueArtefact): CatalogueArtefact =>
-      family === undefined ? a : { ...a, metres: a.metres.filter((m) => m.family === family) };
+  // `family` narrows the selection to one family, for a line held to its poem's
+  // metre; `izafat` to the metres that may be read with an izafat supplied, or
+  // to the others (R-CRW-012).
+  const improvedCat = (c: EngineConfig, family?: string, izafat?: boolean): ImprovedCatalogue => {
+    const k = `${selection(c)} ${family ?? ""} ${izafat ?? ""} ${JSON.stringify(c.costs.metre)}`;
+    const of = (a: CatalogueArtefact): CatalogueArtefact => ({
+      ...a,
+      metres: a.metres.filter(
+        (m) =>
+          (family === undefined || m.family === family) &&
+          (izafat === undefined || mayImply(m.group) === izafat),
+      ),
+    });
     const cat = improvedCats.get(k) ?? improvedCatalogue(of(only(c)), c.costs.metre);
     improvedCats.set(k, cat);
     return cat;
@@ -525,6 +536,7 @@ export function createEngine(
           weights: m.path ? pathWeights(lattice, m.path) : null,
           // A chosen reading that took its code's edge (keepReading) keeps its
           // own rules, as `path` names it.
+          impliedIzafat: null,
           spans: m.path
             ? pathSpans(lattice, m.path).map((s, w) => {
                 const k = fix.keep.get(w);
@@ -555,6 +567,37 @@ export function createEngine(
     }
   }
 
+  /**
+   * The metres a line fits, with izafats supplied where its lattice has them
+   * (R-CRW-012). Hindi and zamzama metres are matched on the text as typed:
+   * they take so many patterns already that a syllable more lets in lines that
+   * are in none. So is a metre whose cheapest reading supplies too many, so
+   * that the rule never costs a line a metre.
+   */
+  function matchImplied(
+    c: EngineConfig,
+    family: string | undefined,
+    lattice: ImprovedTrace["lattice"],
+    counters: Counters,
+    supplied: (m: MetreMatch) => ImpliedIzafat | null,
+  ): MetreMatch[] {
+    const plain = asTyped(lattice);
+    if (plain.lattice.every((col, i) => col.length === lattice[i]?.length))
+      return matchImproved(improvedCat(c, family), lattice, counters);
+    const typed = (izafat: boolean): MetreMatch[] =>
+      matchImproved(improvedCat(c, family, izafat), plain.lattice, counters).map((m) => ({
+        ...m,
+        path: m.path.map((e, i) => plain.from[i]?.[e] ?? -1),
+      }));
+    const over = (m: MetreMatch): boolean => (supplied(m)?.words.length ?? 0) > MAX_IMPLIED;
+    const found = matchImproved(improvedCat(c, family, true), lattice, counters);
+    const again = found.some(over) ? typed(true) : [];
+    return [
+      ...found.flatMap((m) => (over(m) ? again.filter((x) => x.metre === m.metre) : [m])),
+      ...typed(false),
+    ];
+  }
+
   function scanImproved(
     text: string,
     c: EngineConfig,
@@ -562,7 +605,6 @@ export function createEngine(
     fixed: readonly FixedReading[] = [],
     trace?: (t: ImprovedTrace) => void,
     family?: string,
-    implied?: readonly boolean[],
   ): Partial<LineResult> {
     const line = tokenise(text);
     const diagnostics: DiagnosticResult[] = line.diagnostics.map((d: Diagnostic) =>
@@ -664,19 +706,24 @@ export function createEngine(
     const cat = improvedCat(c, family);
     if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
+    const typed = { input: text, words };
+    const implied = c.impliedIzafat ? mayBeInIzafat(lex, typed) : [];
     const built = improvedLattice(
       spelt.map((word, i) => ({ word, readings: priced[i] ?? [] })),
       c.costs.licence,
-      scanned.map((w) => implied?.[w] ?? false),
+      scanned.map((w) => implied[w] ?? false),
     );
     const lattice = built.map((col, i) => {
       const w = scanned[i] ?? -1;
       const k = fix.keep.get(w);
       return k === undefined ? col : keepReading(col, k, words[w]?.readings[k]?.weights ?? "");
     });
+    const kept = matchImplied(c, family, lattice, counters, (m) =>
+      impliedOn(typed, scanned, lattice, m.path),
+    );
     // The metre prior (R-RNK-030) is added per match; equal totals go in
     // search order, as matchImproved orders equal costs (R-RNK-050).
-    const ranked = matchImproved(cat, lattice, counters)
+    const ranked = kept
       .map((m) => {
         const prior = c.costs.metrePrior[m.metre.frequency];
         return { ...m, cost: m.cost + prior, prior, order: cat.metres.indexOf(m.metre) };
@@ -692,6 +739,7 @@ export function createEngine(
       weights: pathWeights(lattice, m.path),
       spans: widenSpans(words.length, scanned, pathSpans(lattice, m.path)),
       feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),
+      impliedIzafat: impliedOn(typed, scanned, lattice, m.path),
       cost: m.cost,
     }));
     const best = matches[0];
@@ -738,13 +786,12 @@ export function createEngine(
     c: EngineConfig,
     family?: string,
     fixed: readonly FixedReading[] = [],
-    implied?: readonly boolean[],
   ): ImprovedTrace | undefined {
     let t: ImprovedTrace | undefined;
     const keep = (x: ImprovedTrace): void => {
       t = x;
     };
-    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, fixed, keep, family, implied);
+    scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, fixed, keep, family);
     return t;
   }
 
@@ -771,54 +818,15 @@ export function createEngine(
     const c = resolve(base, overrides);
     // Legacy chooses no metre for a poem (R-POEM-001).
     if (c.profile === "parity")
-      return { lines: [...lines], dominant: null, free: null, outliers: [], missingZer: null };
+      return { lines: [...lines], dominant: null, free: null, outliers: [] };
     const pin = byMetreId.get(pinned(c) ?? "") ?? null;
     const poem = poemResult(lines, searchOrder, pin);
     const free = pin ? null : freeVerse(poem, c, fixed);
-    if (!free) return { ...poem, missingZer: zerHint(poem, c, fixed) };
+    if (!free) return poem;
     const outliers = lines.flatMap((l, i) =>
       l.level !== "notChecked" && !free.lines[i] ? [i] : [],
     );
-    return { lines: poem.lines, dominant: null, free, outliers, missingZer: null };
-  }
-
-  /** R-ISL-050: where a line would be in the poem's metre with an izafat mark it lacks. */
-  function zerHint(
-    poem: PoemResult,
-    c: EngineConfig,
-    fixed: readonly PoemFixedReading[],
-  ): MissingZer | null {
-    const family = poem.dominant?.family;
-    return missingZer(
-      poem,
-      (i) => {
-        const line = poem.lines[i];
-        if (!line) return [];
-        const { words } = line;
-        const implied = mayLackZer(lex, line);
-        // No word can take a mark: the scan has said all there is.
-        if (!implied.includes(true))
-          return line.matches.map((m) => ({
-            metreId: m.metreId,
-            family: m.family,
-            cost: m.cost,
-            missing: [],
-          }));
-        const own = fixed.filter((f) => f.line === i);
-        const t = traceLine(line.input, c, family, own, implied);
-        if (!t) return [];
-        const guessed = guesses(words, new Set(own.map((f) => f.word)));
-        return t.matches.flatMap((m): ImpliedMatch[] => {
-          const missing = missingOn(words, t.words, t.lattice, m.path);
-          const path = widenPath(words.length, t.words, readingPath(t.lattice, m.path));
-          return missing.length <= MAX_MISSING &&
-            (missing.length === 0 || surePath(words, guessed, path, c.costs.lookup.model))
-            ? [{ metreId: m.metre.id, family: m.metre.family, cost: m.cost, missing }]
-            : [];
-        });
-      },
-      searchOrder,
-    );
+    return { lines: poem.lines, dominant: null, free, outliers };
   }
 
   /**
@@ -835,10 +843,13 @@ export function createEngine(
     const { lines } = poem;
     const inMetre = mostInOneFamily(lines);
     if (lines.length - inMetre < FREE_LEAD) return null;
+    // As typed: with izafats supplied (R-CRW-012) the lines of a poem that has
+    // a metre can fall into feet by chance.
+    const typed = { ...c, impliedIzafat: false };
     const traces = lines.map((l, i) =>
       traceLine(
         l.input,
-        c,
+        typed,
         undefined,
         fixed.filter((f) => f.line === i),
       ),
@@ -929,22 +940,43 @@ export function createEngine(
     const nearest = (family?: string): Candidate[] => {
       const t = traceLine(line.input, c, family, own);
       if (!t) return [];
-      return nearestMetres({
-        ...t,
-        costs: c.costs,
-        budget: c.islahBudget,
-        reading: (metre, form, path, read) => {
-          const variant = VARIANT[form] ?? "base";
-          const n = line.words.length;
-          return {
-            variant,
-            path: widenPath(n, t.words, readingPath(t.lattice, path)),
-            weights: pathWeights(t.lattice, path),
-            spans: widenSpans(n, t.words, pathSpans(t.lattice, path)),
-            feet: alignFeet(metre, feetById, variant, read),
-          };
-        },
-      });
+      const on = (
+        lattice: ImprovedTrace["lattice"],
+        budget: number,
+        only?: ReadonlySet<string>,
+      ): Candidate[] =>
+        nearestMetres({
+          ...t,
+          lattice,
+          costs: c.costs,
+          budget,
+          ...(only && { only }),
+          reading: (metre, form, path, read) => {
+            const variant = VARIANT[form] ?? "base";
+            const n = line.words.length;
+            return {
+              variant,
+              path: widenPath(n, t.words, readingPath(lattice, path)),
+              weights: pathWeights(lattice, path),
+              spans: widenSpans(n, t.words, pathSpans(lattice, path)),
+              feet: alignFeet(metre, feetById, variant, read),
+              impliedIzafat: impliedOn(line, t.words, lattice, path),
+            };
+          },
+        });
+      const found = on(asTyped(t.lattice).lattice, c.islahBudget);
+      // R-CRW-012: a metre the scan fits with an izafat supplied is as the
+      // scan has it. Any other is taken as typed: an izafat that takes the
+      // place of an edit would hide the broken word.
+      const supplied = new Set(
+        line.matches.filter((m) => m.impliedIzafat !== null).map((m) => m.metreId),
+      );
+      if (supplied.size === 0) return found;
+      const order = new Map(t.catalogue.metres.map((m, i) => [m.id, i]));
+      const at = (x: Candidate): number => order.get(x.metreId) ?? 0;
+      return [...on(t.lattice, 0, supplied), ...found.filter((x) => !supplied.has(x.metreId))]
+        .sort((a, b) => a.cost - b.cost || at(a) - at(b))
+        .slice(0, MAX_CANDIDATES);
     };
     return {
       line,

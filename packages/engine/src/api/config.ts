@@ -64,6 +64,11 @@ export interface EngineConfig {
    * letter for ہ and ھ, is read as both (R-NRM-013, `lex.heh_aspirate`).
    */
   readonly hehAspirate: boolean;
+  /**
+   * Improved profile: a word may be in izafat though no mark is typed
+   * (R-CRW-012, `licence.izafat_implied`).
+   */
+  readonly impliedIzafat: boolean;
   /** Improved profile: the ranking costs (R-RNK-010..030, WP-ENG-09). */
   readonly costs: Costs;
 }
@@ -84,6 +89,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
   finalCluster: true,
   spellingVariants: true,
   hehAspirate: true,
+  impliedIzafat: true,
   costs: DEFAULT_COSTS,
 };
 
@@ -114,6 +120,7 @@ export function resolveConfig(
     "finalCluster",
     "spellingVariants",
     "hehAspirate",
+    "impliedIzafat",
   ] as const)
     if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
   checkCosts(c.costs);
@@ -171,6 +178,7 @@ export function configHash(c: EngineConfig): string {
       c.finalCluster,
       c.spellingVariants,
       c.hehAspirate,
+      c.impliedIzafat,
       canonicalCosts(c.costs),
     ]),
   );

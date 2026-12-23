@@ -10,6 +10,7 @@ export const CROSS_POET_COSTS: Costs = {
     izafatLong: 1,
     atafLong: 1,
     alifWasl: 1,
+    izafatImplied: 1,
   },
   metre: {
     finalShort: 2,
