@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { type CloseWord, createEngine, type EngineConfig } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { trainG2p, trainingWords } from "../src/g2p/index.ts";
-import { closeWordsReport, scoreCloseWords } from "../src/generated/close-words.ts";
+import { closeWordsReport, DOTS, scoreCloseWords, SOUNDS } from "../src/generated/close-words.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { ROOT, rows } from "./dictionaries.ts";
 
@@ -86,6 +86,32 @@ describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
     expect(other.level).not.toBe("fits");
   });
 
+  // مشتاک is read as مشت + اک, of other weights than مشتاق.
+  test("a letter of the same sound, in a word read only as two put together", () => {
+    const line = "ہم ہیں مشتاک اور وہ بیزار";
+    const split = engine.scanLine(line).words[2]?.readings.map((r) => r.source);
+    expect(new Set(split)).toEqual(new Set(["compound"]));
+    expect(brief(alone(line, { metre: KHAFIF }))).toEqual([[[2], "مشتاق"]]);
+    // Two letters wrong: one is changed at a time.
+    expect(alone("ہم ہیں مستاک اور وہ بیزار", { metre: KHAFIF })).toEqual([]);
+  });
+
+  // Naseem and Hussain 2007, p. 3: the sets of one sound.
+  test("each set of letters of one sound", () => {
+    for (const [typed, meant] of [
+      ["بیذار", "بیزار"],
+      ["بیضار", "بیزار"],
+      ["مشطاق", "مشتاق"],
+    ] as const) {
+      const line = "ہم ہیں مشتاق اور وہ بیزار".replace(meant, typed);
+      expect(alone(line, { metre: KHAFIF }).map((x) => x.spelling)).toContain(meant);
+    }
+  });
+
+  test("two words joined with a ZWNJ are two by the typist's own mark, and not questioned", () => {
+    expect(alone("ہم ہیں مشت\u200cاک اور وہ بیزار", { metre: KHAFIF })).toEqual([]);
+  });
+
   test("the marks of the word are kept, and the rest of the line", () => {
     const [x] = alone("  ہم ہیں مِستاق  اور وہ بیزار ", { metre: KHAFIF });
     expect(x?.spelling).toBe("مِشتاق");
@@ -150,18 +176,24 @@ describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
 describe("BM-ACC-11: slips planted in sound lines", () => {
   const lines = GHAZAL.map((text, i) => ({ id: `t:${i}`, text, metre: KHAFIF }));
   test("the word that was there is among those given, and sound lines are counted apart", () => {
-    const s = scoreCloseWords(engine, lines, "close-words-test");
+    const s = scoreCloseWords(engine, lines, DOTS, "close-words-test");
     expect(s.planted).toBe(4);
     expect(s.known + s.unknown).toBe(4);
     expect(s.right).toBe(s.unknown);
     expect(s.only).toBeLessThanOrEqual(s.right);
     expect([s.sound, s.soundTold]).toEqual([4, 0]);
-    expect(closeWordsReport(s).join("\n")).toContain(`${s.right} of ${s.unknown}`);
+    expect(closeWordsReport(s, s).join("\n")).toContain(`${s.right} of ${s.unknown}`);
+  });
+  test("a letter of the same sound", () => {
+    const s = scoreCloseWords(engine, lines, SOUNDS, "close-words-test");
+    expect([s.planted, s.right]).toEqual([4, s.unknown]);
+    expect(s.unknown).toBeGreaterThan(0);
   });
   test("a word the lexicon lacks in a sound line is counted as told wrongly", () => {
     const s = scoreCloseWords(
       engine,
       [{ id: "x", text: "یا الٰہی یہ ماخرا کیا ہے", metre: KHAFIF }],
+      DOTS,
       "close-words-test",
     );
     expect([s.sound, s.soundUnknown, s.soundTold]).toEqual([1, 1, 1]);

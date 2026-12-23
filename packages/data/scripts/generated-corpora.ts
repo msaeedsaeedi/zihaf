@@ -33,7 +33,7 @@ import {
   metamorphicReport,
   type MetamorphicSource,
 } from "../src/generated/metamorphic.ts";
-import { closeWordsReport, scoreCloseWords } from "../src/generated/close-words.ts";
+import { closeWordsReport, DOTS, scoreCloseWords, SOUNDS } from "../src/generated/close-words.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
 import { izafatReport, scoreIzafat } from "../src/generated/izafat.ts";
 import { trainG2p, trainingWords } from "../src/g2p/index.ts";
@@ -158,12 +158,10 @@ const guessing = createEngine({
   catalogue,
   g2p: trainG2p(trainingWords(readings)).bytes,
 });
+const sound = development.map((l) => ({ id: l.id, text: l.words.join(" "), metre: l.metre }));
 const close = closeWordsReport(
-  scoreCloseWords(
-    guessing,
-    development.map((l) => ({ id: l.id, text: l.words.join(" "), metre: l.metre })),
-    v.seed,
-  ),
+  scoreCloseWords(guessing, sound, DOTS, v.seed),
+  scoreCloseWords(guessing, sound, SOUNDS, v.seed),
 );
 const izafat = izafatReport(
   scoreIzafat(

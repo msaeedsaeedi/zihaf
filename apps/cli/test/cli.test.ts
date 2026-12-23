@@ -281,13 +281,13 @@ describe("WP-ENG-12 INT-08: zihaf islah", () => {
     expect(d.out.split("\n")[0]).toBe(`2: does not fit  ${prose}`);
   });
 
-  test("R-ISL-040: a word the lexicon lacks is named with one spelt alike, not as a typo", async () => {
+  test("R-ISL-040: a word the lexicon lacks is named with a close one, not as a typo", async () => {
     const r = await zihaf(
       ["islah", "--metre", "khafif-musaddas-makhbun-mahzuf-maqtu"],
       "ہم ہیں مستاق اور وہ بیزار",
     );
     expect(r.code).toBe(EXIT.ok);
-    expect(r.out).toContain("مستاق: not in the word list; مشتاق is spelt alike and fits ");
+    expect(r.out).toContain("مستاق: not in the word list; a close word is مشتاق, which fits ");
     expect(r.out).not.toContain("typo");
     expect(r.out).not.toContain("no candidates");
   });

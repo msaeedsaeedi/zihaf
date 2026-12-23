@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Typo or metre error (R-ISL-040, FR-ISL-07): the words spelt like one the
-// lexicon lacks. Whether one puts the line in a metre is the scan's to say
+// Typo or metre error (R-ISL-040, FR-ISL-07): the words close to one the
+// lexicon lacks, in look or in sound. Whether one puts the line in a metre is the scan's to say
 // (./engine.ts). The word may be sound and only missing from the lexicon, so
 // it is never called a typo, and nothing is corrected.
 
@@ -16,18 +16,27 @@ const GROUPS = ["اآ", "بپتٹث", "جچحخ", "دڈذ", "رڑزژ", "سش", 
 const INNER = ["بپتٹثنیئ", "فق"];
 /** Of two joining groups in Unicode, since ی has no dots at the end of a word; they differ in the hamza. */
 const YEHS = "یئ";
+/** Letters of one sound in Urdu: T. Naseem and S. Hussain, "Spelling Error Trends in Urdu" (2007), p. 3. */
+const SOUNDS = ["کق", "تط", "ثسص", "زذضظ", "اع", "حہھ"];
 
 /** The letters that could have been meant for `letter`. */
 function alike(letter: string, last: boolean): string[] {
-  const groups = [...GROUPS, YEHS, ...(last ? [] : INNER)];
+  const groups = [...GROUPS, YEHS, ...SOUNDS, ...(last ? [] : INNER)];
   return [...new Set(groups.filter((g) => g.includes(letter)).join(""))].filter(
     (l) => l !== letter,
   );
 }
 
-/** No reading but a guess: the lexicon does not have the word, nor a rule that makes it. */
+/**
+ * The lexicon has neither the word nor a stem of it. A word read as two put
+ * together (R-LEX-030) is one too: مشتاک is not مشت and اک. Not where the
+ * typist parted the two with a ZWNJ (R-TOK-010).
+ */
 export const isUnknown = (w: WordAnalysis): boolean =>
-  w.key !== "" && w.readings.every((r) => r.source === "g2p");
+  w.key !== "" &&
+  w.readings.every(
+    (r) => r.source === "g2p" || (r.source === "compound" && !w.surface.includes("\u200C")),
+  );
 
 export interface Respelling {
   /** The words of the line it replaces: one, or two that are one word. */
