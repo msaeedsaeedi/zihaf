@@ -175,7 +175,6 @@ function candidate(
       message: { ur: null, en: message(s) },
     })),
     ties: others.map((f) => edited(f).map(place)),
-    typo: null,
     suggestions: [],
   };
 }

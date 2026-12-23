@@ -521,21 +521,18 @@ export function fromLineResult(id: string, value: unknown, patterns: MetrePatter
 }
 
 /**
- * An IslahResult as an output: the line's scan as above, plus the word the
- * first candidate names first (its typo word, else its first deviation's)
- * and the candidates' metres in order.
+ * An IslahResult as an output: the line's scan as above, plus the word named
+ * first (that of the first candidate's first deviation) and the candidates' metres in order.
  */
 export function fromIslahResult(id: string, value: unknown, patterns: MetrePatterns): Output {
   const r = value as {
     readonly line: unknown;
     readonly candidates: readonly {
       readonly metreId: string;
-      readonly typo?: { readonly word: number } | null;
       readonly deviations?: readonly { readonly word: number }[];
     }[];
   };
-  const c = r.candidates[0];
-  const word = c === undefined ? null : (c.typo?.word ?? c.deviations?.[0]?.word ?? null);
+  const word = r.candidates[0]?.deviations?.[0]?.word ?? null;
   return {
     ...fromLineResult(id, r.line, patterns),
     word,

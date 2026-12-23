@@ -174,7 +174,6 @@ export const Candidate = named(
       }),
     ),
     ties: z.array(z.array(Place)),
-    typo: z.strictObject({ word: count, spelling: text }).nullable(),
     suggestions: z.array(
       z.strictObject({ kind: z.enum(["wordSwap", "closedClass", "reorder"]), text }),
     ),
@@ -188,6 +187,14 @@ export const IslahResult = named(
     poemMetre: text.nullable(),
     hedged: z.boolean(),
     candidates: z.array(Candidate),
+    closeWords: z.array(
+      z.strictObject({
+        words: z.array(count),
+        spelling: text,
+        text,
+        metreIds: z.array(text),
+      }),
+    ),
   }),
 );
 export const MetreEntry = named(

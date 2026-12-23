@@ -308,7 +308,7 @@ Only the last step has a fixed place: "if none of these possibilities" explains 
 
 Searched for learners: the handbook, ch. 7; Aziz's rules for correcting a pupil (C3), which take the line as the pupil wrote it.
 
-**What it means.** R-ISL-040 keeps its default: the typo first for a classical poem, the metre first for one's own verse. The second half is provisional (C2).
+**What it means.** R-ISL-040 gives close words beside the metre fault and calls neither the likelier (maintainer, 23 December 2026). Whether the typo comes first for a classical poem, and the metre first for one's own verse, is decided with the islah view (#50); no source was found for the second half.
 
 ## C3. Which fixes may be suggested?
 

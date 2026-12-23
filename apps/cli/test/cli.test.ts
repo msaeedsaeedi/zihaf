@@ -281,6 +281,17 @@ describe("WP-ENG-12 INT-08: zihaf islah", () => {
     expect(d.out.split("\n")[0]).toBe(`2: does not fit  ${prose}`);
   });
 
+  test("R-ISL-040: a word the lexicon lacks is named with a close one, not as a typo", async () => {
+    const r = await zihaf(
+      ["islah", "--metre", "khafif-musaddas-makhbun-mahzuf-maqtu"],
+      "ہم ہیں مستاق اور وہ بیزار",
+    );
+    expect(r.code).toBe(EXIT.ok);
+    expect(r.out).toContain("مستاق: not in the word list; a close word is مشتاق, which fits ");
+    expect(r.out).not.toContain("typo");
+    expect(r.out).not.toContain("no candidates");
+  });
+
   test("R-ISL-020: --metre holds the line to one metre; an unknown one is refused", async () => {
     const id = engine.scanLine(C02).matches[0]?.metreId ?? "";
     const free = await zihaf(["islah"], C02.split(" ").slice(1).join(" "));

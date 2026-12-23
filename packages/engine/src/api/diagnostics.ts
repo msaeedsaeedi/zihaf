@@ -86,7 +86,7 @@ export const DIAGNOSTICS = {
   "api.islah_not_built": {
     severity: "info",
     rule: null,
-    en: "Islah is not built for the parity profile (WP-ENG-08): no candidates.",
+    en: "Islah is not built for the parity profile (#228): no candidates.",
   },
 } as const satisfies Record<string, Kind>;
 

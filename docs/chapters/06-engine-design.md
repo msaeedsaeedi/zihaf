@@ -264,13 +264,13 @@ Islah is a cascade, so the expensive step sees only a few candidates.
 
 **Target first.** The pattern a line is diagnosed against comes from the poem (Stage 8) or from a metre the user pinned. A single line with no context gets a hedged diagnosis: a metre guessed from one broken line was usually wrong in the spot checks. Between the two is a sher with one broken line: the poem has no metre, and the line is held first to the metres its other line fits, still hedged (R-ISL-020, ADR-037).
 
-**Typo or metre error** (FR-ISL-07). An unknown word whose close spelling (a dot-group confusion, a joined or split word, a missing madd or hamza) is in the lexicon and scans is reported as "probably a typo of X"; a rare valid word with a common neighbour gets both explanations. Nothing is corrected automatically. The user may say whether the text is *a classical poem* (prefer the typo explanation: a copying error is more likely than a line out of metre [@R1]) or *my own verse* (prefer the metre explanation; no published source was found for this half, C2).
+**Typo or metre error** (FR-ISL-07, R-ISL-040). For a word the lexicon lacks, islah gives the close words (a letter with other dots, one of the same sound, a missing madd or hamza, a word typed in two) with which the line fits. A word read only as two put together counts as one the lexicon lacks: مشتاک is not مشت and اک. The scan still weighs it so (#231). It speaks whether or not the line fits as typed: the unknown-word model often guesses the weights of a mistyped word rightly, so a rule that waited for a misfit found few slips. It does not call the word a typo, because many such words are sound and only missing from the lexicon. Nothing is corrected automatically. A copying error is more likely than a line out of metre in a classical poem [@R1]; no published source was found for one's own verse (C2). Whether the user may say which it is, and so choose the explanation shown first, is decided with the islah view (#50). A rare word of the lexicon with a common neighbour is not questioned, since the lexicon has no frequencies (#229).
 
 **A missing izafat mark.** Most typed text leaves the izafat zer out, and one is enough to put a line off its metre. The improved scan reads the izafat where the words' origin permits it, at most two in a line (R-CRW-012), and the match names the words and their spelling with the mark. Islah takes such a match as the scan has it. For every other metre it reads the text as typed: an izafat in the place of an edit would hide the broken word. Hindi and zamzama metres and free verse are read as typed too.
 
-The parity profile uses legacy's unit-cost Levenshtein and thresholds instead, so oracle comparisons are like for like.
+The parity profile has no islah: legacy's unit-cost Levenshtein and thresholds (R-ISL-001, R-ISL-002) are put off (#228), and the oracle gives legacy's output.
 
-**Implementation.** WP-ENG-08 (#32). The approximate pass is `packages/engine/src/kernel/errors.ts`: a state is keyed by the pattern position, because with edits it parts from the syllable offset, and the length filter falls out of it. The alignment is `kernel/align.ts`, and `api/islah.ts` runs the cascade: patterns in order of the least they can cost, until none left can enter the list. Both passes are tested against an enumerated definition of an edit on random lattices. One line takes about 8 ms in Bun on the development machine (median, the generated broken lines), against a target of 1 ms; most of it is the alignment of the nearest patterns. Not built yet (#32): the typo check (R-ISL-040) and the parity profile's islah (R-ISL-001, R-ISL-002). The poem's metre is the target when it is clear (R-ISL-020, WP-ENG-07): the pass then runs over its family alone.
+**Implementation.** WP-ENG-08 (#32). The approximate pass is `packages/engine/src/kernel/errors.ts`: a state is keyed by the pattern position, because with edits it parts from the syllable offset, and the length filter falls out of it. The alignment is `kernel/align.ts`, and `api/islah.ts` runs the cascade: patterns in order of the least they can cost, until none left can enter the list. Both passes are tested against an enumerated definition of an edit on random lattices. On 132 broken Ghalib lines a line in its poem takes 0.9 ms (median; 95th percentile 4.2 ms) in Bun on the development machine, and a line alone 10.6 ms (27.3 ms), without the scan; most of it is the alignment of the nearest patterns. The close words are `api/close-words.ts`: each spelling is looked up in the lexicon, and the line scanned again with it. The poem's metre is the target when it is clear (R-ISL-020, WP-ENG-07): the pass then runs over its family alone.
 
 ## Stage 8: the poem {#sec-poem-decoding}
 
@@ -303,7 +303,7 @@ Explanations try causes in the handbook's order for a line that doesn't fit: gra
 
 ## Performance budget
 
-Per stage, one ten-word line in Bun. All values are [Target]{.badge}. The measured times per line are in `docs/evidence/benchmark.md` (WP-QA-02); islah takes about 8 ms ([§@sec-islah]).
+Per stage, one ten-word line in Bun. All values are [Target]{.badge}. The measured times per line are in `docs/evidence/benchmark.md` (WP-QA-02); islah's are in [§@sec-islah].
 
 | Stage | Median | Basis |
 |--------------------------|----------:|---------------------------------------|
@@ -312,7 +312,8 @@ Per stage, one ten-word line in Bun. All values are [Target]{.badge}. The measur
 | Lattice | 15 µs | constant per word pair |
 | Exact match, all metres | 100 µs | bit-parallel, pruned |
 | Ranking | 30 µs | matched patterns only |
-| Islah, one broken line | 1 ms | cascade |
+| Islah, one broken line in its poem | 2 ms | cascade over the metre's family |
+| Islah, one broken line alone | 15 ms | cascade over all metres |
 | Engine start-up | 20 ms | typed-array views, no parsing |
 
 ## Future: rhyme stage {#sec-future-rhyme}

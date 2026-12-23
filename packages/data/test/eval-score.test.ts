@@ -367,23 +367,20 @@ describe("Zihaf's result schema", () => {
       fromLineResult("a", { level: "notChecked", words: [], matches: [] }, PATTERNS).accepted,
     ).toBeNull();
   });
-  test("islah: the first candidate's typo word, else its first deviation; near metres in order", () => {
+  test("islah: the first candidate's first deviation; near metres in order", () => {
     const islah = (c: object[]): object => ({
       line: { level: "noFit", words: [], matches: [] },
       candidates: c,
     });
-    const cand = (metreId: string, typo: number | null, devs: number[]): object => ({
+    const cand = (metreId: string, devs: number[]): object => ({
       metreId,
-      typo: typo === null ? null : { word: typo, spelling: "" },
       deviations: devs.map((w) => ({ word: w })),
     });
-    expect(
-      fromIslahResult("a", islah([cand("r1", 4, [1]), cand("h1", null, [])]), PATTERNS),
-    ).toMatchObject({
-      word: 4,
+    expect(fromIslahResult("a", islah([cand("r1", [1]), cand("h1", [])]), PATTERNS)).toMatchObject({
+      word: 1,
       near: ["r1", "h1"],
     });
-    expect(fromIslahResult("a", islah([cand("r1", null, [2, 0])]), PATTERNS).word).toBe(2);
+    expect(fromIslahResult("a", islah([cand("r1", [2, 0])]), PATTERNS).word).toBe(2);
     expect(fromIslahResult("a", islah([]), PATTERNS).word).toBeNull();
   });
 });

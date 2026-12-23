@@ -178,7 +178,6 @@ describe("R-ISL-020: the metres the other lines fit", () => {
     feet: null,
     deviations: [],
     ties: [],
-    typo: null,
     suggestions: [],
   });
   const ids = (cs: readonly Candidate[]): string[] => cs.map((c) => c.metreId);
