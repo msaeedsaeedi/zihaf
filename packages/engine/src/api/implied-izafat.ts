@@ -4,6 +4,7 @@
 // the improved lattice's (../lattice/improved.ts).
 
 import { IMPLIED_RULE, type ImprovedEdge } from "../lattice/improved.ts";
+import { PERSO_ARABIC } from "../lexicon/origins.ts";
 import type { Lexicon } from "../lexicon/read.ts";
 import type { ImpliedIzafat, LineResult, WordAnalysis } from "./result.ts";
 
@@ -13,21 +14,6 @@ export const MAX_IMPLIED = 2;
 const ZER = "\u0650";
 /** ہ with its hamza: the one character keyboards type. */
 const HEH_HAMZA = "\u06C2";
-
-/**
- * Origins whose words take izafat or follow one: Persian and Arabic (handbook
- * §3.2), and those that reached Urdu through them. A word of an origin the
- * lexicon does not know may be one; a word it does not have may not.
- */
-const ORIGINS: ReadonlySet<string> = new Set([
-  "persian",
-  "arabic",
-  "turkish",
-  "greek",
-  "hebrew",
-  "pahlavi",
-  "avestan",
-]);
 
 /**
  * Prepositions and conjunctions, which stand in no izafat: Platts' grammar
@@ -55,9 +41,13 @@ const TAKES_NONE: ReadonlySet<string> = new Set([...PARTICLES, "بے", "من", "
 /** Words no izafat goes before. */
 const FOLLOWS_NONE: ReadonlySet<string> = new Set(PARTICLES);
 
+/**
+ * A word of an origin that takes izafat (handbook §3.2). One of an origin the
+ * lexicon does not know may be such a word; a word it does not have may not.
+ */
 function joinsIzafat(lex: Lexicon, key: string): boolean {
   const of = new Set(lex.readings(key).flatMap((r) => r.languages));
-  return [...of].some((l) => ORIGINS.has(l)) || (of.size === 1 && of.has("unknown"));
+  return [...of].some((l) => PERSO_ARABIC.has(l)) || (of.size === 1 && of.has("unknown"));
 }
 
 /**

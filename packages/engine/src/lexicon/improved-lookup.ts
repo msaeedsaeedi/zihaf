@@ -31,6 +31,7 @@
 import { guess } from "../g2p/guess.ts";
 import type { G2pModel } from "../g2p/model.ts";
 import { derivedReadings } from "./legacy-lookup.ts";
+import { PERSO_ARABIC } from "./origins.ts";
 import { removeAraab } from "../weights/legacy.ts";
 import type { Source } from "./format.ts";
 import type { Lexicon, Reading } from "./read.ts";
@@ -46,6 +47,8 @@ const HEH_GOAL_HAMZA = "ۂ";
 const DO_CHASHMI_HE = "ھ";
 const YEH = "ی";
 const YEH_HAMZA = "ئ";
+const ALEF = "ا";
+const YEH_BARREE = "ے";
 
 /**
  * Which sources after the lexicon's own rows are read, and which reading
@@ -63,7 +66,7 @@ export interface LookupSwitches extends ReadingSwitches {
 
 /** Costs of the lookup sources and reading rules (§6 "Stage 6"). */
 export interface LookupCosts extends ReadingCosts {
-  /** `lex.derived`: a reading from suffix derivation (R-LEX-020). */
+  /** `lex.derived`: a reading from derivation (R-LEX-020, R-LEX-025). */
   readonly derived: number;
   /** `lex.compound`: a reading from the compound split (R-LEX-030). */
   readonly compound: number;
@@ -268,6 +271,52 @@ function fromDerivation(view: Lexicon, key: string, costs: LookupCosts): LookupR
   return out;
 }
 
+/** Words in ـے that are interjections and no form of a noun (Platts §248). */
+const UNINFLECTED: ReadonlySet<string> = new Set(["ارے"]);
+
+/**
+ * R-LEX-025: a form in ـے of a word in ـا or silent ـہ, or in ـی of one in
+ * ـا, has that word's weights. The older derivation does not reach the short
+ * ones, which legacy weighed by letter count, and has no such rule for ـا.
+ */
+function fromInflection(
+  lex: Lexicon,
+  key: string,
+  sw: LookupSwitches,
+  costs: LookupCosts,
+): LookupReading[] {
+  const end = key[key.length - 1];
+  if (key.length < 3 || (end !== YEH_BARREE && end !== YEH) || UNINFLECTED.has(key)) return [];
+  const stem = key.slice(0, -1);
+  for (const last of end === YEH ? [ALEF] : [ALEF, HEH_GOAL]) {
+    const base = stem + last;
+    if (lex.find(base) < 0) continue;
+    if (last === ALEF) {
+      const of = lex.readings(base).flatMap((r) => r.languages);
+      if (of.length > 0 && of.every((l) => PERSO_ARABIC.has(l))) continue;
+    } else if (/[اوی]$/u.test(stem)) continue; // ہ is sounded after a vowel: جاہ.
+    const out: LookupReading[] = [];
+    for (const r of fromLexicon(lex, base, sw, costs)) {
+      // کیا, what, is one syllable and has its own form, کاہے; کیا, did, is two.
+      if (base === "کیا" && r.weight.length === 1) continue;
+      // A silent ہ ends its reading flexible.
+      if (last === HEH_GOAL && !r.weight.endsWith("x")) continue;
+      const weight = r.weight.replace(/=$/u, "x");
+      if (out.some((x) => x.weight === weight)) continue;
+      out.push({
+        ...r,
+        weight,
+        source: "derived",
+        rules: [...r.rules, "R-LEX-025"],
+        cost: r.cost + costs.derived,
+        syllables: null,
+      });
+    }
+    if (out.length > 0) return out;
+  }
+  return [];
+}
+
 /** Shortest part of a compound split, in letters. */
 export const MIN_SPLIT_PART = 2;
 
@@ -333,6 +382,8 @@ function readingsOf(
   if (sw.derived) {
     const d = fromDerivation(view, word.key, costs);
     if (d.length > 0) return d;
+    const inflected = fromInflection(lex, word.key, sw, costs);
+    if (inflected.length > 0) return inflected;
   }
   return sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : [];
 }
