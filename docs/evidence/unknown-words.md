@@ -46,11 +46,11 @@ Development lines in the improved profile with at least one word only the model 
 
 | Corpus | Lines | ≤ 0 | ≤ 1 | ≤ 2 | ≤ 3 | any |
 |---|--:|--:|--:|--:|--:|--:|
-| spot-check | 10 | 80.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| ghalib | 321 | 71.0% | 87.9% | 93.1% | 96.3% | 98.4% |
-| differential | 3,206 | 56.9% | 81.6% | 86.5% | 88.2% | 93.0% |
-| broken | 94 | 17.0% | 22.3% | 23.4% | 29.8% | 50.0% |
+| spot-check | 11 | 81.8% | 100.0% | 100.0% | 100.0% | 100.0% |
+| ghalib | 492 | 79.1% | 90.9% | 94.1% | 96.3% | 98.4% |
+| differential | 4,932 | 71.4% | 88.7% | 92.2% | 93.5% | 96.6% |
+| broken | 145 | 22.8% | 27.6% | 29.7% | 35.9% | 54.5% |
 
-Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 291. Her metre is among the fits for 63.2% (≤ 0), 74.2% (≤ 1), 78.7% (≤ 2), 82.8% (≤ 3), 85.9% (any).
+Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 443. Her metre is among the fits for 69.5% (≤ 0), 77.7% (≤ 1), 80.8% (≤ 2), 83.7% (≤ 3), 86.5% (any).
 
 A line is *fits* when some metre needs no guess above 2 bits, *not sure* when every fit does, and *not checked* when nothing fits: the guesses may all be wrong (R-RNK-040). The limit was chosen on this table, so the shares are not a held-out result.

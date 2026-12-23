@@ -1,6 +1,6 @@
 # Generated corpora
 
-Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at bdeb04e; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
+Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at 10a459a; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
 
 - **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.
 - **Metamorphic:** an in-metre line (tiled, or a development line in its poem's metre) with its words given extra or doubled spaces, a ZWNJ at the end of each word, or diacritics from the reading the engine chose, keeps its verdict (level and set of metres), or the intended metre among its matches for diacritics (R-TOK-010, R-NRM-040).
@@ -13,12 +13,13 @@ Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, arch
 
 ## Islah (BM-ACC-05)
 
-The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre, as when the user pins it; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given.
+The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre, as when the user pins it; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given. The guesser weighs words the lexicon lacks (R-G2P-001), as on the site; the rest of this section is without it.
 
 | Lines | Count | Word first | Word named | Words named | Metre first | Metre in top 3 | Metre in top 3, lines that fit no metre |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | Generated | 1540 | 69.9% | 91.6% | 1.8 of 6.8 | 25.6% | 54.5% | 66.7% (1022) |
 | Ghalib | 1543 | 65.8% | 91.1% | 1.9 of 8.2 | 23.3% | 52.6% | 69.1% (899) |
+| Ghalib, with the guesser | 1543 | 65.7% | 90.7% | 1.9 of 8.2 | 22.9% | 52.1% | 68.8% (836) |
 
 **In the poem.** The same 1543 Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for 97.3% of them, clear and of another for 5, and not settled for 36, where the result is hedged. The true metre is in the first three listed on 97.7% of all 1543 (FR-ISL-01 asks for 95%). Over all 1543, a hedged line counting as a miss, the broken word is among the words named on 85.3% and first on 61.6%; 1.9 words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.
 
@@ -32,12 +33,22 @@ Islah gives, for a word the lexicon lacks, the close words with which the line f
 
 | Slip | Wrong dots | Same sound |
 |---|--:|--:|
-| It makes a word of the lexicon or one derived from it, not questioned | 346 of 1766 (19.6%) | 148 of 1766 (8.4%) |
-| It makes an unknown word: the line still fits | 1345 of 1420 (94.7%) | 1412 of 1618 (87.3%) |
-| It makes an unknown word: the right word is given | 1337 of 1420 (94.2%) | 1509 of 1618 (93.3%) |
-| It makes an unknown word: it is the only word given | 949 of 1420 (66.8%) | 1228 of 1618 (75.9%) |
+| It makes a word of the lexicon or one derived from it, not questioned | 353 of 1778 (19.9%) | 165 of 1777 (9.3%) |
+| It makes an unknown word: the line still fits | 1391 of 1425 (97.6%) | 1474 of 1612 (91.4%) |
+| It makes an unknown word: the right word is given | 1338 of 1425 (93.9%) | 1509 of 1612 (93.6%) |
+| It makes an unknown word: it is the only word given | 920 of 1425 (64.6%) | 1238 of 1612 (76.8%) |
 
-Of the 1774 lines as written, 346 of 1774 (19.5%) have a word the lexicon lacks, and a close word is given on 165 of 1774 (9.3%), though nothing is wrong. So the note says only that the word is not in the lexicon, and never that it is a typo.
+Of the 1786 lines as written, 358 of 1786 (20.0%) have a word the lexicon lacks, and a close word is given on 171 of 1786 (9.6%), though nothing is wrong. So the note says only that the word is not in the lexicon, and never that it is a typo.
+
+## Words that can be cut in two (R-LEX-030)
+
+Ghalib's labelled development lines, each changed in one place so that a word outside the lexicon can be cut into two words of it, and read with the guesser as on the site. *Right* is by the labelled metre's family.
+
+| Change | Lines | Right metre among the matches | Right metre first |
+|---|--:|--:|--:|
+| Two words typed as one | 2094 | 93.8% | 89.2% |
+| A letter with the wrong dots | 1365 | 94.6% | 88.5% |
+| A letter of the same sound | 908 | 86.6% | 78.1% |
 
 ## Izafat with no mark typed (R-CRW-012)
 
@@ -45,16 +56,16 @@ Ghalib's 168 labelled development ghazals, as typed and with every typed izafat 
 
 | Case | Without the rule | With it |
 |---|--:|--:|
-| Marks off: a line's first metre is right | 1336 of 2160 (61.9%) | 1824 of 2160 (84.4%) |
-| Marks off: a ghazal's metre is right | 103 of 168 (61.3%) | 160 of 168 (95.2%) |
+| Marks off: a line's first metre is right | 1345 of 2160 (62.3%) | 1834 of 2160 (84.9%) |
+| Marks off: a ghazal's metre is right | 105 of 168 (62.5%) | 160 of 168 (95.2%) |
 | Marks off: a ghazal is given a wrong metre | 3 of 168 (1.8%) | 1 of 168 (0.6%) |
-| As typed: a line's first metre is right | 1973 of 2160 (91.3%) | 1996 of 2160 (92.4%) |
+| As typed: a line's first metre is right | 1987 of 2160 (92.0%) | 2010 of 2160 (93.1%) |
 | As typed: a ghazal's metre is right | 166 of 168 (98.8%) | 167 of 168 (99.4%) |
-| A line with a broken word, marks as typed, still in its metre | 19 of 1543 (1.2%) | 27 of 1543 (1.7%) |
+| A line with a broken word, marks as typed, still in its metre | 26 of 1543 (1.7%) | 34 of 1543 (2.2%) |
 
-Of the 721 izafats supplied in the right metre with the marks off, 677 of 721 (93.9%) stand where a mark had been. Some of the others are izafats the text does not mark.
+Of the 726 izafats supplied in the right metre with the marks off, 681 of 726 (93.8%) stand where a mark had been. Some of the others are izafats the text does not mark.
 
-The rule could give one metre to lines that share none. Of 400 groups of 2 lines from different places, 36 are given a metre with the marks off and the rule on, and 39 with the marks typed and no rule. Of 400 groups of 4 lines from different places, 42 are given a metre with the marks off and the rule on, and 47 with the marks typed and no rule. Of 400 groups of 8 lines from different places, 4 are given a metre with the marks off and the rule on, and 9 with the marks typed and no rule.
+The rule could give one metre to lines that share none. Of 400 groups of 2 lines from different places, 36 are given a metre with the marks off and the rule on, and 41 with the marks typed and no rule. Of 400 groups of 4 lines from different places, 45 are given a metre with the marks off and the rule on, and 50 with the marks typed and no rule. Of 400 groups of 8 lines from different places, 8 are given a metre with the marks off and the rule on, and 10 with the marks typed and no rule.
 
 ## Metamorphic checks (BM-ACC-08)
 
