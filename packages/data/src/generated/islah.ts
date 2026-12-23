@@ -285,6 +285,7 @@ const pct = (x: number): string => `${(100 * x).toFixed(1)}%`;
 export function islahReport(
   generated: IslahScore,
   verse: IslahScore,
+  guessed: IslahScore,
   bound: Bound,
   poem: PoemScore,
   sher: SherScore,
@@ -296,12 +297,13 @@ export function islahReport(
   return [
     "## Islah (BM-ACC-05)",
     "",
-    "The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre, as when the user pins it; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given.",
+    "The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre, as when the user pins it; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given. The guesser weighs words the lexicon lacks (R-G2P-001), as on the site; the rest of this section is without it.",
     "",
     "| Lines | Count | Word first | Word named | Words named | Metre first | Metre in top 3 | Metre in top 3, lines that fit no metre |",
     "|---|--:|--:|--:|--:|--:|--:|--:|",
     row("Generated", generated),
     row("Ghalib", verse),
+    row("Ghalib, with the guesser", guessed),
     "",
     `**In the poem.** The same ${poem.lines} Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for ${pct(poem.right / poem.lines)} of them, clear and of another for ${poem.lines - poem.hedged - poem.right}, and not settled for ${poem.hedged}, where the result is hedged. The true metre is in the first three listed on ${pct(poem.top3 / poem.lines)} of all ${poem.lines} (FR-ISL-01 asks for 95%). Over all ${poem.lines}, a hedged line counting as a miss, the broken word is among the words named on ${pct(poem.among / poem.lines)} and first on ${pct(poem.first / poem.lines)}; ${(poem.named / (poem.lines - poem.hedged)).toFixed(1)} words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.`,
     "",

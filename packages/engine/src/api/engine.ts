@@ -942,9 +942,12 @@ export function createEngine(
     // Free verse has no metre a spelling could put the line in.
     const held = target ? [target.family] : others.map((f) => f.family);
     const closeWords = poem.free ? [] : closeWordsOf(line, c, held, own);
-    // Of a line that was not checked no fault is named (R-RNK-040); a word
-    // the lexicon lacks is what most often stops the check.
-    if (line.level === "notChecked") return { line, ...context, candidates: [], closeWords };
+    // A line whose guessed word may be why it fits nothing is not called broken
+    // (R-RNK-040), but islah says what the metre would need of the guesses. Any
+    // other line not checked has no weights to compare.
+    const guess = line.diagnostics.some((d) => d.code === "lex.guess_unfit");
+    if (line.level === "notChecked" && !guess)
+      return { line, ...context, candidates: [], closeWords };
     const nearest = (family?: string): Candidate[] => {
       const t = traceLine(line.input, c, family, own);
       if (!t) return [];

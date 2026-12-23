@@ -151,6 +151,23 @@ describe("R-RNK-040: a line with a word cut in two", () => {
     expect(r.diagnostics.map((d) => d.code)).toContain("lex.guess_unfit");
   });
 
+  // The scan will not call it broken, but who asks for islah is told what the metre needs.
+  test("R-ISL-010: islah diagnoses a misfit with a guessed word, and marks the word", () => {
+    // One word cut in two, and one the model alone reads; بیزار is left without وہ.
+    for (const w of ["مشتاک", "مستاق"]) {
+      const r = engine.islah([`ہم ہیں ${w} اور بیزار`], 0, { metre: KHAFIF });
+      expect(r.line.level).toBe("notChecked");
+      expect(r.line.words[2]?.confidence).toBe("model");
+      expect(r.candidates.map((c) => c.metreId)).toEqual([KHAFIF]);
+      expect(r.candidates[0]?.edits).toBeGreaterThan(0);
+      expect(r.candidates[0]?.deviations.length).toBeGreaterThan(0);
+    }
+    // With nothing to scan, or a word no source reads, there is still nothing to say.
+    expect(engine.islah(["۔"], 0, { metre: KHAFIF }).candidates).toEqual([]);
+    const none = engine.islah(["ہم ہیں مستاق اور بیزار"], 0, { metre: KHAFIF, lookupModel: false });
+    expect([none.line.level, none.candidates]).toEqual(["notChecked", []]);
+  });
+
   test("R-ISL-040: islah still gives the word that was meant", () => {
     const r = engine.islah(["ہم ہیں مشتاک اور وہ بیزار"], 0, { metre: KHAFIF });
     expect(r.closeWords.map((x) => x.spelling)).toEqual(["مشتاق"]);
