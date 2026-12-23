@@ -13,7 +13,7 @@ const DOTS = ["بپتٹث", "جچحخ", "دڈذ", "رڑزژ", "سش", "صض", "�
 
 export interface CloseWordScore {
   readonly planted: number;
-  /** The slip made another word of the lexicon, which the rule does not question. */
+  /** The slip made a word of the lexicon, or one a rule reads, which R-ISL-040 does not question. */
   readonly known: number;
   readonly unknown: number;
   /** Of `unknown`: the line still fits by a guess, the word that was there is given, and it alone is. */
@@ -63,7 +63,7 @@ export function scoreCloseWords(
         w.surface === w.key &&
         w.key.length > 2 &&
         w.readings.some((r) => r.entryIds.length > 0 && r.source !== "compound") &&
-        [...w.key].some((c) => DOTS.some((g) => g.includes(c)))
+        Array.from(w.key).some((c) => DOTS.some((g) => g.includes(c)))
           ? [i]
           : [],
       ),
@@ -71,10 +71,12 @@ export function scoreCloseWords(
     const word = at === undefined ? undefined : line.words[at];
     if (at === undefined || !word) continue;
     const letter = pick(
-      [...word.key].flatMap((c, i) => (DOTS.some((g) => g.includes(c)) ? [i] : [])),
+      Array.from(word.key).flatMap((c, i) => (DOTS.some((g) => g.includes(c)) ? [i] : [])),
     );
     const was = word.key[letter ?? 0] ?? "";
-    const wrong = pick([...(DOTS.find((g) => g.includes(was)) ?? "")].filter((c) => c !== was));
+    const wrong = pick(
+      Array.from(DOTS.find((g) => g.includes(was)) ?? "").filter((c) => c !== was),
+    );
     if (letter === undefined || wrong === undefined) continue;
     const slip = word.key.slice(0, letter) + wrong + word.key.slice(letter + 1);
     const text = l.text.slice(0, word.span.start) + slip + l.text.slice(word.span.end);
@@ -104,7 +106,7 @@ export function closeWordsReport(s: CloseWordScore): string[] {
     "",
     "| Case | Lines |",
     "|---|--:|",
-    `| Planted: the slip is another word of the lexicon, not questioned | ${of(s.known, s.planted)} |`,
+    `| Planted: the slip is a word of the lexicon or read by a rule, not questioned | ${of(s.known, s.planted)} |`,
     `| Planted, the slip is unknown: the line still fits by a guess | ${of(s.stillFits, s.unknown)} |`,
     `| Planted, the slip is unknown: the right word is given | ${of(s.right, s.unknown)} |`,
     `| Planted, the slip is unknown: it is the only word given | ${of(s.only, s.unknown)} |`,

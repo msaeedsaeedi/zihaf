@@ -170,4 +170,7 @@ R59
 
 R60
 : F. W. Pritchett. *A Garden of Kashmir: The Ghazals of Mir Taqi Mir*. Metre chart, <https://franpritchett.com/00garden/apparatus/txt_meters.html>, and ghazal index, <https://franpritchett.com/00garden/ghazal_index.html>
+
+R61
+: Unicode Consortium. *Unicode Character Database*, `ArabicShaping.txt`, version 17.0.0. <https://www.unicode.org/Public/17.0.0/ucd/ArabicShaping.txt>
 :::
