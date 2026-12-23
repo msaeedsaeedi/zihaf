@@ -72,12 +72,13 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
       checked++;
       if (hindiOf(r).length > 0) fit++;
     }
-    expect([mir.length, checked, fit]).toEqual([467, 386, 360]);
+    // R-LEX-025 reads 11 lines more, and 10 of them fit.
+    expect([mir.length, checked, fit]).toEqual([467, 397, 370]);
   });
 });
 
 describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
-  test("r4's prose and broken lines fit no Hindi or zamzama metre, but two", () => {
+  test("r4's prose and broken lines fit no Hindi or zamzama metre, but three", () => {
     const fitting = r4
       .filter((l) => l.cat.startsWith("broken") || l.cat === "prose" || l.cat === "mixed-script")
       .filter((l) => hindiOf(engine.scanLine(l.text)).length > 0)
@@ -85,7 +86,9 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
     // Short metres of four to six feet, which a short sentence can fill; the
     // hedge for a line that fits only such a metre is WP-ENG-09's "not sure"
     // (#33).
+    // B07 is checked since کیے is read (R-LEX-025).
     expect(fitting).toEqual([
+      "B07 hindi-mutaqarib-musaddas-muzaaf,zamzama-mutadarik-musaddas-muzaaf",
       "B10 zamzama-mutadarik-musaddas-muzaaf",
       "P03 hindi-mutaqarib-murabba-mahzuf",
     ]);
@@ -110,6 +113,6 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
       const h = hindiOf(r).length;
       if (h > 0 && h === r.matches.length) onlyHindi++;
     }
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 528, 155, 28]);
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 541, 159, 28]);
   });
 });

@@ -297,6 +297,8 @@ function fromInflection(
     } else if (/[اوی]$/u.test(stem)) continue; // ہ is sounded after a vowel: جاہ.
     const out: LookupReading[] = [];
     for (const r of fromLexicon(lex, base, sw, costs)) {
+      // کیا, what, is one syllable and has its own form, کاہے; کیا, did, is two.
+      if (base === "کیا" && r.weight.length === 1) continue;
       // A silent ہ ends its reading flexible.
       if (last === HEH_GOAL && !r.weight.endsWith("x")) continue;
       const weight = r.weight.replace(/=$/u, "x");

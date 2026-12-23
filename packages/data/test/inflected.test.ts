@@ -79,6 +79,11 @@ describe("R-LEX-025: ـا and silent ـہ change to ـے, and ـا to ـی", () 
     expect(byRule("ارے")).toEqual([]);
   });
 
+  test("کیے is from کیا, did, and not from کیا, what, whose own form is کاہے", () => {
+    expect(new Set(look("کیا").map((r) => r.weight.length))).toEqual(new Set([1, 2]));
+    expect(byRule("کیے").map((r) => r.weight)).toEqual(["-x"]);
+  });
+
   test("a word with a row, or that the older derivation reads, keeps its reading", () => {
     for (const w of ["لکھے", "دیکھے", "رکھنے"]) {
       expect(look(w).length).toBeGreaterThan(0);
