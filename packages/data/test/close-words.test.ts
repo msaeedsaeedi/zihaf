@@ -72,8 +72,7 @@ describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
     ]);
   });
 
-  // Ghalib 20, as the corpus types it: بنے is sound and only missing from the
-  // lexicon, and نا صح is ناصح in two.
+  // Ghalib 20, with a slip put in for بنے; the corpus itself types ناصح in two.
   test("every word that fits is given, and none that does not", () => {
     const line = "یہ کہاں کی دوستی ہے کہ ببی ہیں دوست نا صح";
     const metre = "ramal-musamman-mashkul";
