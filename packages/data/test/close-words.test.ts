@@ -197,5 +197,13 @@ describe("BM-ACC-11: slips planted in sound lines", () => {
       "close-words-test",
     );
     expect([s.sound, s.soundUnknown, s.soundTold]).toEqual([1, 1, 1]);
+    // Parted by the typist, so it is two words the lexicon has.
+    const parted = scoreCloseWords(
+      engine,
+      [{ id: "z", text: "ہم ہیں مس\u200cتاک اور وہ بیزار", metre: KHAFIF }],
+      DOTS,
+      "close-words-test",
+    );
+    expect([parted.sound, parted.soundUnknown]).toEqual([1, 0]);
   });
 });

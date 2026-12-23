@@ -29,10 +29,13 @@ export interface CloseWordScore {
   readonly soundTold: number;
 }
 
+/** As the rule has it (`isUnknown`, packages/engine/src/api/close-words.ts). */
 const unknown = (w: WordAnalysis | undefined): boolean =>
   w !== undefined &&
   w.key !== "" &&
-  w.readings.every((r) => r.source === "g2p" || r.source === "compound");
+  w.readings.every(
+    (r) => r.source === "g2p" || (r.source === "compound" && !w.surface.includes("\u200C")),
+  );
 
 /** Each line is held to its own metre, as from a poem or a pin. */
 export function scoreCloseWords(
