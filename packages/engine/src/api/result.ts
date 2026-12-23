@@ -240,9 +240,18 @@ export interface Deviation extends Place {
   readonly message: Message;
 }
 
-export interface Typo {
-  readonly word: number;
+/**
+ * A word spelt like one the lexicon lacks, with which the line fits
+ * (R-ISL-040). The word typed may be a slip or sound: the lexicon cannot say.
+ */
+export interface CloseWord {
+  /** The words it replaces: one, or two that are one word. */
+  readonly words: number[];
   readonly spelling: string;
+  /** The line's input with the spelling put in. */
+  readonly text: string;
+  /** The metres that line fits, of those it is held to, cheapest first. */
+  readonly metreIds: string[];
 }
 
 export interface Suggestion {
@@ -270,7 +279,6 @@ export interface Candidate {
   readonly deviations: Deviation[];
   /** Other fixes of the same cost in other words, each as its places (R-ISL-030). */
   readonly ties: Place[][];
-  readonly typo: Typo | null;
   readonly suggestions: Suggestion[];
 }
 
@@ -289,6 +297,8 @@ export interface IslahResult {
   readonly hedged: boolean;
   /** The nearest metres, cheapest first (R-ISL-010); with basis `others`, those the other lines fit come before the rest. */
   readonly candidates: Candidate[];
+  /** For each word the lexicon lacks (R-ISL-040), whether or not the line fits as typed. */
+  readonly closeWords: CloseWord[];
 }
 
 /** A catalogue entry, as the metres operations return it. */

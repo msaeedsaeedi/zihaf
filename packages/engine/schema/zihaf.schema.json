@@ -143,28 +143,6 @@
             }
           }
         },
-        "typo": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "word": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
-                },
-                "spelling": {
-                  "type": "string"
-                }
-              },
-              "required": ["word", "spelling"],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "suggestions": {
           "type": "array",
           "items": {
@@ -197,7 +175,6 @@
         "feet",
         "deviations",
         "ties",
-        "typo",
         "suggestions"
       ],
       "additionalProperties": false
@@ -473,9 +450,39 @@
           "items": {
             "$ref": "#/$defs/Candidate"
           }
+        },
+        "closeWords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "words": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "spelling": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "metreIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": ["words", "spelling", "text", "metreIds"],
+            "additionalProperties": false
+          }
         }
       },
-      "required": ["line", "basis", "poemMetre", "hedged", "candidates"],
+      "required": ["line", "basis", "poemMetre", "hedged", "candidates", "closeWords"],
       "additionalProperties": false
     },
     "LineResult": {

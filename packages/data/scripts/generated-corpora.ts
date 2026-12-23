@@ -33,6 +33,7 @@ import {
   metamorphicReport,
   type MetamorphicSource,
 } from "../src/generated/metamorphic.ts";
+import { closeWordsReport, scoreCloseWords } from "../src/generated/close-words.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
 import { izafatReport, scoreIzafat } from "../src/generated/izafat.ts";
 import { trainG2p, trainingWords } from "../src/g2p/index.ts";
@@ -151,10 +152,22 @@ const islah = islahReport(
   scoreInSher(engine, inPoem, metres),
 );
 const familyOf = new Map(metres.map((m) => [m.id, m.family]));
+// With the guesser, as on the site.
+const guessing = createEngine({
+  lexicon,
+  catalogue,
+  g2p: trainG2p(trainingWords(readings)).bytes,
+});
+const close = closeWordsReport(
+  scoreCloseWords(
+    guessing,
+    development.map((l) => ({ id: l.id, text: l.words.join(" "), metre: l.metre })),
+    v.seed,
+  ),
+);
 const izafat = izafatReport(
   scoreIzafat(
-    // With the guesser, as on the site.
-    createEngine({ lexicon, catalogue, g2p: trainG2p(trainingWords(readings)).bytes }),
+    guessing,
     [...Map.groupBy(ghalib, (r) => r.poem)].flatMap(([poem, rows]) => {
       const family = familyOf.get(labels.get(poem) ?? "");
       return family === undefined ? [] : [{ lines: rows.map((r) => r.text), family }];
@@ -166,6 +179,7 @@ const izafat = izafatReport(
 );
 const report = generatedReport(runs, { seed: v.seed, perForm, commit }, [
   ...islah,
+  ...close,
   ...izafat,
   ...metamorphicReport(metamorphic),
 ]);
@@ -178,7 +192,7 @@ for (const m of metamorphic)
   console.log(
     `${m.profile}: metamorphic, ${m.inMetre} lines in their metre, ${m.diacritic} with a diacritic variant; ${m.failures.length} failures`,
   );
-console.log([...islah, ...izafat].join("\n"));
+console.log([...islah, ...close, ...izafat].join("\n"));
 const changed = metamorphic.flatMap(failureLines);
 for (const line of changed) console.error(`metamorphic failure: ${line}`);
 if (runs.some((g) => g.tiled.some((t) => !t.ok)) || changed.length > 0) process.exit(1);

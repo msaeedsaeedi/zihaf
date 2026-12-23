@@ -38,10 +38,12 @@ import { lettersByWeight } from "../weights/letters.ts";
 import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } from "./config.ts";
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
+import { respellings } from "./close-words.ts";
 import { MAX_CANDIDATES, nearestMetres, othersFirst } from "./islah.ts";
 import { familiesOfMost, mostInOneFamily, poemResult } from "./poem.ts";
 import { asTyped, impliedOn, MAX_IMPLIED, mayBeInIzafat } from "./implied-izafat.ts";
 import type {
+  CloseWord,
   ImpliedIzafat,
   Confidence,
   DiagnosticResult,
@@ -933,10 +935,15 @@ export function createEngine(
         line: { ...line, diagnostics: [...line.diagnostics, notBuilt("islah")] },
         ...context,
         candidates: [],
+        closeWords: [],
       };
-    // Nothing is said of a line that was not checked (R-RNK-040).
-    if (line.level === "notChecked") return { line, ...context, candidates: [] };
     const own = fixed.filter((f) => f.line === at);
+    // Free verse has no metre a spelling could put the line in.
+    const held = target ? [target.family] : others.map((f) => f.family);
+    const closeWords = poem.free ? [] : closeWordsOf(line, c, held, own);
+    // Of a line that was not checked no fault is named (R-RNK-040); a word
+    // the lexicon lacks is what most often stops the check.
+    if (line.level === "notChecked") return { line, ...context, candidates: [], closeWords };
     const nearest = (family?: string): Candidate[] => {
       const t = traceLine(line.input, c, family, own);
       if (!t) return [];
@@ -985,7 +992,35 @@ export function createEngine(
         others.map((f) => ({ others: f.cost, candidates: nearest(f.family) })),
         nearest(target?.family),
       ),
+      closeWords,
     };
+  }
+
+  /** R-ISL-040: the words close to an unknown one that put the line in one of `families`, or in any metre if there are none. */
+  function closeWordsOf(
+    line: LineResult,
+    c: EngineConfig,
+    families: readonly string[],
+    fixed: readonly FixedReading[],
+  ): CloseWord[] {
+    const held = (m: MetreMatchResult): boolean =>
+      families.length === 0 || families.includes(m.family);
+    return respellings(lex, line.input, line.words)
+      .flatMap(({ words, spelling, text }) => {
+        const [first = 0] = words;
+        // The user's readings stay with their words; two words made one move the rest back.
+        const kept = fixed
+          .filter((f) => !words.includes(f.word))
+          .map((f) => (f.word > first ? { ...f, word: f.word - words.length + 1 } : f));
+        const r = scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, kept);
+        const matches = r.level === "fits" ? (r.matches ?? []).filter(held) : [];
+        const cost = matches[0]?.cost;
+        if (cost === undefined) return [];
+        const metreIds = matches.map((m) => m.metreId);
+        return [{ cost, close: { words: [...words], spelling, text, metreIds } }];
+      })
+      .sort((a, b) => a.cost - b.cost)
+      .map((x) => x.close);
   }
 
   const all = currentMetres(artefact);

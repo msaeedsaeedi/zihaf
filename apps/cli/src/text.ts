@@ -80,9 +80,21 @@ export function islahText(engine: Engine, r: IslahResult, n: number): string {
   const context = held
     ? `   Held to ${held.nameEn} (${held.id}).`
     : "   No metre was given and the lines do not settle one, so these are guesses.";
+  // R-ISL-040: the word may be sound, so it is not called a typo.
+  const close = r.closeWords.map((t) => {
+    const names = t.metreIds.map((id) => engine.metre(id)?.nameEn ?? id);
+    const more = names.length > 1 ? ` and ${names.length - 1} more` : "";
+    return `   ${t.words.map(word).join(" ")}: not in the word list; ${t.spelling} is spelt alike and fits ${names[0] ?? "?"}${more}`;
+  });
   // A guess is only hedged when there is one.
-  if (rows.length === 0) return [head, ...(held ? [context] : []), "   no candidates"].join("\n");
-  return [head, context, ...rows].join("\n");
+  if (rows.length === 0)
+    return [
+      head,
+      ...(held ? [context] : []),
+      ...close,
+      ...(close.length === 0 ? ["   no candidates"] : []),
+    ].join("\n");
+  return [head, context, ...close, ...rows].join("\n");
 }
 
 export function metreRow(m: MetreEntry): string {

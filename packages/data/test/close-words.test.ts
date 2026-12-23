@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// R-ISL-040 on the real lexicon: a word the lexicon lacks, and the words
+// spelt alike with which the line fits.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { type CloseWord, createEngine, type EngineConfig } from "@zihaf/engine";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
+import { trainG2p, trainingWords } from "../src/g2p/index.ts";
+import { closeWordsReport, scoreCloseWords } from "../src/generated/close-words.ts";
+import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
+import { ROOT, rows } from "./dictionaries.ts";
+
+const read = (...p: string[]): string => readFileSync(join(ROOT, "data", ...p), "utf8");
+const readings = keyReadings(rows);
+const metres = readMetres(read("catalogue", "metres.tsv"));
+const artefacts = {
+  lexicon: encodeLexicon(readings).bytes,
+  catalogue: JSON.parse(
+    JSON.stringify(catalogueArtefact(metres, readFeet(read("catalogue", "feet.tsv")))),
+  ) as unknown,
+};
+// With the guesser, as on the site, and without it.
+const engine = createEngine({ ...artefacts, g2p: trainG2p(trainingWords(readings)).bytes });
+const plain = createEngine(artefacts);
+
+// Ghalib, ghazal 162 of the development set.
+const KHAFIF = "khafif-musaddas-makhbun-mahzuf-maqtu";
+const GHAZAL = [
+  "دلِ ناداں تجھے ہوا کیا ہے",
+  "آخر اس درد کی دوا کیا ہے",
+  "ہم ہیں مشتاق اور وہ بیزار",
+  "یا الٰہی یہ ماجرا کیا ہے",
+];
+const alone = (line: string, o?: Partial<EngineConfig>): readonly CloseWord[] =>
+  engine.islah([line], 0, o).closeWords;
+const brief = (xs: readonly CloseWord[]): unknown[] => xs.map((x) => [x.words, x.spelling]);
+
+describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
+  test("a wrong dot, with the line the word would make and its metres", () => {
+    const [found, ...more] = alone("ہم ہیں مستاق اور وہ بیزار", { metre: KHAFIF });
+    expect(more).toEqual([]);
+    expect(found).toEqual({
+      words: [2],
+      spelling: "مشتاق",
+      text: "ہم ہیں مشتاق اور وہ بیزار",
+      metreIds: [KHAFIF],
+    });
+  });
+
+  test("it is told though the line fits by a guess of the word", () => {
+    const r = engine.islah(["یا الٰہی یہ ماخرا کیا ہے"], 0, { metre: KHAFIF });
+    expect(r.line.level).toBe("fits");
+    expect(brief(r.closeWords)).toContainEqual([[3], "ماجرا"]);
+  });
+
+  test("in a poem the line is held to the poem's metre", () => {
+    const r = engine.islah([...GHAZAL, "ہم ہیں مستاق اور وہ بیزار"], 4);
+    expect(r.basis).toBe("poem");
+    expect(brief(r.closeWords)).toEqual([[[2], "مشتاق"]]);
+    const familyOf = (id: string): string | undefined => metres.find((m) => m.id === id)?.family;
+    for (const id of r.closeWords[0]?.metreIds ?? []) expect(familyOf(id)).toBe(familyOf(KHAFIF));
+    // Alone, the same word puts the line in metres of other families too.
+    const free = alone("ہم ہیں مستاق اور وہ بیزار")[0]?.metreIds.length ?? 0;
+    expect(free).toBeGreaterThan(r.closeWords[0]?.metreIds.length ?? 0);
+  });
+
+  test("two words that are one", () => {
+    expect(brief(alone("ہم ہیں مش تاق اور وہ بیزار", { metre: KHAFIF }))).toContainEqual([
+      [2, 3],
+      "مشتاق",
+    ]);
+  });
+
+  // Ghalib 20, as the corpus types it: بنے is sound and only missing from the
+  // lexicon, and نا صح is ناصح in two.
+  test("every word that fits is given, and none that does not", () => {
+    const line = "یہ کہاں کی دوستی ہے کہ بنے ہیں دوست نا صح";
+    const metre = "ramal-musamman-mashkul";
+    expect(new Set(brief(alone(line, { metre })).map(String))).toEqual(
+      new Set(["6,تنے", "6,بٹے", "9,10,ناصح"]),
+    );
+    // پنے is in the lexicon and spelt alike, but not of the metre's weights.
+    expect(rows.some((r) => r.key === "پنے")).toBe(true);
+    const other = engine.scanLine(line.replace("بنے", "پنے"), { metre });
+    expect(other.level).not.toBe("fits");
+  });
+
+  test("the marks of the word are kept, and the rest of the line", () => {
+    const [x] = alone("  ہم ہیں مِستاق  اور وہ بیزار ", { metre: KHAFIF });
+    expect(x?.spelling).toBe("مِشتاق");
+    expect(x?.text).toBe("  ہم ہیں مِشتاق  اور وہ بیزار ");
+  });
+
+  test("without a guesser the line is not checked, and the word is still given", () => {
+    const r = plain.islah(["ہم ہیں مستاق اور وہ بیزار"], 0, { metre: KHAFIF });
+    expect([r.line.level, r.candidates]).toEqual(["notChecked", []]);
+    expect(brief(r.closeWords)).toEqual([[[2], "مشتاق"]]);
+  });
+
+  test("a reading the user fixed stays with its word when two before it become one", () => {
+    const line = "ہم ہیں مش تاق اور وہ بیزار";
+    const free = engine.islah([line], 0, { metre: KHAFIF });
+    const aur = free.line.words.findIndex((w) => w.surface === "اور");
+    const long = free.line.words[aur]?.readings.findIndex((r) => r.weights === "=") ?? -1;
+    const short = free.line.words[aur]?.readings.findIndex((r) => r.weights === "=-") ?? -1;
+    const fix = (reading: number) =>
+      brief(
+        engine.islah([line], 0, { metre: KHAFIF }, [{ line: 0, word: aur, reading }]).closeWords,
+      );
+    // One of the two ways to read اور keeps the line in the metre, the other does not.
+    expect([fix(long).length > 0, fix(short).length > 0].filter(Boolean)).toHaveLength(1);
+  });
+
+  test("nothing for a known word, an unknown one with none alike, or a line no word mends", () => {
+    for (const l of GHAZAL) expect(alone(l)).toEqual([]);
+    // تجھے dropped: the metre fault is not a spelling.
+    expect(alone("دل ناداں ہوا کیا ہے", { metre: KHAFIF })).toEqual([]);
+    expect(alone("ہم ہیں ککککک اور وہ بیزار")).toEqual([]);
+    expect(alone("ہم ہیں مستاق اور", { metre: KHAFIF })).toEqual([]);
+    expect(alone("")).toEqual([]);
+  });
+
+  // The line would still rest on an unlikely guess of بیخودوں (R-RNK-040).
+  test("nothing where the line is not sure to fit with the close word either", () => {
+    const line = "وہ اک گلڈستہ ہے ہم بیخودوں کے طاقِ نسیاں کا";
+    const metre = "hazaj-musamman-salim";
+    expect(engine.scanLine(line.replace("گلڈستہ", "گلدستہ"), { metre }).level).toBe("notSure");
+    expect(alone(line, { metre })).toEqual([]);
+  });
+
+  test("nothing in the parity profile, which has no islah", () => {
+    expect(alone("ہم ہیں مستاق اور وہ بیزار", { profile: "parity" })).toEqual([]);
+  });
+});
+
+describe("BM-ACC-11: slips planted in sound lines", () => {
+  const lines = GHAZAL.map((text, i) => ({ id: `t:${i}`, text, metre: KHAFIF }));
+  test("the word that was there is among those given, and sound lines are counted apart", () => {
+    const s = scoreCloseWords(engine, lines, "close-words-test");
+    expect(s.planted).toBe(4);
+    expect(s.known + s.unknown).toBe(4);
+    expect(s.right).toBe(s.unknown);
+    expect(s.only).toBeLessThanOrEqual(s.right);
+    expect([s.sound, s.soundTold]).toEqual([4, 0]);
+    expect(closeWordsReport(s).join("\n")).toContain(`${s.right} of ${s.unknown}`);
+  });
+  test("a word the lexicon lacks in a sound line is counted as told wrongly", () => {
+    const s = scoreCloseWords(
+      engine,
+      [{ id: "x", text: "یا الٰہی یہ ماخرا کیا ہے", metre: KHAFIF }],
+      "close-words-test",
+    );
+    expect([s.sound, s.soundUnknown, s.soundTold]).toEqual([1, 1, 1]);
+  });
+});

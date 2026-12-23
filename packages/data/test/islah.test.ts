@@ -318,6 +318,9 @@ describe("BM-ACC-05: lines broken on purpose", () => {
       metres,
     );
     expect([s.lines, s.hedged, s.right]).toEqual([2, 1, 1]);
+    // FR-ISL-01: held to the metre in its poem; alone, wherever it is listed.
+    const alone = engine.islah([line.text], 0).candidates.slice(0, 3);
+    expect(s.top3).toBe(1 + (alone.some((c) => c.metreId === line.metre) ? 1 : 0));
     expect(s.named).toBe(
       namedWords(
         engine.islah([text, text, text, line.text], 3).candidates[0] as Parameters<
