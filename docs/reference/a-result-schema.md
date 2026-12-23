@@ -68,7 +68,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `line` | line result | The line being diagnosed |
 | `poemMetre` | metre ID | The metre the line is held to: the pinned metre, or the poem's when its margin is clear (R-ISL-020); then the candidates are metres of its family. Null otherwise |
 | `hedged` | boolean | True when no poem or pinned metre was available |
-| `candidates` | list of candidates | Nearest metres, cheapest first, at most ten (R-ISL-010); empty for a line not checked and in the parity profile (#228) |
+| `candidates` | list of candidates | Nearest metres, cheapest first, at most ten (R-ISL-010); empty in the parity profile (#228) and for a line not checked, except one with `lex.guess_unfit` |
 | `closeWords` | list | For a word the lexicon lacks (R-ISL-040): `words`, the word indices replaced, one or two; `spelling`; `text`, the line with it put in; `metreIds`, the metres that line fits, cheapest first. Also for a line that fits or is not checked; empty in free verse and in the parity profile |
 | **Candidate** |  |  |
 | `metreId`, `cost`, `edits` | text, integer, integer | Metre, weighted cost, number of edits |

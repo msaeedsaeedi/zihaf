@@ -56,7 +56,7 @@ export const DIAGNOSTICS = {
   "lex.guessed_word": {
     severity: "warning",
     rule: "R-G2P-001",
-    en: "The word is not in the lexicon; its weights are guessed from its letters.",
+    en: "The word is not in the lexicon; its weights are a guess.",
   },
   "lex.spell_short": {
     severity: "info",
@@ -66,7 +66,7 @@ export const DIAGNOSTICS = {
   "lex.guess_unfit": {
     severity: "error",
     rule: "R-RNK-040",
-    en: "The line fits no metre with the guessed weights of a word the lexicon does not have, so it is not judged.",
+    en: "The line fits no metre with the weights guessed for a word the lexicon does not have, so it is not judged.",
   },
   "eng.legacy_fault": {
     severity: "error",

@@ -384,6 +384,25 @@ function withAspirates(
   return out;
 }
 
+/**
+ * R-LEX-030: the two known words a word can be cut into may not be the word
+ * (مشتاک is not مشت and اک), so the model's guesses go beside the split's
+ * readings and the metre decides. One reading per weight, the cheaper, the
+ * split's on a tie; cheapest first, so a cap on readings drops the dearest.
+ */
+function withGuesses(
+  split: readonly LookupReading[],
+  guessed: readonly LookupReading[],
+): readonly LookupReading[] {
+  if (guessed.length === 0) return split;
+  const out = new Map<string, LookupReading>();
+  for (const r of [...split, ...guessed]) {
+    const had = out.get(r.weight);
+    if (!had || r.cost < had.cost) out.set(r.weight, r);
+  }
+  return [...out.values()].sort((a, b) => a.cost - b.cost);
+}
+
 /** Step 4: the model's guesses, each at `lex.model` and its own cost. */
 const fromModel = (
   model: G2pModel,
@@ -412,7 +431,7 @@ export interface ImprovedLookup {
 
 /**
  * The improved profile's readings of a word (R-LEX-001): the first source
- * that has any. Empty when none does (`lex.unknown_word`).
+ * that has any, and the model's beside a split's (R-LEX-030). Empty when none does (`lex.unknown_word`).
  *
  * A key in final ۂ or ئ with no reading of its own is read as the word in
  * final ہ or ی (R-NRM-014, R-NRM-016). Final ئ is izafat only before
@@ -441,17 +460,20 @@ export function lookupImproved(
     sw.model && model !== null ? fromModel(model, k, shadda, costs) : [];
   const read = (k: string): readonly LookupReading[] =>
     withAspirates(lex, { key: k, hehs }, readingsOf(lex, { key: k, joins }, sw, costs), sw, costs);
+  // A typed ZWNJ says where the two words part (R-TOK-010), so it is no guess.
+  const weighed = (k: string, rs: readonly LookupReading[]): readonly LookupReading[] =>
+    rs[0]?.source === "compound" && joins.length === 0 ? withGuesses(rs, guesses(k)) : rs;
   const plain = read(key);
   const last = key[key.length - 1];
   const heh = last === HEH_GOAL_HAMZA;
-  if (plain.length > 0) return { readings: plain, izafatOn: null };
+  if (plain.length > 0) return { readings: weighed(key, plain), izafatOn: null };
   if (key.length < 2 || !(heh || (last === YEH_HAMZA && followed)))
     return { readings: guesses(key), izafatOn: null };
   if (!heh && fromLexicon(lex, `${key}${YEH}`, sw, costs).length > 0)
     return { readings: [], izafatOn: null };
   const base = key.slice(0, -1) + (heh ? HEH_GOAL : YEH);
   const own = read(base);
-  const readings = (own.length > 0 ? own : guesses(base)).map((r) => ({
+  const readings = (own.length > 0 ? weighed(base, own) : guesses(base)).map((r) => ({
     ...r,
     rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
   }));

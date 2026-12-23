@@ -377,7 +377,8 @@ const surePath = (
 ): boolean =>
   guessed.every((w) => {
     const r = words[w]?.readings[path?.[w] ?? -1];
-    return r === undefined || r.cost - modelCost <= SURE_GUESS;
+    // A guessed word may also have readings of two known words (R-LEX-030).
+    return r === undefined || r.source !== "g2p" || r.cost - modelCost <= SURE_GUESS;
   });
 
 /** R-CRW-012: whether a metre of this group may be read with an izafat supplied. */
@@ -684,7 +685,7 @@ export function createEngine(
         priced.push(codes);
         if (codes.length === 0)
           diagnostics.push(diagnostic("lex.unknown_word", { start: t.from, end: t.to }));
-        else if (found.readings[0]?.source === "g2p")
+        else if (found.readings.some((r) => r.source === "g2p"))
           diagnostics.push(diagnostic("lex.guessed_word", { start: t.from, end: t.to }));
       }
       words.push({
@@ -941,9 +942,12 @@ export function createEngine(
     // Free verse has no metre a spelling could put the line in.
     const held = target ? [target.family] : others.map((f) => f.family);
     const closeWords = poem.free ? [] : closeWordsOf(line, c, held, own);
-    // Of a line that was not checked no fault is named (R-RNK-040); a word
-    // the lexicon lacks is what most often stops the check.
-    if (line.level === "notChecked") return { line, ...context, candidates: [], closeWords };
+    // A line whose guessed word may be why it fits nothing is not called broken
+    // (R-RNK-040), but islah says what the metre would need of the guesses. Any
+    // other line not checked has no weights to compare.
+    const guess = line.diagnostics.some((d) => d.code === "lex.guess_unfit");
+    if (line.level === "notChecked" && !guess)
+      return { line, ...context, candidates: [], closeWords };
     const nearest = (family?: string): Candidate[] => {
       const t = traceLine(line.input, c, family, own);
       if (!t) return [];

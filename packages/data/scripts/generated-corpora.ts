@@ -36,6 +36,7 @@ import {
 import { closeWordsReport, DOTS, scoreCloseWords, SOUNDS } from "../src/generated/close-words.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
 import { izafatReport, scoreIzafat } from "../src/generated/izafat.ts";
+import { scoreSplits, splitsReport } from "../src/generated/split-words.ts";
 import { trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 import { writeAll } from "../src/write.ts";
@@ -144,24 +145,34 @@ const inPoem = verse.map((line) => {
   if (!own) throw new Error(`no line ${line.id}`);
   return { line, lines: poem.map((r) => r.text), at: poem.indexOf(own) };
 });
-const islah = islahReport(
-  scoreIslah(engine, broken),
-  scoreIslah(engine, verse),
-  wordBound(broken, metres, vocab),
-  scoreInPoem(engine, inPoem, metres),
-  scoreInSher(engine, inPoem, metres),
-);
-const familyOf = new Map(metres.map((m) => [m.id, m.family]));
 // With the guesser, as on the site.
 const guessing = createEngine({
   lexicon,
   catalogue,
   g2p: trainG2p(trainingWords(readings)).bytes,
 });
+const islah = islahReport(
+  scoreIslah(engine, broken),
+  scoreIslah(engine, verse),
+  scoreIslah(guessing, verse),
+  wordBound(broken, metres, vocab),
+  scoreInPoem(engine, inPoem, metres),
+  scoreInSher(engine, inPoem, metres),
+);
+const familyOf = new Map(metres.map((m) => [m.id, m.family]));
 const sound = development.map((l) => ({ id: l.id, text: l.words.join(" "), metre: l.metre }));
 const close = closeWordsReport(
   scoreCloseWords(guessing, sound, DOTS, v.seed),
   scoreCloseWords(guessing, sound, SOUNDS, v.seed),
+);
+const keys = new Set(readings.keys());
+const splits = splitsReport(
+  scoreSplits(
+    guessing,
+    (key) => keys.has(key),
+    sound.map((l) => ({ text: l.text, family: familyOf.get(l.metre) ?? "" })),
+    v.seed,
+  ),
 );
 const izafat = izafatReport(
   scoreIzafat(
@@ -178,6 +189,7 @@ const izafat = izafatReport(
 const report = generatedReport(runs, { seed: v.seed, perForm, commit }, [
   ...islah,
   ...close,
+  ...splits,
   ...izafat,
   ...metamorphicReport(metamorphic),
 ]);
@@ -190,7 +202,7 @@ for (const m of metamorphic)
   console.log(
     `${m.profile}: metamorphic, ${m.inMetre} lines in their metre, ${m.diacritic} with a diacritic variant; ${m.failures.length} failures`,
   );
-console.log([...islah, ...close, ...izafat].join("\n"));
+console.log([...islah, ...close, ...splits, ...izafat].join("\n"));
 const changed = metamorphic.flatMap(failureLines);
 for (const line of changed) console.error(`metamorphic failure: ${line}`);
 if (runs.some((g) => g.tiled.some((t) => !t.ok)) || changed.length > 0) process.exit(1);
