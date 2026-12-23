@@ -34,7 +34,7 @@ import {
   type MetamorphicSource,
 } from "../src/generated/metamorphic.ts";
 import { generate, generatedReport, vocabulary } from "../src/generated/run.ts";
-import { scoreZer, zerReport } from "../src/generated/zer.ts";
+import { izafatReport, scoreIzafat } from "../src/generated/izafat.ts";
 import { trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 import { writeAll } from "../src/write.ts";
@@ -151,8 +151,8 @@ const islah = islahReport(
   scoreInSher(engine, inPoem, metres),
 );
 const familyOf = new Map(metres.map((m) => [m.id, m.family]));
-const zer = zerReport(
-  scoreZer(
+const izafat = izafatReport(
+  scoreIzafat(
     // With the guesser, as on the site.
     createEngine({ lexicon, catalogue, g2p: trainG2p(trainingWords(readings)).bytes }),
     [...Map.groupBy(ghalib, (r) => r.poem)].flatMap(([poem, rows]) => {
@@ -160,12 +160,13 @@ const zer = zerReport(
       return family === undefined ? [] : [{ lines: rows.map((r) => r.text), family }];
     }),
     inPoem,
+    (id) => familyOf.get(id),
     v.seed,
   ),
 );
 const report = generatedReport(runs, { seed: v.seed, perForm, commit }, [
   ...islah,
-  ...zer,
+  ...izafat,
   ...metamorphicReport(metamorphic),
 ]);
 if (v.report) await Bun.write(join(ROOT, "docs", "evidence", "generated-corpora.md"), report);
@@ -177,7 +178,7 @@ for (const m of metamorphic)
   console.log(
     `${m.profile}: metamorphic, ${m.inMetre} lines in their metre, ${m.diacritic} with a diacritic variant; ${m.failures.length} failures`,
   );
-console.log([...islah, ...zer].join("\n"));
+console.log([...islah, ...izafat].join("\n"));
 const changed = metamorphic.flatMap(failureLines);
 for (const line of changed) console.error(`metamorphic failure: ${line}`);
 if (runs.some((g) => g.tiled.some((t) => !t.ok)) || changed.length > 0) process.exit(1);

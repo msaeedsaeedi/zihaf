@@ -37,7 +37,10 @@ const scans = ["ghalib", "mir", "amir"].flatMap((poet) =>
 /** A poem's words in runs of whole feet of `metreId`, over its lines in that metre. */
 function runs(lines: readonly LineResult[], metreId: string): string[] {
   return lines.flatMap((l) => {
-    const m = l.matches.find((x) => x.metreId === metreId && x.variant === "base");
+    // As typed: free verse is read without a supplied izafat (R-CRW-012).
+    const m = l.matches.find(
+      (x) => x.metreId === metreId && x.variant === "base" && x.impliedIzafat === null,
+    );
     if (!m?.feet || !m.spans) return [];
     const ends = new Set(m.feet.map((f) => f.last + 1));
     const out: string[] = [];

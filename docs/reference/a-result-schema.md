@@ -47,6 +47,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `weights` | Weights \| null | Weights along the chosen path, after the cross-word rules; null with `path` |
 | `feet` | list \| null | Foot ID, names, first and last syllable index into `weights` (R-MTR-060); null for Hindi and zamzama metres (#133) and where there is no path |
 | `spans` | list \| null | One per word, in order, tiling `weights`: `start` (inclusive), `end` (exclusive) and the rules behind them: the reading's own and the cross-word rules that changed it (R-MTR-070); an empty span for a word that adds no syllable; null with `path` |
+| `impliedIzafat` | `words`, `text` \| null | Izafats this reading supplies where the text has no mark (R-CRW-012): `words` has the index of each word and its spelling with the mark, `text` the input with the marks in. Null when it supplies none, and in the parity profile. An islah candidate has it too |
 | `cost` | integer | Total path cost |
 | **Diagnostic** |  |  |
 | `code` | text | Stable code, e.g. `lex.unknown_word` |
@@ -63,7 +64,6 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `dominant` | `metreId`, `family`, `margin` \| null | The poem's metre (R-POEM-010): the family most checked lines fit, the metre of it that is the best match of the most lines, and the margin, clear or close. The pin, when a metre is pinned. Null when no family fits most lines, in free verse, and in the parity profile |
 | `free` | `footId`, `nameUr`, `nameEn`, `group`, `lines` \| null | Set when the poem is free verse (R-POEM-030): the foot it repeats, and per line its reading in that foot, or null for a line that misses it. A reading has `level` (*fits* or *not sure*), `path`, `weights`, `spans` and `cost` as a metre match does; `read`, the weights as the feet read them; `feet`; and `startsInFoot` and `endsInFoot`, true where the line breaks a foot |
 | `outliers` | list of line indices | Checked lines with no match in the dominant family, or in free verse those that miss the foot; empty while `dominant` and `free` are both null |
-| `missingZer` | `metreId`, `family`, `lines` \| null | A hint (R-ISL-050), not a reading: izafat marks the text may leave out. The metre is the poem's, or without one the metre most lines would share with the marks. Per line, null or `words` (the word's index and its spelling with the mark) and `text`, the input with the marks in. Nothing else in the result depends on it. Null when there is nothing to suggest, in free verse and in the parity profile |
 | **Islah result** |  |  |
 | `line` | line result | The line being diagnosed |
 | `poemMetre` | metre ID | The metre the line is held to: the pinned metre, or the poem's when its margin is clear (R-ISL-020); then the candidates are metres of its family. Null otherwise |

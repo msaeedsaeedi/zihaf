@@ -276,7 +276,8 @@ describe("BM-ACC-05: lines broken on purpose", () => {
   test("R-ISL-030: the broken word is among the words named on most lines", () => {
     const s = scoreIslah(engine, generated);
     // Measured at 94.8% on the full set (docs/evidence/generated-corpora.md).
-    expect(s.among / s.lines).toBeGreaterThan(0.9);
+    // FR-ISL-04 asks for 90%.
+    expect(s.among / s.lines).toBeGreaterThanOrEqual(0.9);
     expect(s.named / s.words).toBeLessThan(0.5);
     expect(s.first).toBeLessThanOrEqual(s.among);
   });

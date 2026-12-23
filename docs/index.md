@@ -105,6 +105,7 @@
 | 1.0.89 | 21 Dec 2026 | Text from an Arabic keyboard (WP-ENG-16, #110): in the improved profile a word typed with ه is read with ہ and with ھ (R-NRM-013, switch `hehAspirate`). Of Ghalib's 2,371 development lines retyped so, 2,267 fit, from 1,793; 2,281 fit with the right letters (`docs/evidence/typed-heh.md`). |
 | 1.0.90 | 21 Dec 2026 | Scoring of full-line taqti fixed (BM-ACC-09, BM-ACC-10; eval-protocol §10): a syllable the word allows either way is read as the metre has it, and words are cut by their spans. Found by the golden pilot (#116); feet after a caesura short are off by one (#222). |
 | 1.0.91 | 21 Dec 2026 | Golden pilot (WP-QA-06, #116): 20 lines copied from *Bahr-ul-Fasahat* (1927) by an agent, a second blind copy, all checked by the maintainer (ADR-040); data lint L-37. The checked copy had no line wrong; the improved profile gets 15 of the 20 right word by word (`docs/evidence/golden-pilot.md`). |
+| 1.0.92 | 23 Dec 2026 | Izafat read where no mark is typed (R-CRW-012, #97, ADR-041), improved profile, switch `impliedIzafat`: by the words' origin and a list of function words from Platts' grammar, at most two in a line, not in Hindi or zamzama metres. The match names the words. With the marks taken off, 84.4% of Ghalib's labelled development lines have the right metre first, from 61.9%; 29.1% of broken lines are accepted, from 23.8%. The hint `missingZer` (R-ISL-050) is replaced. The feet after a caesura short were right: the note on #222 under 1.0.90 was wrong. |
 
 ## Status {.unnumbered}
 

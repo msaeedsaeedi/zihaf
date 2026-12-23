@@ -7,10 +7,10 @@ import { useEffect, useId, useState } from "preact/hooks";
 import type {
   Candidate,
   FreeLine,
+  ImpliedIzafat,
   IslahResult,
   LineResult,
   MetreEntry,
-  MissingZerLine,
 } from "@zihaf/engine";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { lang, t } from "../i18n/store.ts";
@@ -68,8 +68,7 @@ interface LineProps {
   /** The line as free verse, and whether the poem is (R-POEM-030). */
   readonly free: FreeLine | null;
   readonly inFree: boolean;
-  /** The izafat marks the line may lack (R-ISL-050), and a way to put them in. */
-  readonly zer: MissingZerLine | null;
+  /** Puts in the izafat marks the reading on screen supplies (R-CRW-012). */
   readonly onZer: (text: string) => void;
   readonly notation: Notation;
   readonly open: boolean;
@@ -87,6 +86,8 @@ interface LineProps {
 interface Choice {
   readonly id: string;
   readonly candidate: Candidate | null;
+  /** The izafats it reads though no mark is typed (R-CRW-012). */
+  readonly izafat: ImpliedIzafat | null;
   readonly grid: () => Grid | null;
 }
 
@@ -107,12 +108,18 @@ export function LineView(p: LineProps) {
   const fits: Choice[] = matches.map((m) => ({
     id: m.metreId,
     candidate: null,
+    izafat: m.impliedIzafat,
     grid: () => grid(result, m, p.metres.get(m.metreId)),
   }));
   const near: Choice[] = broken
     ? distinctMatches(p.islah?.candidates ?? [], (id) => metreName(p.metres.get(id), id))
         .slice(0, NEAR_SHOWN)
-        .map((c) => ({ id: c.metreId, candidate: c, grid: () => brokenGrid(result, c) }))
+        .map((c) => ({
+          id: c.metreId,
+          candidate: c,
+          izafat: c.impliedIzafat,
+          grid: () => brokenGrid(result, c),
+        }))
     : [];
   const choices = [...near, ...fits.filter((f) => !near.some((n) => n.id === f.id))];
   const choice = choices.find((c) => c.id === picked) ?? choices[0];
@@ -127,7 +134,9 @@ export function LineView(p: LineProps) {
   // With no metre settled the first candidate is right too seldom to name a
   // word by (generated-corpora.md, "Islah"): the head says only that it fails.
   const look = broken && first && p.islah?.basis !== "line" ? suspects(result, first) : [];
-  const zer = p.zer && !p.stale && !p.typing ? zerPhrases(result, p.zer) : null;
+  // Of the metre on screen, and not of a guess at a broken line's.
+  const izafat = p.free || choice?.candidate ? null : (choice?.izafat ?? null);
+  const zer = izafat && !p.stale && !p.typing ? zerPhrases(result, izafat) : null;
   const verdict: MessageKey =
     p.off && level !== "noFit"
       ? p.inFree
@@ -163,12 +172,13 @@ export function LineView(p: LineProps) {
             {broken ? "✗" : level === "fits" ? "✓" : level === "notSure" ? "?" : "–"}
           </span>{" "}
           <span class="verdict">{t(verdict)}</span>{" "}
-          {zer ? (
+          {zer && (
             // Nothing is changed until the writer asks.
             <span class="cause">
               {t("zer.maybe")} <bdi lang="ur">{listed(zer)}</bdi>
             </span>
-          ) : broken ? (
+          )}
+          {broken ? (
             look.length > 0 &&
             !p.typing && (
               <span class="cause">
@@ -196,7 +206,7 @@ export function LineView(p: LineProps) {
               class="quiet"
               // Several lines may have this button: its name says which words.
               aria-label={`${t("zer.add")}: ${listed(zer)}`}
-              onClick={() => p.zer && p.onZer(p.zer.text)}
+              onClick={() => izafat && p.onZer(izafat.text)}
             >
               {t("zer.add")}
             </button>
@@ -253,6 +263,12 @@ export function LineView(p: LineProps) {
                 <li class="muted">
                   {t("break.orIn")}{" "}
                   <bdi lang="ur">{listed(suspects(result, choice.candidate).slice(1))}</bdi>
+                </li>
+              )}
+              {choice.candidate.impliedIzafat && (
+                <li class="muted">
+                  {t("zer.maybe")}{" "}
+                  <bdi lang="ur">{listed(zerPhrases(result, choice.candidate.impliedIzafat))}</bdi>
                 </li>
               )}
               <li class="muted">{t("break.guess")}</li>

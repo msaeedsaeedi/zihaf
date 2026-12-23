@@ -166,22 +166,16 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect(held.out).toContain(`Held to ${engine.metre(id)?.nameEn} (${id}).`);
   });
 
-  test("R-ISL-050: a line that may lack an izafat mark is given with it, by input number", async () => {
+  test("R-CRW-012: a match that supplies an izafat gives the line with its mark", async () => {
     // M. H. Azad, "Hubb-e vatan", with no izafat marks.
-    const rest = [
-      "تو ہے کدھر کہ کچھ نہیں آتا نظر ہے آج",
-      "تجھ بن جہاں ہے آنکھوں میں اندھیر ہو رہا",
-      "اور انتظام دل ہے زبر زیر ہو رہا",
-    ];
-    const scan = async (first: string) =>
-      (await zihaf(["scan"], [...rest, "", first].join("\n"))).out.trimEnd().split("\n");
-    const name = engine.metre("muzare-musamman-akhrab-makfuf-mahzuf")?.nameEn;
-    expect((await scan("اے آفتاب حب وطن تو کدھر ہے آج")).slice(-3)).toEqual([
-      "   not in it: 5",
-      `   an izafat mark may be missing; with it this line would be in ${name}:`,
-      "   5: اے آفتاب حبِ وطن تو کدھر ہے آج",
-    ]);
-    expect((await scan("اے آفتاب حبِ وطن تو کدھر ہے آج")).join("\n")).not.toContain("izafat");
+    const scan = async (line: string) => (await zihaf(["scan"], line)).out.trimEnd().split("\n");
+    const bare = await scan("اے آفتاب حب وطن تو کدھر ہے آج");
+    expect(bare[0]).toStartWith("1: fits");
+    const at = bare.findIndex((l) => l.includes("(muzare-musamman-akhrab-makfuf-mahzuf"));
+    expect(bare[at + 1]).toBe("      with izafat not typed: اے آفتاب حبِ وطن تو کدھر ہے آج");
+    const typed = await scan("اے آفتاب حبِ وطن تو کدھر ہے آج");
+    const same = typed.findIndex((l) => l.includes("(muzare-musamman-akhrab-makfuf-mahzuf"));
+    expect(typed[same + 1] ?? "").not.toContain("izafat");
   });
 
   test("R-POEM-030: free verse names its foot and gives each line's feet", async () => {

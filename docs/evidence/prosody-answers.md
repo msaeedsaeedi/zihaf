@@ -182,7 +182,7 @@ Searched for a full ranking: the handbook, ch. 2, 3, 6 and 7; Thiesen, ch. XII a
 
 No source gives a cost, or says where a reader should not supply one.
 
-**What it means.** R-CRW-012 stands: an extra reading at a cost, which is provisional (A5). It waits for parts of speech (#97). Until then the hint of R-ISL-050 names the word, which is choice (b).
+**What it means.** R-CRW-012 stands: an extra reading at a cost, which is provisional (A5). Built on 23 December 2026 (#97) by the words' origin instead of their part of speech (ADR-041); the result also names the word and its spelling with the mark.
 
 ## A6. Spelling variants
 

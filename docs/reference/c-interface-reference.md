@@ -34,6 +34,7 @@
 | `finalCluster` | improved profile: a lexicon row whose final cluster after a long vowel is marked with a jazm ends `=-` (R-WGT-030) | true |
 | `spellingVariants` | improved profile: ایک, میرا, تیرا and the inflected forms are also read as اک, مرا, ترا, at `lex.spelt_full` (R-LEX-040) | true |
 | `hehAspirate` | improved profile: a word typed with ه (U+0647) after a letter that forms an aspirate is read with ہ and with ھ, the ھ spelling at `lex.heh_aspirate` where both are words (R-NRM-013) | true |
+| `impliedIzafat` | improved profile: read an izafat where no mark is typed, between two words of Persian or Arabic origin, at `licence.izafat_implied` (R-CRW-012) | true |
 | `costs` | improved profile: ranking costs, `{licence, metre, lookup, metrePrior}` (R-RNK-010, R-RNK-030); licences 1–8, metre prior 0–8; `FLOOR_COSTS` for the ablation with every cost flat | `CROSS_POET_COSTS` (learned, WP-ENG-09) |
 
 `traceImproved(text, overrides)` returns the improved scan's lattice and metre matches for cost learning (WP-ENG-09). It is not an operation and no channel exposes it.

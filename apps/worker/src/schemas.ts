@@ -70,6 +70,10 @@ export const WordSpan = named(
   "WordSpan",
   z.strictObject({ start: count, end: count, rules: z.array(text) }),
 );
+export const ImpliedIzafat = named(
+  "ImpliedIzafat",
+  z.strictObject({ words: z.array(z.strictObject({ word: count, spelling: text })), text }),
+);
 export const MetreMatch = named(
   "MetreMatch",
   z.strictObject({
@@ -81,6 +85,7 @@ export const MetreMatch = named(
     weights: weights.nullable(),
     feet: z.array(Foot).nullable(),
     spans: z.array(WordSpan).nullable(),
+    impliedIzafat: ImpliedIzafat.nullable(),
     cost: z.number().nonnegative(),
   }),
 );
@@ -131,21 +136,6 @@ export const FreeVerse = named(
     ),
   }),
 );
-export const MissingZer = named(
-  "MissingZer",
-  z.strictObject({
-    metreId: text,
-    family: text,
-    lines: z.array(
-      z
-        .strictObject({
-          words: z.array(z.strictObject({ word: count, spelling: text })),
-          text,
-        })
-        .nullable(),
-    ),
-  }),
-);
 export const PoemResult = named(
   "PoemResult",
   z.strictObject({
@@ -155,7 +145,6 @@ export const PoemResult = named(
       .nullable(),
     free: FreeVerse.nullable(),
     outliers: z.array(count),
-    missingZer: MissingZer.nullable(),
   }),
 );
 
@@ -170,6 +159,7 @@ export const Candidate = named(
     path: z.array(z.int().min(-1)),
     weights,
     spans: z.array(WordSpan),
+    impliedIzafat: ImpliedIzafat.nullable(),
     alignment: z.array(z.enum(["match", "sub", "ins", "del"])),
     read: weights,
     feet: z.array(Foot).nullable(),

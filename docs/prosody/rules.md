@@ -15,6 +15,7 @@ This file is the normative source for engine behaviour (architecture document §
 | confirmed | A cited published source agrees (ADR-036) | Maintainer, in a PR with the citation |
 | disputed | Cited sources disagree with each other, with legacy or with the proposal | Maintainer, in a PR with the citations |
 | decided | A dispute resolved, with the reason and a test that pins the decision | Maintainer |
+| superseded | Another rule does its work now; the entry stays, as IDs are not reused | Maintainer |
 
 The public launch (MS-4) needs no rule *disputed*. Engine code may be built against *proposed* and *legacy-only* rules. Those rules are provisional: the code must not depend on them in a way that a status change cannot reverse.
 
@@ -107,7 +108,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 |---|---|---|---|---|
 | R-CRW-010 | Izafat after a consonant-final word | legacy-only (parity); improved conditions proposed | `Scansion.cs:253–264`, `:3822–3890` | – |
 | R-CRW-011 | Izafat after a vowel-final word | legacy-only (parity); improved conditions proposed | `Scansion.cs:3840–3862` | – |
-| R-CRW-012 | Implied izafat (no zer typed), at a cost | confirmed, not built (#97); cost provisional | §6 "Cross-word"; handbook §3.2, §7; Faruqi ch. 10 | A5 |
+| R-CRW-012 | Implied izafat (no zer typed), at a cost | confirmed; built (improved, switch `impliedIzafat`); cost and limits provisional | §6 "Cross-word"; handbook §3.2, §7; Faruqi ch. 10; Platts §§37, 43, 155, 244–247 | A5 |
 | R-CRW-020 | Ataf | legacy-only (parity); improved conditions proposed | `Scansion.cs:266–284`, `:3894–3967` | – |
 | R-CRW-030 | Alif-wasl | confirmed; cost provisional (A4) | `Scansion.cs:3971–4002`, `:370–399`; handbook §3.1; Faruqi 6.18.1.5; Thiesen §287 | A4 |
 | R-CRW-040 | Arabic article | legacy-only (parity); improved conditions proposed | `Scansion.cs:3749–3817` | – |
@@ -150,7 +151,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-ISL-020 | Target from the poem or a pinned metre; hedge a lone line | proposed; built | §6 "Islah" | – |
 | R-ISL-030 | Report every tied minimal fix | proposed; built | §6 "Islah" | – |
 | R-ISL-040 | Typo or metre error | proposed, not built (#32) | §6 "Islah" | C2 |
-| R-ISL-050 | A missing izafat mark, as a hint | proposed; built | handbook §3.2; §6 "Islah" | – |
+| R-ISL-050 | A missing izafat mark, as a hint | superseded by R-CRW-012 | handbook §3.2; §6 "Islah" | – |
 
 ### R-POEM: poem
 
@@ -429,12 +430,12 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Status | proposed |
 | Profiles | improved (parity deletes it, R-NRM-900) |
 | Source | Unicode appendix. |
-| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. The cross-word rules (R-CRW-*), which read a word's last letter and mark, read the word without it, and so does the missing-zer hint (R-ISL-050). |
+| Statement | U+200C does not split a token. It marks a boundary inside the word and is removed from the lookup key. The cross-word rules (R-CRW-*), which read a word's last letter and mark, read the word without it, and so does implied izafat (R-CRW-012). |
 | Applies | Every occurrence. |
 | Effect | The compound splitter (R-LEX-030) tries this boundary first. At the end of a word it does not change the reading. |
 | Cost | None. |
 | Examples | دل‌نشیں is one token; the split دل + نشیں is tried first. |
-| Tests | `packages/engine/test/tokenise.test.ts`; `packages/data/test/zwnj.test.ts` and `packages/data/test/missing-zer.test.ts` (through the engine, #211); names contain `R-TOK-010`. |
+| Tests | `packages/engine/test/tokenise.test.ts`; `packages/data/test/zwnj.test.ts` and `packages/data/test/implied-izafat.test.ts` (through the engine, #211); names contain `R-TOK-010`. |
 
 #### R-TOK-020 Urdu punctuation separates tokens
 
@@ -828,15 +829,17 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 
 | Field | Content |
 |---|---|
-| Status | confirmed (A5); cost provisional |
+| Status | confirmed (A5); built, switch `impliedIzafat`. The cost and the limits below are provisional |
 | Profiles | improved |
-| Source | §6 "Cross-word"; handbook §3.2 for the weights, and §7: an izafat may be present "even if it is not written". Faruqi ch. 10 (p. 164): taqti' goes by the letters heard, not the letters written. |
-| Statement | Between two words where izafat is likely but no mark is typed, the izafat reading is added at a cost. |
-| Applies | A noun or adjective followed by a noun or adjective, by lexicon part of speech. Not before a particle. |
-| Effect | Same weights as R-CRW-010/011; the plain reading stays. |
-| Cost | `licence.izafat_implied`, provisional: no source gives one (A5). |
-| Examples | دل ناداں (B13): دلِ `-x` added. |
-| Tests | The rule and `licence.izafat_implied` are not built: they need a part of speech the lexicon does not have (issue #97). Names will contain `R-CRW-012`. Until then R-ISL-050 says where a mark may be missing; it reads nothing differently. |
+| Source | §6 "Cross-word"; handbook §3.2 for the weights, and for what izafat joins: it is "borrowed from Persian", stands "between two nouns" or "between a noun and an adjective", and is "commonly used both with Persian nouns and names and with Arabic ones as well"; §7: an izafat may be present "even if it is not written". Faruqi ch. 10 (p. 164): taqti' goes by the letters heard, not the letters written. The function words: Platts' grammar [R55] §37 (p. 37), §43 (p. 43), §155 (p. 127), §§244–245 (p. 199), §247 (pp. 200–201). That origin stands in for the part of speech, and the limits, are Zihaf's own (ADR-041). |
+| Statement | Between two words where izafat is likely but no mark is typed, the izafat reading is added at a cost, and the result says so. |
+| Applies | A word that is not the line's last, whose last letter is typed bare and is not ا, آ, و, ے, ۓ, ں, ؤ, ئ or ۂ. Both it and the next word are in the lexicon with a Persian or Arabic origin, one that came through them (Turkish, Greek, Hebrew, Pahlavi, Avestan), or no origin but *unknown*. Nothing but space stands between the two. The و that joins two words is neither. **Function words:** postpositions of case (کا, کے, کی, کو, سے, میں), prepositions and conjunctions stand on neither side; ہر, چند, بعض, بے and من take no izafat but may follow one. Left off, because they are nouns or names too: در, پر, علی, نے. The list is in `packages/engine/src/api/implied-izafat.ts`. |
+| Limits | A match may supply at most two; a metre whose cheapest reading supplies more is read as typed. Hindi and zamzama metres are always read as typed: they take so many patterns that the extra syllable lets in prose and broken lines. Free verse (R-POEM-030) is read as typed. In islah a metre the scan fits with an izafat supplied is as the scan has it, and every other metre is read as typed, since an izafat that takes the place of an edit hides the broken word. |
+| Effect | Same weights as R-CRW-010/011; the plain reading stays. A match that uses it has `impliedIzafat`: the words with the mark they lack, and the line with the marks in. The mark is a hamza on a silent ہ (قطرۂ), else a zer (راہِ). A ہ is silent when the reading ends flexible, the word has more than two letters and no ا stands before it. A ZWNJ typed at the word's end is left out of the spelling. The text changes only if the writer asks. |
+| Cost | `licence.izafat_implied`, 1, provisional: no source gives one (A5), and learning it is #33. |
+| Examples | دل ناداں (B13): دلِ `-x` added, and the line fits khafif. |
+| Known errors | Some broken lines fit with an izafat that makes no sense. Persian and Arabic words outside Platts' lists that seldom take izafat (یعنی, ورنہ, شاید) can be given one. A word of another origin, or none the lexicon has, is not given one. |
+| Tests | `packages/engine/test/implied-izafat.test.ts`, `packages/data/test/implied-izafat.test.ts`, `apps/web/test/taqti-model.test.ts`, `apps/cli/test/cli.test.ts`; names contain `R-CRW-012`. How often it is right and wrong: `docs/evidence/generated-corpora.md`, "Izafat with no mark typed". |
 
 #### R-CRW-020 Ataf
 
@@ -1062,7 +1065,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | ADR-008; §6 "Stage 6". |
 | Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
-| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`, `lex.heh_aspirate`; R-NRM-013, R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) and `licence.final_short_open` (R-MTR-002) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`, `lex.heh_aspirate`; R-NRM-013, R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) `licence.final_short_open` (R-MTR-002) and `licence.izafat_implied` (R-CRW-012) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. A2: no source ranks all the licences. Hasrat Mohani calls some of them faults, but in verse where poets did use them, so his grades do not change a cost; noting them is not built (#205). |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |
@@ -1186,16 +1189,11 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | proposed; built |
+| Status | superseded by R-CRW-012 on 23 December 2026 (ADR-041) |
 | Profiles | improved |
-| Source | Handbook §3.2: izafat is "borrowed from Persian", stands "between two nouns" or "between a noun and an adjective", and is "commonly used both with Persian nouns and names and with Arabic ones as well". That a hint is worth giving, and its limits, are Zihaf's own, set on the measurements below. `packages/engine/src/api/zer.ts`. |
-| Statement | When a line is off the poem's metre, and would be in it with an izafat mark the text leaves out, the result says which word may lack one. |
-| Applies | A poem scan, not in free verse. With a metre (the poem's or a pin), each line off it is tried against that family, or against the pin alone. Without one, the poem's metre is chosen as in R-POEM-010 from the lines read with the marks they may lack, and a hint is given only if its margin is clear. A line may lack at most two marks. A word may lack one if it is not the line's last, its last letter is typed bare and is not ا, آ, و, ے, ۓ, ں, ؤ, ئ or ۂ, and both it and the next word are in the lexicon with a Persian or Arabic origin, one that came through them (Turkish, Greek, Hebrew, Pahlavi, Avestan), or no origin but *unknown*. Nothing but space stands between the two. The و that joins two words is neither. A line that fits only on an unlikely guess of a word (R-RNK-040) is not used. |
-| Effect | `missingZer` gives the metre and, for each line, the words as they would be spelt and the line's text with the marks in it. The mark is a hamza on a silent ہ (قطرۂ), else a zer (راہِ). A ہ is silent when the reading ends flexible, the word has more than two letters and no ا stands before it. A ZWNJ typed at the word's end is left out of the spelling. **It is a hint and not a reading:** no level, match, metre or outlier depends on it, nothing is added to the lexicon, and the text changes only if the writer asks. |
-| Cost | 8 for each mark, as for an edit (R-ISL-010), so the fewest marks come first. Not learned, and never part of a scan's cost. |
-| Examples | اے آفتاب حب وطن تو کدھر ہے آج: حبِ. دل ناداں (B13) pinned to khafif: دلِ. With no metre, a lone line gets no hint. |
-| Limits | The lexicon has no parts of speech (#97), so the rule goes by origin, and by the metre. Some lines broken in another way can be mended by a zer that makes no sense, and then the hint is wrong. A few words of Persian or Arabic origin that seldom take izafat (کہ, ہر, یعنی) can be named. Words of no recorded origin (plurals, variations) are left out, so some missing marks are not found. |
-| Tests | `packages/engine/test/zer.test.ts`, `packages/data/test/missing-zer.test.ts`, `apps/web/test/taqti-model.test.ts`, `apps/cli/test/cli.test.ts`; names contain `R-ISL-050`. How often it is right and wrong: `docs/evidence/generated-corpora.md`, "The missing-zer hint". |
+| Source | Handbook §3.2. |
+| Statement | A line off the poem's metre that an izafat mark would put in it was given a hint naming the word (`missingZer`). The scan now reads the izafat itself and names the word in the match. |
+| Tests | None: the rule is not in the code. Its cases moved to R-CRW-012. |
 
 ### Poem
 

@@ -36,6 +36,7 @@ const line = (matches: string, level?: Level): LineResult => ({
         weights: null,
         feet: null,
         spans: null,
+        impliedIzafat: null,
         cost: Number(cost),
       };
     }),
@@ -171,6 +172,7 @@ describe("R-ISL-020: the metres the other lines fit", () => {
     path: [],
     weights: "",
     spans: [],
+    impliedIzafat: null,
     alignment: [],
     read: "",
     feet: null,

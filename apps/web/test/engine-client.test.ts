@@ -24,7 +24,6 @@ const poem = {
   dominant: null,
   free: null,
   outliers: [],
-  missingZer: null,
 } satisfies PoemResult;
 const versions = {
   engine: "0",

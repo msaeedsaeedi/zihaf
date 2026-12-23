@@ -55,18 +55,19 @@ export interface LicenceCosts {
   readonly atafLong: number;
   /** `licence.alif_wasl` (R-CRW-030). */
   readonly alifWasl: number;
+  /** `licence.izafat_implied`: izafat read where no mark is typed (R-CRW-012). */
+  readonly izafatImplied: number;
 }
 
-export const PROVISIONAL_COSTS: LicenceCosts = { izafatLong: 1, atafLong: 1, alifWasl: 1 };
+export const PROVISIONAL_COSTS: LicenceCosts = {
+  izafatLong: 1,
+  atafLong: 1,
+  alifWasl: 1,
+  izafatImplied: 1,
+};
 
-/**
- * Cost of reading izafat where no mark is typed, for the missing-zer hint
- * only (R-ISL-050): the most a licence may cost, as an islah edit, so a line
- * takes the fewest added marks.
- */
-export const IMPLIED_IZAFAT = 8;
-/** The rule an edge read so carries. */
-export const IMPLIED_RULE = "R-ISL-050";
+/** The rule of an edge read in izafat with no mark typed. */
+export const IMPLIED_RULE = "R-CRW-012";
 
 /** A word ending in zer, hamza or ۂ (R-CRW-010, `isIzafat` Scansion.cs:253). */
 const typedIzafat = (word: string): boolean => {
@@ -162,8 +163,8 @@ interface Variant {
   readonly licence?: Licence;
 }
 
-/** A licence by its field in LicenceCosts. */
-export type Licence = keyof LicenceCosts;
+/** A licence that cost learning counts, by its field in LicenceCosts; it learns from text as typed. */
+export type Licence = Exclude<keyof LicenceCosts, "izafatImplied">;
 
 /**
  * An edge of the improved lattice, with the licence it is a choice of: an
@@ -192,7 +193,7 @@ function toWeights(code: string): Weight[] {
  * cost, so the matcher's cost is the licence cost.
  *
  * `implied` marks words that may also be read in izafat though no mark is
- * typed, at IMPLIED_IZAFAT each (R-ISL-050). The scan never sets it.
+ * typed, each at `licence.izafat_implied` (R-CRW-012).
  */
 export function improvedLattice(
   words: readonly WordReadings[],
@@ -272,7 +273,7 @@ export function improvedLattice(
             code,
             reading,
             rules: [...r.rules, IMPLIED_RULE],
-            cost: r.cost + IMPLIED_IZAFAT,
+            cost: r.cost + costs.izafatImplied,
             to: VOWEL_CARRIED,
             longCost: costs.izafatLong,
           });

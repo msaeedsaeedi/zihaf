@@ -53,7 +53,7 @@ export interface IslahInputs {
   ): Reading;
 }
 
-type Reading = Pick<Candidate, "variant" | "path" | "weights" | "spans" | "feet">;
+type Reading = Pick<Candidate, "variant" | "path" | "weights" | "spans" | "feet" | "impliedIzafat">;
 
 const NEED = { "=": "a long syllable", "-": "a short syllable" } as const;
 

@@ -240,7 +240,6 @@ describe("WP-WEB-03: small parts", () => {
       apartIn: [],
       allFit: false,
       breakAt: -1,
-      withZers: null,
     };
 
     test("it is named, and the break is the first line off it, even one that fits another metre", () => {
@@ -327,9 +326,9 @@ describe("WP-WEB-03: small parts", () => {
       const off = lines.filter((l) => lineInPoem(scan, l.at, l.text).off);
       expect(off.map((l) => l.text)).toEqual([C03, PROSE]);
       // A line moved since the scan is found by its text; one not scanned is not off.
-      expect(lineInPoem(scan, 9, PROSE)).toEqual({ off: true, free: null, zer: null });
-      expect(lineInPoem(scan, 2, "نیا")).toEqual({ off: false, free: null, zer: null });
-      expect(lineInPoem(null, 2, C03)).toEqual({ off: false, free: null, zer: null });
+      expect(lineInPoem(scan, 9, PROSE)).toEqual({ off: true, free: null });
+      expect(lineInPoem(scan, 2, "نیا")).toEqual({ off: false, free: null });
+      expect(lineInPoem(null, 2, C03)).toEqual({ off: false, free: null });
       const s = summaryOf(scan, lines, null, none);
       expect(s).toEqual(summarise(scan.result, false));
       // Of the scanned lines, so the link skips the blank one.
@@ -345,7 +344,7 @@ describe("WP-WEB-03: small parts", () => {
       ).toBeNull();
     });
 
-    describe("R-ISL-050: izafat marks the poem may lack", () => {
+    describe("R-CRW-012: izafats the text has no mark for", () => {
       // M. H. Azad's "Hubb-e vatan" with no izafat marks: the first line lacks one.
       const AZAD = [
         "اے آفتاب حب وطن تو کدھر ہے آج",
@@ -353,36 +352,19 @@ describe("WP-WEB-03: small parts", () => {
         "تجھ بن جہاں ہے آنکھوں میں اندھیر ہو رہا",
         "اور انتظام دل ہے زبر زیر ہو رہا",
       ];
-      // Ghalib's first ghazal so: most of its lines no longer fit one metre.
-      const GHALIB = readFileSync(join(import.meta.dir, "../../../data/corpus/ghalib.tsv"), "utf8")
-        .split("\n")
-        .filter((l) => l.startsWith("ghalib:29:1\t"))
-        .map((l) =>
-          (l.split("\t")[2] ?? "")
-            .replaceAll(/[\u0650\u0654]/gu, "")
-            .replaceAll("ۂ", "ہ")
-            .replaceAll("ئ ", "ی "),
-        );
 
-      test("a line off the metre says which words, with the word each joins", () => {
+      test("the line is in the poem's metre, and its match names the phrase to mark", () => {
         const lines = poemLines(AZAD);
         const scan = poemScan(lines, null, new Map(), engine.scanPoem(AZAD));
-        const { off, zer } = lineInPoem(scan, 0, AZAD[0] ?? "");
-        expect([off, zer?.text]).toEqual([true, "اے آفتاب حبِ وطن تو کدھر ہے آج"]);
-        if (!zer) throw new Error("no hint");
-        expect(zerPhrases(scan.result.lines[0] as LineResult, zer)).toEqual(["حبِ وطن"]);
-        expect(lineInPoem(scan, 1, AZAD[1] ?? "").zer).toBeNull();
-        // Moved since the scan, or after a blank line, it keeps its own hint.
-        expect(lineInPoem(scan, 7, AZAD[0] ?? "").zer).toEqual(zer);
-        const below = poemLines(["", AZAD[1] ?? "", "", ...AZAD]);
-        const late = poemScan(below, null, new Map(), engine.scanPoem(below.map((l) => l.text)));
-        expect(lineInPoem(late, 3, AZAD[0] ?? "").zer).toEqual(zer);
-        expect(lineInPoem(late, 1, AZAD[1] ?? "").zer).toBeNull();
-        // The metre is named already, so the summary says nothing more.
-        expect(summarise(scan.result, false)?.withZers).toBeNull();
-        // Once the mark is in, the line is in the metre and the hint is gone.
-        const fixed = engine.scanPoem([zer.text, ...AZAD.slice(1)]);
-        expect([fixed.outliers, fixed.missingZer]).toEqual([[], null]);
+        expect(lineInPoem(scan, 0, AZAD[0] ?? "").off).toBe(false);
+        expect(summarise(scan.result, false)?.allFit).toBe(true);
+        const line = scan.result.lines[0] as LineResult;
+        const m = line.matches.find((x) => x.family === scan.result.dominant?.family);
+        if (!m?.impliedIzafat) throw new Error("no izafat supplied");
+        expect(zerPhrases(line, m.impliedIzafat)).toEqual(["حبِ وطن"]);
+        // Once the mark is in, there is nothing left to say.
+        const fixed = engine.scanLine(m.impliedIzafat.text);
+        expect(fixed.matches.find((x) => x.metreId === m.metreId)?.impliedIzafat).toBeNull();
       });
 
       test("words that follow one another are one phrase", () => {
@@ -393,23 +375,6 @@ describe("WP-WEB-03: small parts", () => {
           { word: 4, spelling: "راہِ" },
         ];
         expect(zerPhrases(line, { words, text: "" })).toEqual(["شوقِ دلِ عاشق", "راہِ وفا"]);
-      });
-
-      test("a poem with no metre as typed: the summary names the one it could have", () => {
-        expect(GHALIB.length).toBeGreaterThan(6);
-        const r = engine.scanPoem(GHALIB);
-        expect(r.dominant).toBeNull();
-        const s = summarise(r, false);
-        expect(s?.metreId).toBeNull();
-        expect(s?.withZers?.metreId).toBe("ramal-musamman-mahzuf");
-        const inIt = (texts: string[]) =>
-          texts.filter((l) =>
-            engine.scanLine(l).matches.some((m) => m.family === r.missingZer?.family),
-          ).length;
-        const typed = GHALIB.map((l, i) => r.missingZer?.lines[i]?.text ?? l);
-        const of = r.lines.filter((l) => l.level !== "notChecked").length;
-        expect(s?.withZers).toMatchObject({ lines: inIt(typed), of });
-        expect(inIt(typed)).toBeGreaterThan(inIt(GHALIB));
       });
     });
 
@@ -569,6 +534,30 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
     expect(cells("ہلاکِ بے خبری نغمۂ وجود و عدم")[3]).toBe("نَغ مَ+ ۂ+");
   });
 
+  test("R-CRW-012: an izafat not typed has the cells of the same line with its mark", () => {
+    for (const [bare, typed, metre] of [
+      ["دل ناداں تجھے ہوا کیا ہے", "دلِ ناداں تجھے ہوا کیا ہے", "khafif-musaddas-makhbun-mahzuf"],
+      [
+        "اے آفتاب حب وطن تو کدھر ہے آج",
+        "اے آفتاب حبِ وطن تو کدھر ہے آج",
+        "muzare-musamman-akhrab-makfuf-mahzuf",
+      ],
+    ] as const) {
+      const cells = (text: string) => {
+        const line = engine.scanLine(text);
+        const m = line.matches.find((x) => x.metreId === metre);
+        if (!m) throw new Error(text);
+        return lineLetters(line, m);
+      };
+      expect(cells(bare)).toEqual(cells(typed));
+      expect(
+        cells(bare)
+          .flat()
+          .every((c) => c.letters !== null),
+      ).toBe(true);
+    }
+  });
+
   test("R-CRW-020 R-CRW-030: و and alif-wasl, in real lines", () => {
     expect(cells("ہلاکِ بے خبری نغمۂ وجود و عدم").slice(4)).toEqual(["وُ جُو دو+", "", "عَ دَم"]);
     expect(cells("ہے اب اس معمورے میں قحطِ غمِ الفت اسدؔ").slice(1, 3)).toEqual(["اَ+", "بس+"]);
@@ -622,8 +611,8 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
         .filter((c) => c.letters === null).length;
     }
     expect(cells).toBeGreaterThan(30_000);
-    // 2.4%; without the rule 16.5%.
-    expect(Math.round((1000 * without) / cells)).toBe(165);
+    // 2.4%; without the rule 16.4%.
+    expect(Math.round((1000 * without) / cells)).toBe(164);
     expect(empty / cells).toBeLessThan(0.03);
     expect(byRule / cells).toBeGreaterThan(0.14);
   }, 60_000);

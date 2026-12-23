@@ -26,6 +26,8 @@ export function lineText(engine: Engine, r: LineResult, n: number): string {
     const name = engine.metre(m.metreId)?.nameEn ?? m.metreId;
     const variant = m.variant === "base" ? "" : `, ${m.variant}`;
     out.push(`   ${name} (${m.metreId}${variant})${m.weights === null ? "" : `  ${m.weights}`}`);
+    // R-CRW-012: the text lacks a mark this reading supplies, so the writer is told.
+    if (m.impliedIzafat) out.push(`      with izafat not typed: ${m.impliedIzafat.text}`);
   }
   for (const d of r.diagnostics) out.push(`   ${d.severity} ${d.code}: ${d.message.en}`);
   return out.join("\n");
@@ -58,18 +60,6 @@ export function poemText(engine: Engine, r: PoemResult, at: (i: number) => numbe
   )
     // The parity profile chooses no metre for a poem, so it says nothing (R-POEM-001).
     out.push("poem: no one metre fits most of the lines");
-  const { missingZer } = r;
-  if (missingZer) {
-    // R-ISL-050: a hint, so it names the metre and never says the lines fit.
-    const name = engine.metre(missingZer.metreId)?.nameEn ?? missingZer.metreId;
-    const many = missingZer.lines.filter((l) => l !== null).length > 1;
-    out.push(
-      many
-        ? `   izafat marks may be missing; with them these lines would be in ${name}:`
-        : `   an izafat mark may be missing; with it this line would be in ${name}:`,
-    );
-    missingZer.lines.forEach((l, i) => l && out.push(`   ${at(i)}: ${l.text}`));
-  }
   return out.join("\n");
 }
 
@@ -81,6 +71,7 @@ export function islahText(engine: Engine, r: IslahResult, n: number): string {
     const ties = c.ties.map((t) => [...new Set(t.map((p) => word(p.word)))].join(" + "));
     return [
       `   ${i + 1}. ${name} (${c.metreId}): ${c.edits === 0 ? "fits" : `${c.edits} edit(s)`}`,
+      ...(c.impliedIzafat ? [`      with izafat not typed: ${c.impliedIzafat.text}`] : []),
       ...c.deviations.map((d) => `      ${word(d.word)}: ${d.message.en}`),
       ...(ties.length === 0 ? [] : [`      or the same in: ${ties.join(", ")}`]),
     ];
