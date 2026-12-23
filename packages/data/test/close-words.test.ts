@@ -129,6 +129,19 @@ describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
     expect(alone(line, { metre })).toEqual([]);
   });
 
+  // تحھے is guessed: the line fits some metres by a likely guess of it, others not.
+  test("only the metres the line is sure to fit are named", () => {
+    const [x] = alone("دلِ ناڈاں تحھے ہوا کیا ہے");
+    const unsure = engine
+      .scanLine(x?.text ?? "")
+      .matches.map((m) => m.metreId)
+      .filter((metre) => engine.scanLine(x?.text ?? "", { metre }).level === "notSure");
+    expect(unsure.length).toBeGreaterThan(0);
+    expect(x?.metreIds.length).toBeGreaterThan(0);
+    for (const metre of x?.metreIds ?? [])
+      expect(engine.scanLine(x?.text ?? "", { metre }).level).toBe("fits");
+  });
+
   test("nothing in the parity profile, which has no islah", () => {
     expect(alone("ہم ہیں مستاق اور وہ بیزار", { profile: "parity" })).toEqual([]);
   });

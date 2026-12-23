@@ -1013,7 +1013,11 @@ export function createEngine(
           .filter((f) => !words.includes(f.word))
           .map((f) => (f.word > first ? { ...f, word: f.word - words.length + 1 } : f));
         const r = scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, kept);
-        const matches = r.level === "fits" ? (r.matches ?? []).filter(held) : [];
+        // Each metre must be sure of itself: the line's level may rest on another.
+        const guessed = guesses(r.words ?? [], new Set(kept.map((f) => f.word)));
+        const sure = (m: MetreMatchResult): boolean =>
+          surePath(r.words ?? [], guessed, m.path, c.costs.lookup.model);
+        const matches = (r.matches ?? []).filter((m) => held(m) && sure(m));
         const cost = matches[0]?.cost;
         if (cost === undefined) return [];
         const metreIds = matches.map((m) => m.metreId);
