@@ -275,7 +275,7 @@ describe("R-ISL-020: a poem with no metre, and the line's neighbours", () => {
 describe("BM-ACC-05: lines broken on purpose", () => {
   test("R-ISL-030: the broken word is among the words named on most lines", () => {
     const s = scoreIslah(engine, generated);
-    // Measured at 94.8% on the full set (docs/evidence/generated-corpora.md).
+    // Measured at 91.6% on the full set (docs/evidence/generated-corpora.md).
     // FR-ISL-04 asks for 90%.
     expect(s.among / s.lines).toBeGreaterThanOrEqual(0.9);
     expect(s.named / s.words).toBeLessThan(0.5);

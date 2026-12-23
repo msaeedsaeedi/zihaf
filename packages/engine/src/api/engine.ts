@@ -940,12 +940,17 @@ export function createEngine(
     const nearest = (family?: string): Candidate[] => {
       const t = traceLine(line.input, c, family, own);
       if (!t) return [];
-      const on = (lattice: ImprovedTrace["lattice"], budget: number): Candidate[] =>
+      const on = (
+        lattice: ImprovedTrace["lattice"],
+        budget: number,
+        only?: ReadonlySet<string>,
+      ): Candidate[] =>
         nearestMetres({
           ...t,
           lattice,
           costs: c.costs,
           budget,
+          ...(only && { only }),
           reading: (metre, form, path, read) => {
             const variant = VARIANT[form] ?? "base";
             const n = line.words.length;
@@ -969,10 +974,7 @@ export function createEngine(
       if (supplied.size === 0) return found;
       const order = new Map(t.catalogue.metres.map((m, i) => [m.id, i]));
       const at = (x: Candidate): number => order.get(x.metreId) ?? 0;
-      return [
-        ...on(t.lattice, 0).filter((x) => supplied.has(x.metreId)),
-        ...found.filter((x) => !supplied.has(x.metreId)),
-      ]
+      return [...on(t.lattice, 0, supplied), ...found.filter((x) => !supplied.has(x.metreId))]
         .sort((a, b) => a.cost - b.cost || at(a) - at(b))
         .slice(0, MAX_CANDIDATES);
     };

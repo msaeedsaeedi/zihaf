@@ -245,6 +245,31 @@ describe("R-CRW-012: in a poem", () => {
     }
   });
 
+  test("R-CRW-012, R-ISL-010: islah leaves out no metre the scan fits with one", () => {
+    // Its cheapest reading as typed or with more izafats can fill the list first.
+    const long = "جلوہ گل نے کیا تھا واں چراغاں آب جو";
+    const bare = ghalib.flatMap((p) => p.lines.map((l) => unmarkLine(l).text));
+    let seen = 0;
+    for (const line of [long, ...bare.filter((_, i) => i % 20 === 0)]) {
+      const matches = engine.scanLine(line).matches.slice(0, 10);
+      const supplied = matches.filter((m) => m.impliedIzafat !== null);
+      if (supplied.length === 0) continue;
+      const got = engine.islah([line], 0).candidates;
+      for (const m of supplied) {
+        const c = got.find((x) => x.metreId === m.metreId);
+        expect([line, m.metreId, c?.cost, c?.edits, c?.impliedIzafat]).toEqual([
+          line,
+          m.metreId,
+          m.cost,
+          0,
+          m.impliedIzafat,
+        ]);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(50);
+  }, 30_000);
+
   test("R-CRW-012: no Hindi or zamzama metre is read with one, and none is lost by it", () => {
     let hindi = 0;
     for (const { lines } of ghalib)
