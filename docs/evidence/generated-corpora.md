@@ -1,6 +1,6 @@
 # Generated corpora
 
-Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at d896da2; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
+Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at bd3a681; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
 
 - **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.
 - **Metamorphic:** an in-metre line (tiled, or a development line in its poem's metre) with its words given extra or doubled spaces, a ZWNJ at the end of each word, or diacritics from the reading the engine chose, keeps its verdict (level and set of metres), or the intended metre among its matches for diacritics (R-TOK-010, R-NRM-040).
@@ -18,12 +18,12 @@ The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broke
 | Lines | Count | Word first | Word named | Words named | Metre first | Metre in top 3 | Metre in top 3, lines that fit no metre |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | Generated | 1540 | 69.9% | 91.6% | 1.8 of 6.8 | 25.6% | 54.5% | 66.7% (1022) |
-| Ghalib | 1574 | 66.3% | 91.0% | 2.0 of 8.2 | 22.7% | 52.7% | 70.9% (886) |
-| Ghalib, with the guesser | 1574 | 66.1% | 90.8% | 2.0 of 8.2 | 22.4% | 52.4% | 70.6% (839) |
+| Ghalib | 1698 | 65.9% | 91.0% | 1.9 of 8.2 | 24.0% | 53.4% | 70.1% (987) |
+| Ghalib, with the guesser | 1698 | 65.8% | 90.9% | 1.9 of 8.2 | 23.9% | 53.2% | 69.8% (944) |
 
-**In the poem.** The same 1574 Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for 97.3% of them, clear and of another for 6, and not settled for 36, where the result is hedged. The true metre is in the first three listed on 97.6% of all 1574 (FR-ISL-01 asks for 95%). Over all 1574, a hedged line counting as a miss, the broken word is among the words named on 85.3% and first on 62.6%; 1.9 words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.
+**In the poem.** The same 1698 Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for 97.5% of them, clear and of another for 6, and not settled for 36, where the result is hedged. The true metre is in the first three listed on 98.0% of all 1698 (FR-ISL-01 asks for 95%). Over all 1698, a hedged line counting as a miss, the broken word is among the words named on 86.4% and first on 63.0%; 1.9 words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.
 
-**In a sher.** 1572 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 88.8% of them. The first metre listed is of the true family on 80.4%, and the words its fixes name include the broken one on 76.6%. Without the other misra the figures are 24.2% and 32.9%.
+**In a sher.** 1696 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 92.3% of them. The first metre listed is of the true family on 86.0%, and the words its fixes name include the broken one on 80.8%. Without the other misra the figures are 25.7% and 34.8%.
 
 **What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain 47.2% of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about 85.8% of them (`wordBound`, `packages/data/src/generated/islah.ts`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.
 
@@ -33,12 +33,12 @@ Islah gives, for a word the lexicon lacks, the close words with which the line f
 
 | Slip | Wrong dots | Same sound |
 |---|--:|--:|
-| It makes a word of the lexicon or one derived from it, not questioned | 390 of 1778 (21.9%) | 172 of 1778 (9.7%) |
-| It makes an unknown word: the line still fits | 1354 of 1388 (97.6%) | 1462 of 1606 (91.0%) |
-| It makes an unknown word: the right word is given | 1296 of 1388 (93.4%) | 1498 of 1606 (93.3%) |
-| It makes an unknown word: it is the only word given | 918 of 1388 (66.1%) | 1265 of 1606 (78.8%) |
+| It makes a word of the lexicon or one derived from it, not questioned | 450 of 1784 (25.2%) | 183 of 1785 (10.3%) |
+| It makes an unknown word: the line still fits | 1293 of 1334 (96.9%) | 1443 of 1602 (90.1%) |
+| It makes an unknown word: the right word is given | 1227 of 1334 (92.0%) | 1463 of 1602 (91.3%) |
+| It makes an unknown word: it is the only word given | 936 of 1334 (70.2%) | 1267 of 1602 (79.1%) |
 
-Of the 1786 lines as written, 301 of 1786 (16.9%) have a word the lexicon lacks, and a close word is given on 136 of 1786 (7.6%), though nothing is wrong. So the note says only that the word is not in the lexicon, and never that it is a typo.
+Of the 1792 lines as written, 171 of 1792 (9.5%) have a word the lexicon lacks, and a close word is given on 52 of 1792 (2.9%), though nothing is wrong. So the note says only that the word is not in the lexicon, and never that it is a typo.
 
 ## Words that can be cut in two (R-LEX-030)
 
@@ -46,9 +46,9 @@ Ghalib's labelled development lines, each changed in one place so that a word ou
 
 | Change | Lines | Right metre among the matches | Right metre first |
 |---|--:|--:|--:|
-| Two words typed as one | 2094 | 93.8% | 89.2% |
+| Two words typed as one | 2094 | 93.7% | 89.2% |
 | A letter with the wrong dots | 1365 | 94.4% | 88.4% |
-| A letter of the same sound | 908 | 86.5% | 78.2% |
+| A letter of the same sound | 908 | 86.0% | 77.9% |
 
 ## Izafat with no mark typed (R-CRW-012)
 
@@ -56,16 +56,16 @@ Ghalib's 168 labelled development ghazals, as typed and with every typed izafat 
 
 | Case | Without the rule | With it |
 |---|--:|--:|
-| Marks off: a line's first metre is right | 1345 of 2160 (62.3%) | 1834 of 2160 (84.9%) |
-| Marks off: a ghazal's metre is right | 105 of 168 (62.5%) | 160 of 168 (95.2%) |
+| Marks off: a line's first metre is right | 1343 of 2160 (62.2%) | 1832 of 2160 (84.8%) |
+| Marks off: a ghazal's metre is right | 104 of 168 (61.9%) | 159 of 168 (94.6%) |
 | Marks off: a ghazal is given a wrong metre | 3 of 168 (1.8%) | 1 of 168 (0.6%) |
-| As typed: a line's first metre is right | 1987 of 2160 (92.0%) | 2010 of 2160 (93.1%) |
+| As typed: a line's first metre is right | 1986 of 2160 (91.9%) | 2009 of 2160 (93.0%) |
 | As typed: a ghazal's metre is right | 166 of 168 (98.8%) | 167 of 168 (99.4%) |
-| A line with a broken word, marks as typed, still in its metre | 25 of 1574 (1.6%) | 33 of 1574 (2.1%) |
+| A line with a broken word, marks as typed, still in its metre | 21 of 1698 (1.2%) | 31 of 1698 (1.8%) |
 
 Of the 726 izafats supplied in the right metre with the marks off, 681 of 726 (93.8%) stand where a mark had been. Some of the others are izafats the text does not mark.
 
-The rule could give one metre to lines that share none. Of 400 groups of 2 lines from different places, 36 are given a metre with the marks off and the rule on, and 41 with the marks typed and no rule. Of 400 groups of 4 lines from different places, 45 are given a metre with the marks off and the rule on, and 49 with the marks typed and no rule. Of 400 groups of 8 lines from different places, 7 are given a metre with the marks off and the rule on, and 9 with the marks typed and no rule.
+The rule could give one metre to lines that share none. Of 400 groups of 2 lines from different places, 36 are given a metre with the marks off and the rule on, and 41 with the marks typed and no rule. Of 400 groups of 4 lines from different places, 41 are given a metre with the marks off and the rule on, and 48 with the marks typed and no rule. Of 400 groups of 8 lines from different places, 7 are given a metre with the marks off and the rule on, and 9 with the marks typed and no rule.
 
 ## Metamorphic checks (BM-ACC-08)
 
@@ -74,7 +74,7 @@ Lines the engine places in their metre are changed in ways that should not chang
 | Profile | Lines in their metre | Whitespace kept | ZWNJ kept | Metre kept with diacritics | Words given diacritics |
 |---|--:|--:|--:|--:|--:|
 | parity | 4660 of 5150 | 4660 of 4660 (100.0%) | 4660 of 4660 (100.0%) | 4451 of 4451 (100.0%) | 14863 of 35274 |
-| improved | 4844 of 5430 | 4844 of 4844 (100.0%) | 4844 of 4844 (100.0%) | 4682 of 4682 (100.0%) | 16988 of 36265 |
+| improved | 4968 of 5430 | 4968 of 4968 (100.0%) | 4968 of 4968 (100.0%) | 4787 of 4787 (100.0%) | 17238 of 37282 |
 
 A line that is not in its metre to begin with is left out, since it has no verdict to keep. A word gets no diacritics when its reading has none that spell the word's own letters, or when it is in izafat; a line where no word gets any has no diacritic variant.
 

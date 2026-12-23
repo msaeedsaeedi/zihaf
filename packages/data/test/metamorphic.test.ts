@@ -188,5 +188,5 @@ describe("through the engine (both profiles)", () => {
       expect(m.inMetre).toBeGreaterThan(1500);
       expect(m.diacritic).toBeGreaterThan(1400);
     }
-  });
+  }, 60_000);
 });

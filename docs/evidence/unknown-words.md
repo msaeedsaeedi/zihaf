@@ -16,13 +16,13 @@ Test words (4,402; looked at once the model was settled):
 | Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.3% | 45.3% |
 | **Model (R-G2P-001)** | 70.8% | 90.8% | 94.9% |
 
-Of these, the 3,216 that the rest of the lookup does not read (derivation, compound split), so only the model would:
+Of these, the 3,158 that the rest of the lookup does not read (derivation, compound split), so only the model would:
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
-| Legacy letter counts (R-G2P-900) | 40.9% | 40.9% | 40.9% |
-| Legacy chain (derivation, letter counts, split, `---`) | 43.9% | 44.0% | 44.1% |
-| **Model (R-G2P-001)** | 70.9% | 90.9% | 95.0% |
+| Legacy letter counts (R-G2P-900) | 40.3% | 40.3% | 40.3% |
+| Legacy chain (derivation, letter counts, split, `---`) | 43.4% | 43.5% | 43.5% |
+| **Model (R-G2P-001)** | 70.7% | 90.7% | 95.0% |
 
 Validation words (4,353; the order and alignment were chosen on them):
 
@@ -46,11 +46,11 @@ Development lines in the improved profile with at least one word only the model 
 
 | Corpus | Lines | ≤ 0 | ≤ 1 | ≤ 2 | ≤ 3 | any |
 |---|--:|--:|--:|--:|--:|--:|
-| spot-check | 7 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| ghalib | 419 | 78.3% | 90.0% | 93.1% | 95.7% | 98.1% |
-| differential | 4,060 | 69.4% | 87.5% | 91.2% | 92.7% | 96.2% |
-| broken | 125 | 24.0% | 28.8% | 30.4% | 35.2% | 53.6% |
+| spot-check | 1 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| ghalib | 260 | 73.8% | 86.9% | 91.5% | 93.5% | 96.5% |
+| differential | 2,666 | 69.9% | 85.2% | 88.8% | 90.7% | 95.1% |
+| broken | 82 | 25.6% | 30.5% | 32.9% | 35.4% | 52.4% |
 
-Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 376. Her metre is among the fits for 69.1% (≤ 0), 77.1% (≤ 1), 80.1% (≤ 2), 83.2% (≤ 3), 86.4% (any).
+Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 229. Her metre is among the fits for 61.1% (≤ 0), 70.7% (≤ 1), 74.7% (≤ 2), 77.3% (≤ 3), 81.2% (any).
 
 A line is *fits* when some metre needs no guess above 2 bits, *not sure* when every fit does, and *not checked* when nothing fits: the guesses may all be wrong (R-RNK-040). The limit was chosen on this table, so the shares are not a held-out result.

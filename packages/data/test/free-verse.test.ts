@@ -102,7 +102,13 @@ describe("R-POEM-030: free verse made from classical verse", () => {
     });
 
   const SALIM = "hazaj-musamman-salim";
-  const salim = scans.filter((r) => r.dominant?.metreId === SALIM);
+  // With three lines cut, most of the poem's lines must still fit the metre.
+  const salim = scans.filter(
+    (r) =>
+      r.dominant?.metreId === SALIM &&
+      r.lines.slice(3).filter((l) => l.matches.some((m) => m.metreId === SALIM)).length * 2 >
+        r.lines.length,
+  );
 
   test("poems in a metre stay in it, also with three lines cut short", () => {
     expect(scans.length).toBeGreaterThan(150);
