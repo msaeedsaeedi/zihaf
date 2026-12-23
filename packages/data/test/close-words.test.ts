@@ -75,15 +75,17 @@ describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
   // Ghalib 20, as the corpus types it: بنے is sound and only missing from the
   // lexicon, and نا صح is ناصح in two.
   test("every word that fits is given, and none that does not", () => {
-    const line = "یہ کہاں کی دوستی ہے کہ بنے ہیں دوست نا صح";
+    const line = "یہ کہاں کی دوستی ہے کہ ببی ہیں دوست نا صح";
     const metre = "ramal-musamman-mashkul";
     expect(new Set(brief(alone(line, { metre })).map(String))).toEqual(
-      new Set(["6,تنے", "6,بٹے", "9,10,ناصح"]),
+      new Set(["6,نبی", "6,بٹی", "6,بنی", "9,10,ناصح"]),
     );
-    // پنے is in the lexicon and spelt alike, but not of the metre's weights.
-    expect(rows.some((r) => r.key === "پنے")).toBe(true);
-    const other = engine.scanLine(line.replace("بنے", "پنے"), { metre });
+    // بتی is in the lexicon and spelt alike, but not of the metre's weights.
+    expect(rows.some((r) => r.key === "بتی")).toBe(true);
+    const other = engine.scanLine(line.replace("ببی", "بتی"), { metre });
     expect(other.level).not.toBe("fits");
+    // بنے, a form of بنا, is not unknown (R-LEX-025).
+    expect(brief(alone(line.replace("ببی", "بنے"), { metre }))).toEqual([[[9, 10], "ناصح"]]);
   });
 
   // مشتاک can be cut as مشت + اک, of other weights than مشتاق.
