@@ -271,7 +271,7 @@ function fromDerivation(view: Lexicon, key: string, costs: LookupCosts): LookupR
   return out;
 }
 
-/** Words in ـے that are interjections and no form of a noun (Platts §248). */
+/** Words in ـے that are interjections, no form of a noun or a verb (Platts §248). */
 const UNINFLECTED: ReadonlySet<string> = new Set(["ارے"]);
 
 /**
@@ -315,6 +315,143 @@ function fromInflection(
     if (out.length > 0) return out;
   }
   return [];
+}
+
+/**
+ * The endings of R-LEX-026, a longer one before any it ends in, each with the
+ * weights it adds. `polite` marks those that a root in a consonant may also
+ * take one short less (کہیے `=x`), as the lexicon has it in its rows for کہیے
+ * and کیجیے.
+ */
+interface VerbEnding {
+  readonly end: string;
+  readonly adds: readonly string[];
+  readonly polite?: true;
+}
+const endings = (adds: readonly string[], ends: string): VerbEnding[] =>
+  ends.split(" ").map((end) => ({ end, adds }));
+
+/** After a consonant, which joins the ending: مل, ملے (Platts §165, §174, §176, §178, §183). */
+const AFTER_CONSONANT: readonly VerbEnding[] = [
+  ...endings(["-x"], "یئے ئیے یئو ئیو یے ئے یو ئو").map((e) => ({ ...e, polite: true as const })),
+  ...endings(["x"], "یں وں ے ی ا و"),
+  { end: "", adds: [""] },
+];
+
+/** After ا or و, with ی, و or a hamza between (Platts §165, §178, §184). */
+const AFTER_VOWEL: readonly VerbEnding[] = [
+  ...endings(["-x"], "یئے ئیے یئو ئیو یو"),
+  ...endings(["-x", "x"], "یے"),
+  ...endings(["x"], "ئیں ویں ؤں ئے ئی وے یا ؤ ے"),
+  { end: "", adds: [""] },
+];
+
+/** The forms Platts lists as irregular: the infinitive, the changed root, its endings. */
+const IRREGULAR: ReadonlyMap<string, { readonly of: string; readonly weights: readonly string[] }> =
+  new Map(
+    (
+      [
+        // Participles, §165 (3) and §166; those of ہونا and مرنا as the lexicon weighs ہوئے.
+        ["کرنا", "ک", "یا یے ئے یئے", ["-x"]],
+        ["دینا", "د", "یا یے ئے یئے", ["-x"]],
+        ["لینا", "ل", "یا یے ئے یئے", ["-x"]],
+        ["پینا", "پ", "یا یے ئے یئے", ["-x"]],
+        ["جینا", "ج", "یا یے ئے یئے", ["-x"]],
+        ["سینا", "س", "یا یے ئے یئے", ["-x"]],
+        ["جانا", "گ", "یا ئے ئی ئیں", ["-x"]],
+        ["ہونا", "ہو", "ا ے ئے ئی ئیں", ["-x"]],
+        ["مرنا", "مو", "ا ے ئے ئی ئیں", ["-x"]],
+        ["کرنا", "ک", "ی یں", ["x"]],
+        // دینا and لینا drop their vowel, §175 and §184 (2).
+        ["دینا", "د", "ی یں و وں", ["x"]],
+        ["لینا", "ل", "ی یں و وں", ["x"]],
+        ["دینا", "دی", "وے ویں", ["=x"]],
+        ["لینا", "لی", "وے ویں", ["=x"]],
+        // Polite forms with ج, §177 and §178.
+        ...(
+          [
+            ["کرنا", "کیج"],
+            ["دینا", "دیج"],
+            ["لینا", "لیج"],
+            ["پینا", "پیج"],
+            ["ہونا", "ہوج"],
+            ["مرنا", "موج"],
+          ] as const
+        ).flatMap(
+          ([of, root]) =>
+            [
+              [of, root, "یے ئے یئے یو ئو یئو", ["=-x", "=x"]],
+              [of, root, "ے و", ["=x"]],
+            ] as const,
+        ),
+      ] as readonly (readonly [string, string, string, readonly string[]])[]
+    ).flatMap(([of, root, ends, weights]) =>
+      ends.split(" ").map((end) => [root + end, { of, weights }] as const),
+    ),
+  );
+
+/** Shortest root that R-LEX-026 takes, in letters; آ, of آنا, is one. */
+const MIN_ROOT = 2;
+
+/** The weights of a form: the root's, with its last consonant moved to the ending. */
+function verbWeights(root: string, e: VerbEnding, vowel: boolean): string[] {
+  if (e.end === "") return [vowel ? root.replace(/=$/u, "x") : root];
+  if (vowel) return e.adds.map((a) => root + a);
+  // نکل `-=` is نکلا `=x`, its second vowel dropped (Platts §165).
+  const open = /[^-]-+$/u.test(root)
+    ? root.replace(/-+$/u, "")
+    : root.endsWith("-=")
+      ? `${root.slice(0, -2)}=`
+      : root.replace(/=$/u, "-");
+  const out = e.adds.map((a) => open + a);
+  return e.polite ? [...out, `${root.replace(/--$/u, "-")}x`] : out;
+}
+
+/**
+ * R-LEX-026: a verb form from the root of an infinitive in ـنا that the
+ * lexicon has: ملے from ملنا, چاہیے from چاہنا.
+ */
+function fromVerb(
+  lex: Lexicon,
+  key: string,
+  sw: LookupSwitches,
+  costs: LookupCosts,
+): LookupReading[] {
+  if (UNINFLECTED.has(key)) return [];
+  const out: LookupReading[] = [];
+  const add = (base: LookupReading, weight: string): void => {
+    if (out.some((x) => x.weight === weight)) return;
+    out.push({
+      ...base,
+      weight,
+      source: "derived",
+      rules: [...base.rules, "R-LEX-026"],
+      cost: base.cost + costs.derived,
+      syllables: null,
+    });
+  };
+  const irregular = IRREGULAR.get(key);
+  if (irregular !== undefined) {
+    const [base] = fromLexicon(lex, irregular.of, sw, costs);
+    if (base) for (const w of irregular.weights) add(base, w);
+    return out;
+  }
+  for (const vowel of [true, false])
+    for (const e of vowel ? AFTER_VOWEL : AFTER_CONSONANT) {
+      if (!key.endsWith(e.end)) continue;
+      const root = key.slice(0, key.length - e.end.length);
+      if (root.length < MIN_ROOT && root !== "آ") continue;
+      // Roots in ی are in the irregular list.
+      if (/[یے]$/u.test(root) || /[اآو]$/u.test(root) !== vowel) continue;
+      const infinitive = `${root}نا`;
+      if (lex.find(infinitive) < 0) continue;
+      for (const r of fromLexicon(lex, infinitive, sw, costs))
+        // The last syllable is نا itself.
+        if (/.[x=]$/u.test(r.weight))
+          for (const w of verbWeights(r.weight.slice(0, -1), e, vowel)) add(r, w);
+      if (out.length > 0) return out;
+    }
+  return out;
 }
 
 /** Shortest part of a compound split, in letters. */
@@ -382,8 +519,12 @@ function readingsOf(
   if (sw.derived) {
     const d = fromDerivation(view, word.key, costs);
     if (d.length > 0) return d;
-    const inflected = fromInflection(lex, word.key, sw, costs);
-    if (inflected.length > 0) return inflected;
+    // A form can be of a verb and of a word in ـا: ملیے of ملنا and of ملیا.
+    const verb = fromVerb(lex, word.key, sw, costs);
+    const inflected = fromInflection(lex, word.key, sw, costs).filter(
+      (r) => !verb.some((v) => v.weight === r.weight),
+    );
+    if (verb.length + inflected.length > 0) return [...verb, ...inflected];
   }
   return sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : [];
 }

@@ -59,7 +59,7 @@ describe("R-LEX-025: ـا and silent ـہ change to ـے, and ـا to ـی", () 
   });
 
   test("a word in ـا of Persian or Arabic origin only does not change (Platts §41, §45)", () => {
-    // The lexicon has ملا as Arabic alone (#235).
+    // The lexicon has ملا as Arabic alone; ملے is from ملنا (R-LEX-026).
     expect([has("ملے"), has("ملا")]).toEqual([false, true]);
     expect(byRule("ملے")).toEqual([]);
   });
@@ -81,7 +81,8 @@ describe("R-LEX-025: ـا and silent ـہ change to ـے, and ـا to ـی", () 
 
   test("کیے is from کیا, did, and not from کیا, what, whose own form is کاہے", () => {
     expect(new Set(look("کیا").map((r) => r.weight.length))).toEqual(new Set([1, 2]));
-    expect(byRule("کیے").map((r) => r.weight)).toEqual(["-x"]);
+    // R-LEX-026 gives `-x` too, from کرنا; from "what" it would also be `x`.
+    expect(look("کیے").map((r) => r.weight)).toEqual(["-x"]);
   });
 
   test("a word with a row, or that the older derivation reads, keeps its reading", () => {
@@ -116,7 +117,9 @@ describe("R-LEX-025: ـا and silent ـہ change to ـے, and ـا to ـی", () 
         readings: (k) => (k === key ? [] : built.readings(k)),
         keyList: () => built.keyList(),
       };
-      const got = byRule(key, lex);
+      if (!has(`${key.slice(0, -1)}ا`) && !(end === "ے" && has(`${key.slice(0, -1)}ہ`))) continue;
+      // A verb's form has its weight from R-LEX-026 first, and once only.
+      const got = look(key, {}, lex).filter((r) => /R-LEX-02[56]/.test(r.rules.join()));
       if (got.length === 0) continue;
       tally[1]++;
       if (got.some((g) => own.some((o) => agree(g.weight, o.weight)))) tally[0]++;

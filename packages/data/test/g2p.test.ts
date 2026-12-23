@@ -398,14 +398,14 @@ describe("R-G2P-001: the improved profile", () => {
   });
 
   test("R-RNK-040: a fit only on an unlikely guess is not sure, unless the user chose it", () => {
-    // Ghalib 34:82:6. It fits only with دیجئے as `=x`, which the model ranks low.
-    const line = "کہ دیجئے آئینۂ انتظار کو پرداز";
+    // Ghalib 35:94. It fits only with بحر as `=-`, which the model ranks low.
+    const line = "شورِ جولاں تھا کنارِ بحر پر کس کا کہ آج";
     const r = engine.scanLine(line);
     expect(r.level).toBe("notSure");
-    const reading = r.matches[0]?.path?.[1] ?? -1;
-    expect(r.words[1]?.readings[reading]?.weights).toBe("=x");
-    expect((r.words[1]?.readings[reading]?.cost ?? 0) - 1).toBeGreaterThan(SURE_GUESS);
-    expect(engine.scanLine(line, {}, [{ word: 1, reading }]).level).toBe("fits");
+    const reading = r.matches[0]?.path?.[4] ?? -1;
+    expect(r.words[4]?.readings[reading]?.weights).toBe("=-");
+    expect((r.words[4]?.readings[reading]?.cost ?? 0) - 1).toBeGreaterThan(SURE_GUESS);
+    expect(engine.scanLine(line, {}, [{ word: 4, reading }]).level).toBe("fits");
   });
 
   test("R-WGT-070: a typed shadda is found after letters the key folds", () => {
