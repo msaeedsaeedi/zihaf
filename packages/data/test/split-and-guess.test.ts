@@ -122,7 +122,7 @@ describe("R-RNK-040: a line with a word cut in two", () => {
     expect(scan("ہم ہیں مشتاک اور وہ بیزار", { lookupModel: false }).level).toBe("noFit");
   });
 
-  test("two words typed as one still fit by the split, and that is sure at any cost", () => {
+  test("two words typed as one still fit by the split", () => {
     const r = scan("یا الٰہی یہماجرا کیا ہے");
     expect(r.level).toBe("fits");
     const word = r.words.findIndex((w) => w.key === "یہماجرا");
@@ -141,6 +141,12 @@ describe("R-RNK-040: a line with a word cut in two", () => {
     expect([word?.source, word?.cost]).toEqual(["compound", 6]);
     expect(r.words[1]?.confidence).toBe("model");
     expect(r.level).toBe("fits");
+    // Ghalib 34:82:6 fits only with an unlikely guess of دیجئے, no dearer than that split.
+    const g = engine.scanLine("کہ دیجئے آئینۂ انتظار کو پرداز");
+    const guess = g.words[1]?.readings[g.matches[0]?.path?.[1] ?? -1];
+    expect(guess?.source).toBe("g2p");
+    expect(guess?.cost).toBeLessThanOrEqual(6);
+    expect(g.level).toBe("notSure");
   });
 
   test("a misfit is not checked: the word's weights are not known", () => {

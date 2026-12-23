@@ -391,9 +391,18 @@ describe("R-G2P-001: the improved profile", () => {
     const r = engine.scanLine(prose);
     expect(r.level).toBe("notChecked");
     expect(r.matches).toEqual([]);
-    expect(r.diagnostics.map((d) => d.code)).toEqual(["lex.guessed_word", "lex.guess_unfit"]);
-    const word = r.words.findIndex((w) => w.surface === UNKNOWN);
-    expect(engine.scanLine(prose, {}, [{ word, reading: 0 }]).level).toBe("noFit");
+    // والے, not in the lexicon either, can be cut in two and is guessed too (R-LEX-030).
+    expect(r.diagnostics.map((d) => d.code)).toEqual([
+      "lex.guessed_word",
+      "lex.guessed_word",
+      "lex.guess_unfit",
+    ]);
+    const fixed = [UNKNOWN, "والے"].map((k) => ({
+      word: r.words.findIndex((w) => w.surface === k),
+      reading: 0,
+    }));
+    expect(engine.scanLine(prose, {}, fixed.slice(0, 1)).level).toBe("notChecked");
+    expect(engine.scanLine(prose, {}, fixed).level).toBe("noFit");
   });
 
   test("R-RNK-040: a fit only on an unlikely guess is not sure, unless the user chose it", () => {

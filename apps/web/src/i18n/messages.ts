@@ -284,7 +284,7 @@ const en: Record<MessageKey, string> = {
   "word.readings": "Readings",
   "word.auto": "Automatic",
   "word.ambiguous": "This word has more than one reading. A diacritic also chooses one.",
-  "word.guessed": "This word is not in the lexicon. Its weights are guessed from its letters.",
+  "word.guessed": "This word is not in the lexicon. Its weights are a guess.",
   "cell.byRule": "Letters shared out by rule",
   "word.byRule":
     "The lexicon has no syllable split for this word. Its letters are shared out by rule, to fit the weights, so the split may be wrong.",

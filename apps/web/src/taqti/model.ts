@@ -110,7 +110,7 @@ export interface GridWord {
   /** The reading the match used, and how many the word has. */
   readonly reading: number;
   readonly readings: number;
-  /** Its weights are guessed from its letters (FR-TAQ-07, R-G2P-001). */
+  /** Not in the lexicon, so its weights are a guess (FR-TAQ-07, R-G2P-001, R-LEX-030). */
   readonly guessed: boolean;
 }
 
