@@ -1,6 +1,6 @@
 # Generated corpora
 
-Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at 1687b98; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
+Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at d896da2; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
 
 - **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.
 - **Metamorphic:** an in-metre line (tiled, or a development line in its poem's metre) with its words given extra or doubled spaces, a ZWNJ at the end of each word, or diacritics from the reading the engine chose, keeps its verdict (level and set of metres), or the intended metre among its matches for diacritics (R-TOK-010, R-NRM-040).
@@ -23,7 +23,7 @@ The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broke
 
 **In the poem.** The same 1574 Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for 97.3% of them, clear and of another for 6, and not settled for 36, where the result is hedged. The true metre is in the first three listed on 97.6% of all 1574 (FR-ISL-01 asks for 95%). Over all 1574, a hedged line counting as a miss, the broken word is among the words named on 85.3% and first on 62.6%; 1.9 words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.
 
-**In a sher.** 1572 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 88.7% of them. The first metre listed is of the true family on 80.4%, and the words its fixes name include the broken one on 76.6%. Without the other misra the figures are 24.2% and 32.9%.
+**In a sher.** 1572 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 88.8% of them. The first metre listed is of the true family on 80.4%, and the words its fixes name include the broken one on 76.6%. Without the other misra the figures are 24.2% and 32.9%.
 
 **What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain 47.2% of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about 85.8% of them (`wordBound`, `packages/data/src/generated/islah.ts`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.
 
@@ -48,7 +48,7 @@ Ghalib's labelled development lines, each changed in one place so that a word ou
 |---|--:|--:|--:|
 | Two words typed as one | 2094 | 93.8% | 89.2% |
 | A letter with the wrong dots | 1365 | 94.4% | 88.4% |
-| A letter of the same sound | 908 | 86.5% | 78.1% |
+| A letter of the same sound | 908 | 86.5% | 78.2% |
 
 ## Izafat with no mark typed (R-CRW-012)
 
