@@ -34,7 +34,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-05 | Catalogue compiler, matcher | Catalogue artefact; bit-parallel matcher ([§@sec-matcher]) that agrees with the reference matcher; counters | DAT-03, ENG-04, ENG-14 | FR-TAQ-01/03 |
 | WP-ENG-06 | Hindi and zamzama | Automaton track; Mir lines pass, prose and broken lines fail | ENG-05 | FR-TAQ-09 |
 | WP-ENG-07 | Poem level | Dominant metre, outliers, rubai, free verse | ENG-05 | FR-TAQ-02/08/10 |
-| WP-ENG-08 | Islah | Error layers, alignment, deviations, ties, words spelt like an unknown one | ENG-05 | FR-ISL-01..04, FR-ISL-07 |
+| WP-ENG-08 | Islah | Error layers, alignment, deviations, ties, words close to an unknown one | ENG-05 | FR-ISL-01..04, FR-ISL-07 |
 | WP-ENG-09 | Cost learning | EM job for licence costs, reading priors and metre prior; improved profile | ENG-05, DAT-05 | ADR-008 |
 | WP-ENG-10 | Unknown-word model | Training; model artefact; BM-ACC-04; R-WGT-070 and R-WGT-080 in guessed words; guessed words marked in the result and the taqti view | ENG-02 | FR-TAQ-07 |
 | WP-ENG-11 | Explanations | Templates; bilingual output | ENG-08 | QR-12 |

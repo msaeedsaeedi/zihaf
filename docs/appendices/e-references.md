@@ -173,4 +173,7 @@ R60
 
 R61
 : Unicode Consortium. *Unicode Character Database*, `ArabicShaping.txt`, version 17.0.0. <https://www.unicode.org/Public/17.0.0/ucd/ArabicShaping.txt>
+
+R62
+: T. Naseem and S. Hussain. *Spelling Error Trends in Urdu*. Center for Research in Urdu Language Processing, FAST-NU, Lahore, 2007. <https://www.cle.org.pk/Publication/papers/2007/spelling_error_trends_in_urdu.pdf>
 :::

@@ -150,7 +150,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-ISL-010 | Edit operations and costs | proposed; built | §6 "Islah" | C3 |
 | R-ISL-020 | Target from the poem or a pinned metre; hedge a lone line | proposed; built | §6 "Islah" | – |
 | R-ISL-030 | Report every tied minimal fix | proposed; built | §6 "Islah" | – |
-| R-ISL-040 | Words spelt like one the lexicon lacks | proposed; built | §6 "Islah"; [@R61] | C2 |
+| R-ISL-040 | Words close to one the lexicon lacks | proposed; built | §6 "Islah"; [@R61], [@R62] | C2 |
 | R-ISL-050 | A missing izafat mark, as a hint | superseded by R-CRW-012 | handbook §3.2; §6 "Islah" | – |
 
 ### R-POEM: poem
@@ -1185,18 +1185,18 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Examples | A syllable missing between two words may be missing at the end of one or the start of the other: both are named. |
 | Tests | `packages/engine/test/align.test.ts`, `packages/data/test/islah.test.ts`; names contain `R-ISL-030`. |
 
-#### R-ISL-040 Words spelt like one the lexicon lacks
+#### R-ISL-040 Words close to one the lexicon lacks
 
 | Field | Content |
 |---|---|
 | Status | proposed; built (WP-ENG-08) |
 | Profiles | improved |
-| Source | §6 "Typo or metre error"; the joining groups of the Unicode Character Database [@R61] for which letters differ only in dots or a small mark. |
-| Statement | For a word the lexicon lacks, islah gives the words of the lexicon spelt alike with which the line fits. It does not say that the word is a typo: often it is sound and only missing from the lexicon. |
-| Applies | A word whose every reading is a guess (R-G2P-001), or that has none; whether or not the line fits as typed, since the guess is often right about a mistyped word too. Not a word read by a rule (derived, compound), and not a line of free verse. A slip that makes another word of the lexicon is not questioned (#229). |
-| Effect | *Spelt alike*: one letter changed for another of its joining group; ی and ئ; within a word also ن, ی and ئ with the group of ب, and ف with ق, which have one shape there; or two typed words that are one word of the lexicon. A letter left out, added or out of place is not looked for, nor a word the lexicon has only by a rule (a derived plural); those are the slips missed in the measurement. One word is changed at a time, its marks kept. The line must then be *fits*, in a metre of the family it is held to (R-ISL-020), or of the families its other lines fit, or in any metre without either. `closeWords` gives every such word, by the cost of the line with it. |
+| Source | §6 "Typo or metre error"; the joining groups of the Unicode Character Database [@R61] for which letters differ only in dots or a small mark; Naseem and Hussain [@R62, p. 3] for the letters of one sound. |
+| Statement | For a word the lexicon lacks, islah gives the words of the lexicon close to it, in look or in sound, with which the line fits. It does not say that the word is a typo: often it is sound and only missing from the lexicon. |
+| Applies | A word whose every reading is a guess (R-G2P-001), or that has none; whether or not the line fits as typed, since the guess is often right about a mistyped word too. A word read only as two put together (R-LEX-030) counts as one the lexicon lacks, unless a ZWNJ parts the two. Not a derived word, and not a line of free verse. A slip that makes another word of the lexicon is not questioned (#229). |
+| Effect | *Close*: one letter changed for another of its joining group; for one of the same sound (ک ق; ت ط; ث س ص; ز ذ ض ظ; ا ع; ح ہ ھ); ی and ئ; within a word also ن, ی and ئ with the group of ب, and ف with ق, which have one shape there; or two typed words that are one word of the lexicon. A letter left out, added or out of place is not looked for, nor a word the lexicon has only by a rule (a derived plural); those were the slips missed when the first measurement was looked into. One word is changed at a time, its marks kept. The line must then be *fits*, in a metre of the family it is held to (R-ISL-020), or of the families its other lines fit, or in any metre without either. `closeWords` gives every such word, by the cost of the line with it. |
 | Cost | None. The candidates (R-ISL-010) do not change. |
-| Examples | مستاق in ہم ہیں مستاق اور وہ بیزار: مشتاق. مش تاق: the same. In دوست نا صح: ناصح. |
+| Examples | مستاق in ہم ہیں مستاق اور وہ بیزار: مشتاق. مشتاک, read as مشت and اک: the same. مش تاق: the same. In دوست نا صح: ناصح. |
 | Tests | `packages/data/test/close-words.test.ts`, `apps/cli/test/cli.test.ts`; names contain `R-ISL-040`. Measured in `docs/evidence/generated-corpora.md`, "Words the lexicon lacks". |
 
 #### R-ISL-050 A missing izafat mark
