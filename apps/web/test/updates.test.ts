@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   CHECK_EVERY_MS,
+  dataFirst,
   manifestHashes,
   newerArtefacts,
   type OfflineDeps,
@@ -12,6 +13,8 @@ import {
   takeUpdate,
   updateReady,
 } from "../src/offline/updates.ts";
+import type { Status } from "../src/engine/client.ts";
+import { createStore } from "../src/store.ts";
 import { fakeSite } from "./engine-fakes.ts";
 
 const A = { catalogue: "a".repeat(64), lexicon: "b".repeat(64), g2p: "d".repeat(64) };
@@ -300,5 +303,50 @@ describe("#145: applying the update, with the saved page served first", () => {
     const without = browser("none");
     await takeUpdate(null, without.env);
     expect(without.log).toEqual(["reload"]);
+  });
+});
+
+describe("#146: on a first visit the engine's data goes ahead of the offline copy", () => {
+  function page(state: Status["state"], loaded = false) {
+    const status = createStore<Status>({ state } as Status);
+    let load = (): void => {};
+    let open = false;
+    void dataFirst(status, loaded, (fn) => (load = fn)).then(() => (open = true));
+    return { status, load: () => load(), open: () => open };
+  }
+
+  test("it waits while the engine loads, and no longer", async () => {
+    const p = page("loading");
+    p.load();
+    await settle();
+    expect(p.open()).toBe(false);
+    p.status.value = { state: "loading", loaded: 1, total: 2 };
+    await settle();
+    expect(p.open()).toBe(false);
+    p.status.value = { state: "ready" } as Status;
+    await settle();
+    expect(p.open()).toBe(true);
+  });
+
+  test("an engine that failed does not hold it back", async () => {
+    const p = page("loading");
+    p.status.value = { state: "failed", message: "x" };
+    await settle();
+    expect(p.open()).toBe(true);
+  });
+
+  test("a page without the engine waits only for its own files", async () => {
+    const p = page("idle");
+    await settle();
+    expect(p.open()).toBe(false);
+    p.load();
+    await settle();
+    expect(p.open()).toBe(true);
+    const late = page("idle", true);
+    await settle();
+    expect(late.open()).toBe(true);
+    const done = page("ready");
+    await settle();
+    expect(done.open()).toBe(true);
   });
 });

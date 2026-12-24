@@ -4,7 +4,7 @@
 // cache files that change on every save. Nothing happens on import: the pages
 // are also rendered at build time, where there is no browser.
 import { engine } from "../engine/index.ts";
-import { type Offline, type Registration, startOffline, takeUpdate } from "./updates.ts";
+import { dataFirst, type Offline, type Registration, startOffline, takeUpdate } from "./updates.ts";
 
 let offline: Offline | null = null;
 
@@ -13,7 +13,14 @@ export function startOfflineUse(): void {
   const started = startOffline({
     register:
       import.meta.env.PROD && "serviceWorker" in navigator
-        ? () => navigator.serviceWorker.register("/sw.js") as Promise<Registration>
+        ? async () => {
+            // One that is installed already has the site's files.
+            if (navigator.serviceWorker.controller === null)
+              await dataFirst(engine.status, document.readyState === "complete", (fn) =>
+                addEventListener("load", fn, { once: true }),
+              );
+            return (await navigator.serviceWorker.register("/sw.js")) as Registration;
+          }
         : undefined,
     controlled: () => navigator.serviceWorker?.controller != null,
     fetchManifest: async () => {

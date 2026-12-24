@@ -5,7 +5,8 @@
 // the user: a quiet notice offers a reload, and the reload applies it. A
 // poet's screen does not change while they write.
 import type { ArtefactHashes } from "../engine/protocol.ts";
-import { createStore } from "../store.ts";
+import type { Status } from "../engine/client.ts";
+import { createStore, type Store } from "../store.ts";
 
 /** A new version is ready; the notice offers a reload. */
 export const updateReady = createStore(false);
@@ -117,6 +118,32 @@ export function startOffline(deps: OfflineDeps): Offline {
   void check();
   deps.every(() => void check(), CHECK_EVERY_MS);
   return { check, registration: () => reg };
+}
+
+/**
+ * Settles once the engine has its data, or has failed to get it, or, on a page
+ * that does not start it, once the page has loaded. The offline copy of the
+ * whole site is fetched after that: on a first visit the two would share the
+ * connection, and the first result would wait for pages nobody asked for.
+ */
+export function dataFirst(
+  engine: Store<Status>,
+  loaded: boolean,
+  onLoad: (fn: () => void) => void,
+): Promise<void> {
+  return new Promise((done) => {
+    const look = (pageLoaded: boolean): boolean => {
+      const { state } = engine.value;
+      const free = state === "ready" || state === "failed" || (state === "idle" && pageLoaded);
+      if (free) done();
+      return free;
+    };
+    if (look(loaded)) return;
+    const stop = engine.subscribe(() => {
+      if (look(false)) stop();
+    });
+    onLoad(() => look(true));
+  });
 }
 
 /** What applying an update needs of the browser. */

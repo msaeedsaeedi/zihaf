@@ -32,6 +32,11 @@ const TYPES: Record<string, string> = {
   woff2: "font/woff2",
   svg: "image/svg+xml",
 };
+/**
+ * The host's own brotli: its sizes for the scripts, the styles and the lexicon
+ * were within 3% of this quality's (24 December 2026, #146).
+ */
+const QUALITY = 4;
 const COMPRESS = /\.(html|css|js|json|bin|svg)$/;
 const CHUNK = 16 * 1024;
 
@@ -55,7 +60,7 @@ async function precompress(dir: string): Promise<Map<string, Uint8Array>> {
     out.set(
       file,
       brotliCompressSync(await readFile(file), {
-        params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+        params: { [constants.BROTLI_PARAM_QUALITY]: QUALITY },
       }),
     );
   }
@@ -94,7 +99,7 @@ export async function serve(dist: string, port = 0): Promise<Served> {
       if (COMPRESS.test(path) && (req.headers.get("accept-encoding") ?? "").includes("br")) {
         let br = compressed.get(file);
         if (!br) {
-          br = brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } });
+          br = brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: QUALITY } });
           compressed.set(file, br);
         }
         body = br;
