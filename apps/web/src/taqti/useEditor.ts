@@ -428,11 +428,19 @@ export function useEditor(phoneticOn: boolean) {
     /** Other verse in place of this one. */
     replace: (lines: readonly string[]) =>
       become({ ...EMPTY, ...editDoc(clearDoc(verse), lines) }, null),
-    go(id: number) {
+    go(id: number, focus = true) {
       const el = fields.current.get(id);
-      el?.focus({ preventScroll: true });
+      if (focus) el?.focus({ preventScroll: true });
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el?.closest("li")?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      const misra = el?.closest("li");
+      misra?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      // It comes forward for a moment, so the eye finds it.
+      if (!calm)
+        misra?.animate([{ scale: 1 }, { scale: 1.025 }, { scale: 1 }], {
+          duration: 460,
+          delay: 160,
+          easing: "ease-in-out",
+        });
     },
   };
 }

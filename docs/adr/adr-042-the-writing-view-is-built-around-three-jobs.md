@@ -8,7 +8,7 @@ status: accepted
 
 **Decision.** The maintainer decided, on 24 December 2026:
 
-- **Three jobs, one page.** Check a ghazal, write a misra live, weigh one word. A word typed alone shows its weights and readings, and is not a line that fails. It gets no meaning and no page of its own.
+- **Three jobs, one page.** Check a ghazal, write a misra live, weigh one word. A word typed alone shows its weights and readings, and is not a line that fails; with a bahr chosen it is the start of a misra in it. It gets no meaning and no page of its own.
 - **The taqti is always there**, under its misra. The bahr is a row of its own (feet, then the weights needed), and the misra's syllables are a row under it, cell for cell. A long bahr goes on two rows, split between feet, and never scrolls sideways.
 - **Still while writing.** Finished words fill the cells as they are typed. The verdict comes once, on Enter or a pause.
 - **An unfinished misra is read from its start.** Its words keep their places, the rest of the bahr stays open, and the view says how many sounds are left. It is not diagnosed as a line with syllables missing in the middle, unless that explains it more cheaply. The last word's closing consonant stays open, since the next word may take it. The rule and its costs are the engine's, in the step that adds the operation.

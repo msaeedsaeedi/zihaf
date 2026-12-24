@@ -32,6 +32,8 @@ interface Props {
   readonly typing: boolean;
   /** Its finished words, while it is typed. */
   readonly typed: Taqti | null;
+  /** A bahr the user chose, with nothing in it yet; null for none. */
+  readonly blankBahr: Taqti | null;
   /** The finished words `typed` is of, for the speed harness (BM-INT-01). */
   readonly heard: string | null;
   readonly view: View | undefined;
@@ -58,7 +60,8 @@ export const Misra = memo(function Misra(p: Props) {
   const current = p.view?.text === text && !p.typing ? p.view : undefined;
   const ok = p.accepted && !p.typing;
   // Between two results the last taqti stays, without its faults.
-  const taqti = text === "" && !p.typing ? p.typed : (current?.taqti ?? p.typed ?? held.current);
+  const taqti =
+    (text === "" && !p.typing ? null : (current?.taqti ?? p.typed ?? held.current)) ?? p.blankBahr;
   useLayoutEffect(() => {
     held.current = text === "" ? null : taqti;
   });

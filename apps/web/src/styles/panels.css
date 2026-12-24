@@ -72,11 +72,20 @@
 }
 .pop.overview {
   width: min(330px, calc(100vw - 48px));
-  max-height: min(70vh, var(--available-height));
-  padding: 8px;
+  max-height: min(56vh, var(--available-height));
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.overview ol {
+  position: relative;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px;
 }
 .overview .hint {
-  padding: 2px 10px 6px;
+  padding: 2px 22px 6px;
 }
 .overview li button {
   display: flex;
@@ -86,9 +95,20 @@
   min-height: 40px;
   padding-inline: 10px;
   border-radius: 9px;
+  color: var(--soft);
+  /* The misras draw back, the further from the one pointed at. */
+  scale: calc(1 - var(--off) * 0.018);
+  transition:
+    scale 0.18s var(--ease),
+    color 0.18s,
+    background 0.18s,
+    box-shadow 0.18s;
 }
-.overview li button:is(:hover, :focus-visible) {
+.overview .at button {
+  color: var(--ink);
   background: var(--hover);
+  box-shadow: var(--shadow);
+  scale: 1.035;
 }
 .overview .num {
   color: var(--soft);
@@ -238,9 +258,6 @@
 .panel h3 {
   font-size: 1.4rem;
   font-weight: 400;
-}
-.panel .small {
-  font-size: 1rem;
 }
 .panel h4 {
   font-size: 0.88rem;
@@ -576,45 +593,136 @@
   background: var(--act);
   color: var(--on-act);
 }
-.report fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
+/* The report: a dialog in the middle of the screen. */
+.middle {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
   display: grid;
+  place-items: center;
+  padding: 12px;
 }
-.report legend {
-  padding: 0;
-  color: var(--soft);
-  font-size: 0.88rem;
+.report {
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  outline: 0;
+  transition:
+    scale 0.2s var(--ease),
+    opacity 0.16s;
 }
-.report label {
+.report[data-starting-style],
+.report[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+.report form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.report header,
+.report footer {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
-  font-size: 0.9rem;
+  padding: 12px 24px;
 }
-.report-row {
+.report header {
+  justify-content: space-between;
+  padding-inline-end: 14px;
+}
+.report h2 {
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.report footer {
+  border-block-start: 1px solid var(--line);
+}
+.report footer p {
+  margin-inline-start: auto;
+  font-size: 0.86rem;
+  color: var(--soft);
+}
+.report footer p.no {
+  color: var(--bad);
+}
+.report .ask {
+  overflow: auto;
+  overscroll-behavior: contain;
   display: grid;
-  gap: 4px;
-  margin-block-start: 8px;
+  gap: 18px;
+  padding: 4px 24px 20px;
 }
-.report :is(select, textarea, input:not([type])) {
-  width: 100%;
-  min-height: 40px;
-  border: 1px solid var(--control);
-  border-radius: 9px;
-  background: var(--page);
-  padding-inline: 10px;
+.report blockquote {
+  margin: 0;
+  padding: 6px 16px 10px;
+  border-radius: 12px;
+  background: var(--field);
+  text-align: center;
+  font-size: 1.1rem;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field > :is(label, .name) {
   font-size: 0.92rem;
 }
-.report :is(input[type="radio"], input[type="checkbox"]) {
-  accent-color: var(--act);
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  flex: none;
+.field > :is(select, textarea, input) {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--page);
+  padding-inline: 14px;
+  font-size: 1rem;
 }
-.report-status {
-  font-size: 0.88rem;
+.field > textarea {
+  padding-block: 8px;
+  resize: vertical;
+}
+.field > :is(select, textarea, input):focus {
+  outline: 0;
+  border-color: var(--act);
+  box-shadow: 0 0 0 1px var(--act);
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.picks button {
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  font-size: 0.94rem;
+}
+.picks button:hover {
+  background: var(--hover);
+}
+.picks button[data-checked] {
+  border-color: var(--act);
+  box-shadow: 0 0 0 1px var(--act);
+  color: var(--act);
+}
+.report .switch-row {
+  padding: 0;
+}
+.report .thanks {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 24px 40px;
+}
+.thanks svg {
+  width: 44px;
+  height: 44px;
+  color: var(--good);
 }

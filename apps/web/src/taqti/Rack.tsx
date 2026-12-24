@@ -88,7 +88,10 @@ export const Rack = memo(function Rack(p: Props) {
       gridTemplateColumns: tracks(g.cols),
     };
     const cells = g.cols.map((c, k) => (
-      <span key={k} className={`${cellClass(c, p.ok)}${colour(c)}${opens.has(c) ? " opens" : ""}`}>
+      <span
+        key={k}
+        className={`${cellClass(c, p.ok)}${colour(c)}${k + g.from > 0 && opens.has(c) ? " opens" : ""}`}
+      >
         {c.has === null ? (
           c.edit === "ins" && <b aria-hidden="true">+</b>
         ) : (

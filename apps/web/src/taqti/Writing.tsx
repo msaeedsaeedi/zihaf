@@ -2,13 +2,14 @@
 // The writing page (#142): one verse and two ways to work on it. In "Write" the
 // taqti fills in under each misra as it is typed; in "Taqti" a whole text is
 // put in and checked, and corrected in its place. The bahr and the tools stay in reach in one bar.
-import { ArrowUUpRight, Keyboard, PushPin } from "@phosphor-icons/react";
+import { ArrowUUpRight, Keyboard, PushPin, Trash } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import {
   type CSSProperties,
   type ReactNode,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -19,7 +20,7 @@ import { DIRECTION, formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { T } from "../i18n/T.tsx";
 import { Header } from "../pages/frame.tsx";
 import { OPEN_KEY, usePhone, useTexts } from "../prefs.ts";
-import { ReportPanel } from "../report/ReportPanel.tsx";
+import { ReportDialog } from "../report/ReportDialog.tsx";
 import { load, save, session } from "../storage.ts";
 import { Btn, IconBtn, Tip } from "../ui/controls.tsx";
 import { Pop } from "../ui/Pop.tsx";
@@ -35,7 +36,7 @@ import { Key, Keys, ToolMenu } from "./Tools.tsx";
 import { isBlank, misras, useEditor } from "./useEditor.ts";
 import { useTaqti } from "./useTaqti.ts";
 import { verseSize } from "./verse-size.ts";
-import { numbers, summary } from "./view.ts";
+import { filling, numbers, summary } from "./view.ts";
 
 const KEYBOARD = "zihaf.keyboard";
 const UNCHECKED = "zihaf.unchecked";
@@ -149,10 +150,10 @@ export function Writing() {
     if (!restored) return undefined;
     session.save(UNCHECKED, draft === null || draft.trim() === "" ? null : draft);
     if (draft === null || draft.trim() === "") return undefined;
-    const put = (): void => keep({ lines: misras(draft), pin: null, accepted: [] });
+    const put = (): void => keep({ lines: misras(draft), pin: verse.pin, accepted: [] });
     addEventListener("pagehide", put);
     return () => removeEventListener("pagehide", put);
-  }, [restored, draft]);
+  }, [restored, draft, verse.pin]);
 
   const box = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(640);
@@ -181,7 +182,14 @@ export function Writing() {
   const failed = status.state === "failed";
   const drafting = mode === "check" && draft !== null;
   const words = verse.lines.filter((l) => l.trim() !== "");
-  const lone = words.length === 1 && !/\s/u.test((words[0] ?? "").trim());
+  // With a bahr chosen, one word is the start of a misra in it.
+  const chosenBahr = poem.basis === "pin";
+  const lone = !chosenBahr && words.length === 1 && !/\s/u.test((words[0] ?? "").trim());
+  // A bahr that was chosen is there to be filled before a letter is written.
+  const blankBahr = useMemo(
+    () => (chosenBahr ? filling(null, undefined, poem.bahr) : null),
+    [chosenBahr, poem.bahr],
+  );
   const nameOf = (id: string): string => {
     const m = cat.metres.get(id);
     return m ? (lang === "ur" ? m.nameUr : m.nameEn) : id;
@@ -334,18 +342,12 @@ export function Writing() {
   const view = panel ? views.get(panel.id) : undefined;
   const panelText = panel ? (verse.lines[verse.ids.indexOf(panel.id)] ?? "").trim() : "";
   const showing = panel !== null && view?.text === panelText && typing === null;
-  const panelTitle =
-    panel === null
-      ? ""
-      : typeof panel.spot === "number"
-        ? (view?.result.words[panel.spot]?.surface ?? "")
-        : t("report.title");
+  const reporting = showing && panel.spot === "report" ? view : undefined;
+  const word = typeof panel?.spot === "number" ? panel.spot : null;
   const anchor = (): HTMLElement | null =>
     panel &&
     document.querySelector<HTMLElement>(
-      typeof panel.spot === "number"
-        ? `[data-seg="${panel.id}-${panel.spot}"]`
-        : `[data-report="${panel.id}"]`,
+      word === null ? `[data-report="${panel.id}"]` : `[data-seg="${panel.id}-${word}"]`,
     );
 
   const nths = numbers(verse.lines);
@@ -434,6 +436,13 @@ export function Writing() {
               disabled={drafting || !editor.canUndo}
               onClick={editor.undo}
             />
+            <IconBtn
+              icon={<Trash />}
+              className="clear"
+              label={t("tools.clear")}
+              disabled={drafting ? draft === "" : empty}
+              onClick={wipe}
+            />
             <ToolMenu
               tools={[
                 {
@@ -441,22 +450,6 @@ export function Writing() {
                   className: "redo",
                   disabled: drafting || !editor.canRedo,
                   onClick: editor.redo,
-                },
-                {
-                  name: "draft.edit",
-                  className: "edit-text",
-                  disabled: drafting || empty,
-                  onClick: () => {
-                    setPanel(null);
-                    setMode("check");
-                    setDraft(verse.lines.join("\n"));
-                  },
-                },
-                {
-                  name: "tools.clear",
-                  className: "clear",
-                  disabled: drafting ? draft === "" : empty,
-                  onClick: wipe,
                 },
                 { name: "tools.key", className: "key-btn", onClick: () => setSigns(true) },
               ]}
@@ -468,7 +461,12 @@ export function Writing() {
           </p>
           {!drafting &&
             (rail.length > 1 ? (
-              <Rail lines={rail} summary={inAll} onGo={(id) => editor.go(id)} />
+              <Rail
+                lines={rail}
+                summary={inAll}
+                onGo={(id, focus) => editor.go(id, focus)}
+                fieldOf={(id) => editor.fields.current.get(id)}
+              />
             ) : (
               // Its place in the bar of a phone, so nothing moves when it comes.
               <span className="rail" />
@@ -551,6 +549,7 @@ export function Writing() {
                   }
                   typing={here}
                   typed={here ? filled : null}
+                  blankBahr={blankBahr}
                   heard={here ? heard : null}
                   view={views.get(id)}
                   cat={cat}
@@ -590,28 +589,29 @@ export function Writing() {
           editor.setPin(id);
         }}
       />
-      <Pop open={showing} onClose={close} title={panelTitle} anchor={anchor}>
-        {panel && view && panel.spot === "report" && (
-          // Keyed by the misra: consent and a note given for one text do not
-          // carry over to another.
-          <ReportPanel
-            key={view.text}
-            result={view.result}
-            metres={cat.metres}
-            nameOf={nameOf}
-            onClose={close}
-          />
-        )}
-        {panel && view && typeof panel.spot === "number" && (
+      <Pop
+        open={showing && !reporting}
+        onClose={close}
+        title={word === null ? "" : (view?.result.words[word]?.surface ?? "")}
+        anchor={anchor}
+      >
+        {view && word !== null && (
           <WordPanel
             view={view}
-            word={panel.spot}
+            word={word}
             accepted={verse.accepted.has(view.text)}
-            onChoose={(reading) => editor.choose(view.text, panel.spot as number, reading)}
+            onChoose={(reading) => editor.choose(view.text, word, reading)}
             onClose={close}
           />
         )}
       </Pop>
+      <ReportDialog
+        result={reporting?.result ?? null}
+        metres={cat.metres}
+        nameOf={nameOf}
+        opener={anchor}
+        onClose={close}
+      />
       <Key open={signs} onClose={() => setSigns(false)} />
       {keys && mode !== null && (
         <Keys

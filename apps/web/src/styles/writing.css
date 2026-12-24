@@ -90,7 +90,7 @@
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
-  min-width: 28px;
+  min-width: 40px;
   max-height: 62vh;
   padding: 10px 4px;
   border-radius: 10px;
@@ -98,8 +98,9 @@
 .rail i {
   flex: 0 1 12px;
   min-height: 2px;
-  width: 12px;
+  width: calc(12px + var(--near) * 16px);
   position: relative;
+  transition: width 0.16s var(--ease);
 }
 .rail i::before {
   content: "";
@@ -109,8 +110,14 @@
   border-radius: 1px;
   background: var(--control);
 }
+/* The misra the page is at. */
+.rail i.now::before {
+  inset-block-start: calc(50% - 2px);
+  height: 4px;
+  border-radius: 2px;
+}
 .rail i:is(.broken, .unknown) {
-  width: 20px;
+  width: calc(20px + var(--near) * 12px);
 }
 .rail i:is(.broken, .unknown)::before {
   background: var(--bad);
