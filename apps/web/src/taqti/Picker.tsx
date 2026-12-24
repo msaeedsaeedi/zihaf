@@ -38,10 +38,11 @@ export function Picker(p: Props) {
     >
       <Dialog.Portal>
         <Dialog.Backdrop className="scrim" />
-        {/* On a touch screen the keyboard would cover the bahrs near the poem. */}
+        {/* On a touch screen the keyboard would cover the bahrs near the poem; and
+            with a bahr of the user's own the search is on the tab not shown. */}
         <Dialog.Popup
           className="picker choosing"
-          initialFocus={() => (isTouch() ? true : (input.current ?? true))}
+          initialFocus={() => (isTouch() || !input.current?.offsetParent ? true : input.current)}
         >
           <Dialog.Title className="vh">{t("bahr.choose")}</Dialog.Title>
           <Choosing {...p} input={input} />
