@@ -39,13 +39,17 @@ const byRule = (key: string, lex: Lexicon = built) =>
   look(key, {}, lex).filter((r) => r.rules.includes("R-LEX-025"));
 
 describe("R-LEX-025: ـا and silent ـہ change to ـے, and ـا to ـی", () => {
+  // آتی is آنا's participle, so R-LEX-026 reads it first, at the same weight.
+  test("a participle with an infinitive is read from the verb (R-LEX-026)", () => {
+    expect(look("آتی").map((r) => [r.weight, r.rules])).toEqual([["=x", ["R-LEX-026"]]]);
+  });
+
   test("a noun, an adjective, an infinitive and a participle have the weights of their base", () => {
     for (const [form, base, weight] of [
       ["کرنے", "کرنا", "=x"],
       ["ہونے", "ہونا", "=x"],
       ["والے", "والا", "=x"],
       ["جیسے", "جیسا", "=x"],
-      ["آتی", "آتا", "=x"],
       ["ناقے", "ناقہ", "=x"],
     ] as const) {
       expect([form, has(form), has(base)]).toEqual([form, false, true]);
