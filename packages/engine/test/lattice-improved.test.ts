@@ -92,6 +92,10 @@ describe("R-CRW-010 R-CRW-011 R-CRW-020 R-CRW-030 R-CRW-040: improved weights ar
     expect(comparable.length).toBeGreaterThan(1000);
   });
 
+  /** A final long vowel read as a consonant: `…=` or `…x` of the word's own code as `…-x`. */
+  const joinedCodes = (own: ReadonlySet<string>): string[] =>
+    [...own].filter((c) => /[=x]$/.test(c)).map((c) => `${c.slice(0, -1)}-x`);
+
   test("every legacy code is an improved edge; every other edge is the word's own reading", () => {
     const bad: string[] = [];
     for (const { words, results } of comparable) {
@@ -110,6 +114,20 @@ describe("R-CRW-010 R-CRW-011 R-CRW-020 R-CRW-030 R-CRW-040: improved weights ar
         const got = new Set(lat[i]?.map((e) => e.code));
         const legacy = new Set([...r.codes, ...(articleBefore(i) ? [] : r.graft)]);
         const own = new Set(words[i]?.codes);
+        // R-CRW-020, where the profiles differ (handbook §3.3): ی may join و,
+        // and a و that stays apart after a vowel is `x`, which holds legacy's `-`.
+        const word = removeAraab(words[i]?.word ?? "");
+        if (words[i + 1]?.word === "و" && word.endsWith("ی"))
+          for (const c of joinedCodes(own)) if (!legacy.has(c)) got.delete(c);
+        const prior = removeAraab(words[i - 1]?.word ?? "");
+        if (words[i]?.word === "و" && prior !== "و" && /[ایےوہؤ]$/.test(prior)) {
+          if (!legacy.has("x")) got.delete("x");
+          if (legacy.has("-")) got.add("-");
+          if (!legacy.has("")) got.delete("");
+        }
+        // R-CRW-011: a final و may be a consonant before izafat (§3.2).
+        if (/[ِٔۂ]$/.test(words[i]?.word ?? "") && word.endsWith("و"))
+          for (const c of joinedCodes(own)) if (!legacy.has(c)) got.delete(c);
         for (const c of legacy)
           if (!got.has(c)) bad.push(`${words.map((w) => w.word).join(" ")}: word ${i} lacks ${c}`);
         for (const c of got)
@@ -218,8 +236,27 @@ describe("R-CRW-020: ataf is optional, costed and carried", () => {
       set("=--=- 0", "=-=- 0 carried@2", "===- 1 carried@2"),
     );
   });
-  test("R-CRW-020: after ا or ی و stays a word of its own (دنیا و دیں)", () => {
-    expect(scan("دنیا:== و:- دیں:=")).toEqual(["==-= 0"]);
+  test("R-CRW-020: after ا و stays a syllable of its own, short or long (دنیا و دیں)", () => {
+    expect(scan("دنیا:== و:- دیں:=")).toEqual(set("==-= 0", "==== 1"));
+  });
+  // Handbook §3.3: و after ی is usually separate; ی may join it (shā-di-yo).
+  test("R-CRW-020: after ی و is separate, or ی joins it at a cost (صوفی و ملا)", () => {
+    expect(scan("صوفی:== و:- ملا:==")).toEqual(
+      set("==-== 0", "===== 1", "=--== 1 carried@3", "=-=== 2 carried@3"),
+    );
+  });
+  test("R-CRW-020: a final x after ی is replaced when ی joins و (شادی و غم)", () => {
+    expect(scan("شادی:=x و:- غم:=")).toContain("=--= 1 carried@3");
+  });
+  test("R-CRW-020: after ے و may join, or stand alone and be long (مے و)", () => {
+    expect(scan("مے:= و:-")).toEqual(set("=- 0", "== 1", "-- 0 carried@2", "-= 1 carried@2"));
+  });
+  test("R-CRW-020: a و typed with its zabar is still the conjunction, no vowel ending (وَ و)", () => {
+    expect(scan("وَ:- و:-")).not.toContain("-= 1");
+  });
+  test("R-CRW-020: a separate و after a consonant stays short (دل و)", () => {
+    expect(scan("دل:= و:-")).not.toContain("== 1");
+    expect(scan("دل:= و:-")).toContain("=- 0");
   });
   test("R-CRW-020: two consonants become xx (گل و بلبل)", () => {
     expect(scan("گل:= و:- بلبل:==")).toEqual(set("=-== 0", "x-== 0 carried@2", "x=== 1 carried@2"));
@@ -236,6 +273,15 @@ describe("R-CRW-020: ataf is optional, costed and carried", () => {
       [PLAIN, PLAIN, "-", 0],
       [VOWEL_CARRIED, PLAIN, "", -1],
     ]);
+  });
+});
+
+describe("R-CRW-011: izafat may make a final و a consonant", () => {
+  // Handbook §3.2: usually a syllable of its own (=x); sometimes ja-ve (-x).
+  test("R-CRW-011: پرتوِ: a syllable of its own, or و joins it at a cost", () => {
+    expect(scan("پرتوِ:== دل:=")).toEqual(
+      set("==-= 0 carried@3", "==== 1 carried@3", "=--= 1 carried@3", "=-== 2 carried@3"),
+    );
   });
 });
 
