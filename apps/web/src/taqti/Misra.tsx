@@ -133,7 +133,7 @@ export const Misra = memo(function Misra(p: Props) {
         <Tip label={t("misra.delete")}>
           <button
             type="button"
-            className="del"
+            className="remove"
             tabIndex={-1}
             aria-hidden="true"
             onClick={() => acts.current.remove(id)}

@@ -282,7 +282,7 @@ main {
   z-index: -1;
 }
 /* The space between two shers. */
-.gap {
+.between {
   height: 0;
 }
 .add {
@@ -311,7 +311,7 @@ main {
   color: var(--soft);
 }
 /* Beside the other end of the misra. */
-.del {
+.remove {
   display: none;
   position: absolute;
   inset-inline-start: calc(100% + 4px);
@@ -321,23 +321,23 @@ main {
   border-radius: 8px;
   color: var(--soft);
 }
-.del:hover {
+.remove:hover {
   color: var(--bad);
   background: var(--bad-soft);
 }
 @media (hover: hover) and (min-width: 721px) {
-  .del {
+  .remove {
     display: grid;
     place-items: center;
   }
 }
 @media (hover: hover) {
   .nth,
-  .del {
+  .remove {
     opacity: 0;
     transition: opacity 0.15s;
   }
-  .misra:is(:hover, :focus-within) :is(.nth, .del) {
+  .misra:is(:hover, :focus-within) :is(.nth, .remove) {
     opacity: 1;
   }
 }

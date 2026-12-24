@@ -566,7 +566,7 @@ export function Writing() {
               nth = blank ? -1 : nth + 1;
               // A blank line is the space between two shers, unless it is being written.
               if (blank && i < verse.lines.length - 1 && id !== editor.here)
-                return <li key={id} className="gap" aria-hidden="true" />;
+                return <li key={id} className="between" aria-hidden="true" />;
               const here = typing === id;
               return (
                 <Misra
