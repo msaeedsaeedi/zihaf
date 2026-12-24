@@ -4,6 +4,7 @@
 // in place (FR-UI-01), self-hosted fonts, skip link, header and footer.
 import "../styles/global.css";
 import T from "../components/T.astro";
+import { Icon } from "../components/Icon.tsx";
 import { LanguageSwitch } from "../components/LanguageSwitch.tsx";
 import { UpdateNotice } from "../offline/UpdateNotice.tsx";
 import { STORAGE_KEY } from "../i18n/store.ts";
@@ -12,6 +13,8 @@ interface Props {
   title?: { ur: string; en: string } | undefined;
 }
 const { title } = Astro.props;
+// Built pages are served with a trailing slash, and the dev server also without.
+const path = Astro.url.pathname.replace(/(.)\/$/, "$1");
 const fullTitle = title === undefined ? "زحاف · Zihaf" : `${title.ur} · ${title.en} · زحاف`;
 ---
 <!doctype html>
@@ -36,9 +39,9 @@ const fullTitle = title === undefined ? "زحاف · Zihaf" : `${title.ur} · ${
     <header class="site">
       <div class="wrap">
         <a class="name" href="/"><T k="site.name" /></a>
-        <nav class="site-nav">
-          <a href="/"><T k="nav.taqti" /></a>
-          <a href="/metres/"><T k="nav.metres" /></a>
+        <nav aria-label="Zihaf">
+          <a class="act" href="/" aria-current={path === "/" ? "page" : undefined}><Icon name="pen" /><T k="nav.taqti" /></a>
+          <a class="act" href="/metres/" aria-current={path === "/metres" ? "page" : path.startsWith("/metres/") ? "true" : undefined}><Icon name="list" /><T k="nav.metres" /></a>
         </nav>
         <LanguageSwitch client:load />
       </div>

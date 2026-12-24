@@ -10,12 +10,8 @@ import { codepoints } from "./woff2.ts";
 const dir = join(import.meta.dir, "../src/fonts");
 const fonts = readdirSync(dir).filter((f) => f.endsWith(".woff2"));
 
-test("QR-06 the site's fonts are the three subset WOFF2 files, within 350 KB", () => {
-  expect(fonts.sort()).toEqual([
-    "NotoNaskhArabic-400.woff2",
-    "NotoNaskhArabic-700.woff2",
-    "NotoNastaliqUrdu-400.woff2",
-  ]);
+test("QR-06 the site's fonts are the two subset WOFF2 files, within 350 KB", () => {
+  expect(fonts.sort()).toEqual(["NotoNaskhArabic-digits-400.woff2", "NotoNastaliqUrdu-400.woff2"]);
   let total = 0;
   for (const f of fonts) {
     const bytes = readFileSync(join(dir, f));
@@ -40,16 +36,20 @@ const URDU = Array.from("ءآأؤئابپتٹثجچحخدڈذرڑزژسشصضط�
 const MARKS = Array.from("\u064B\u064E\u064F\u0650\u0651\u0652\u0654\u0670");
 const OTHER = Array.from("۰۱۲۳۴۵۶۷۸۹،۔؟؛\u200CAZaz09");
 
-test("QR-06 every subset font maps the Urdu letters, marks, digits and punctuation", () => {
-  for (const f of fonts) {
-    const have = codepoints(readFileSync(join(dir, f)));
-    const missing = [...URDU, ...MARKS, ...OTHER].filter((ch) => !have.has(ch.codePointAt(0) ?? 0));
-    expect({ font: f, missing }).toEqual({ font: f, missing: [] });
-  }
+test("QR-06 the text font maps the Urdu letters, marks, digits and punctuation", () => {
+  const have = codepoints(readFileSync(join(dir, "NotoNastaliqUrdu-400.woff2")));
+  const missing = [...URDU, ...MARKS, ...OTHER].filter((ch) => !have.has(ch.codePointAt(0) ?? 0));
+  expect(missing).toEqual([]);
+});
+
+test("ADR-042 the digit font has the Urdu digits and no letters, so it is never used for text", () => {
+  const have = codepoints(readFileSync(join(dir, "NotoNaskhArabic-digits-400.woff2")));
+  expect(Array.from("۰۱۲۳۴۵۶۷۸۹").filter((d) => !have.has(d.codePointAt(0) ?? 0))).toEqual([]);
+  expect(URDU.filter((ch) => have.has(ch.codePointAt(0) ?? 0))).toEqual([]);
 });
 
 test("the cmap reader sees the subset's limits: no Devanagari, no CJK", () => {
-  const have = codepoints(readFileSync(join(dir, "NotoNaskhArabic-400.woff2")));
+  const have = codepoints(readFileSync(join(dir, "NotoNastaliqUrdu-400.woff2")));
   expect(have.has(0x0915)).toBe(false);
   expect(have.has(0x4e00)).toBe(false);
   expect(have.size).toBeGreaterThan(200);

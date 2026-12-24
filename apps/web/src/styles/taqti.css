@@ -17,7 +17,7 @@
   font: inherit;
   color: inherit;
   background: transparent;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control);
   border-radius: var(--radius);
   padding: var(--space-1) var(--space-2);
   cursor: pointer;
@@ -45,7 +45,7 @@
   align-items: center;
   gap: var(--space-2) var(--space-4);
   padding-block: var(--space-2);
-  background: var(--color-bg);
+  background: var(--color-surface);
   border-block-end: 1px solid var(--color-border);
 }
 .pin {
@@ -59,7 +59,7 @@
   font-weight: 400;
   color: var(--color-fg);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control);
   border-radius: var(--radius);
   padding: var(--space-1) var(--space-2);
   max-width: 18rem;
@@ -81,7 +81,7 @@
 }
 
 .problem {
-  color: var(--weight-break);
+  color: var(--color-broken);
 }
 .taqti button:disabled {
   opacity: 0.45;
@@ -138,13 +138,13 @@ input.line {
   color: var(--color-fg);
   background: transparent;
   border: 0;
-  border-block-end: 1px solid transparent;
+  border-block-end: 1px solid var(--color-control);
   padding: 0 var(--space-1);
   /* A line reached by key or link is not left under the sticky tools. */
   scroll-margin-block: 8rem 4rem;
 }
 input.line:hover {
-  border-block-end-color: var(--color-border);
+  border-block-end-color: var(--color-fg);
 }
 input.line:focus {
   outline: none;
@@ -154,7 +154,7 @@ input.line:focus {
 /* A line's result: a head of one height, details on demand. What does not
    fit in the head is cut short there and whole in the details. */
 .result {
-  --head: 1.75rem;
+  --head: 2.4rem;
   font-size: var(--size-sm);
   padding-inline: var(--space-1);
 }
@@ -175,7 +175,7 @@ input.line:focus {
 }
 .result .level {
   /* A word in the verse font must not make the line taller. */
-  line-height: 1.75rem;
+  line-height: 2.4rem;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -188,7 +188,7 @@ input.line:focus {
 }
 @media (max-width: 40rem) {
   .result {
-    --head: 3.25rem;
+    --head: 4.8rem;
   }
   .result .head {
     flex-direction: column;
@@ -204,11 +204,11 @@ input.line:focus {
   font-weight: 700;
 }
 .result.fits .badge {
-  color: var(--color-accent);
+  color: var(--color-fits);
 }
 .result.broken .badge,
 .result.broken .verdict {
-  color: var(--weight-break);
+  color: var(--color-broken);
 }
 .result.typing .badge,
 .result.typing .verdict,
@@ -264,6 +264,8 @@ input.line:focus {
 }
 .grid-scroll {
   overflow-x: auto;
+  /* Nastaliq hangs below its line; without room it would scroll. */
+  padding-block-end: var(--space-3);
 }
 .grid {
   display: grid;
@@ -314,22 +316,24 @@ input.line:focus {
   font-family: var(--font-verse);
 }
 .grid .cell.long {
-  color: var(--weight-long);
+  background: var(--tile-long);
+  color: var(--color-fg);
   font-weight: 700;
 }
 .grid .cell.short {
-  color: var(--weight-short);
+  background: var(--tile-short);
+  color: var(--color-fg);
 }
 /* A syllable the word left open is dotted; the metre's reading shows in it. */
 .grid .cell.flexible,
 .grid .cell.open {
   border-style: dotted;
-  border-color: var(--weight-flexible);
+  border-color: var(--color-doubt);
 }
 /* A break (R-ISL-010): its sign says which kind, colour only adds. */
 .grid .cell.edit {
-  color: var(--weight-break);
-  border-color: var(--weight-break);
+  color: var(--color-broken);
+  border-color: var(--color-broken);
   font-weight: 700;
   padding-inline: var(--space-1);
 }
@@ -338,7 +342,7 @@ input.line:focus {
   background: transparent;
 }
 .grid .word.at-fault {
-  color: var(--weight-break);
+  color: var(--color-broken);
 }
 .grid .foot {
   text-align: center;

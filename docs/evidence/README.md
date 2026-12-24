@@ -18,6 +18,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `browser-performance.md` | Browser checks (WP-QA-04): first and repeat visit to the first result and keystroke to result in headless Chrome, and the built site's sizes, against QR-03, QR-05, QR-06 and QR-15. Regenerate with `bun run --cwd apps/web perf --report` after `bun run build`. |
 | `ui-audit.md` | Audit of the site before the redesign (#142): the poet's three jobs walked through, findings by severity, and WCAG 2.2 AA |
 | `ui-measures.md` | Measures of the writing view (#142): how often a result changes while a misra is typed, where the verse starts, tab stops, target sizes, cut-off misras, axe. Regenerate with `bun run --cwd apps/web ui --report` |
+| `island-size.md` | React against Preact for one small island (ADR-042): the code and the sizes |
 | `lexicon-artefact.md` | Lexicon artefact (WP-ENG-02): its size (the minimal automaton against a plain trie, raw, gzip and brotli, against QR-06) and its lookups against the oracle, each difference with its cause. Regenerate with `bun run --cwd packages/data report:lexicon`. |
 | `golden-pilot.md` | The golden pilot (WP-QA-06, #116, ADR-040): 20 lines copied from *Bahr-ul-Fasahat*, how accurately, at what cost, and what follows for golden v0 |
 | `golden-pilot-scan.md` | The engine on those 20 lines, both profiles (BM-ACC-01, -09, -10) |

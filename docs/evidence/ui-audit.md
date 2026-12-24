@@ -1,6 +1,6 @@
 # Audit of the site before the redesign
 
-For issue #142. Written 24 December 2026 against the site built from commit `8d2b429`. The figures are in [ui-measures.md](ui-measures.md) (`bun run --cwd apps/web ui`), or are marked *by script*: a one-off check on the same build, whose code is not in the repository.
+For issue #142. Written 24 December 2026 against the site built from commit `8d2b429`. The figures are those of [ui-measures.md](ui-measures.md) as first committed with this audit, before the redesign (`bun run --cwd apps/web ui` writes that file again at each step), or are marked *by script*: a one-off check on the same build, whose code is not in the repository.
 
 **Limits.** An agent made this audit and gave the severities, and no poet was watched using the site. Nielsen calls the ratings of a single evaluator too unreliable to trust [N1], so the last column is for the maintainer's own rating. The walkthroughs show where a task can go wrong, not how often it does. No screen reader was run: the findings on them come from the page's markup.
 

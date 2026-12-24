@@ -10,16 +10,11 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Noto Naskh Arabic";
-  src: url("../fonts/NotoNaskhArabic-400.woff2") format("woff2");
+  font-family: "Urdu digits";
+  src: url("../fonts/NotoNaskhArabic-digits-400.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
-}
-@font-face {
-  font-family: "Noto Naskh Arabic";
-  src: url("../fonts/NotoNaskhArabic-700.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
+  unicode-range: U+6F0-6F9;
 }
 
 *,
@@ -32,6 +27,8 @@ html {
   background: var(--color-bg);
   color: var(--color-fg);
   -webkit-text-size-adjust: 100%;
+  /* There is no bold Nastaliq (ADR-042); a smeared one is worse than none. */
+  font-synthesis: none;
 }
 
 body {
@@ -77,21 +74,23 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .skip {
   position: absolute;
   inset-inline-start: var(--space-3);
-  top: -3rem;
+  top: 0;
+  /* By its own height, whatever its script makes that. */
+  transform: translateY(-110%);
   padding: var(--space-2) var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
 .skip:focus {
-  top: var(--space-2);
+  transform: none;
 }
 
 .wrap {
@@ -99,35 +98,60 @@ a {
   max-width: var(--measure);
   margin-inline: auto;
   padding-inline: var(--space-3);
+  background: var(--color-surface);
+  border-inline: 3px double var(--color-fg);
 }
 
-header.site {
-  border-block-end: 1px solid var(--color-border);
-}
-header.site .wrap {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
-}
-header.site .name {
-  font-size: var(--size-lg);
-  font-weight: 700;
-  color: inherit;
-  text-decoration: none;
+.icon {
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.lang-switch {
+/* An action: an icon and a visible word, underlined so that it looks like one. */
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  padding-inline: var(--space-2);
   font: inherit;
-  font-size: var(--size-sm);
-  color: var(--color-fg);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: var(--space-1) var(--space-3);
+  color: var(--color-accent);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.45em;
   cursor: pointer;
 }
+.act:hover {
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+.act[aria-current] {
+  color: var(--color-fg);
+  text-decoration-thickness: 3px;
+}
+
+header.site .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  padding-block: var(--space-1);
+  border-block-end: 1px solid var(--color-border);
+}
+header.site .name {
+  font-size: 1.6rem;
+  color: inherit;
+  text-decoration: none;
+  margin-inline-end: auto;
+}
+
 .lang-switch [lang="ur"] {
   font-family: var(--font-urdu);
 }
@@ -142,7 +166,7 @@ html[lang="en"] .lang-switch .on-ur {
 
 main {
   flex: 1;
-  padding-block: var(--space-5);
+  padding-block: var(--space-3) var(--space-5);
 }
 
 h1 {
@@ -156,15 +180,20 @@ h1 {
 }
 
 footer.site {
-  border-block-start: 1px solid var(--color-border);
   font-size: var(--size-sm);
   color: var(--color-muted);
 }
 footer.site .wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
-  padding-block: var(--space-3);
+  gap: 0 var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+footer.site a {
+  min-inline-size: var(--target);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
 }
 
 /* The new-version notice (WP-WEB-07): quiet, at the foot, never in the way. */
@@ -190,21 +219,7 @@ footer.site .wrap {
   background: transparent;
   border: 1px solid var(--color-accent);
   border-radius: var(--radius);
+  min-block-size: var(--target);
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
-}
-
-/* The site's two places (WP-WEB-05): taqti and the metres. */
-.site-nav {
-  display: flex;
-  gap: var(--space-3);
-  margin-inline-end: auto;
-  margin-inline-start: var(--space-4);
-}
-.site-nav a {
-  color: var(--color-fg);
-  text-decoration: none;
-}
-.site-nav a:hover {
-  text-decoration: underline;
 }

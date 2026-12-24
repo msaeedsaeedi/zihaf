@@ -32,6 +32,8 @@ Interfaces around the engine. Every channel returns the same result schema. Dash
 
 The taqti and islah views follow what works in the tools tested ([§@sec-ev-tools]) and add what they lack.
 
+**To be rebuilt (ADR-042, #142).** The writing view is built again around three jobs: check a ghazal, write live, weigh one word. The taqti will always show, with the bahr as a row over the misra's own, and the user will be able to overrule the engine. The paragraphs marked *Built* describe the site as it is until then. The fonts, colours and page frame are the new ones already.
+
 - **What is being scanned.** The user picks the form (ghazal, nazm, free verse), optionally pins a metre, and may say whether the text is a classical poem or their own verse ([§@sec-islah]). Auto is the default.
 - **Result levels.** *Fits*, *not sure*, *does not fit*, *not checked* with its reason; close alternatives are listed. Urdu wording is set by the maintainer, with the terms of published prosody books.
 - **Taqti grid.** Words over syllable cells (each showing its letters, from the lexicon's syllable split or, marked, by rule), feet as bands, flexible syllables dotted, breaks in red, missing syllables as empty cells. Each cell explains its weight on hover or tap, and a tap lets the user choose another reading (FR-TAQ-06). On a broken word: the rules behind its weight and the repairs that fit.

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Writes the site's self-hosted fonts into src/fonts/ (§10 "Typography",
-// QR-06: Urdu fonts at most 350 KB brotli). Noto Nastaliq Urdu is for verse
-// and Noto Naskh Arabic for UI text and tables, both under the SIL Open Font
-// License. The sources are pinned to one commit of github.com/google/fonts
+// QR-06: Urdu fonts at most 350 KB brotli). Noto Nastaliq Urdu is for all
+// Urdu text and Noto Naskh Arabic for Urdu digits alone (ADR-042), both under
+// the SIL Open Font License. The sources are pinned to one commit of github.com/google/fonts
 // and checked by SHA-256. HarfBuzz (subset-font) fixes each variable font
-// at one weight and cuts it to Urdu letters, punctuation and ASCII, keeping
+// at one weight and cuts it to Urdu letters, punctuation and ASCII (Naskh to digits), keeping
 // the layout features that Nastaliq's joining needs. WOFF2 is
 // brotli-compressed already, so the file sizes are the download sizes.
 // test/fonts.test.ts checks the result.
@@ -46,6 +46,8 @@ interface Source {
   path: string;
   sha256: string;
   weights: readonly number[];
+  /** Only these characters, and a name for the file that says so. */
+  only?: { readonly name: string; readonly text: string };
 }
 
 const SOURCES: readonly Source[] = [
@@ -59,7 +61,9 @@ const SOURCES: readonly Source[] = [
     family: "NotoNaskhArabic",
     path: "notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf",
     sha256: "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f",
-    weights: [400, 700],
+    weights: [400],
+    // Nastaliq's ۱ reads as alif, so digits are set in Naskh (ADR-042).
+    only: { name: "digits", text: "۰۱۲۳۴۵۶۷۸۹" },
   },
 ];
 
@@ -81,8 +85,11 @@ for (const source of SOURCES) {
   const licence = await fetchBytes(`${BASE}/${source.path.split("/")[0]}/OFL.txt`);
   writeFileSync(join(OUT, `OFL-${source.family}.txt`), licence);
   for (const wght of source.weights) {
-    const woff2 = await subsetFont(font, text, { targetFormat: "woff2", variationAxes: { wght } });
-    const file = `${source.family}-${wght}.woff2`;
+    const woff2 = await subsetFont(font, source.only?.text ?? text, {
+      targetFormat: "woff2",
+      variationAxes: { wght },
+    });
+    const file = `${source.family}${source.only ? `-${source.only.name}` : ""}-${wght}.woff2`;
     writeFileSync(join(OUT, file), woff2);
     console.log(`src/fonts/${file}: ${woff2.length} bytes`);
   }

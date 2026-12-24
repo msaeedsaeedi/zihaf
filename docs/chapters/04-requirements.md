@@ -43,7 +43,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-DEV-01 | Publish the engine and data as npm packages with a CLI. | [Must]{.badge} | CLI output identical to the web engine (QR-07). |
 | FR-DEV-02 | Provide a public HTTP API for scan, islah and metres. | [Should]{.badge} | OpenAPI contract tests pass. |
 | **User interface** |  |  |  |
-| FR-UI-01 | Right-to-left Urdu interface with an English option that switches text in place; verse in Nastaliq, analysis in Naskh. | [Must]{.badge} | RTL checks; both languages complete; no per-language page copies. |
+| FR-UI-01 | Right-to-left Urdu interface with an English option that switches text in place; all Urdu text in Nastaliq, digits in Naskh (ADR-042). | [Must]{.badge} | RTL checks; both languages complete; no per-language page copies. |
 | FR-UI-02 | Phonetic Urdu keyboard. | [Should]{.badge} | Key map matches legacy. |
 | FR-UI-03 | Work fully offline after the first visit. | [Must]{.badge} | QR-08 passes. |
 
