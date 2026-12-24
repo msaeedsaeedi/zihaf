@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // #142: the parts of the writing view's measures that need no browser.
 import { describe, expect, test } from "bun:test";
-import { changes, smaller } from "../perf/ui.ts";
+import { changes, counted, smaller } from "../perf/ui.ts";
 
 const seen = (...texts: string[]) => texts.map((text, at) => ({ at, text }));
 
@@ -11,6 +11,13 @@ describe("#142: the writing view's measures", () => {
     expect(changes(seen("fits"))).toBe(0);
     expect(changes(seen("", "fits", "", "fits"))).toBe(3);
     expect(changes(seen("fits", "fits", "broken"))).toBe(1);
+  });
+
+  test("changes are split at the pause; a watch that saw no result is an error, not 0", () => {
+    const all = seen("", "guessed", "fits", "broken");
+    expect(counted(all.slice(0, 3), all)).toEqual({ whileTyping: 2, afterPause: 1 });
+    expect(() => counted(seen(""), seen(""))).toThrow("never showed a result");
+    expect(() => counted([], [])).toThrow("never showed a result");
   });
 
   test("a control is too small by either side, and not at the limit itself", () => {

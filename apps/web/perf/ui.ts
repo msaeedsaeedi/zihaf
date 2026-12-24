@@ -11,6 +11,8 @@ export const PARTS = {
   field: ".lines .line",
   result: ".lines > li:nth-child(LINE) .result",
   done: ".lines .result[data-input]",
+  /** There once the engine has loaded: until then the metre list is disabled. */
+  ready: ".pin select:enabled",
 } as const;
 
 /** What a line's result said, and when. */
@@ -27,6 +29,19 @@ export function changes(seen: readonly Seen[]): number {
   let n = 0;
   for (const [i, s] of seen.entries()) if (i > 0 && s.text !== seen[i - 1]?.text) n++;
   return n;
+}
+
+/**
+ * The changes while typing and after the pause. A watch that never saw a
+ * result was looking in the wrong place, and is an error, not "no changes".
+ */
+export function counted(
+  during: readonly Seen[],
+  all: readonly Seen[],
+): { readonly whileTyping: number; readonly afterPause: number } {
+  if (all.every((s) => s.text === "")) throw new Error("the typed line never showed a result");
+  const whileTyping = changes(during);
+  return { whileTyping, afterPause: changes(all) - whileTyping };
 }
 
 export interface Box {
@@ -59,7 +74,7 @@ const MEASURE = `(() => {
   return {
     fieldTop: field ? Math.round(field.getBoundingClientRect().top + scrollY) : null,
     stopsBefore: field ? stops.indexOf(field) : null,
-    boxes: all.filter((e) => !e.matches(${JSON.stringify(PARTS.field)}) && !e.matches(".skip")).map((e) => {
+    boxes: all.filter((e) => !e.matches(".skip")).map((e) => {
       const r = e.getBoundingClientRect();
       return { name: (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 30), width: Math.round(r.width), height: Math.round(r.height) };
     }),
@@ -72,7 +87,7 @@ export const measure = (page: Page): Promise<Measures> => page.eval<Measures>(ME
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Opens `path` at a width, and waits for `lines` results. */
+/** Opens `url` at a width, and waits for the engine and for `lines` results. */
 export async function show(
   cdp: Cdp,
   page: Page,
@@ -91,7 +106,9 @@ export async function show(
   await sleep(200);
   while (
     (await page
-      .eval<number>(`document.querySelectorAll(${JSON.stringify(PARTS.done)}).length`)
+      .eval<number>(
+        `document.querySelector(${JSON.stringify(PARTS.ready)}) ? document.querySelectorAll(${JSON.stringify(PARTS.done)}).length : -1`,
+      )
       .catch(() => -1)) < lines
   ) {
     if (Date.now() > deadline) throw new Error(`${url}: no result for ${lines} lines`);
@@ -134,13 +151,12 @@ export async function typing(
     await cdp.send("Input.insertText", { text: ch }, page.session);
     await sleep(gap);
   }
-  const during = changes(await page.eval<Seen[]>("window.__seen"));
+  const during = await page.eval<Seen[]>("window.__seen");
   await sleep(2_000);
-  const all = changes(await page.eval<Seen[]>("window.__seen"));
+  const all = await page.eval<Seen[]>("window.__seen");
   return {
     keys: Array.from(text).length,
-    whileTyping: during,
-    afterPause: all - during,
+    ...counted(during, all),
     shift: await page.eval<number>("window.__shift"),
   };
 }
@@ -149,8 +165,9 @@ export async function typing(
 export const tooWide = (page: Page, lines: readonly string[]): Promise<number> =>
   page.eval<number>(`(async () => {
     const f = document.querySelector(${JSON.stringify(PARTS.field)});
-    // Only a single-line input hides what does not fit; other fields wrap.
-    if (!(f instanceof HTMLInputElement)) return 0;
+    // Only a single-line input is known to hide what does not fit. Another
+    // field needs its own measure, not a 0.
+    if (!(f instanceof HTMLInputElement)) throw new Error("tooWide: the field is not an input");
     const s = getComputedStyle(f);
     const c = document.createElement("canvas").getContext("2d");
     c.font = s.fontSize + " " + s.fontFamily;
