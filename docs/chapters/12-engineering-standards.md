@@ -58,7 +58,7 @@ Merged through a PR with all gates green; behaviour changes acknowledged and lis
 | Fix a lexicon entry | easy | One row; lint and behaviour diff do the rest |
 | Add a golden line | easy | One entry with citation; checked against the page |
 | Improve an explanation | easy | One message template |
-| UI and accessibility | medium | Astro pages and Preact islands with tests |
+| UI and accessibility | medium | React components and static pages, with the logic in typed modules that have tests |
 | Extract a rule from legacy | medium | Read `Scansion.cs`; write specification and parity tests |
 | Kernel and algorithms | hard | Matcher, islah, trie; benchmarks required |
 

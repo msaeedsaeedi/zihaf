@@ -4,7 +4,7 @@
 #import "../theme/diagrams.typ": *
 
 #fig(spacing: (15mm, 8mm), node-width: 33mm,
-  comp((0, 0), [Site UI], sub: [Astro, Preact islands], name: <ui>),
+  comp((0, 0), [Site UI], sub: [React, static pages], name: <ui>),
   system((0, 1), [Engine worker], sub: [engine in a Web Worker], name: <wk>),
   store((0, 2), [Cache Storage], sub: [engine, artefacts, fonts], name: <cs>),
   comp((1, 0), [Static assets], sub: [≤ 400 files], name: <sa>),

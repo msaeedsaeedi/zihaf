@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Checks the built site (WP-WEB-01); the data-artefacts integration runs it
-// after every `astro build`:
+// Checks the built site (WP-WEB-01), after every build:
 // pages open in Urdu, right to left (FR-UI-01); every UI string is present
 // in both languages with the matching direction; nothing loads from another
 // origin (fonts and scripts are self-hosted, §10); the fonts fit QR-06's

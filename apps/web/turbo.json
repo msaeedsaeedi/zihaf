@@ -3,12 +3,12 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**"],
+      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.ssr/**"],
       "outputs": ["dist/**"],
       "env": ["GITHUB_SHA"]
     },
     "typecheck": {
-      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.astro/**"]
+      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.ssr/**"]
     },
     "test": {
       "dependsOn": ["transit", "@zihaf/data#build"]

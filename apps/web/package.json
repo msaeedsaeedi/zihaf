@@ -4,33 +4,38 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check --minimumSeverity warning",
+    "typecheck": "tsc -p .",
     "lint": "oxlint --type-aware --deny-warnings .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "bun test",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
-    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "build": "vite build",
+    "preview": "vite preview",
     "fonts": "bun scripts/fonts.ts",
-    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "dev": "vite",
     "perf": "bun scripts/perf.ts",
     "ui": "bun scripts/ui.ts",
     "keep-previous": "bun scripts/keep-previous.ts"
   },
   "dependencies": {
-    "@astrojs/preact": "6.1.7",
-    "@preact/signals": "2.12.0",
+    "@base-ui/react": "1.10.0",
+    "@phosphor-icons/react": "2.1.10",
     "@zihaf/engine": "workspace:*",
-    "astro": "7.5.0",
-    "preact": "11.3.0"
+    "cmdk": "1.1.1",
+    "motion": "15.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sonner": "2.0.8",
+    "vaul": "1.1.2"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
     "@zihaf/data": "workspace:*",
     "@zihaf/worker": "workspace:*",
     "axe-core": "4.14.1",
     "subset-font": "2.10.0",
-    "typescript": "6.0.3",
-    "vite": "8.4.2"
+    "vite": "8.4.6"
   }
 }

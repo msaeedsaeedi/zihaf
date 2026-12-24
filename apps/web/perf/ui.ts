@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The measures of the writing view (#142), in headless Chrome: how often a
 // line's result changes while it is typed, where the verse starts, how many
-// tab stops come before it, target sizes, verse wider than its field, layout
+// tab stops come before it, target sizes, verse that needs two rows, layout
 // shift (#189) and axe. The names of the page's parts are in PARTS, so the
 // same measures run on a redesigned page.
 import type { Cdp } from "@zihaf/data/cdp";
+import { LEAST_VERSE } from "../src/taqti/verse-size.ts";
 import type { Page } from "./run.ts";
 
 export const PARTS = {
-  field: ".lines .line",
-  result: ".lines > li:nth-child(LINE) .result",
-  done: ".lines .result[data-input]",
-  /** There once the engine has loaded: until then the metre list is disabled. */
-  ready: ".pin select:enabled",
+  field: ".misra .line",
+  result: ".misra:nth-child(LINE) .verdict",
+  done: ".misra [data-result]",
+  /** There once the engine has loaded: until then no bahr can be chosen. */
+  ready: ".bahr-btn:enabled",
 } as const;
 
 /** What a line's result said, and when. */
@@ -140,7 +141,7 @@ export async function typing(
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__shift += e.value; }).observe({ type: "layout-shift" });
     const look = () => {
       const e = document.querySelector(${result});
-      const text = e && e.hasAttribute("data-input") ? e.innerText : "";
+      const text = e && e.hasAttribute("data-result") ? e.innerText : "";
       if (seen.at(-1)?.text !== text) seen.push({ at: performance.now(), text });
       requestAnimationFrame(look);
     };
@@ -161,16 +162,18 @@ export async function typing(
   };
 }
 
-/** How many of `lines` are wider than the verse field, measured in its own font. */
-export const tooWide = (page: Page, lines: readonly string[]): Promise<number> =>
+/**
+ * How many of `lines` need a second row even in the smallest verse. The field
+ * grows to hold it, so nothing is hidden, but it is no longer one line.
+ */
+export const secondRow = (page: Page, lines: readonly string[]): Promise<number> =>
   page.eval<number>(`(async () => {
     const f = document.querySelector(${JSON.stringify(PARTS.field)});
-    // Only a single-line input is known to hide what does not fit. Another
-    // field needs its own measure, not a 0.
-    if (!(f instanceof HTMLInputElement)) throw new Error("tooWide: the field is not an input");
+    // An input hides what does not fit: that would need its own measure.
+    if (!(f instanceof HTMLTextAreaElement)) throw new Error("secondRow: the field is not a textarea");
     const s = getComputedStyle(f);
     const c = document.createElement("canvas").getContext("2d");
-    c.font = s.fontSize + " " + s.fontFamily;
+    c.font = "${LEAST_VERSE}px " + s.fontFamily;
     await document.fonts.load(c.font, "ا");
     const room = f.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     return ${JSON.stringify(lines)}.filter((l) => c.measureText(l).width > room).length;

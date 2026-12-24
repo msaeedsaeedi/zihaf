@@ -105,7 +105,7 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: bun run check
 
-      # The site build: the lexicon artefact within QR-06, then the Astro
+      # The site build: the lexicon artefact within QR-06, then the static
       # site, whose build fails on the site check, including the file budget
       # (QR-15: at most 400 files, ADR-020).
       - name: Build

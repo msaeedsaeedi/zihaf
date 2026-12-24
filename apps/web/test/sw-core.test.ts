@@ -15,7 +15,7 @@ import {
 } from "../src/offline/sw-core.ts";
 
 const ORIGIN = "https://zihaf.test";
-const BUILD: ShellBuild = { version: "b1", precache: ["/", "/404.html", "/_astro/a.js"] };
+const BUILD: ShellBuild = { version: "b1", precache: ["/", "/404.html", "/assets/a.js"] };
 
 /** A request as the browser makes it: a navigation or a subresource. */
 const req = (path: string, mode: RequestMode | "navigate" = "cors", method = "GET"): Request =>
@@ -55,7 +55,7 @@ function fakeNetwork(pages: Record<string, string>) {
 }
 
 function setup(
-  pages: Record<string, string> = { "/": "home v1", "/404.html": "404", "/_astro/a.js": "js" },
+  pages: Record<string, string> = { "/": "home v1", "/404.html": "404", "/assets/a.js": "js" },
 ) {
   const { caches, stores } = fakeCaches();
   const { net, fetch } = fakeNetwork(pages);
@@ -67,14 +67,14 @@ describe("WP-WEB-07: routes", () => {
   test("pages and the hashed shell are the service worker's; the rest passes", () => {
     expect(route(req("/", "navigate"), ORIGIN)).toBe("page");
     expect(route(req("/metres/hazaj?x=1", "navigate"), ORIGIN)).toBe("page");
-    expect(route(req("/_astro/index.abc123.js"), ORIGIN)).toBe("asset");
+    expect(route(req("/assets/index.abc123.js"), ORIGIN)).toBe("asset");
     // The manifest is never cached (§10); the artefacts are the loader's.
     expect(route(req("/version.json"), ORIGIN)).toBe("pass");
     expect(route(req("/artefacts/lexicon.0.bin"), ORIGIN)).toBe("pass");
     expect(route(req("/sw.js"), ORIGIN)).toBe("pass");
-    expect(route(req("/_astro/a.js", "cors", "POST"), ORIGIN)).toBe("pass");
+    expect(route(req("/assets/a.js", "cors", "POST"), ORIGIN)).toBe("pass");
     expect(
-      route({ url: "https://elsewhere.test/_astro/a.js", method: "GET", mode: "cors" }, ORIGIN),
+      route({ url: "https://elsewhere.test/assets/a.js", method: "GET", mode: "cors" }, ORIGIN),
     ).toBe("pass");
     expect(route(req("/favicon.svg"), ORIGIN)).toBe("pass");
   });
@@ -123,7 +123,7 @@ describe("FR-UI-03: install and activate", () => {
 
   test("a file that fails to download fails the install", async () => {
     const { deps } = setup({ "/": "home", "/404.html": "404" });
-    expect(install(deps, BUILD)).rejects.toThrow("/_astro/a.js: HTTP 404");
+    expect(install(deps, BUILD)).rejects.toThrow("/assets/a.js: HTTP 404");
   });
 
   test("activate drops earlier shells and keeps the artefact cache", async () => {
@@ -147,7 +147,7 @@ describe("FR-UI-03 QR-08: offline after one visit", () => {
   });
 
   test("online, a newer page replaces the copy (network first)", async () => {
-    const pages = { "/": "home v1", "/404.html": "404", "/_astro/a.js": "js" };
+    const pages = { "/": "home v1", "/404.html": "404", "/assets/a.js": "js" };
     const { deps, net } = setup(pages);
     await install(deps, BUILD);
     pages["/"] = "home v2";
@@ -181,13 +181,13 @@ describe("FR-UI-03 QR-08: offline after one visit", () => {
     const { deps, net } = setup();
     await install(deps, BUILD);
     net.fetched.length = 0;
-    expect(await (await respond(req("/_astro/a.js"), deps, BUILD))?.text()).toBe("js");
+    expect(await (await respond(req("/assets/a.js"), deps, BUILD))?.text()).toBe("js");
     expect(net.fetched).toEqual([]);
     // One not in the shell is fetched once and kept.
-    const pages = setup({ "/_astro/b.js": "b" });
-    expect(await (await respond(req("/_astro/b.js"), pages.deps, BUILD))?.text()).toBe("b");
+    const pages = setup({ "/assets/b.js": "b" });
+    expect(await (await respond(req("/assets/b.js"), pages.deps, BUILD))?.text()).toBe("b");
     pages.net.online = false;
-    expect(await (await respond(req("/_astro/b.js"), pages.deps, BUILD))?.text()).toBe("b");
+    expect(await (await respond(req("/assets/b.js"), pages.deps, BUILD))?.text()).toBe("b");
   });
 
   test("the manifest and artefacts are left to the browser and the loader", async () => {

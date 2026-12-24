@@ -14,14 +14,14 @@ import {
 const pair = (ur: string, en: string) =>
   `<span class="t" lang="ur" dir="rtl">${ur}</span><span class="t" lang="en" dir="ltr">${en}</span>`;
 const page = (body: string, html = '<html lang="ur" dir="rtl">') =>
-  `<!DOCTYPE html>${html}<head><link rel="stylesheet" href="/_astro/a.css"></head><body>${body}</body></html>`;
+  `<!DOCTYPE html>${html}<head><link rel="stylesheet" href="/assets/a.css"></head><body>${body}</body></html>`;
 
 function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteFile[] {
   const base: Record<string, SiteFile> = {
     "index.html": { path: "index.html", text: page(pair("زحاف", "Zihaf")), bytes: 100 },
     "404.html": { path: "404.html", text: page(pair("نہیں ملا", "Not found")), bytes: 100 },
-    "_astro/a.css": { path: "_astro/a.css", text: 'src: url("/_astro/f.woff2")', bytes: 50 },
-    "_astro/f.woff2": { path: "_astro/f.woff2", text: "", bytes: 1000 },
+    "assets/a.css": { path: "assets/a.css", text: 'src: url("/assets/f.woff2")', bytes: 50 },
+    "assets/f.woff2": { path: "assets/f.woff2", text: "", bytes: 1000 },
   };
   const out = { ...base };
   for (const [p, o] of Object.entries(overrides)) {
@@ -86,16 +86,16 @@ describe("WP-WEB-01 site check", () => {
 
   test("§10: anything loaded from another origin is reported", () => {
     const cases: [string, string][] = [
-      ["_astro/a.css", 'src: url("https://fonts.gstatic.com/x.woff2")'],
-      ["_astro/a.css", "src: url(//fonts.example/x.woff2)"],
-      ["_astro/a.css", "@import 'https://example.org/a.css';"],
-      ["_astro/a.css", '@import url("https://example.org/a.css");'],
-      ["_astro/c.js", 'const m = await import("https://cdn.example/x.js");'],
-      ["_astro/c.js", 'import { x } from "https://cdn.example/x.js";'],
-      ["_astro/c.js", "fetch(`https://api.example/x`)"],
+      ["assets/a.css", 'src: url("https://fonts.gstatic.com/x.woff2")'],
+      ["assets/a.css", "src: url(//fonts.example/x.woff2)"],
+      ["assets/a.css", "@import 'https://example.org/a.css';"],
+      ["assets/a.css", '@import url("https://example.org/a.css");'],
+      ["assets/c.js", 'const m = await import("https://cdn.example/x.js");'],
+      ["assets/c.js", 'import { x } from "https://cdn.example/x.js";'],
+      ["assets/c.js", "fetch(`https://api.example/x`)"],
       // A script added from code.
-      ["_astro/c.js", 's.src = "https://cdn.example/x.js";'],
-      ["_astro/c.js", "s.src='https://challenges.cloudflare.com/other.js'"],
+      ["assets/c.js", 's.src = "https://cdn.example/x.js";'],
+      ["assets/c.js", "s.src='https://challenges.cloudflare.com/other.js'"],
       ["index.html", page(pair("a", "b") + '<script src="https://cdn.example/x.js"></script>')],
       ["index.html", page(pair("a", "b") + "<script src='https://cdn.example/x.js'></script>")],
       ["index.html", page(pair("a", "b") + "<script src=https://cdn.example/x.js></script>")],
@@ -134,11 +134,11 @@ describe("WP-WEB-01 site check", () => {
   test("same-origin loads and XML namespaces are not other-origin loads", () => {
     const text = page(
       pair("a", "b") +
-        '<script type="module" src="/_astro/c.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        '<script type="module" src="/assets/c.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg>',
     );
     expect(checkSite(site({ "index.html": { text } }))).toEqual([]);
     expect(
-      externalLoads('import("/_astro/x.js"); url(./f.woff2) "https://example.org" in a string'),
+      externalLoads('import("/assets/x.js"); url(./f.woff2) "https://example.org" in a string'),
     ).toEqual([]);
   });
 
@@ -148,11 +148,11 @@ describe("WP-WEB-01 site check", () => {
   });
 
   test("QR-06: fonts over 350 KB, or no fonts, are reported", () => {
-    expect(checkSite(site({ "_astro/f.woff2": { bytes: FONT_BUDGET } }))).toEqual([]);
-    expect(checkSite(site({ "_astro/f.woff2": { bytes: FONT_BUDGET + 1 } }))).toEqual([
+    expect(checkSite(site({ "assets/f.woff2": { bytes: FONT_BUDGET } }))).toEqual([]);
+    expect(checkSite(site({ "assets/f.woff2": { bytes: FONT_BUDGET + 1 } }))).toEqual([
       `fonts are ${FONT_BUDGET + 1} bytes, over QR-06's ${FONT_BUDGET}`,
     ]);
-    expect(checkSite(site({ "_astro/f.woff2": undefined }))).toEqual([
+    expect(checkSite(site({ "assets/f.woff2": undefined }))).toEqual([
       "no .woff2 fonts in the build",
     ]);
   });

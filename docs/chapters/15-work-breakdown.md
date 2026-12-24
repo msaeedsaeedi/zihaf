@@ -60,7 +60,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-RES-03 | Evaluation run | One scripted run on the held-out test part; results frozen with engine, data and config hashes | MS-2, RES-01, QA-06 (held-out golden lines) | RQ1–RQ4 |
 | WP-RES-04 | Paper | Draft, artefact release and submission to the venue chosen under OQ-16 | RES-03 | RQ1–RQ5 |
 | **Web** |  |  |  |  |
-| WP-WEB-01 | Site skeleton | Astro 7, Preact, design tokens, fonts, RTL, in-place i18n | OPS-01 | FR-UI-01 |
+| WP-WEB-01 | Site skeleton | Astro 7 and Preact at first, React since ADR-043; design tokens, fonts, RTL, in-place i18n | OPS-01 | FR-UI-01 |
 | WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
 | WP-WEB-03 | Taqti view | Result levels, syllable grid with per-cell explanations, feet, reading picker, diacritics bar ([§@sec-web-views]) | WEB-02 | FR-TAQ-01..07 |
 | WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |

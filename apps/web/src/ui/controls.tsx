@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The buttons of the site (ADR-042): an icon with its name in a tooltip, or a
+// word alone; never the two side by side.
+import { Tooltip } from "@base-ui/react/tooltip";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
+import { type Notation, showWeight, type Weight } from "../taqti/model.ts";
+
+export function Tip({
+  label,
+  children,
+}: {
+  readonly label: string;
+  readonly children: ReactElement;
+}) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger render={children} />
+      <Tooltip.Portal>
+        <Tooltip.Positioner className="tip-at" sideOffset={6}>
+          <Tooltip.Popup className="tip">{label}</Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
+}
+
+interface IconBtnProps extends Omit<ComponentProps<"button">, "children"> {
+  readonly icon: ReactNode;
+  readonly label: string;
+}
+export const IconBtn = ({ icon, label, className, ...rest }: IconBtnProps) => (
+  <Tip label={label}>
+    <button type="button" className={`ib ${className ?? ""}`} aria-label={label} {...rest}>
+      {icon}
+    </button>
+  </Tip>
+);
+
+interface BtnProps extends Omit<ComponentProps<"button">, "children"> {
+  readonly label: ReactNode;
+  readonly kind?: "plain" | "solid" | "bad";
+}
+export const Btn = ({ label, kind = "plain", className, ...rest }: BtnProps) => (
+  <button type="button" className={`btn ${kind} ${className ?? ""}`} {...rest}>
+    {label}
+  </button>
+);
+
+/** A metre's weights as poets write them, foot by foot: 2122 1212 22. */
+export const Digits = ({ pattern }: { readonly pattern: string }) => (
+  <span className="digits" dir="ltr">
+    {digits(pattern)}
+  </span>
+);
+export const digits = (pattern: string): string =>
+  pattern.replace(/\(=\)/g, "2").replace(/=/g, "2").replace(/-/g, "1").replace(/[/+]+/g, " ");
+
+export const glyph = (w: Weight | "x" | null, notation: Notation): string =>
+  w === null ? "" : w === "x" ? "×" : showWeight(w, notation);

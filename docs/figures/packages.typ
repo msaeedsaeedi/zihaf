@@ -4,7 +4,7 @@
 #import "../theme/diagrams.typ": *
 
 #fig(spacing: (12mm, 10mm), node-width: 36mm,
-  comp((0, 0), [apps/web], sub: [Astro site, engine worker], name: <web>),
+  comp((0, 0), [apps/web], sub: [React site, engine worker], name: <web>),
   comp((1, 0), [apps/worker], sub: [API, MCP, reports, cron], name: <wrk>),
   comp((2, 0), [\@zihaf/cli], sub: [CLI, stdio MCP], name: <cli>),
   system((1, 1), [\@zihaf/engine], sub: [kernel, shell, operations], name: <eng>, width: 44mm),

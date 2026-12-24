@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// The report form (WP-WEB-08, FR-REP-01/02, §8 "Web app views"): under a
-// line's result, opened by its quiet "Wrong?" button. What is sent is
+// The report form (WP-WEB-08, FR-REP-01/02, §8 "Web app views"): in a misra's
+// panel, opened from "More". What is sent is
 // payload.ts's; consent starts unticked, the note can be typed only with it,
 // and the bot check is Turnstile, loaded when the form opens. A token is
 // spent by one try, so the widget is reset after every answer.
-import { useEffect, useId, useRef, useState } from "preact/hooks";
+import { X } from "@phosphor-icons/react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import type { LineResult, MetreEntry } from "@zihaf/engine";
 import type { MessageKey } from "../i18n/messages.ts";
-import { t } from "../i18n/store.ts";
+import { useTexts } from "../prefs.ts";
+import { Btn, IconBtn } from "../ui/controls.tsx";
 import {
   buildReport,
   expectedFor,
@@ -46,6 +48,7 @@ interface Props {
 }
 
 export function ReportPanel(p: Props) {
+  const { t } = useTexts();
   const id = useId();
   const [kind, setKind] = useState<ReportKind>("line");
   const [word, setWord] = useState(0);
@@ -82,7 +85,7 @@ export function ReportPanel(p: Props) {
     };
   }, []);
 
-  async function send(e: Event): Promise<void> {
+  async function send(e: FormEvent): Promise<void> {
     e.preventDefault();
     if (token === null || status === "sending") return;
     const typed = expectedFor(kind, weights, metre);
@@ -124,10 +127,13 @@ export function ReportPanel(p: Props) {
     return all.findIndex((x) => p.nameOf(x) === name) === i;
   });
   return (
-    <form class="report" aria-labelledby={`${id}-title`} onSubmit={(e) => void send(e)}>
-      <p class="report-title" id={`${id}-title`}>
-        {t("report.title")}
-      </p>
+    <form className="panel report" aria-labelledby={`${id}-title`} onSubmit={(e) => void send(e)}>
+      <header>
+        <h3 className="small" id={`${id}-title`}>
+          {t("report.title")}
+        </h3>
+        <IconBtn icon={<X />} label={t("report.close")} onClick={p.onClose} />
+      </header>
       <fieldset disabled={sent}>
         <legend>{t("report.kind")}</legend>
         {REPORT_KINDS.map((k) => (
@@ -143,14 +149,14 @@ export function ReportPanel(p: Props) {
         ))}
       </fieldset>
       {kind === "word" && p.result.words.length > 0 && (
-        <p class="report-row">
-          <label for={`${id}-word`}>{t("report.word")}</label>
+        <p className="report-row">
+          <label htmlFor={`${id}-word`}>{t("report.word")}</label>
           <select
             id={`${id}-word`}
             lang="ur"
             disabled={sent}
             value={word}
-            onChange={(e) => setWord(Number((e.currentTarget as HTMLSelectElement).value))}
+            onChange={(e) => setWord(Number(e.currentTarget.value))}
           >
             {p.result.words.map((w, i) => (
               <option key={i} value={i}>
@@ -158,28 +164,28 @@ export function ReportPanel(p: Props) {
               </option>
             ))}
           </select>
-          <label for={`${id}-weights`}>{t("report.expectedWeights")}</label>
+          <label htmlFor={`${id}-weights`}>{t("report.expectedWeights")}</label>
           <input
             id={`${id}-weights`}
             dir="ltr"
             inputMode="text"
             autoComplete="off"
-            spellcheck={false}
+            spellCheck={false}
             maxLength={60}
             disabled={sent}
             value={weights}
-            onInput={(e) => setWeights((e.currentTarget as HTMLInputElement).value)}
+            onChange={(e) => setWeights(e.currentTarget.value)}
           />
         </p>
       )}
       {(kind === "line" || kind === "metre") && (
-        <p class="report-row">
-          <label for={`${id}-metre`}>{t("report.expectedMetre")}</label>
+        <p className="report-row">
+          <label htmlFor={`${id}-metre`}>{t("report.expectedMetre")}</label>
           <select
             id={`${id}-metre`}
             disabled={sent}
             value={metre}
-            onChange={(e) => setMetre((e.currentTarget as HTMLSelectElement).value)}
+            onChange={(e) => setMetre(e.currentTarget.value)}
           >
             <option value="">{t("report.none")}</option>
             {metreOptions.map((m) => (
@@ -190,20 +196,20 @@ export function ReportPanel(p: Props) {
           </select>
         </p>
       )}
-      <p class="report-row">
+      <p className="report-row">
         <label>
           <input
             type="checkbox"
             checked={consent}
             disabled={sent}
-            onChange={(e) => setConsent((e.currentTarget as HTMLInputElement).checked)}
+            onChange={(e) => setConsent(e.currentTarget.checked)}
           />
           {t("report.consent")}
         </label>
       </p>
-      <p class="muted">{t("report.consentHint")}</p>
-      <p class="report-row">
-        <label for={`${id}-note`}>{t("report.note")}</label>
+      <p className="hint">{t("report.consentHint")}</p>
+      <p className="report-row">
+        <label htmlFor={`${id}-note`}>{t("report.note")}</label>
         <textarea
           id={`${id}-note`}
           rows={2}
@@ -211,20 +217,20 @@ export function ReportPanel(p: Props) {
           maxLength={MAX_NOTE}
           disabled={!consent || sent}
           value={note}
-          onInput={(e) => setNote((e.currentTarget as HTMLTextAreaElement).value)}
+          onChange={(e) => setNote(e.currentTarget.value)}
         />
       </p>
-      <div class="turnstile" ref={box} />
-      <p class="muted">{t("report.botCheck")}</p>
-      <p class="report-row">
-        <button type="submit" disabled={token === null || status === "sending" || sent}>
-          {t("report.send")}
-        </button>
-        <button type="button" class="quiet" onClick={p.onClose}>
-          {t("report.close")}
-        </button>
+      <div className="turnstile" ref={box} />
+      <p className="hint">{t("report.botCheck")}</p>
+      <p className="report-row">
+        <Btn
+          type="submit"
+          kind="solid"
+          label={t("report.send")}
+          disabled={token === null || status === "sending" || sent}
+        />
       </p>
-      <p class={`report-status ${status}`} role="status" aria-live="polite">
+      <p className={`report-status ${status}`} role="status" aria-live="polite">
         {status !== "idle" && t(STATUS_KEY[status])}
       </p>
     </form>

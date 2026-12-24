@@ -1,77 +1,47 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* Design tokens (WP-WEB-01, ADR-042): a printed page, black ink on white with
-   ruled lines and square corners, and a dark scheme. Each colour has one
-   meaning. The tiles are the grounds of long and short syllables in the
-   taqti; the weight is always written too (§10). test/tokens.test.ts checks
-   the contrast of every pair in both schemes. */
+/* The look of ADR-042: a white page, ink, and one quiet green for what can be
+   pressed. The taqti has the faintest tints; only a fault has a strong colour.
+   test/tokens.test.ts checks the contrast of every pair in use. */
 :root {
-  color-scheme: light dark;
-
-  --color-bg: #e3e9ee;
-  --color-surface: #ffffff;
-  --color-fg: #14181c;
-  --color-muted: #4d5862;
-  /* Rules between things; --color-control bounds what is pressed or typed in,
-     and so needs 3:1 (WCAG 1.4.11). */
-  --color-border: #a9b7c3;
-  --color-control: #6b7b89;
-  --color-accent: #1a3f94;
-  --color-on-accent: #ffffff;
-  --color-focus: #1a3f94;
-  --color-fits: #1c6b42;
-  --color-broken: #b3142c;
-  --color-doubt: #7d5200;
-  --color-yours: #6b2a86;
-  --tile-long: #cfe0f5;
-  --tile-short: #d9f0ec;
-
-  /* Nastaliq for all Urdu; its ۱ reads as alif, so digits come from a face of
-     their own that has nothing else (ADR-042). */
-  --font-urdu: "Urdu digits", "Noto Nastaliq Urdu", serif;
-  --font-verse: var(--font-urdu);
-  --font-latin: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-  /* Nastaliq stacks letters diagonally and needs tall lines. */
-  --leading-verse: 2.4;
-  --leading-urdu: 2.2;
-  --leading-latin: 1.6;
-
-  --size-sm: 0.875rem;
-  --size-md: 1rem;
-  --size-lg: 1.25rem;
-  --size-xl: 1.75rem;
-  --size-verse: 1.5rem;
-
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 1rem;
-  --space-4: 1.5rem;
-  --space-5: 2.5rem;
-  --space-6: 4rem;
-
-  --radius: 0;
-  /* The least height of a control the finger or mouse aims at. */
-  --target: 2.75rem;
-  --measure: 42rem;
+  --page: #fff;
+  --ink: #20272b;
+  --soft: #626c71;
+  --line: #e8ecec;
+  --control: #7f8b8f;
+  --field: #f6f8f8;
+  --hover: #f1f5f4;
+  --long: #f1f4f7;
+  --short: #e3f3ef;
+  --act: #17695c;
+  --on-act: #fff;
+  --good: #2b8a68;
+  --bad: #b92c43;
+  --bad-soft: #fcecee;
+  --mine: #87580a;
+  --mine-soft: #fdf4e1;
+  --shadow: 0 1px 2px #1a2b2b0a, 0 12px 40px -12px #1a2b2b2e;
+  --ur: Digits, Nastaliq, Hanken, serif;
+  --en: Hanken, Digits, Nastaliq, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0d1217;
-    --color-surface: #161c23;
-    --color-fg: #eef2f5;
-    --color-muted: #aebac5;
-    --color-border: #44525f;
-    --color-control: #8596a5;
-    --color-accent: #9dbdf5;
-    --color-on-accent: #10182a;
-    --color-focus: #9dbdf5;
-    --color-fits: #8fd6a8;
-    --color-broken: #ffa3a8;
-    --color-doubt: #f0c272;
-    --color-yours: #dcb8f2;
-    --tile-long: #263b57;
-    --tile-short: #1f4640;
-  }
+[data-theme="dark"] {
+  --page: #15191b;
+  --ink: #e6ebeb;
+  --soft: #9aa6a8;
+  --line: #2a3133;
+  --control: #6b777a;
+  --field: #1c2123;
+  --hover: #23292b;
+  --long: #20272c;
+  --short: #1c332f;
+  --act: #86cdbd;
+  --on-act: #0e211d;
+  --good: #79c9a8;
+  --bad: #f2909f;
+  --bad-soft: #3a2026;
+  --mine: #e6bd72;
+  --mine-soft: #332a17;
+  --shadow: 0 12px 40px -12px #000;
+  color-scheme: dark;
 }

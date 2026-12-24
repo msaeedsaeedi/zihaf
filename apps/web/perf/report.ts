@@ -8,7 +8,8 @@ export interface Measured {
   readonly sizes: SiteSizes;
   readonly first: readonly number[];
   readonly repeat: readonly number[];
-  readonly keystrokes: readonly number[];
+  readonly words: readonly number[];
+  readonly verdicts: readonly number[];
   readonly chrome: string;
   readonly cpu: string;
   readonly poem: string;
@@ -22,7 +23,8 @@ const pass = (ok: boolean) => (ok ? "yes" : "**no**");
 export function report(m: Measured): string {
   const first = summarise(m.first);
   const repeat = summarise(m.repeat);
-  const keys = summarise(m.keystrokes);
+  const words = summarise(m.words);
+  const verdicts = summarise(m.verdicts);
   return [
     "# Browser performance",
     "",
@@ -36,9 +38,10 @@ export function report(m: Measured): string {
     "|---|--:|--:|--:|--:|---|---|",
     `| First visit to first result (BM-INT-02) | ${ms(first)} | ≤2,500 (QR-05) | ${pass(first.p95 <= 2500)} |`,
     `| Repeat visit to first result (BM-INT-03) | ${ms(repeat)} | ≤500 (QR-05) | ${pass(repeat.p95 <= 500)} |`,
-    `| Keystroke to result, 12-couplet ghazal (BM-INT-01) | ${ms(keys)} | p95 ≤50 (QR-03) | ${pass(keys.p95 <= 50)} |`,
+    `| Keystroke to a word's sounds, 12-couplet ghazal (BM-INT-01) | ${ms(words)} | p95 ≤50 (QR-03) | ${pass(words.p95 <= 50)} |`,
+    `| Enter to the misra's verdict, the same ghazal (BM-INT-01) | ${ms(verdicts)} | p95 ≤50 (QR-03) | ${pass(verdicts.p95 <= 50)} |`,
     "",
-    `The ghazal is \`${m.poem}\` from the development corpus (\`data/corpus/ghalib.tsv\`), 24 lines. Each keystroke types a letter at a line's end or deletes it again, on lines spread over the poem.`,
+    `The ghazal is \`${m.poem}\` from the development corpus (\`data/corpus/ghalib.tsv\`), 24 lines. A misra is judged when it is finished, not on every key (ADR-042), so two things are timed. Each round adds a word of one letter at a misra's end, on misras spread over the poem: a key that finishes or removes a word is timed to that word's sounds, and Enter to the verdict on the misra, which the added letter breaks, so its diagnosis is included.`,
     "",
     "## Sizes",
     "",

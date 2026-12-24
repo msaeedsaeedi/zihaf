@@ -1,0 +1,408 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// What the taqti view shows of a poem, from the engine's results (#142, §8
+// "Web app views"): the bahr over the misra, cell for cell, one verdict, and
+// everything else behind "More". Pure, so the tests check it against the
+// engine without a browser. No prosody is decided here: the engine says what
+// fits and what breaks, and this lays it out.
+import type {
+  IslahResult,
+  LineResult,
+  Message,
+  MetreEntry,
+  MetreMatchResult,
+  PoemResult,
+} from "@zihaf/engine";
+import {
+  type Break,
+  breaks,
+  brokenGrid,
+  type Cell,
+  distinctMatches,
+  type Edit,
+  freeGrid,
+  type Grid,
+  grid,
+  type GridWord,
+  guessedWords,
+  plainGrid,
+  poemFirst,
+  suspects,
+  type Weight,
+  zerPhrases,
+} from "./model.ts";
+
+/** What the engine's catalogue says of the metres, with the names of their feet. */
+export interface Catalogue {
+  readonly metres: ReadonlyMap<string, MetreEntry>;
+  /** Each metre's feet, by its ID. */
+  readonly feet: Readonly<Record<string, readonly string[]>>;
+  /** Each foot's names, Urdu and English. */
+  readonly names: Readonly<Record<string, readonly [string, string]>>;
+}
+
+export interface FootName {
+  readonly ur: string;
+  readonly en: string;
+}
+
+/** One column: what the bahr needs here, and what the misra has. */
+export interface Col {
+  readonly need: Weight | null;
+  /** `x` where the word leaves it open and nothing settles it; null for a sound not there. */
+  readonly has: Weight | "x" | null;
+  readonly edit: Edit | null;
+  /** Index of the word; -1 for a place no word has reached yet. */
+  readonly word: number;
+  readonly letters: string | null;
+  readonly foot: number;
+}
+export interface Taqti {
+  readonly cols: readonly Col[];
+  readonly feet: readonly FootName[];
+  readonly words: readonly GridWord[];
+}
+
+/** A metre as places to fill: null for one whose feet the engine does not lay out (#133). */
+export interface Bahr {
+  readonly weights: readonly Weight[];
+  /** The foot of each weight. */
+  readonly foot: readonly number[];
+  readonly feet: readonly FootName[];
+}
+export function bahrOf(metreId: string | null, cat: Catalogue): Bahr | null {
+  const m = metreId === null ? undefined : cat.metres.get(metreId);
+  if (!m || m.group === "hindi" || m.group === "zamzama") return null;
+  const weights: Weight[] = [];
+  const foot: number[] = [];
+  const patterns = m.pattern.split(/[/+]+/);
+  patterns.forEach((p, i) => {
+    for (const mark of p.match(/\(=\)|[=-]/g) ?? []) {
+      weights.push(mark === "-" ? "-" : "=");
+      foot.push(i);
+    }
+  });
+  return { weights, foot, feet: patterns.map((_, i) => footName(cat, m.id, i)) };
+}
+function footName(cat: Catalogue, metre: string, i: number): FootName {
+  const [ur = "", en = ""] = cat.names[cat.feet[metre]?.[i] ?? ""] ?? [];
+  return { ur, en };
+}
+
+const colOf = (w: GridWord, c: Cell, foot: number): Col => ({
+  need: c.edit ? c.needs : c.weight,
+  has: c.edit === "ins" ? null : (c.weight ?? "x"),
+  edit: c.edit,
+  word: w.word,
+  letters: c.letters ?? (w.cells.length === 1 && c.edit !== "ins" ? w.surface : null),
+  foot,
+});
+
+/** A grid of the engine's as columns; without `needs`, the words' own weights alone. */
+function laid(g: Grid, needs: boolean): Taqti {
+  const cells = g.words.flatMap((w) => w.cells.map((c) => [w, c] as const));
+  let foot = 0;
+  const cols = cells
+    .toSorted(([, a], [, b]) => a.at - b.at)
+    .map(([w, c]) => {
+      // An extra syllable between two feet is shown with the one before it.
+      if (c.foot >= 0) foot = c.foot;
+      const col = colOf(w, c, foot);
+      return needs ? col : { ...col, need: null };
+    });
+  return { cols, feet: g.feet.map((f) => ({ ur: f.nameUr, en: f.nameEn })), words: g.words };
+}
+
+/**
+ * A misra still being written, from the start of the bahr: its finished words
+ * with their own weights, then the places left. Nothing is claimed of it: a
+ * word's weight here is its first reading's, and a difference from the bahr is
+ * not marked. Reading an unfinished misra against the bahr is the engine's
+ * work, and it cannot yet (#142, step 4a).
+ */
+export function filling(
+  line: LineResult | null,
+  chosen: ReadonlyMap<number, number> | undefined,
+  bahr: Bahr | null,
+): Taqti | null {
+  const g = line && plainGrid(line, chosen);
+  const own = g ? laid(g, false) : null;
+  if (!bahr) return own;
+  const last = bahr.foot.at(-1) ?? 0;
+  const done = (own?.cols ?? []).map((c, i) => ({
+    ...c,
+    need: bahr.weights[i] ?? null,
+    foot: bahr.foot[i] ?? last,
+  }));
+  const left = bahr.weights.slice(done.length).map((need, i): Col => ({
+    need,
+    has: null,
+    edit: null,
+    word: -1,
+    letters: null,
+    foot: bahr.foot[done.length + i] ?? last,
+  }));
+  return { cols: [...done, ...left], feet: bahr.feet, words: own?.words ?? [] };
+}
+
+/** The poem as a whole. */
+export interface PoemView {
+  readonly metreId: string | null;
+  /** Free verse: the foot its lines repeat (R-POEM-030). */
+  readonly free: FootName | null;
+  /** Where the bahr comes from: the user, the poem, or a first misra or two. */
+  readonly basis: "pin" | "poem" | "line" | null;
+  /** The family a line may be in to be in the bahr; null with a pin, which is exact. */
+  readonly family: string | null;
+  /** Another bahr fits nearly as well. */
+  readonly close: boolean;
+  /** Bahrs the misras fit, for the picker. */
+  readonly near: readonly string[];
+  readonly bahr: Bahr | null;
+}
+
+export function poemView(poem: PoemResult | null, pin: string | null, cat: Catalogue): PoemView {
+  // One or two misras are not enough for the engine to name a poem's metre;
+  // the first that fits sets the bahr until there are more.
+  const first =
+    pin === null && poem && !poem.dominant && !poem.free && poem.lines.length < 3
+      ? poem.lines.find((l) => l.matches.length > 0)?.matches[0]
+      : undefined;
+  const metreId = pin ?? poem?.dominant?.metreId ?? first?.metreId ?? null;
+  return {
+    metreId,
+    free: poem?.free && pin === null ? { ur: poem.free.nameUr, en: poem.free.nameEn } : null,
+    basis: pin !== null ? "pin" : poem?.dominant ? "poem" : first ? "line" : null,
+    family: pin !== null ? null : (poem?.dominant?.family ?? first?.family ?? null),
+    close: pin === null && poem?.dominant?.margin === "close",
+    near: [
+      ...new Set(poem?.lines.flatMap((l) => l.matches.slice(0, 2).map((m) => m.metreId)) ?? []),
+    ].slice(0, 4),
+    bahr: bahrOf(metreId, cat),
+  };
+}
+
+export type Level =
+  | "fits"
+  | "notSure"
+  /** Breaks the bahr; `breaks` says where, where the engine could tell. */
+  | "broken"
+  /** In no bahr, and none is settled for it to break. */
+  | "unknown"
+  /** Too short for the bahr by two sounds or more: still being written. */
+  | "unfinished"
+  /** The engine did not scan it; `reason` says why. */
+  | "unchecked"
+  /** What breaks it is not known yet. */
+  | "pending";
+
+export interface Note {
+  readonly kind: "guess" | "zer" | "short" | "close" | "ties";
+  readonly words: string;
+  /** The misra with the note's correction put in, if it has one. */
+  readonly text?: string;
+}
+
+/** A misra as shown. */
+export interface View {
+  readonly text: string;
+  readonly result: LineResult;
+  readonly taqti: Taqti | null;
+  readonly level: Level;
+  readonly metreId: string | null;
+  /** The bahr is itself a guess, so what breaks it is one too. */
+  readonly hedged: boolean;
+  readonly breaks: readonly Break[];
+  readonly reason: Message | null;
+  /** Bahrs the misra fits, and, where it breaks, those it comes near. */
+  readonly fits: readonly string[];
+  readonly near: readonly string[];
+  readonly notes: readonly Note[];
+  /** Readings the user chose, by word. */
+  readonly chosen: ReadonlyMap<number, number>;
+}
+
+const listed = (words: readonly string[]): string => words.join("، ");
+
+function matchIn(line: LineResult, poem: PoemView): MetreMatchResult | undefined {
+  if (poem.metreId === null) return line.matches[0];
+  return (
+    line.matches.find((m) => m.metreId === poem.metreId) ??
+    line.matches.find((m) => m.family === poem.family)
+  );
+}
+
+/**
+ * Shorter than the bahr by two sounds or more. That it may fit a shorter metre
+ * by itself says nothing: most unfinished misras do.
+ */
+function isUnfinished(
+  line: LineResult,
+  chosen: ReadonlyMap<number, number>,
+  bahr: Bahr | null,
+): boolean {
+  if (!bahr) return false;
+  const sounds = plainGrid(line, chosen)?.words.reduce((n, w) => n + w.cells.length, 0) ?? 0;
+  return sounds > 0 && sounds <= bahr.weights.length - 2;
+}
+
+/** Whether line `i` needs a diagnosis (islah) before anything is said of it. */
+export function needsIslah(
+  poem: PoemResult,
+  i: number,
+  view: PoemView,
+  chosen: ReadonlyMap<number, number>,
+): boolean {
+  const line = poem.lines[i];
+  return (
+    line !== undefined &&
+    poem.free === null &&
+    line.level !== "notChecked" &&
+    matchIn(line, view) === undefined &&
+    !isUnfinished(line, chosen, view.bahr)
+  );
+}
+
+/**
+ * Line `i` of a scanned poem as shown. `islah` is its diagnosis: undefined
+ * while it is on its way, null when the engine could give none.
+ */
+export function lineView(
+  poem: PoemResult,
+  i: number,
+  view: PoemView,
+  cat: Catalogue,
+  chosen: ReadonlyMap<number, number>,
+  islah?: IslahResult | null,
+): View {
+  const result = poem.lines[i] as LineResult;
+  const nameOf = (id: string): string => cat.metres.get(id)?.nameUr ?? id;
+  const names = (xs: readonly { readonly metreId: string }[]): string[] =>
+    distinctMatches(xs, nameOf).map((m) => m.metreId);
+  const guessed = guessedWords(result);
+  const spelt = result.diagnostics.flatMap((d) =>
+    d.code === "lex.spell_short" && d.span ? [result.input.slice(d.span.start, d.span.end)] : [],
+  );
+  const base: View = {
+    text: result.input,
+    result,
+    taqti: null,
+    level: "pending",
+    metreId: null,
+    hedged: view.basis === "line" || view.basis === null,
+    breaks: [],
+    reason: null,
+    fits: names(poemFirst(result.matches, view.family)),
+    near: [],
+    notes: [
+      ...(guessed.length > 0 ? [{ kind: "guess", words: listed(guessed) } as const] : []),
+      ...(spelt.length > 0 ? [{ kind: "short", words: listed(spelt) } as const] : []),
+    ],
+    chosen,
+  };
+  const plain = (): Taqti | null => {
+    const g = plainGrid(result, chosen);
+    return g && laid(g, false);
+  };
+
+  if (result.level === "notChecked") {
+    const reason =
+      result.diagnostics.find((d) => d.severity === "error") ?? result.diagnostics[0] ?? null;
+    return { ...base, level: "unchecked", taqti: plain(), reason: reason?.message ?? null };
+  }
+  if (poem.free) {
+    const free = poem.free.lines[i];
+    const g = free && freeGrid(result, free);
+    return free
+      ? { ...base, level: free.level, taqti: g ? laid(g, true) : plain() }
+      : { ...base, level: "broken", taqti: plain(), hedged: false };
+  }
+  const match = matchIn(result, view);
+  if (match) {
+    const g = grid(result, match, cat.metres.get(match.metreId));
+    const zer = match.impliedIzafat;
+    return {
+      ...base,
+      // Hindi and zamzama matches keep no feet: the words' weights alone (#133).
+      taqti: g ? laid(g, g.feet.length > 0) : plain(),
+      level: result.level === "notSure" ? "notSure" : "fits",
+      metreId: match.metreId,
+      notes: [
+        ...(zer
+          ? [{ kind: "zer", words: listed(zerPhrases(result, zer)), text: zer.text } as const]
+          : []),
+        ...base.notes,
+      ],
+    };
+  }
+  if (isUnfinished(result, chosen, view.bahr))
+    return {
+      ...base,
+      level: "unfinished",
+      taqti: filling(result, chosen, view.bahr),
+      metreId: view.metreId,
+    };
+  if (islah === undefined) return { ...base, taqti: filling(result, chosen, view.bahr) };
+
+  const candidates = islah?.candidates ?? [];
+  const near = names(candidates).slice(0, 3);
+  // One misra alone, in no bahr: its own weights, and bahrs to choose from.
+  // Which of them it was meant for is not known, so nothing is called wrong.
+  if (view.metreId === null && (islah === null || islah.basis === "line"))
+    return { ...base, level: "unknown", taqti: plain(), near };
+  const c = candidates.find((x) => x.metreId === view.metreId) ?? candidates[0];
+  const g = c && brokenGrid(result, c);
+  const ties = c && c.ties.length > 0 ? suspects(result, c).slice(1) : [];
+  const zer = c?.impliedIzafat;
+  return {
+    ...base,
+    level: "broken",
+    taqti: g ? laid(g, g.feet.length > 0) : plain(),
+    metreId: c?.metreId ?? view.metreId,
+    hedged: base.hedged || islah?.hedged === true,
+    breaks: c ? breaks(result, c) : [],
+    near,
+    notes: [
+      ...(zer ? [{ kind: "zer", words: listed(zerPhrases(result, zer)) } as const] : []),
+      ...(ties.length > 0 ? [{ kind: "ties", words: listed(ties) } as const] : []),
+      ...(islah?.closeWords ?? [])
+        .slice(0, 2)
+        .map((w) => ({ kind: "close", words: w.spelling, text: w.text }) as const),
+      ...base.notes,
+    ],
+  };
+}
+
+/** What the bar says of a whole poem in a bahr, once nothing is pending. */
+export interface Summary {
+  readonly total: number;
+  readonly fit: number;
+  /** Misras that perhaps fit. */
+  readonly unsure: number;
+  /** Misras that break the bahr and the user accepted. */
+  readonly accepted: number;
+  /** The first misra to look at, as a line ID; null for none. */
+  readonly first: number | null;
+}
+export function summary(
+  poem: PoemView,
+  views: ReadonlyMap<number, View>,
+  ids: readonly number[],
+  accepted: ReadonlySet<string>,
+): Summary | null {
+  // Misras that share no bahr may each fit one: that is no poem in metre.
+  if (poem.metreId === null && !poem.free) return null;
+  const all = ids.flatMap((id) => {
+    const v = views.get(id);
+    return v ? [[id, v] as const] : [];
+  });
+  if (all.length < 2 || all.some(([, v]) => v.level === "pending")) return null;
+  const off = all.filter(([, v]) => v.level === "broken" || v.level === "unknown");
+  const kept = off.filter(([, v]) => accepted.has(v.text));
+  return {
+    total: all.length,
+    fit: all.filter(([, v]) => v.level === "fits").length,
+    unsure: all.filter(([, v]) => v.level === "notSure").length,
+    accepted: kept.length,
+    first: off.find(([, v]) => !accepted.has(v.text))?.[0] ?? null,
+  };
+}

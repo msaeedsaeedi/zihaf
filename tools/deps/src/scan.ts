@@ -1,40 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// The whole check of a repository: the manifests and Astro files read here,
-// and the TypeScript and JavaScript read by dependency-cruiser (cruiser.ts),
-// which reads neither. Astro files are not parsed: their imports are matched
-// by pattern, so an import quoted in a comment is read too, and the check
-// then fails on it, the safe direction.
+// The whole check of a repository: the manifests, read here, and the
+// TypeScript and JavaScript, read by dependency-cruiser (cruiser.ts).
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runCruiser } from "./cruiser.ts";
-import {
-  checkWorkspaces,
-  type DependencyField,
-  type SourceFile,
-  type Violation,
-  type Workspace,
-} from "./rules.ts";
+import { checkWorkspaces, type DependencyField, type Violation, type Workspace } from "./rules.ts";
 
-/** Folders never read: installed packages and build output. */
-const SKIPPED_DIRS = new Set(["node_modules", "dist", "build", ".astro", ".turbo", "coverage"]);
 const FIELDS: readonly DependencyField[] = [
   "dependencies",
   "devDependencies",
   "peerDependencies",
   "optionalDependencies",
 ];
-
-/** Anything that names a module: "from '…'", "import '…'", "import('…')" (a type too) and "require('…')". */
-const IMPORT = /\b(?:from|import|import\s*\(|require\s*\()\s*(['"`])([^'"`\n]+)\1/g;
-
-/** The import specifiers in an Astro file, with the line each one is on. */
-export function extractImports(text: string): { specifier: string; line: number }[] {
-  return [...text.matchAll(IMPORT)].map((match) => ({
-    specifier: match[2] ?? "",
-    line: text.slice(0, match.index + match[0].length).split("\n").length,
-  }));
-}
 
 type Manifest = Partial<Record<DependencyField | "name" | "workspaces", unknown>>;
 
@@ -79,33 +57,10 @@ async function workspaceOf(root: string, dir: string): Promise<Workspace | undef
   return { dir, name: typeof manifest.name === "string" ? manifest.name : dir, dependencies };
 }
 
-/**
- * The Astro files under a workspace, as repo-relative paths. The committed
- * evidence is skipped, as in cruiser-config.ts.
- */
-async function astroFiles(root: string, dir: string): Promise<string[]> {
-  const out: string[] = [];
-  const walk = async (rel: string): Promise<void> => {
-    const abs = join(root, dir, rel);
-    for (const entry of await readdir(abs, { withFileTypes: true })) {
-      const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
-      if (entry.isDirectory()) {
-        if (SKIPPED_DIRS.has(entry.name)) continue;
-        if (`${dir}/${child}` === "docs/evidence") continue;
-        await walk(child);
-      } else if (entry.isFile() && entry.name.endsWith(".astro")) {
-        out.push(`${dir}/${child}`);
-      }
-    }
-  };
-  await walk("");
-  return out;
-}
-
 export interface RepositoryCheck {
   readonly violations: readonly Violation[];
   readonly workspaces: number;
-  /** The source files read, Astro files included. */
+  /** The source files read. */
   readonly files: readonly string[];
 }
 
@@ -117,22 +72,14 @@ export async function scanRepository(root: string): Promise<RepositoryCheck> {
     if (ws) workspaces.push(ws);
   }
 
-  const astro: SourceFile[] = [];
-  for (const { dir } of workspaces) {
-    for (const path of await astroFiles(root, dir)) {
-      const imports = extractImports(await readFile(join(root, path), "utf8"));
-      astro.push({ path, workspace: dir, imports });
-    }
-  }
-
   const cruised = runCruiser(
     root,
     workspaces.map((w) => w.dir),
   );
-  const files = [...astro.map((f) => f.path), ...cruised.files];
+  const { files } = cruised;
   if (files.length === 0) throw new Error(`no source file found under ${root}`);
   return {
-    violations: [...checkWorkspaces(workspaces, astro), ...cruised.violations],
+    violations: [...checkWorkspaces(workspaces), ...cruised.violations],
     workspaces: workspaces.length,
     files,
   };

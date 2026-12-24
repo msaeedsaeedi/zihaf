@@ -7,10 +7,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const css = readFileSync(join(import.meta.dir, "../src/styles/tokens.css"), "utf8");
-const [light = "", dark = ""] = css.split("@media (prefers-color-scheme: dark)");
+const [light = "", dark = ""] = css.split('[data-theme="dark"]');
 const colours = (part: string): Map<string, string> =>
   new Map(
-    [...part.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [m[1] ?? "", m[2] ?? ""]),
+    [...part.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{3,6});/g)].map(([, name = "", hex = ""]) => [
+      name,
+      hex.length === 4 ? hex.replace(/[0-9a-f]/g, "$&$&") : hex,
+    ]),
   );
 
 /** WCAG 2.2, "relative luminance" and "contrast ratio". */
@@ -26,23 +29,23 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const ON_PAGE = [
-  "color-fg",
-  "color-muted",
-  "color-accent",
-  "color-fits",
-  "color-broken",
-  "color-doubt",
-  "color-yours",
-];
+/** Text, by what it stands on. */
+const TEXT: Readonly<Record<string, readonly string[]>> = {
+  page: ["ink", "soft", "act", "bad", "mine"],
+  hover: ["ink", "act"],
+  field: ["ink", "soft"],
+  long: ["ink", "soft"],
+  short: ["ink", "soft"],
+  "bad-soft": ["ink", "bad"],
+  "mine-soft": ["ink", "mine"],
+  act: ["on-act"],
+};
 const PAIRS: readonly (readonly [string, string, number])[] = [
-  ...ON_PAGE.flatMap((c) => [[c, "color-surface", 4.5] as const, [c, "color-bg", 4.5] as const]),
-  ["color-on-accent", "color-accent", 4.5],
-  ["color-fg", "tile-long", 4.5],
-  ["color-fg", "tile-short", 4.5],
-  ["color-control", "color-surface", 3],
-  ["color-focus", "color-surface", 3],
-  ["color-focus", "color-bg", 3],
+  ...Object.entries(TEXT).flatMap(([bg, fgs]) => fgs.map((fg) => [fg, bg, 4.5] as const)),
+  // Signs, borders of fields and the focus ring.
+  ["good", "page", 3],
+  ["control", "page", 3],
+  ["act", "field", 3],
 ];
 
 describe("ADR-042: contrast of the design tokens", () => {

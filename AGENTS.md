@@ -20,7 +20,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 |---|---|
 | `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
 | `packages/data` | Data models (lexicon, catalogue, corpus), the artefact build, the data lint and evaluation (bench, diff, cost learning). |
-| `apps/web`, `apps/worker` | The Astro site (Preact islands, ADR-018; its `typecheck` runs `astro check` with the package's own TypeScript 6) and the Worker: its configuration, the operation registry's Zod schemas (ADR-021) and the JSON Schema generator (`schema`); `bun run build`. |
+| `apps/web`, `apps/worker` | The site (React, static pages built by Vite, ADR-043) and the Worker: its configuration, the operation registry's Zod schemas (ADR-021) and the JSON Schema generator (`schema`); `bun run build`. |
 | `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf build-data` writes. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
@@ -62,7 +62,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, `bun run --cwd tools/oracle run fuzzy 99` (see the test that reads it) |
    | `docs/build/` | `bun run --cwd docs pdf` |
    | `research/papers/*/build/` | `bun run --cwd research pdf <paper>` |
-   | `apps/web/dist/` | `bun run build` (Astro, with the data-artefacts integration) |
+   | `apps/web/dist/` | `bun run build` (Vite, with the plugins in `apps/web/integrations/`) |
    | `apps/web/src/fonts/` | `bun run --cwd apps/web fonts` (not run in CI) |
    | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |
    | `data/corpus/pritchett-ghalib.tsv` | `bun run --cwd tools/corpus fetch:pritchett` |

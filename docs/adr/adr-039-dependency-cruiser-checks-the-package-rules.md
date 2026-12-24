@@ -15,3 +15,5 @@ dependency-cruiser runs in Node, 22.18 or later. This is an exception to ADR-017
 **Approved.** By the maintainer, 20 December 2026.
 
 **Rejected.** A checker of our own for everything: it needs no new dependency, but the version written first missed some type-only imports. Oxlint's `no-restricted-imports`: the rules would sit in two places, and the manifests would still need a script. dependency-cruiser with swc as its parser: it works under Bun, at the price of a second TypeScript parser.
+
+**Amended 24 December 2026.** The site has no Astro files any more (ADR-043), so the script in `tools/deps` reads the manifests only.

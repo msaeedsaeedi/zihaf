@@ -12,7 +12,7 @@ export const SHELL_PREFIX = "zihaf-shell-";
 export interface ShellBuild {
   /** Changes whenever any precached file does, HTML included. */
   readonly version: string;
-  /** Root-relative paths: every page and every file under /_astro/. */
+  /** Root-relative paths: every page and every file under /assets/. */
   readonly precache: readonly string[];
 }
 
@@ -73,7 +73,7 @@ export function route(request: Pick<Request, "method" | "url" | "mode">, origin:
   if (url.pathname === "/version.json" || url.pathname.startsWith("/artefacts/")) return "pass";
   if (url.pathname === "/sw.js") return "pass";
   if (request.mode === "navigate") return "page";
-  if (url.pathname.startsWith("/_astro/")) return "asset";
+  if (url.pathname.startsWith("/assets/")) return "asset";
   return "pass";
 }
 

@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Serves and ships the data artefacts with the site (WP-WEB-01, §7
-// "Versioning"). Under `astro dev` it serves /version.json and /artefacts/*
-// from packages/data/dist; after `astro build` it copies them into the
-// output and checks the result (check-site.ts). Build the data first:
+// "Versioning"). The dev server gives /version.json and /artefacts/* from
+// packages/data/dist; after a build they are copied into the output and the
+// result is checked (check-site.ts). Build the data first:
 // Turborepo does, since the site's build depends on the data package's.
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { DIST, readManifest } from "@zihaf/data/version";
-import type { AstroIntegration } from "astro";
+import type { Plugin } from "vite";
 import { overBudget, siteSizes } from "../perf/sizes.ts";
 import { builtPageProblems, loadMetrePages } from "../src/metres/catalogue.ts";
 import { checkSite, type SiteFile } from "./check-site.ts";
@@ -33,8 +32,12 @@ export async function siteManifest(
   return `${JSON.stringify(named, null, 2)}\n`;
 }
 
-/** The files with content-hashed names: the same name is always the same content. */
-export const HASHED_FILE = /^(?:_astro|artefacts)\/(?!\.+$)[\w.-]+$/;
+/**
+ * The files with content-hashed names: the same name is always the same
+ * content. `_astro/` is where the site kept them before ADR-043: the first
+ * deploy after the move keeps the live version's files through its changeover.
+ */
+export const HASHED_FILE = /^(?:assets|_astro|artefacts)\/(?!\.+$)[\w.-]+$/;
 
 /**
  * The build's content-hashed files with their SHA-256, for /files.json: the
@@ -96,46 +99,43 @@ export async function siteProblems(
   return { files: files.length, problems };
 }
 
-export function dataArtefacts(): AstroIntegration {
+/** The dev server's /version.json and /artefacts/*. */
+export function artefactServer(): Plugin {
   return {
     name: "zihaf:data-artefacts",
-    hooks: {
-      "astro:server:setup": ({ server }) => {
-        server.middlewares.use((req, res, next) => {
-          const url = req.url ?? "";
-          if (url === "/version.json") {
-            siteManifest().then(
-              (body) => res.setHeader("content-type", "application/json").end(body),
-              next,
-            );
-          } else if (url.startsWith("/artefacts/")) {
-            const name = url.slice("/artefacts/".length);
-            if (name.includes("/") || name.includes("..")) return next();
-            readFile(join(DIST, name)).then(
-              (body) => res.end(body),
-              () => next(),
-            );
-          } else next();
-        });
-      },
-      "astro:build:done": async ({ dir, logger }) => {
-        const out = fileURLToPath(dir);
-        const manifest = await readManifest();
-        await mkdir(join(out, "artefacts"), { recursive: true });
-        for (const { file } of Object.values(manifest))
-          await copyFile(join(DIST, file), join(out, "artefacts", file));
-        await writeFile(join(out, "version.json"), await siteManifest());
-        await writeFile(
-          join(out, "files.json"),
-          `${JSON.stringify(await hashedFiles(out), null, 2)}\n`,
-        );
-        const { files, problems } = await siteProblems(
-          out,
-          loadMetrePages().map((p) => p.id),
-        );
-        if (problems.length > 0) throw new Error(`site check failed:\n  ${problems.join("\n  ")}`);
-        logger.info(`${files} files, site check passed`);
-      },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ?? "";
+        if (url === "/version.json") {
+          siteManifest().then(
+            (body) => res.setHeader("content-type", "application/json").end(body),
+            next,
+          );
+        } else if (url.startsWith("/artefacts/")) {
+          const name = url.slice("/artefacts/".length);
+          if (name.includes("/") || name.includes("..")) return next();
+          readFile(join(DIST, name)).then(
+            (body) => res.end(body),
+            () => next(),
+          );
+        } else next();
+      });
     },
   };
+}
+
+/** Copies the artefacts into a built site and checks the whole; throws with every problem. */
+export async function shipArtefacts(out: string): Promise<void> {
+  const manifest = await readManifest();
+  await mkdir(join(out, "artefacts"), { recursive: true });
+  for (const { file } of Object.values(manifest))
+    await copyFile(join(DIST, file), join(out, "artefacts", file));
+  await writeFile(join(out, "version.json"), await siteManifest());
+  await writeFile(join(out, "files.json"), `${JSON.stringify(await hashedFiles(out), null, 2)}\n`);
+  const { files, problems } = await siteProblems(
+    out,
+    loadMetrePages().map((p) => p.id),
+  );
+  if (problems.length > 0) throw new Error(`site check failed:\n  ${problems.join("\n  ")}`);
+  console.log(`${files} files, site check passed`);
 }

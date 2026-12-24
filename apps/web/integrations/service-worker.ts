@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Builds the service worker (WP-WEB-07) after the site: it lists every page
-// and every content-hashed file under /_astro/ for the precache, names the
+// and every content-hashed file under /assets/ for the precache, names the
 // build by a hash of those files, and bundles src/offline/sw.ts with Vite,
 // the build tool the site already uses, to /sw.js.
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AstroIntegration } from "astro";
 import { build } from "vite";
 import type { ShellBuild } from "../src/offline/sw-core.ts";
 
@@ -37,7 +36,7 @@ export function shellBuild(files: readonly BuiltFile[]): ShellBuild {
   // host may redirect /404.html); offline, a missing page gets the home page.
   const shell = files
     .filter(
-      (f) => (f.path.endsWith(".html") && f.path !== "404.html") || f.path.startsWith("_astro/"),
+      (f) => (f.path.endsWith(".html") && f.path !== "404.html") || f.path.startsWith("assets/"),
     )
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const hash = createHash("sha256");
@@ -58,36 +57,28 @@ async function builtFiles(dir: string, root: string = dir): Promise<BuiltFile[]>
   return out;
 }
 
-export function serviceWorker(): AstroIntegration {
-  return {
-    name: "zihaf:service-worker",
-    hooks: {
-      "astro:build:done": async ({ dir, logger }) => {
-        const out = fileURLToPath(dir);
-        const shell = shellBuild(await builtFiles(out));
-        await build({
-          configFile: false,
-          logLevel: "warn",
-          publicDir: false,
-          define: {
-            __ZIHAF_SHELL__: JSON.stringify(shell),
-            "process.env.NODE_ENV": JSON.stringify("production"),
-          },
-          build: {
-            outDir: out,
-            emptyOutDir: false,
-            copyPublicDir: false,
-            minify: true,
-            lib: {
-              entry: ENTRY,
-              formats: ["iife"],
-              name: "zihafServiceWorker",
-              fileName: () => "sw.js",
-            },
-          },
-        });
-        logger.info(`sw.js: ${shell.precache.length} files, shell ${shell.version}`);
+export async function buildServiceWorker(out: string): Promise<void> {
+  const shell = shellBuild(await builtFiles(out));
+  await build({
+    configFile: false,
+    logLevel: "warn",
+    publicDir: false,
+    define: {
+      __ZIHAF_SHELL__: JSON.stringify(shell),
+      "process.env.NODE_ENV": JSON.stringify("production"),
+    },
+    build: {
+      outDir: out,
+      emptyOutDir: false,
+      copyPublicDir: false,
+      minify: true,
+      lib: {
+        entry: ENTRY,
+        formats: ["iife"],
+        name: "zihafServiceWorker",
+        fileName: () => "sw.js",
       },
     },
-  };
+  });
+  console.log(`sw.js: ${shell.precache.length} files, shell ${shell.version}`);
 }

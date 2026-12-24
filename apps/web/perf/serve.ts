@@ -88,7 +88,7 @@ export async function serve(dist: string, port = 0): Promise<Served> {
       const headers = new Headers({ "content-type": TYPES[ext] ?? "application/octet-stream" });
       if (path === "/version.json" || path === "/sw.js") headers.set("cache-control", "no-cache");
       // As public/_headers has them.
-      else if (path.startsWith("/_astro/")) headers.set("cache-control", "public, max-age=300");
+      else if (path.startsWith("/assets/")) headers.set("cache-control", "public, max-age=300");
       else if (path.startsWith("/artefacts/"))
         headers.set("cache-control", "public, max-age=31536000, immutable");
       if (COMPRESS.test(path) && (req.headers.get("accept-encoding") ?? "").includes("br")) {
@@ -101,7 +101,7 @@ export async function serve(dist: string, port = 0): Promise<Served> {
         headers.set("content-encoding", "br");
       }
       const l = link;
-      if (l === null) return new Response(body, { headers });
+      if (l === null) return new Response(body as BodyInit, { headers });
       await sleep(l.latencyMs);
       const bytes = body;
       let at = 0;

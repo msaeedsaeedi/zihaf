@@ -113,6 +113,7 @@
 | 1.0.97 | 24 Dec 2026 | An audit of the site before the redesign (#142): the three jobs a poet comes for, 20 findings with a severity each, and WCAG 2.2 AA, which it fails in three places that axe does not see (`docs/evidence/ui-audit.md`). A script measures the writing view and is run again on the redesign (`ui-measures.md`). |
 | 1.0.98 | 24 Dec 2026 | The writing view is to be built around three jobs, with the taqti always shown and the user able to overrule the engine (ADR-042, #142). Its foundation is built: a printed-page look with a dark scheme, Nastaliq for all Urdu text with digits in Naskh, inline icons with visible words, and a contrast test of every colour pair. The fonts are 158 KB, from 230 KB. §4, §8, §10. |
 | 1.0.99 | 24 Dec 2026 | The site is to move from Astro and Preact to React, still built as static pages; ADR-018 is superseded (ADR-043, #142). The look of ADR-042 is being redone. |
+| 1.0.100 | 24 Dec 2026 | The site is rebuilt in React as static pages, with a new writing page and a calmer look (ADR-042, ADR-043, #142). The taqti is always shown, the bahr over the misra; a misra is judged once, when it is finished; one word is weighed and not called broken; a misra can be accepted against the engine. Two things wait for the engine: reading an unfinished misra against the bahr, and the user's own weights and bahr. No engine result changes. §4, §5, §8, §10, §11. |
 
 ## Status {.unnumbered}
 
