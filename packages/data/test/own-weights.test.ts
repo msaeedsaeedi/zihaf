@@ -200,6 +200,11 @@ describe("R-LEX-070: a weight the user gives a word", () => {
     expect(ids(twice)).toContain(KHAFIF);
   });
 
+  test("a poem's weight for a word no line has says nothing: it waits for the word", () => {
+    const r = engine.scanLine(SOUND, { ownWords: [{ word: "ززکی", weights: "-=" }] });
+    expect({ ...r, versions: null }).toEqual({ ...engine.scanLine(SOUND), versions: null });
+  });
+
   test("weights for a poem's words are checked before the scan", () => {
     for (const ownWords of [
       [{ word: "دل", weights: "" }],

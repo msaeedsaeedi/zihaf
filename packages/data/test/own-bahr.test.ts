@@ -109,7 +109,9 @@ describe("R-RNK-061: a bahr the user gives, as feet", () => {
   test("an unknown foot, a Hindi foot, none, too many, or a pin beside it is an input error", () => {
     for (const o of [
       { ownFeet: ["no-such-foot"] },
-      { ownFeet: ["hindi-filun"] },
+      ...["hindi-filun", "hindi-filun-final", "hindi-fa", "zamzama-filun"].map((f) => ({
+        ownFeet: ["failun", f],
+      })),
       { ownFeet: [] },
       { ownFeet: Array.from({ length: 9 }, () => "failun") },
       { ownFeet: KHAFIF, metre: "khafif-musaddas-makhbun-mahzuf" },

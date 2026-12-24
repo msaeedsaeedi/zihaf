@@ -9,6 +9,7 @@ import {
   checkLimits,
   configHash,
   type Engine,
+  isOwnWeight,
   type IslahInput,
   overridesOf,
   type PoemResult,
@@ -66,8 +67,8 @@ function inputProblem(r: Run): string | null {
           f !== null &&
           whole(f, "line") &&
           whole(f, "word") &&
-          // Whether they are weights is the engine's to say, in the line's result.
-          (whole(f, "reading") || typeof (f as Record<string, unknown>)["weights"] === "string"),
+          // One or the other, as the schema has it.
+          ("weights" in f ? !("reading" in f) && isOwnWeight(f.weights) : whole(f, "reading")),
       )
     )
   )
@@ -105,8 +106,8 @@ export function createHost(deps: HostDeps): Host {
 
   /** Scans a poem line by line through the cache; null if stopped. */
   async function scanPoem(e: Engine, input: ScanInput, self: { stop?: ErrorCode }) {
-    const overrides = overridesOf(input);
-    const key = configHash(resolveConfig(e.config, overrides));
+    const config = resolveConfig(e.config, overridesOf(input));
+    const key = configHash(config);
     const poemKey = JSON.stringify([key, input.lines, input.fixed ?? []]);
     if (scanned?.key === poemKey) return { result: scanned.result, computed: 0 };
     let computed = 0;
@@ -124,7 +125,7 @@ export function createHost(deps: HostDeps): Host {
       const lineKey = fixed.length === 0 ? key : `${key} ${JSON.stringify(fixed)}`;
       let r = cache.get(lineKey, text);
       if (r === undefined) {
-        r = e.scanLine(text, overrides, fixed);
+        r = e.scanLine(text, config, fixed);
         cache.set(lineKey, text, r);
         computed++;
       }
@@ -137,7 +138,7 @@ export function createHost(deps: HostDeps): Host {
     }
     // The poem's metre is chosen again from the kept lines (R-POEM-010). A
     // test keeps this equal to the engine's own scanPoem.
-    const result: PoemResult = e.poemOf(lines, overrides, input.fixed);
+    const result: PoemResult = e.poemOf(lines, config, input.fixed);
     scanned = { key: poemKey, result };
     return { result, computed };
   }

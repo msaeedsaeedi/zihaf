@@ -124,8 +124,12 @@ const whole = (v: number, min: number, name: string): void => {
     throw new RangeError(`config: ${name} must be a whole number from ${min}`);
 };
 
+/** Lists ownWordsOf made: a resolved configuration is resolved again for each line of a poem. */
+const checkedWords = new WeakSet<readonly OwnWord[]>();
+
 /** The user's words by lexicon key, in one order whatever theirs was. */
-function ownWordsOf(given: readonly OwnWord[]): OwnWord[] {
+function ownWordsOf(given: readonly OwnWord[]): readonly OwnWord[] {
+  if (checkedWords.has(given)) return given;
   if (!Array.isArray(given) || given.length > MAX_OWN_WORDS)
     throw new RangeError(`config: ownWords must be a list of at most ${MAX_OWN_WORDS} words`);
   const by = new Map<string, OwnWord>();
@@ -140,7 +144,9 @@ function ownWordsOf(given: readonly OwnWord[]): OwnWord[] {
     if (by.has(key)) throw new RangeError(`config: two weights for ${JSON.stringify(key)}`);
     by.set(key, { word: key, weights });
   }
-  return [...by.values()].sort((a, b) => (a.word < b.word ? -1 : 1));
+  const words = Object.freeze([...by.values()].sort((a, b) => (a.word < b.word ? -1 : 1)));
+  checkedWords.add(words);
+  return words;
 }
 
 /** The configuration with `overrides` applied, checked; groups in catalogue order. */

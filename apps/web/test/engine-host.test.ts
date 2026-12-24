@@ -305,6 +305,8 @@ describe("engine host: fixed readings (FR-TAQ-06)", () => {
     ["a missing field", { fixed: [{ line: 0, word: 0 }] }],
     ["for a line not sent", { fixed: [{ line: 99, word: 0, reading: 0 }] }],
     ["weights for a line not sent", { fixed: [{ line: 99, word: 0, weights: "=" }] }],
+    ["weights that are none", { fixed: [{ line: 0, word: 0, weights: "zz" }] }],
+    ["both a reading and weights", { fixed: [{ line: 0, word: 0, reading: 0, weights: "=" }] }],
     ["weights that are no text", { fixed: [{ line: 0, word: 0, weights: 2 }] }],
   ])("rejects fixed readings that are %s", async (_name, extra) => {
     const { host, release, errors } = setup();

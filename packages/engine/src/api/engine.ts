@@ -444,11 +444,16 @@ export function createEngine(
   const artefact: CatalogueArtefact = decodeCatalogue(artefacts.catalogue);
   const feetById = new Map(artefact.feet.map((f) => [f.id, f]));
   const byMetreId = new Map(artefact.metres.map((m) => [m.id, m]));
+  // The feet a user's bahr may have (R-RNK-061): the Hindi and zamzama metres'
+  // are matched by rules of their own (R-MTR-020).
+  const bahrFeet = new Set(
+    artefact.metres.flatMap((m) => (m.group === "regular" || m.group === "rubai" ? m.feet : [])),
+  );
   // A pin is checked here: resolveConfig does not know the catalogue.
   const resolve = (b: EngineConfig, o?: Partial<EngineConfig>): EngineConfig => {
     const c = resolveConfig(b, o);
     for (const id of c.ownFeet ?? [])
-      if (!/^[-=]+$/.test(feetById.get(id)?.pattern ?? ""))
+      if (!bahrFeet.has(id))
         throw new RangeError(`config: no foot ${JSON.stringify(id)} for a bahr`);
     if (c.metre !== null) {
       const m = byMetreId.get(c.metre);
@@ -928,14 +933,15 @@ export function createEngine(
     overrides?: Partial<EngineConfig>,
     fixed: readonly PoemFixedReading[] = [],
   ): PoemResult {
+    const c = resolve(base, overrides);
     const results = lines.map((l, i) =>
       scanLine(
         l,
-        overrides,
+        c,
         fixed.filter((f) => f.line === i),
       ),
     );
-    return poemOf(results, overrides, fixed);
+    return poemOf(results, c, fixed);
   }
 
   function poemOf(
