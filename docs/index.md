@@ -122,6 +122,7 @@
 | 1.0.106 | 24 Dec 2026 | The engine takes a weight the user gives a word, in one line or the whole poem, and a bahr the user gives as feet (R-LEX-070, R-RNK-061, #142). The site does not offer them yet. |
 | 1.0.107 | 24 Dec 2026 | The conjunction و after a long vowel: a final ی may join it (صوفی و as *ṣū-fi-yo*), a separate و after a vowel may be long, and a final و may be a consonant before izafat (R-CRW-020, R-CRW-011). |
 | 1.0.108 | 24 Dec 2026 | On the site a user can set a word's weight, in one misra or the whole poem, and build a bahr from feet, in a tab of its own beside the search; both, and chosen readings, are kept in the browser (FR-TAQ-06, R-LEX-070, R-RNK-061, #142). |
+| 1.0.109 | 24 Dec 2026 | A line may be given three izafats with no mark typed, from two (R-CRW-012), so that a longer chain is read. |
 
 ## Status {.unnumbered}
 
