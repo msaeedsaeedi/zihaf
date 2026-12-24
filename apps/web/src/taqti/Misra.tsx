@@ -25,8 +25,6 @@ export interface Acts {
   remove(id: number): void;
 }
 
-/** The browser gives a field the height of its text, without laying the page out twice (#144). */
-const FITS_ITSELF = typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
 const NOTHING: ReadonlyMap<number, string> = new Map();
 
 interface Props {
@@ -85,7 +83,8 @@ export const Misra = memo(function Misra(p: Props) {
   const line = `line${/\s/.test(text) ? "" : " one"}${lone ? " lone-line" : ""}`;
   useLayoutEffect(() => {
     const el = field.current;
-    if (!el || FITS_ITSELF) return;
+    if (!el) return;
+    // Not `field-sizing`: it leaves out the letters that reach past their line.
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [p.text, p.width, p.size, line]);
