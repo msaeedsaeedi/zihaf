@@ -514,6 +514,7 @@ m:32653	شبنم افشاں	0	شَبْنَم اَفْشاں	شَب+نَم+اَف
 m:32654	شبنمی	0	شَبْنَمی	شَب+نَمی	persian	base				0		
 v:1537	شبو	0	شَبُو	شَب+بُو		variation	m:32547			0		
 m:32655	شبہ	0	شُبَہ	شُبَہ	arabic	base				0		
+n:123	شبہ	1	شُبہ	شُب+ہ	arabic	base				0		Pritchett & Khaliq handbook glossary, shubhah =-
 m:32656	شبہ کا فائدہ	0	شُبَہ کا فائِدَہ	شُبَہ+کا+فا+اِدَہ	unknown	base				0		
 e:818	شبہائے	0				exception		==x		0		
 p:5965	شبہوں	0	شُبْہوں	شُب+ہوں		plural	m:32655			0		

@@ -116,10 +116,18 @@ describe("R-LEX-020: suffix derivation in the improved profile, at lex.derived",
       else if (codes.every((c) => weights.includes(c))) more++;
       else other.push(`${word} ${codes.join(",")} → ${weights.join(",")}`);
     }
-    expect([derivedByParity.length, same, more]).toEqual([3236, 3214, 21]);
+    expect([derivedByParity.length, same, more]).toEqual([3236, 3208, 24]);
     // A shadowed row is found as a shorter stem before legacy's infinitive
     // (دابنا), so one of legacy's two readings is not derived.
-    expect(other).toEqual(["دابتے =-x,-=x → =-x"]);
+    // Rows from published sources (sourced-weights.test.ts) give more stems a
+    // second reading (اکڑتے from اکڑ), and those of جھنجھلانا another one: ن is nasal
+    // in جھنجھلا (Platts p. 407), where legacy counted it.
+    expect(other).toEqual([
+      "دابتے =-x,-=x → =-x",
+      "جھنجھلااں =-=- → =-x",
+      "جھنجھلاا ==x → =x",
+      "جھنجھلاتے =-=x → ==x",
+    ]);
   });
 
   test("off, the same words are unknown", () => {

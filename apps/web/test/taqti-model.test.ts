@@ -415,7 +415,7 @@ describe("WP-WEB-03: small parts", () => {
 
         // Seven lines of six syllables or more fit, and three of prose do not: four to spare.
         const prose = [PROSE, "ہم نے آج دفتر میں بہت کام کیا", "میں نے کتاب پڑھی اور سو گیا"];
-        const r = engine.scanPoem([...FREE, ...prose, long("زسڑ")]);
+        const r = engine.scanPoem([...FREE, ...prose, long("ضسڑ")]);
         expect(r.lines[11]?.level).toBe("notChecked");
         // The last line is neither for nor against, and no outlier.
         expect([r.free?.footId, r.free?.lines[11], r.outliers]).toEqual([

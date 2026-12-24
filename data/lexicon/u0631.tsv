@@ -62,6 +62,7 @@ m:25435	رائیٹ	0	رائِیٹ	را+اِیٹ	english	base				0
 m:25436	رائیٹ بیک	0	رائِیٹ بَیک	را+اِیٹ+بَیک	english	base				0		
 v:1217	رائیڈنگ	0	رائِیڈِنگ	را+ای+ڈِنْگ		variation	m:25430			0		
 m:25437	رائیگاں	0	رائیگاں	را+اے+گاں	persian	base				0		
+n:120	رائیگاں	1	رائیگاں	را+ئِ+گاں	persian	base				0		Rekhta Dictionary, raaegaan, vazn 212
 m:25438	رائے	0	رائے	را+اے	sanskrit	base				0		
 m:25439	رائے	1	رائے	را+اے	arabic	base				0		
 m:25440	رائے آملہ	0	رائے آمْلَہ	را+اے+آم+لَہ	sanskrit	base				0		
@@ -2047,6 +2048,7 @@ m:27063	رنگ کوری	0	رَنْگ کوری	رَنْگ+کو+ری	persian	base	
 m:27064	رنگ کٹائی	0	رَنْگ کَٹائی	رَنْگ+کَٹا+ای	persian	base				0		
 m:27065	رنگ گیر	0	رَنْگ گِیر	رَنْگ+گِیر	persian	base				0		
 m:27066	رنگا	0	رَنْگا	رَن+گا	persian	base				0		
+n:121	رنگا	1	رَنگا	رَں+گا	hindi	base				0		Pritchett & Khaliq handbook §1.2, the verb rangnaa has only a nasal n
 m:27067	رنگا رنگی	0	رَنْگا رَنْگی	رَن+گا+رَن+گی	persian	base				0		
 m:27068	رنگا ہوا	0	رَنْگا ہُوا	رَن+گا+ہُوا	persian	base				0		
 m:27069	رنگائی	0	رَنْگائی	رَن+گا+ای	persian	base				0		

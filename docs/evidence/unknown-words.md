@@ -6,31 +6,31 @@ The model (R-G2P-001, ADR-009) reads a word's weights from its letters. It learn
 
 ## Accuracy on words it has not seen (BM-ACC-04)
 
-The lexicon's 43,354 words are split 80/10/10 by lemma: forms of one word are in one part (parent rows, derived forms and their stems). This model is trained on 34,599 words; the shipped one on all. A reading is right when its weights are exactly one of the word's in the lexicon.
+The lexicon's 43,368 words are split 80/10/10 by lemma: forms of one word are in one part (parent rows, derived forms and their stems). This model is trained on 34,610 words; the shipped one on all. A reading is right when its weights are exactly one of the word's in the lexicon.
 
-Test words (4,402; looked at once the model was settled):
+Test words (4,403; looked at once the model was settled):
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 39.2% | 39.2% | 39.2% |
-| Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.3% | 45.3% |
-| **Model (R-G2P-001)** | 70.8% | 90.8% | 94.9% |
+| Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.2% | 45.3% |
+| **Model (R-G2P-001)** | 70.7% | 90.8% | 94.8% |
 
-Of these, the 3,158 that the rest of the lookup does not read (derivation, compound split), so only the model would:
+Of these, the 3,159 that the rest of the lookup does not read (derivation, compound split), so only the model would:
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 40.3% | 40.3% | 40.3% |
-| Legacy chain (derivation, letter counts, split, `---`) | 43.4% | 43.5% | 43.5% |
-| **Model (R-G2P-001)** | 70.7% | 90.7% | 95.0% |
+| Legacy chain (derivation, letter counts, split, `---`) | 43.3% | 43.5% | 43.5% |
+| **Model (R-G2P-001)** | 70.7% | 90.7% | 94.9% |
 
-Validation words (4,353; the order and alignment were chosen on them):
+Validation words (4,355; the order and alignment were chosen on them):
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 40.5% | 40.5% | 40.5% |
 | Legacy chain (derivation, letter counts, split, `---`) | 46.5% | 46.8% | 46.8% |
-| **Model (R-G2P-001)** | 70.8% | 91.6% | 95.8% |
+| **Model (R-G2P-001)** | 70.7% | 91.5% | 95.8% |
 
 Lexicon words are not the words poems bring: many are rare Arabic and Persian dictionary entries, and names are few. The line counts below are the check on real text.
 
@@ -38,7 +38,7 @@ Lexicon words are not the words poems bring: many are rare Arabic and Persian di
 
 | | Bytes | brotli | Budget |
 |---|--:|--:|--:|
-| Shipped model, 153 graphones, 34,339 trigrams | 283,336 | 65,002 | 300,000 |
+| Shipped model, 153 graphones, 34,366 trigrams | 283,612 | 64,830 | 300,000 |
 
 ## Lines with a guessed word
 
@@ -47,10 +47,10 @@ Development lines in the improved profile with at least one word only the model 
 | Corpus | Lines | ≤ 0 | ≤ 1 | ≤ 2 | ≤ 3 | any |
 |---|--:|--:|--:|--:|--:|--:|
 | spot-check | 1 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| ghalib | 260 | 73.8% | 86.9% | 91.5% | 93.5% | 96.5% |
-| differential | 2,666 | 69.9% | 85.2% | 88.8% | 90.7% | 95.1% |
-| broken | 82 | 25.6% | 30.5% | 32.9% | 35.4% | 52.4% |
+| ghalib | 256 | 73.4% | 86.7% | 91.4% | 93.4% | 96.5% |
+| differential | 2,620 | 70.6% | 86.1% | 89.3% | 91.2% | 95.4% |
+| broken | 78 | 26.9% | 32.1% | 33.3% | 35.9% | 53.8% |
 
-Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 229. Her metre is among the fits for 61.1% (≤ 0), 70.7% (≤ 1), 74.7% (≤ 2), 77.3% (≤ 3), 81.2% (any).
+Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 226. Her metre is among the fits for 61.1% (≤ 0), 70.8% (≤ 1), 74.8% (≤ 2), 77.0% (≤ 3), 81.0% (any).
 
 A line is *fits* when some metre needs no guess above 2 bits, *not sure* when every fit does, and *not checked* when nothing fits: the guesses may all be wrong (R-RNK-040). The limit was chosen on this table, so the shares are not a held-out result.
