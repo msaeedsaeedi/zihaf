@@ -11,5 +11,12 @@
   Cache-Control: no-cache
 /artefacts/*
   Cache-Control: public, max-age=31536000, immutable
+# The host compresses by content type, and a .bin file's own type is not on its
+# list: the lexicon went out at 1.5 MB in place of about 0.4 (#146). This is the
+# plainest binary type that is on it; the engine's loader reads bytes and does
+# not look at the type.
+/artefacts/*.bin
+  ! Content-Type
+  Content-Type: application/x-protobuf
 /assets/*
   Cache-Control: public, max-age=300
