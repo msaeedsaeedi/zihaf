@@ -76,8 +76,11 @@ export function startOffline(deps: OfflineDeps): Offline {
     if (r.waiting && deps.controlled()) updateReady.value = true;
     r.addEventListener("updatefound", () => {
       const w = r.installing;
+      // Asked now, not once installed: the first install claims the page, and
+      // on a slow page that can come before the event.
+      const update = deps.controlled();
       w?.addEventListener("statechange", () => {
-        if (w.state === "installed" && deps.controlled()) updateReady.value = true;
+        if (w.state === "installed" && update) updateReady.value = true;
       });
     });
   };

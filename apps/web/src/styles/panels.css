@@ -717,6 +717,10 @@
   padding-inline: 14px;
   font-size: 1rem;
 }
+/* One height for both: Safari's engine draws a select taller than an input. */
+.field > :is(select, input) {
+  height: 50px;
+}
 .field > textarea {
   padding-block: 8px;
   resize: none;

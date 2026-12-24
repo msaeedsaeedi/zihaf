@@ -182,6 +182,18 @@ describe("WP-WEB-07: a new service worker", () => {
     expect(updateReady.value).toBe(false);
   });
 
+  test("the first install is not an update, even heard of after it claims the page", async () => {
+    const reg = fakeRegistration(false);
+    let controlled = false;
+    startOffline(deps({ register: async () => reg.r, controlled: () => controlled }).d);
+    await settle();
+    reg.found();
+    // A slow page: the claim comes first, then the event of the install.
+    controlled = true;
+    reg.installed();
+    expect(updateReady.value).toBe(false);
+  });
+
   test("one found later becomes an update once installed, and the check asks for it", async () => {
     const reg = fakeRegistration(false);
     const o = startOffline(deps({ register: async () => reg.r }).d);
