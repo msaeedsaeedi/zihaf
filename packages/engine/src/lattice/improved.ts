@@ -145,6 +145,16 @@ function atafCode(word: string, code: string, own = false): string | undefined {
   return code.endsWith("-") ? `${code.slice(0, -1)}x` : `${code.slice(0, -1)}-x`;
 }
 
+/**
+ * A final long vowel read as a consonant before و or izafat, `-x`: ی before و
+ * (shā-di-yo, handbook §3.3) and و before izafat (ja-ve, §3.2). Both happen
+ * only sometimes, so the caller adds it beside the usual reading, at a cost.
+ */
+function joinedVowel(word: string, code: string, vowel: "ی" | "و"): string | undefined {
+  if (lastLetter(word) !== vowel || !/[=x]$/.test(code)) return undefined;
+  return `${code.slice(0, -1)}-x`;
+}
+
 /** R-CRW-030 on a consonant-final word: the final consonant opens the next word. */
 function alifWaslCode(code: string): string | undefined {
   if (code.endsWith("=")) return `${code.slice(0, -1)}-`;
@@ -235,15 +245,26 @@ export function improvedLattice(
     if (izafat[i]) {
       const rule = (word: string): string =>
         removeAraab(word).length === 2 ? "R-CRW-010" : izafatRule(word);
+      const withJoin = (r: (typeof rs)[number], word: string, id: string): typeof rs => {
+        const out = izafatCodes(word, r.code, r.own).map((code) => ({
+          ...r,
+          code,
+          rules: [...r.rules, id],
+        }));
+        const joined = joinedVowel(word, r.code, "و");
+        // A two-letter word is `xx` already, which holds the joined weights.
+        if (joined !== undefined && !out.some((o) => o.code === "xx"))
+          out.push({
+            ...r,
+            code: joined,
+            cost: r.cost + costs.izafatLong,
+            rules: [...r.rules, id],
+          });
+        return out;
+      };
       rs = rs.flatMap((r) =>
         // An empty reading has no syllable for the vowel to join.
-        r.code === ""
-          ? [r]
-          : izafatCodes(r.word ?? w.word, r.code, r.own).map((code) => ({
-              ...r,
-              code,
-              rules: [...r.rules, rule(r.word ?? w.word)],
-            })),
+        r.code === "" ? [r] : withJoin(r, r.word ?? w.word, rule(r.word ?? w.word)),
       );
     }
     base.push(rs);
@@ -256,6 +277,12 @@ export function improvedLattice(
     const rs = base[i] ?? [];
     const next = words[i + 1];
     const out: Variant[] = [];
+    // و after a word that ends in a vowel, however that word is spelt (R-NRM-013).
+    const before = ataf[i] ? words[i - 1] : undefined;
+    const apart =
+      before !== undefined &&
+      removeAraab(before.word) !== "و" &&
+      (base[i - 1] ?? []).every((b) => isVowelPlusH(lastLetter(b.word ?? before.word)));
     rs.forEach(({ origin: reading, ...r }) => {
       const word = r.word ?? w.word;
       if (izafat[i] && r.code !== "") {
@@ -268,7 +295,18 @@ export function improvedLattice(
         });
         return;
       }
-      out.push({ ...r, reading, to: PLAIN });
+      if (apart && r.code === "-")
+        // و that stays apart after a vowel is usually short, sometimes long (R-CRW-020).
+        out.push({
+          ...r,
+          code: "x",
+          reading,
+          rules: [...r.rules, "R-CRW-020"],
+          to: PLAIN,
+          longCost: costs.atafLong,
+          licence: "atafLong",
+        });
+      else out.push({ ...r, reading, to: PLAIN });
       if (implied[i] && next !== undefined && r.code !== "")
         for (const code of izafatCodes(word, r.code, r.own))
           out.push({
@@ -290,6 +328,17 @@ export function improvedLattice(
             to: VOWEL_CARRIED,
             longCost: costs.atafLong,
             licence: "atafLong",
+          });
+        const joined = joinedVowel(word, r.code, "ی");
+        // No `licence`: the join is paid for short or long, so it is no free choice.
+        if (joined !== undefined)
+          out.push({
+            code: joined,
+            reading,
+            rules: [...r.rules, "R-CRW-020"],
+            cost: r.cost + costs.atafLong,
+            to: VOWEL_CARRIED,
+            longCost: costs.atafLong,
           });
       }
       const first = next?.word[0];
