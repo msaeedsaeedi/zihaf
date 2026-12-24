@@ -151,8 +151,13 @@ describe("R-WGT-090: the built lexicon against the TSV", () => {
 
 describe("R-WGT-091: the rule against the lexicon's own splits", () => {
   // Letters only: the rule gives no vowel marks. The lexicon spells ئ and ؤ
-  // as ا, and writes a nasal ن with a jazm.
-  const plain = (s: string): string => bare(s).replace(/[ئؤ]/g, "ا").replace("اون", "ون");
+  // as ا, a ؤ that is a long by itself as او, and a nasal ن with a jazm or as ں.
+  const plain = (s: string): string =>
+    bare(s)
+      .replace(/ں/g, "ن")
+      .replace(/^ؤ(?=ن?$)/, "او")
+      .replace(/[ئؤ]/g, "ا")
+      .replace("اون", "ون");
   test("R-WGT-091: the syllables break where the lexicon's do", () => {
     const differ: string[] = [];
     let given = 0;

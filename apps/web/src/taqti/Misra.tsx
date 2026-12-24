@@ -8,9 +8,9 @@ import { LoneWord } from "./Panels.tsx";
 import { Rack } from "./Rack.tsx";
 import type { Editor } from "./useEditor.ts";
 import { Status, Verdict } from "./Verdict.tsx";
-import type { Taqti, View } from "./view.ts";
+import type { Catalogue, Taqti, View } from "./view.ts";
 
-export type Spot = "more" | "report" | number;
+export type Spot = "report" | number;
 
 /** What a misra can ask for: the latest functions, in a box that stays the same. */
 export interface Acts {
@@ -20,20 +20,19 @@ export interface Acts {
 
 interface Props {
   readonly id: number;
-  /** Its place in the verse, from 0, for its name. */
-  readonly at: number;
+  /** Its number among the misras, for its name and beside it. */
+  readonly n: number;
   /** The first misra of a sher. */
   readonly first: boolean;
   readonly text: string;
   readonly placeholder: string | undefined;
-  /** In the taqti mode the text is changed elsewhere. */
-  readonly fixed: boolean;
   readonly typing: boolean;
   /** Its finished words, while it is typed. */
   readonly typed: Taqti | null;
   /** The finished words `typed` is of, for the speed harness (BM-INT-01). */
   readonly heard: string | null;
   readonly view: View | undefined;
+  readonly cat: Catalogue;
   readonly accepted: boolean;
   readonly inFree: boolean;
   /** The verse is one word. */
@@ -74,35 +73,32 @@ export const Misra = memo(function Misra(p: Props) {
   }, [p.text, p.width, p.size, line]);
   return (
     <li className={`misra${p.first ? " first" : ""}`} data-heard={p.heard ?? undefined}>
-      {p.fixed ? (
-        <p className={line} dir="rtl" lang="ur" tabIndex={-1} ref={place}>
-          {p.text}
-        </p>
-      ) : (
-        <textarea
-          ref={(el) => {
-            field.current = el;
-            place(el);
-          }}
-          className={line}
-          rows={1}
-          dir="rtl"
-          lang="ur"
-          spellCheck={false}
-          value={p.text}
-          placeholder={p.placeholder}
-          aria-label={`${t("misra.label")} ${formatNumber(p.at + 1, lang)}`}
-          onChange={(e) => acts.current.editor.write(id, e.target.value.replace(/\n/g, " "))}
-          onKeyDown={(e) => acts.current.editor.onKeyDown(id, e)}
-          onPaste={(e) => acts.current.editor.onPaste(id, e)}
-          onFocus={() => {
-            acts.current.editor.lastField.current = id;
-          }}
-          onBlur={() => {
-            if (p.typing) acts.current.editor.rest();
-          }}
-        />
-      )}
+      <span className="nth" aria-hidden="true">
+        {formatNumber(p.n, lang)}
+      </span>
+      <textarea
+        ref={(el) => {
+          field.current = el;
+          place(el);
+        }}
+        className={line}
+        rows={1}
+        dir="rtl"
+        lang="ur"
+        spellCheck={false}
+        value={p.text}
+        placeholder={p.placeholder}
+        aria-label={`${t("misra.label")} ${formatNumber(p.n, lang)}`}
+        onChange={(e) => acts.current.editor.write(id, e.target.value.replace(/\n/g, " "))}
+        onKeyDown={(e) => acts.current.editor.onKeyDown(id, e)}
+        onPaste={(e) => acts.current.editor.onPaste(id, e)}
+        onFocus={() => {
+          acts.current.editor.lastField.current = id;
+        }}
+        onBlur={() => {
+          if (p.typing) acts.current.editor.rest();
+        }}
+      />
       {lone ? (
         <LoneWord word={lone} />
       ) : (
@@ -129,7 +125,10 @@ export const Misra = memo(function Misra(p: Props) {
               view={current}
               ok={ok}
               inFree={p.inFree}
-              onMore={() => acts.current.open(id, "more")}
+              cat={p.cat}
+              onReport={() => acts.current.open(id, "report")}
+              onPin={(metre) => acts.current.editor.setPin(metre)}
+              onText={(to) => acts.current.editor.write(id, to, to.length)}
               onAccept={() => acts.current.editor.accept(text)}
               onWord={() =>
                 acts.current.open(id, current?.taqti?.cols.find((c) => c.edit)?.word ?? 0)

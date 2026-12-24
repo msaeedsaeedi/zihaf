@@ -28,7 +28,7 @@ try {
   const rows = await Promise.all(
     WIDTHS.map(async (width) => {
       const empty = await openPage(cdp, [""]);
-      await show(cdp, empty, `${served.url}/`, width, 0);
+      await show(cdp, empty, `${served.url}/?mode=live`, width, 0);
       const e = await measure(empty);
       const wide = await secondRow(empty, ghalib);
       const page = await openPage(cdp, SHER);
@@ -36,7 +36,7 @@ try {
       const full = await measure(page);
       const faults = [...(await axe(empty, axeSource)), ...(await axe(page, axeSource))];
       const live = await openPage(cdp, [SHER[0], ""]);
-      await show(cdp, live, `${served.url}/`, width, 1);
+      await show(cdp, live, `${served.url}/?mode=live`, width, 1);
       const typed = await typing(cdp, live, 2, TYPED);
       await Promise.all([empty.close(), page.close(), live.close()]);
       return { width, e, wide, full, faults, typed };

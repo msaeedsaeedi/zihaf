@@ -7,7 +7,7 @@ import { loadMetrePages } from "./metres/catalogue.ts";
 import { Footer, PageHeader, Skip } from "./pages/frame.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Metre, MetreIndex, NotFound } from "./pages/metres.tsx";
-import { BEFORE } from "./prefs.ts";
+import { BEFORE, BEFORE_HOME } from "./prefs.ts";
 import { Providers } from "./ui/Providers.tsx";
 
 /** The script a page runs: the whole writing page, or a page's header. */
@@ -50,7 +50,7 @@ export function pages(): Page[] {
       file: "index.html",
       entry: "home",
       title: SITE,
-      before: BEFORE,
+      before: `${BEFORE}${BEFORE_HOME}`,
       body: `<div id="root">${renderToString(<Home />)}</div>`,
     },
     plain("404.html", "صفحہ نہیں ملا · Not found", <NotFound />),

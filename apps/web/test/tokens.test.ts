@@ -36,6 +36,12 @@ const TEXT: Readonly<Record<string, readonly string[]>> = {
   field: ["ink", "soft"],
   long: ["ink", "soft"],
   short: ["ink", "soft"],
+  ...Object.fromEntries(
+    ["a", "b", "c", "d"].flatMap((f) => [
+      [`foot-${f}`, ["ink", "soft"]],
+      [`foot-${f}-short`, ["ink", "soft"]],
+    ]),
+  ),
   "bad-soft": ["ink", "bad"],
   "mine-soft": ["ink", "mine"],
   act: ["on-act"],

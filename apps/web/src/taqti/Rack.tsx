@@ -6,7 +6,7 @@ import { memo, type CSSProperties, type ReactNode } from "react";
 import type { LineResult } from "@zihaf/engine";
 import { useNotation, useTexts } from "../prefs.ts";
 import { glyph } from "../ui/controls.tsx";
-import type { Col, Taqti } from "./view.ts";
+import { type Col, footColours, type Taqti } from "./view.ts";
 
 /** A long sound is half as wide again as a short one. */
 const size = (c: Col): number => ((c.need ?? c.has) === "-" ? 2 : 3);
@@ -64,6 +64,11 @@ export const Rack = memo(function Rack(p: Props) {
   ).filter((b) => b.length > 0);
   const widest = Math.max(...bands.map(units));
   const bare = cols.every((c) => c.need === null);
+  const colours = footColours(feet);
+  const colour = (c: Col): string => (bare ? "" : ` foot${colours[c.foot] ?? 0}`);
+
+  /** The first sound of each foot: a gap before it shows where a foot begins inside a word. */
+  const opens = new Set(cols.filter((c, i) => !bare && i > 0 && cols[i - 1]?.foot !== c.foot));
 
   const word = (g: Segment, band: number) => {
     const w = p.result?.words[g.word];
@@ -77,7 +82,7 @@ export const Rack = memo(function Rack(p: Props) {
       gridTemplateColumns: tracks(g.cols),
     };
     const cells = g.cols.map((c, k) => (
-      <span key={k} className={cellClass(c, p.ok)}>
+      <span key={k} className={`${cellClass(c, p.ok)}${colour(c)}${opens.has(c) ? " opens" : ""}`}>
         {c.has === null ? (
           c.edit === "ins" && <b aria-hidden="true">+</b>
         ) : (
@@ -135,16 +140,17 @@ export const Rack = memo(function Rack(p: Props) {
         const columns = `var(--tag) ${tracks(band)}${spare > 0 ? ` minmax(0,${spare}fr)` : ""}`;
         return (
           <div className="band" key={bi} style={{ gridTemplateColumns: columns }}>
-            {!bare && <span className="tag top">{t("row.bahr")}</span>}
+            {!bare && <span className="tag upper">{t("row.bahr")}</span>}
             <span className="tag low">{(bi === 0 && p.status) || t("row.yours")}</span>
             {!bare &&
               [...new Set(band.map((c) => c.foot))].map((f) => {
                 const from = band.findIndex((c) => c.foot === f);
+                const [first] = band.slice(from);
                 const n = band.filter((c) => c.foot === f).length;
                 return (
                   <span
                     key={`f${f}`}
-                    className="tray"
+                    className={`tray${first ? colour(first) : ""}`}
                     style={{ gridColumn: `${from + 2} / span ${n}` }}
                   >
                     <b lang={lang}>{feet[f]?.[lang]}</b>

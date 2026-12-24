@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // What is said of a misra: nothing but a tick when it fits; one sentence and a
-// way past it when it does not. The rest is behind "More".
-import { CheckCircle, DotsThree, Question, User, WarningCircle } from "@phosphor-icons/react";
+// way past it when it does not. What else there is to say stands beside it.
+import { CheckCircle, Flag, Question, User, WarningCircle } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { Btn, IconBtn, Tip } from "../ui/controls.tsx";
 import type { Break } from "./model.ts";
-import type { View } from "./view.ts";
+import { Asides } from "./Asides.tsx";
+import type { Catalogue, View } from "./view.ts";
 
 /** The sign at the start of the misra's own row; null when there is nothing to say. */
 export function Status({ view, ok }: { readonly view: View; readonly ok: boolean }) {
@@ -58,7 +59,10 @@ interface Props {
   readonly view: View | undefined;
   readonly ok: boolean;
   readonly inFree: boolean;
-  readonly onMore: () => void;
+  readonly cat: Catalogue;
+  readonly onReport: () => void;
+  readonly onPin: (metre: string) => void;
+  readonly onText: (text: string) => void;
   readonly onAccept: () => void;
   readonly onWord: () => void;
 }
@@ -112,21 +116,28 @@ export function Verdict(p: Props) {
   return (
     <div className={`verdict ${p.ok ? "ok" : view.level}`} data-result={view.text}>
       <p role="status">
-        {sentence()}
+        {view.breaks.length > 0 && !p.ok ? (
+          <Tip label={t("note.cause")}>
+            <span>{sentence()}</span>
+          </Tip>
+        ) : (
+          sentence()
+        )}
         {view.chosen.size > 0 && !p.ok && <span className="mine">{t("verdict.yours")}</span>}
       </p>
       <div className="does">
+        <Asides view={view} cat={p.cat} onPin={p.onPin} onText={p.onText} />
         {off && <Btn label={t("do.accept")} className="accept" onClick={p.onAccept} />}
         {off && view.breaks.length > 0 && (
           <Btn label={t("do.reading")} className="fix" onClick={p.onWord} />
         )}
         {p.ok && <Btn label={t("do.unaccept")} onClick={p.onAccept} />}
         <IconBtn
-          icon={<DotsThree weight="bold" />}
-          label={t("do.more")}
-          className={`more${view.notes.length > 0 ? " noted" : ""}`}
-          data-more={p.id}
-          onClick={p.onMore}
+          icon={<Flag />}
+          label={t("do.report")}
+          className="report-btn"
+          data-report={p.id}
+          onClick={p.onReport}
         />
       </div>
     </div>

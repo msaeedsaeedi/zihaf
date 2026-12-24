@@ -21,9 +21,13 @@ export function Header(p: { readonly modes: ReactNode; readonly icons?: ReactNod
       <a className="brand" href="/">
         <T k="site.name" />
       </a>
-      <nav className="modes" aria-label={t("nav.modes")}>
-        {p.modes}
-      </nav>
+      {p.modes ? (
+        <nav className="modes" aria-label={t("nav.modes")}>
+          {p.modes}
+        </nav>
+      ) : (
+        <span />
+      )}
       <div className="icons">
         {p.icons}
         <IconBtn

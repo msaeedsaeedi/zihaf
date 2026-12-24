@@ -1,17 +1,26 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /* The look of ADR-042: a white page, ink, and one quiet green for what can be
-   pressed. The taqti has the faintest tints; only a fault has a strong colour.
+   pressed. Each foot of the taqti has a faint tint; only a fault has a strong colour.
    test/tokens.test.ts checks the contrast of every pair in use. */
 :root {
   --page: #fff;
   --ink: #20272b;
-  --soft: #626c71;
+  --soft: #5a6469;
   --line: #e8ecec;
   --control: #7f8b8f;
   --field: #f6f8f8;
   --hover: #f1f5f4;
   --long: #f1f4f7;
-  --short: #e3f3ef;
+  --short: #e4e9ee;
+  /* The feet of a bahr, each with its short sound a shade deeper. */
+  --foot-a: #e6f4f0;
+  --foot-a-short: #d5ebe5;
+  --foot-b: #fbf1e0;
+  --foot-b-short: #f5e6cb;
+  --foot-c: #f5edf6;
+  --foot-c-short: #ecdfee;
+  --foot-d: #eaf0f8;
+  --foot-d-short: #dbe5f2;
   --act: #17695c;
   --on-act: #fff;
   --good: #2b8a68;
@@ -34,7 +43,15 @@
   --field: #1c2123;
   --hover: #23292b;
   --long: #20272c;
-  --short: #1c332f;
+  --short: #2b343a;
+  --foot-a: #1a2f2b;
+  --foot-a-short: #21403a;
+  --foot-b: #322a1b;
+  --foot-b-short: #443821;
+  --foot-c: #2f2633;
+  --foot-c-short: #3f3144;
+  --foot-d: #202b38;
+  --foot-d-short: #293a4d;
   --act: #86cdbd;
   --on-act: #0e211d;
   --good: #79c9a8;

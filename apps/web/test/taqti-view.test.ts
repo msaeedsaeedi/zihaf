@@ -9,9 +9,12 @@ import {
   bahrOf,
   type Catalogue,
   filling,
+  footColours,
   type Level,
   lineView,
   needsIslah,
+  numbers,
+  otherBahrs,
   type PoemView,
   poemView,
   summary,
@@ -309,5 +312,35 @@ describe("FR-TAQ-05: finding a bahr", () => {
     expect(findMetres(cat, "faailaatun")).toContain("ramal-musamman-mahzuf");
     expect(findMetres(cat, "zzz")).toEqual([]);
     expect(findMetres(cat, " ")).toHaveLength(cat.metres.size);
+  });
+});
+
+describe("#142: colours, numbers and other bahrs", () => {
+  const foot = (ur: string) => ({ ur, en: ur });
+  test("a foot that comes again has the same colour, and four are enough for five", () => {
+    expect(footColours(["ا", "ب", "ا", "ب"].map(foot))).toEqual([0, 1, 0, 1]);
+    expect(footColours(["ا", "ا", "ب"].map(foot))).toEqual([0, 0, 1]);
+    expect(footColours(["ا", "ب", "ج", "د", "ہ"].map(foot))).toEqual([0, 1, 2, 3, 0]);
+    expect(footColours([])).toEqual([]);
+  });
+
+  test("blank lines have no number of their own", () => {
+    expect(numbers(["الف", "ب", "", " ", "ج"])).toEqual([1, 2, 3, 3, 3]);
+    expect(numbers([""])).toEqual([1]);
+  });
+
+  test("the misra's own bahr is not offered beside it, by name", () => {
+    const [view] = show([C02]).views;
+    if (!view) throw new Error("no view");
+    const nameOf = (x: string): string => cat.metres.get(x)?.nameUr ?? x;
+    const own = view.metreId ?? "";
+    const fits = [own, "a", "b"];
+    expect(otherBahrs({ ...view, fits }, "fits", nameOf)).toEqual(["a", "b"]);
+    // Broken in it, it is one of the bahrs to choose.
+    expect(otherBahrs({ ...view, level: "broken", near: fits }, "near", nameOf)).toEqual(fits);
+    expect(
+      otherBahrs({ ...view, fits: ["a", "b", "c", "d", "e", "f", "g"] }, "fits", nameOf),
+    ).toHaveLength(5);
+    expect(view.level).toBe("fits");
   });
 });

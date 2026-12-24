@@ -369,9 +369,9 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
         .filter((c) => c.letters === null).length;
     }
     expect(cells).toBeGreaterThan(30_000);
-    // 2.3%; without the rule 16.5%.
+    // 0.9%; without the rule 16.5%.
     expect(Math.round((1000 * without) / cells)).toBe(165);
-    expect(empty / cells).toBeLessThan(0.03);
+    expect(empty / cells).toBeLessThan(0.01);
     expect(byRule / cells).toBeGreaterThan(0.14);
   }, 60_000);
 

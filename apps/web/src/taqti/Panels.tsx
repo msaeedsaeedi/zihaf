@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// What opens on a word, and on "More" (#142): one kind of panel for each, so
-// the page itself stays quiet.
+// What opens on a word (#142), and a word that stands alone.
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Info, User, X } from "@phosphor-icons/react";
 import type { WordAnalysis } from "@zihaf/engine";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useNotation, useTexts } from "../prefs.ts";
-import { Btn, Digits, glyph, IconBtn } from "../ui/controls.tsx";
+import { Btn, glyph, IconBtn } from "../ui/controls.tsx";
 import type { Weight } from "./model.ts";
-import type { Catalogue, Note, View } from "./view.ts";
+import type { View } from "./view.ts";
 
 type Reading = WordAnalysis["readings"][number];
 const lettersOf = (r: Reading, surface: string): readonly string[] | null =>
@@ -121,87 +120,6 @@ export function WordPanel(p: WordProps) {
           <Btn label={t("bahr.auto")} onClick={() => p.onChoose(null)} />
         </footer>
       )}
-    </div>
-  );
-}
-
-const NOTE: Readonly<Record<Note["kind"], MessageKey>> = {
-  guess: "note.guess",
-  zer: "note.zer",
-  short: "note.short",
-  close: "note.close",
-  ties: "note.ties",
-};
-
-interface MoreProps {
-  readonly view: View;
-  readonly cat: Catalogue;
-  readonly nameOf: (id: string) => string;
-  readonly onPin: (id: string) => void;
-  readonly onText: (text: string) => void;
-  readonly onReport: () => void;
-  readonly onClose: () => void;
-}
-export function MorePanel(p: MoreProps) {
-  const { t } = useTexts();
-  const { view } = p;
-  const own = view.metreId === null ? null : p.nameOf(view.metreId);
-  const others = (ids: readonly string[]) =>
-    ids.filter((id) => view.level === "broken" || p.nameOf(id) !== own).slice(0, 5);
-  const lists = [
-    ["more.near", others(view.near)],
-    ["more.fits", others(view.fits)],
-  ] as const;
-  const empty =
-    view.notes.length === 0 &&
-    view.level !== "broken" &&
-    lists.every(([, ids]) => ids.length === 0);
-  return (
-    <div className="panel">
-      <header>
-        <h3 className="small">{t("do.more")}</h3>
-        <IconBtn icon={<X />} label={t("do.close")} onClick={p.onClose} />
-      </header>
-      {view.breaks.length > 0 && (
-        <p className="note">
-          <Info aria-hidden="true" />
-          {t("note.cause")}
-        </p>
-      )}
-      {view.notes.map((n) => (
-        <div className="note" key={`${n.kind} ${n.words}`}>
-          <Info aria-hidden="true" />
-          <span>
-            {t(NOTE[n.kind])}{" "}
-            <bdi lang="ur" className="w">
-              {n.words}
-            </bdi>
-          </span>
-          {n.text !== undefined && (
-            <Btn label={t("do.put")} onClick={() => p.onText(n.text ?? "")} />
-          )}
-        </div>
-      ))}
-      {lists.map(
-        ([title, ids]) =>
-          ids.length > 0 && (
-            <section key={title}>
-              <h4>{t(title)}</h4>
-              <div className="also">
-                {ids.map((id) => (
-                  <button type="button" key={id} onClick={() => p.onPin(id)}>
-                    <span>{p.nameOf(id)}</span>
-                    <Digits pattern={p.cat.metres.get(id)?.pattern ?? ""} />
-                  </button>
-                ))}
-              </div>
-            </section>
-          ),
-      )}
-      {empty && <Hint k="note.none" />}
-      <footer>
-        <Btn label={t("do.report")} onClick={p.onReport} />
-      </footer>
     </div>
   );
 }

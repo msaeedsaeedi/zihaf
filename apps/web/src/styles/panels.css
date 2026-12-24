@@ -88,18 +88,96 @@
   color: var(--soft);
   font-size: 0.8rem;
 }
-.settings {
-  width: 270px;
+.aside-pop {
+  padding: 10px 16px;
+  width: fit-content;
+  max-width: min(340px, calc(100vw - 32px));
 }
-.legend {
-  border-block-start: 1px solid var(--line);
-  margin: 6px 12px 0;
-  padding-block: 10px 4px;
-  font-size: 0.88rem;
+.aside-pop .btn {
+  margin-inline-start: -12px;
 }
-.legend .hint {
+.pop.key {
+  width: min(320px, calc(100vw - 20px));
+  padding: 14px 18px;
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block-end: 8px;
+}
+.key .cell {
+  width: 46px;
+  height: 50px;
+  border-radius: 7px;
+  flex: none;
+}
+.key .seg {
+  padding: 0;
+}
+.key small,
+.switch-row small {
+  display: block;
+  color: var(--soft);
   font-size: 0.8rem;
-  margin-block-end: 4px;
+}
+.signs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 8px;
+}
+.signs button {
+  min-width: 52px;
+  min-height: 36px;
+  border-radius: 9px;
+  font: 500 0.9rem/1 var(--en);
+}
+.signs button:hover {
+  background: var(--hover);
+}
+.signs button[data-checked] {
+  box-shadow: inset 0 0 0 1.5px var(--act);
+  color: var(--act);
+}
+.pop.keyboard {
+  width: min(560px, calc(100vw - 16px));
+  padding: 12px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-inline: 6px;
+  margin-block-end: 10px;
+  cursor: pointer;
+}
+.switch {
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--control);
+  padding: 3px;
+  flex: none;
+  transition: background 0.15s;
+}
+.switch span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--page);
+  transition: transform 0.15s;
+}
+.switch[data-checked] {
+  background: var(--act);
+}
+.switch[data-checked] span {
+  transform: translateX(18px);
+}
+.switch[data-checked]:dir(rtl) span {
+  transform: translateX(-18px);
 }
 .panel {
   padding: 12px 18px 16px;
@@ -393,25 +471,55 @@
 }
 .keys {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 4px;
-  overflow: auto;
 }
-.keys li {
+.keys > div {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding-inline: 8px;
+  justify-content: center;
+  gap: 4px;
+}
+.keys button {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 46px;
+  min-width: 0;
+  height: 48px;
   border-radius: 8px;
   background: var(--field);
 }
-.keys .wide {
-  grid-column: span 3;
+.keys button:hover {
+  background: var(--hover);
+}
+.keys button:active {
+  background: var(--foot-a-short);
+}
+.keys button span {
+  font-size: 1.05rem;
+  line-height: 40px;
+}
+.keys .wide span {
+  font-size: 0.5rem;
 }
 .keys kbd {
-  font: 500 0.82rem/1 var(--en);
+  position: absolute;
+  inset: auto 5px 3px auto;
+  font: 500 0.62rem/1 var(--en);
   color: var(--soft);
+}
+.keys .space {
+  max-width: 260px;
+  flex: 5 1 0;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.keys .shift {
+  max-width: 76px;
+  flex: 1.6 1 0;
+  font: 500 0.78rem/1 var(--en);
+}
+.keys .shift[aria-pressed="true"] {
+  background: var(--act);
+  color: var(--on-act);
 }
 .report fieldset {
   border: 0;

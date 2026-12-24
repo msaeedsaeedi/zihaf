@@ -372,6 +372,31 @@ export function lineView(
   };
 }
 
+/** Bahrs to offer beside the misra's own, by the names they are shown under. */
+export function otherBahrs(
+  view: View,
+  kind: "near" | "fits",
+  nameOf: (id: string) => string,
+): string[] {
+  const own = view.metreId === null ? null : nameOf(view.metreId);
+  return view[kind].filter((id) => view.level === "broken" || nameOf(id) !== own).slice(0, 5);
+}
+
+/**
+ * The colour of each foot: its place among the bahr's different feet, so a
+ * foot that comes again has the same one. There are four colours.
+ */
+export function footColours(feet: readonly FootName[]): number[] {
+  const names = [...new Set(feet.map((f) => f.ur))];
+  return feet.map((f) => names.indexOf(f.ur) % 4);
+}
+
+/** Each misra's number, blank lines left out; a blank one has the next misra's. */
+export function numbers(lines: readonly string[]): number[] {
+  let n = 0;
+  return lines.map((l) => (l.trim() === "" ? n + 1 : ++n));
+}
+
 /** What the bar says of a whole poem in a bahr, once nothing is pending. */
 export interface Summary {
   readonly total: number;
