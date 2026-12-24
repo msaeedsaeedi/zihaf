@@ -71,6 +71,9 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
     const own = engine.scanLine(line, {}, [{ word, weights: "==" }]);
     expect(own.words[word]?.readings.at(-1)?.source).toBe("user");
     expect(givenWeights(own, word)).toBe("22");
+    const open = engine.scanLine(line, {}, [{ word, weights: "=x-" }]);
+    expect(givenWeights(open, word)).toBe("2x1");
+    expect(expectedWeights(givenWeights(open, word))).toBe("=x-");
     expect(givenWeights(free, word)).toBe("");
     expect(givenWeights(own, null)).toBe("");
     const body = buildReport(own, choice({ kind: "word", word, expected: "==" }), TOKEN);

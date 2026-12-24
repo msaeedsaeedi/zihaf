@@ -140,6 +140,18 @@ describe("R-LEX-070: weights the user gives words", () => {
     expect(choicesFrom({ fixes: [], everywhere: many }).everywhere.size).toBe(MAX_WORDS);
   });
 
+  test("stored words that are one to the engine are kept once, and the poem is still read", () => {
+    const c = choicesFrom({
+      everywhere: [
+        ["\u064E", "="],
+        ["تجھے", "=="],
+        ["تِجھے", "--"],
+      ],
+    });
+    expect([...c.everywhere]).toEqual([["تجھے", "=="]]);
+    expect(engine.scanPoem([A], { ownWords: everywhereInput(c) }).lines).toHaveLength(1);
+  });
+
   test("the page's limits are the engine's", () => {
     expect([MAX_WORDS, MAX_FEET]).toEqual([MAX_OWN_WORDS, MAX_OWN_FEET]);
     for (const w of ["", "-", "=x-", "2", "=".repeat(12), "=".repeat(13)])

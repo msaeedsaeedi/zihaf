@@ -3,7 +3,7 @@
 // in one misra (R-LEX-070) or the whole poem, and a bahr of their own
 // (R-RNK-061). Weights are kept, not places in a list of readings, so a
 // corrected lexicon cannot make an old choice mean another reading.
-import type { LineResult, OwnWord, PoemFixedReading } from "@zihaf/engine";
+import { type LineResult, lexiconKey, type OwnWord, type PoemFixedReading } from "@zihaf/engine";
 import type { PoemLine } from "./model.ts";
 import type { Catalogue } from "./view.ts";
 
@@ -130,10 +130,13 @@ export function choicesFrom(v: unknown): Choices {
     );
     return ws.length === 0 ? [] : [[text, new Map(ws)] as const];
   });
-  const words = pairs(everywhere).flatMap(([key, w]) =>
-    typeof key === "string" && key.trim() !== "" && isWeight(w) ? [[key, w] as const] : [],
-  );
-  return { fixes: new Map(lines), everywhere: new Map(words.slice(0, MAX_WORDS)) };
+  // By the engine's own key: it refuses the whole poem for two weights for one word.
+  const words = new Map<string, string>();
+  for (const [word, w] of pairs(everywhere)) {
+    const key = typeof word === "string" ? lexiconKey(word) : "";
+    if (key !== "" && isWeight(w) && !words.has(key) && words.size < MAX_WORDS) words.set(key, w);
+  }
+  return { fixes: new Map(lines), everywhere: words };
 }
 
 /** The engine's ID for a bahr of the user's own, and how a pin on one begins. */

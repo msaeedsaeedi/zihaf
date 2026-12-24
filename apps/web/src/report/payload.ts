@@ -67,10 +67,14 @@ export function expectedFor(kind: ReportKind, weights: string, metre: string): s
 
 const byUser = (r: LineResult["words"][number]["readings"][number] | undefined): boolean =>
   r?.source === "user";
-/** The weight the user gave a word (R-LEX-070), as 2 and 1: what they expect. Empty for none. */
+/**
+ * The weight the user gave a word (R-LEX-070), as 2, 1 and x for either: what
+ * they expect. Empty for none. A long sound at its end is the one they set: the
+ * engine left it open by itself (R-WGT-020).
+ */
 export const givenWeights = (result: LineResult, word: number | null): string =>
   (result.words[word ?? -1]?.readings.find(byUser)?.weights ?? "")
-    .replace(/[=x]/g, "2")
+    .replace(/=|x$/g, "2")
     .replace(/-/g, "1");
 
 export function buildReport(result: LineResult, c: ReportChoice, token: string): ReportBody {
