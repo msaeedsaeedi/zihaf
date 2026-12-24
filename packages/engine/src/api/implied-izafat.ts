@@ -9,7 +9,7 @@ import type { Lexicon } from "../lexicon/read.ts";
 import type { ImpliedIzafat, LineResult, WordAnalysis } from "./result.ts";
 
 /** Most izafats a line may be given. */
-export const MAX_IMPLIED = 2;
+export const MAX_IMPLIED = 3;
 
 const ZER = "\u0650";
 /** ہ with its hamza: the one character keyboards type. */

@@ -173,9 +173,15 @@ describe("R-CRW-012: where it is not read", () => {
     expect(takes.has("پر")).toBe(true);
   });
 
-  test("R-CRW-012: at most two in a line, and lines do need two", () => {
+  test("R-CRW-012: at most three in a line, and lines do need three", () => {
     const n = scans.flatMap((r) => r.matches.map((m) => m.impliedIzafat?.words.length ?? 0));
-    expect(Math.max(...n)).toBe(2);
+    expect(Math.max(...n)).toBe(3);
+  });
+
+  // Ghalib 29:12 as printed, its three marks taken off.
+  test("R-CRW-012: a chain of three is read, as printed", () => {
+    const r = engine.scanLine("حباب موجہ رفتار ہے نقش قدم میرا");
+    expect(suppliedIn(r, "hazaj-musamman-salim")?.text).toBe("حبابِ موجۂ رفتار ہے نقشِ قدم میرا");
   });
 
   test("R-CRW-012: most unmarked lines come back to their metre, on words that had a mark", () => {
