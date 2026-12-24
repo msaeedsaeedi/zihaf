@@ -1,56 +1,73 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// A bahr of the user's own (#142, R-RNK-061): its feet in a row, and the feet
-// there are under it. One place in the row is chosen at a time; a foot goes there.
+// A bahr of the user's own (R-RNK-061, ADR-042): its feet stand on top as they
+// will over the misras, and under them are the feet to build it of. A press on
+// one adds it; a foot of the bahr that is pressed first is replaced by it.
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowRight, Backspace, Plus, X } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { formatNumber } from "../i18n/messages.ts";
+import { Backspace, CheckCircle, Plus } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { Btn, Digits, IconBtn } from "../ui/controls.tsx";
-import { bahrFeet, MAX_FEET } from "./own.ts";
+import { type BahrFoot, bahrFeet, MAX_FEET, ownFeet, pinForFeet } from "./own.ts";
 import { type Catalogue, footColours } from "./view.ts";
+
+/** By the number of sounds, which is how one looks for a foot. */
+const SIZES: readonly (readonly [MessageKey, (n: number) => boolean])[] = [
+  ["own.upTo3", (n) => n <= 3],
+  ["own.of4", (n) => n === 4],
+  ["own.of5", (n) => n >= 5],
+];
 
 interface Props {
   readonly cat: Catalogue;
-  /** The feet to begin with. */
-  readonly start: readonly string[];
+  readonly feet: readonly string[];
+  readonly onChange: (feet: readonly string[]) => void;
   readonly onUse: (feet: readonly string[]) => void;
-  readonly onBack: () => void;
-  readonly onClose: () => void;
 }
-export function OwnBahr(p: Props) {
+export function OwnBahr({ cat, feet, onChange, onUse }: Props) {
   const { t, lang } = useTexts();
-  const known = useMemo(() => bahrFeet(p.cat), [p.cat]);
+  const known = useMemo(() => bahrFeet(cat), [cat]);
   const patterns = useMemo(() => new Map(known.map((f) => [f.id, f.pattern])), [known]);
-  const [feet, setFeet] = useState(p.start);
-  /** The place a foot goes to; past the last one, it is added. */
-  const [at, setAt] = useState(p.start.length < MAX_FEET ? p.start.length : 0);
-  // The button that led here is gone: the focus goes to the chosen place.
-  const row = useRef<HTMLOListElement>(null);
-  useEffect(() => row.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus(), []);
-  const nameOf = (id: string): string => p.cat.names[id]?.[lang === "ur" ? 0 : 1] ?? id;
+  /** The foot of the bahr to be replaced; null to add one at the end. */
+  const [at, setAt] = useState<number | null>(null);
+  const nameOf = (id: string): string => cat.names[id]?.[lang === "ur" ? 0 : 1] ?? id;
   const colours = footColours(feet.map((id) => ({ ur: id, en: id })));
+  const full = feet.length >= MAX_FEET;
+
+  const pin = feet.length === 0 ? null : pinForFeet(cat, feet);
+  const ours = pin === null || ownFeet(pin) !== null ? undefined : cat.metres.get(pin);
+  const name = ours ? (lang === "ur" ? ours.nameUr : ours.nameEn) : t("bahr.own");
 
   const put = (id: string): void => {
-    const next = feet.toSpliced(at, 1, id);
-    setFeet(next);
-    // Adding goes on to the next place; a swap stays, to try another.
-    if (at === feet.length) setAt(Math.min(at + 1, MAX_FEET - 1));
+    onChange(at === null ? [...feet, id] : feet.toSpliced(at, 1, id));
+    setAt(null);
   };
   const drop = (): void => {
-    // At the empty place it is the last foot that goes, as a backspace does.
-    const gone = Math.min(at, feet.length - 1);
-    setFeet(feet.toSpliced(gone, 1));
-    setAt(gone);
+    onChange(feet.toSpliced(at ?? feet.length - 1, 1));
+    setAt(null);
+  };
+  const tile = (f: BahrFoot) => {
+    const used = feet.indexOf(f.id);
+    return (
+      <button
+        type="button"
+        key={f.id}
+        className={used < 0 ? "" : `foot${colours[used] ?? 0}`}
+        disabled={at === null && full}
+        onClick={() => put(f.id)}
+      >
+        <b>{nameOf(f.id)}</b>
+        <Digits pattern={f.pattern} />
+      </button>
+    );
   };
   return (
     <div className="own-bahr">
-      <header>
-        <IconBtn icon={<ArrowRight className="flip" />} label={t("own.back")} onClick={p.onBack} />
-        <h2>{t("own.title")}</h2>
-        <IconBtn icon={<X />} label={t("do.close")} onClick={p.onClose} />
-      </header>
-      <ol ref={row} className="own-feet" aria-label={t("own.feet")}>
+      <h3 className={ours ? "ours" : ""} aria-live="polite">
+        {ours && <CheckCircle weight="fill" aria-hidden="true" />}
+        <span>{name}</span>
+      </h3>
+      <ol className="own-feet" aria-label={t("own.feet")}>
         {feet.map((id, i) => (
           // By place: the same foot may come again.
           <li key={i}>
@@ -58,7 +75,7 @@ export function OwnBahr(p: Props) {
               type="button"
               className={`foot${colours[i] ?? 0}`}
               aria-pressed={at === i}
-              onClick={() => setAt(i)}
+              onClick={() => setAt(at === i ? null : i)}
             >
               <span className="vh">{`${formatNumber(i + 1, lang)}: `}</span>
               <b>{nameOf(id)}</b>
@@ -66,47 +83,48 @@ export function OwnBahr(p: Props) {
             </button>
           </li>
         ))}
-        {feet.length < MAX_FEET && (
+        {!full && (
           <li>
             <button
               type="button"
               className="next"
-              aria-pressed={at === feet.length}
+              aria-pressed={at === null}
               aria-label={t("own.add")}
-              onClick={() => setAt(feet.length)}
+              onClick={() => setAt(null)}
             >
               <Plus aria-hidden="true" />
             </button>
           </li>
         )}
-      </ol>
-      <p className="hint" id="own-hint">
-        {t("own.hint")}
-      </p>
-      <div className="all-feet" role="group" aria-labelledby="own-hint">
-        {known.map((f) => (
-          <button
-            type="button"
-            key={f.id}
-            aria-pressed={feet[at] === f.id}
-            onClick={() => put(f.id)}
-          >
-            <b>{nameOf(f.id)}</b>
-            <Digits pattern={f.pattern} />
-          </button>
+        {/* The room that is left: a bahr has eight feet at most. */}
+        {Array.from({ length: Math.max(0, MAX_FEET - 1 - feet.length) }, (_, i) => (
+          <li key={`free${i}`} className="free" aria-hidden="true" />
         ))}
-      </div>
-      <footer>
+      </ol>
+      <div className="own-say">
+        <p className="hint" role="status">
+          {t(at !== null ? "own.swap" : full ? "own.full" : "own.hint")}
+        </p>
         <IconBtn
           icon={<Backspace className="flip" />}
           label={t("own.drop")}
           disabled={feet.length === 0}
           onClick={drop}
         />
+      </div>
+      <div className="all-feet">
+        {SIZES.map(([k, fits]) => (
+          <section key={k} aria-label={t(k)}>
+            <h4>{t(k)}</h4>
+            <div>{known.filter((f) => fits(f.pattern.length)).map(tile)}</div>
+          </section>
+        ))}
+      </div>
+      <footer>
         <Dialog.Close
           disabled={feet.length === 0}
           render={<Btn kind="solid" label={t("own.use")} />}
-          onClick={() => p.onUse(feet)}
+          onClick={() => onUse(feet)}
         />
       </footer>
     </div>

@@ -15,6 +15,7 @@ import {
   chosenIn,
   chosenWeight,
   everywhereInput,
+  feetOfWeights,
   fixedFor,
   MAX_FEET,
   MAX_WORDS,
@@ -162,6 +163,20 @@ describe("R-LEX-070: weights the user gives words", () => {
 });
 
 describe("R-RNK-061: a bahr of the user's own", () => {
+  test("weights typed foot by foot are its feet; anything else is none", () => {
+    const want = ["2122", "1212", "2122"];
+    const patterns = new Map(bahrFeet(cat).map((f) => [f.id, f.pattern]));
+    for (const typed of ["2122 1212 2122", " ۲۱۲۲ ۱۲۱۲  ۲۱۲۲ ", "=-==/-=-=/=-=="]) {
+      const feet = feetOfWeights(cat, typed);
+      expect(
+        feet?.map((f) => (patterns.get(f) ?? "").replaceAll("=", "2").replaceAll("-", "1")),
+      ).toEqual(want);
+    }
+    for (const typed of ["", "رمل", "2122 9", "21221212", "2122 11111", "2122 ".repeat(9)])
+      expect(feetOfWeights(cat, typed)).toBeNull();
+    expect(feetOfWeights(cat, "2122 ".repeat(8))).toHaveLength(MAX_FEET);
+  });
+
   test("the feet offered are all the engine takes, with their weights", () => {
     const feet = bahrFeet(cat);
     expect(feet).toHaveLength(23);

@@ -197,6 +197,22 @@ export function startFeet(
   return feet.every((f) => known.has(f)) ? feet : [];
 }
 
+/** Weights as 2 and 1, however they were typed: 2122, ۲۱۲۲ or =-==. */
+export const toDigits = (typed: string): string =>
+  typed
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/=/g, "2")
+    .replace(/-/g, "1");
+
+/** The feet of weights typed with a space between feet (2122 1212); null if one is no foot. */
+export function feetOfWeights(cat: Catalogue, typed: string): readonly string[] | null {
+  const known = new Map(bahrFeet(cat).map((f) => [toDigits(f.pattern), f.id]));
+  const feet = toDigits(typed.trim())
+    .split(/[\s/]+/)
+    .map((w) => known.get(w));
+  return feet.length <= MAX_FEET && feet.every((f) => f !== undefined) ? feet : null;
+}
+
 /** The catalogue with the user's own bahr in it, if the pin is one, to be shown as ours are. */
 export function withOwnBahr(
   cat: Catalogue,

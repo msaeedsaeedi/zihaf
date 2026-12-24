@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Finding a metre among the catalogue's (FR-TAQ-05).
-import { OWN } from "./own.ts";
+import { OWN, toDigits } from "./own.ts";
 import type { Catalogue } from "./view.ts";
 
 const flat = (x: string): string => x.toLowerCase().replace(/[\u064B-\u065F]/g, "");
@@ -14,11 +14,7 @@ export const feetOf = (cat: Catalogue, id: string): (readonly [string, string])[
  * language, in any order.
  */
 export function findMetres(cat: Catalogue, query: string): string[] {
-  const weights = query
-    .replace(/[\s/]/g, "")
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/=/g, "2")
-    .replace(/-/g, "1");
+  const weights = toDigits(query.replace(/[\s/]/g, ""));
   const words = flat(query).split(/\s+/).filter(Boolean);
   const byWeight = /^[12]+$/.test(weights);
   return [...cat.metres.values()]
