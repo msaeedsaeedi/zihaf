@@ -2,11 +2,12 @@
 // The writing page (#142): one verse and two ways to work on it. In "Write" the
 // taqti fills in under each misra as it is typed; "Taqti" has the whole text
 // in one box, and checking it leads back to the misras. The bahr and the tools stay in reach in one bar.
-import { ArrowUUpRight, Keyboard, PushPin, Trash } from "@phosphor-icons/react";
+import { PushPin } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import {
   type CSSProperties,
   type ReactNode,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -24,8 +25,8 @@ import { ReportDialog } from "../report/ReportDialog.tsx";
 import { load, save, session } from "../storage.ts";
 import { Btn, IconBtn, Tip } from "../ui/controls.tsx";
 import { Pop } from "../ui/Pop.tsx";
-import { Toolbar } from "../ui/Toolbar.tsx";
 import { phonetic } from "./keyboard.ts";
+import { same } from "./keep.ts";
 import { type Acts, Misra, type Spot } from "./Misra.tsx";
 import { feetOf } from "./metre-search.ts";
 import { pinAfterLink } from "./model.ts";
@@ -33,10 +34,11 @@ import { OWN, pinForFeet, validPin } from "./own.ts";
 import { WordPanel } from "./Panels.tsx";
 import { Picker } from "./Picker.tsx";
 import { type Mode, MODES, Start } from "./Start.tsx";
-import { Rail } from "./Rail.tsx";
-import { Key, Keys, ToolMenu } from "./Tools.tsx";
+import { Rail, type RailLine } from "./Rail.tsx";
+import { Key, Keys, WritingTools } from "./Tools.tsx";
 import { draftOf, isBlank, misras, useEditor } from "./useEditor.ts";
 import { useTaqti } from "./useTaqti.ts";
+import { kindOf } from "./Verdict.tsx";
 import { verseSize } from "./verse-size.ts";
 import { filling, numbers, summary } from "./view.ts";
 
@@ -57,12 +59,22 @@ const useOnline = (): boolean =>
     () => true,
   );
 
+/** Each misra's width at a type size of 100 px, once the verse's font is here (#144). */
+const widths = new Map<string, number>();
 /** The widest of `lines` at a type size of 1 px, in the verse's font. */
-function widest(lines: readonly string[]): number {
+function widest(lines: readonly string[], fontHere: boolean): number {
   const c = document.createElement("canvas").getContext("2d");
   if (!c) return 1;
   c.font = "100px Nastaliq";
-  return Math.max(1, ...lines.map((l) => c.measureText(l.trim()).width)) / 100;
+  const known = lines.map((l) => {
+    const text = l.trim();
+    const w = widths.get(text) ?? c.measureText(text).width;
+    return [text, w] as const;
+  });
+  // Those of this verse alone are kept.
+  widths.clear();
+  if (fontHere) for (const [text, w] of known) widths.set(text, w);
+  return Math.max(1, ...known.map(([, w]) => w)) / 100;
 }
 const typeIn = (el: HTMLTextAreaElement, text: string): void => {
   // Deprecated, and still the only way to type into a field that keeps the
@@ -93,7 +105,16 @@ export function Writing() {
 
   const typed =
     typing === null ? null : { id: typing, text: verse.lines[verse.ids.indexOf(typing)] ?? "" };
-  const { status, cat, poem, views, typed: filled, heard, problem } = useTaqti(settled, typed);
+  const {
+    status,
+    cat,
+    poem,
+    views,
+    typed: filled,
+    heard,
+    problem,
+    hear,
+  } = useTaqti(settled, typed);
 
   useEffect(() => {
     engine.start();
@@ -175,10 +196,13 @@ export function Writing() {
   const [size, setSize] = useState(phone ? 23 : 31);
   useLayoutEffect(() => {
     let gone = false;
-    const fit = (): void => {
-      if (!gone) setSize(verseSize(widest(settled.lines), width, phone));
+    const fit = (fontHere: boolean): void => {
+      if (!gone) setSize(verseSize(widest(settled.lines, fontHere), width, phone));
     };
-    void document.fonts.load("100px Nastaliq", "دل").then(fit, fit);
+    void document.fonts.load("100px Nastaliq", "دل").then(
+      (found) => fit(found.length > 0),
+      () => fit(false),
+    );
     return () => {
       gone = true;
     };
@@ -218,9 +242,9 @@ export function Writing() {
     editor.remove(id, !keys && matchMedia("(hover: hover)").matches);
     sayGone("misra.deleted", () => latest.current.undo());
   }
-  const acts = useRef<Acts>({ editor, open, remove });
+  const acts = useRef<Acts>({ editor, hear, open, remove });
   useLayoutEffect(() => {
-    acts.current = { editor, open, remove };
+    acts.current = { editor, hear, open, remove };
   });
 
   const toMode = (next: Mode): void => {
@@ -250,6 +274,7 @@ export function Writing() {
     setMode(null);
     editor.putAway(draft !== null && unchanged(draft) ? null : draft);
   }
+  const home = useCallback(() => nav.current.goHome(), []);
   // Into the field that was asked for, ready to type.
   const entered = useRef(false);
   const draftField = useRef<HTMLTextAreaElement>(null);
@@ -300,6 +325,28 @@ export function Writing() {
     // Only the box was cleared: the next change of the verse is a later one.
     if (empty) said.current = false;
   };
+  const onKeys = (): void => {
+    setKeys(!keys);
+    if (drafting) draftField.current?.focus();
+    else editor.fields.current.get(here)?.focus();
+  };
+  // The latest of these, for what is not drawn at every key: the header, the
+  // tools and the map of the misras (#144).
+  const now = {
+    toMode,
+    goHome,
+    onKeys,
+    onUndo: editor.undo,
+    onRedo: editor.redo,
+    onClear: wipe,
+    onSigns: () => setSigns(true),
+    onGo: (id: number, focus: boolean) => editor.go(id, focus),
+    textOf: (id: number) => (verse.lines[verse.ids.indexOf(id)] ?? "").trim(),
+  };
+  const nav = useRef(now);
+  useLayoutEffect(() => {
+    nav.current = now;
+  });
   // The toast outlives the render it was made in.
   const latest = useRef(editor);
   useLayoutEffect(() => {
@@ -384,10 +431,31 @@ export function Writing() {
       word === null ? `[data-report="${panel.id}"]` : `[data-seg="${panel.id}-${word}"]`,
     );
 
+  // The same elements until the mode changes: the moving mark under the mode
+  // measures the whole page each time it is drawn (#144).
+  const modes = useMemo(
+    () =>
+      mode !== null &&
+      MODES.map((m) => (
+        <button
+          type="button"
+          key={m}
+          aria-pressed={mode === m}
+          onClick={() => nav.current.toMode(m)}
+        >
+          <T k={`mode.${m}`} />
+          {mode === m && (
+            <motion.i layoutId="mode" transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }} />
+          )}
+        </button>
+      )),
+    [mode],
+  );
+
   const nths = numbers(verse.lines);
   const settledPin = verse.pin !== null;
   let nth = -1;
-  const rail = verse.lines.flatMap((text, i) => {
+  const misraMap = verse.lines.flatMap<RailLine>((text, i) => {
     const id = verse.ids[i] ?? i;
     const view = views.get(id);
     const now = text.trim();
@@ -396,31 +464,18 @@ export function Writing() {
       {
         id,
         n: nths[i] ?? 0,
-        text: now,
-        view: view?.text === now ? view : undefined,
-        accepted: verse.accepted.has(now),
+        kind: kindOf(view?.text === now ? view : undefined, verse.accepted.has(now)),
       },
     ];
   });
+  const lastMap = useRef(misraMap);
+  const rail = same(lastMap.current, misraMap) ? lastMap.current : misraMap;
+  useLayoutEffect(() => {
+    lastMap.current = rail;
+  });
   return (
     <div className="app">
-      <Header
-        onHome={goHome}
-        modes={
-          mode !== null &&
-          MODES.map((m) => (
-            <button type="button" key={m} aria-pressed={mode === m} onClick={() => toMode(m)}>
-              <T k={`mode.${m}`} />
-              {mode === m && (
-                <motion.i
-                  layoutId="mode"
-                  transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-                />
-              )}
-            </button>
-          ))
-        }
-      />
+      <Header onHome={home} modes={modes} />
 
       {mode !== null && (
         <div className="bar">
@@ -463,56 +518,20 @@ export function Writing() {
               )}
             </div>
           </section>
-          <Toolbar label={t("tools.label")}>
-            <IconBtn
-              icon={<Keyboard weight={keys ? "fill" : "regular"} />}
-              className={`keys-btn${keys ? " in" : ""}`}
-              label={t("tools.keyboard")}
-              aria-expanded={keys}
-              onClick={() => {
-                setKeys(!keys);
-                if (drafting) draftField.current?.focus();
-                else editor.fields.current.get(here)?.focus();
-              }}
-            />
-            <IconBtn
-              icon={<ArrowUUpRight className="flip" />}
-              className="undo"
-              label={t("tools.undo")}
-              disabled={drafting || !editor.canUndo}
-              onClick={editor.undo}
-            />
-            <IconBtn
-              icon={<Trash />}
-              className="clear"
-              label={t("tools.clear")}
-              disabled={drafting ? draft === "" : empty}
-              onClick={wipe}
-            />
-            <ToolMenu
-              tools={[
-                {
-                  name: "tools.redo",
-                  className: "redo",
-                  disabled: drafting || !editor.canRedo,
-                  onClick: editor.redo,
-                },
-                { name: "tools.key", className: "key-btn", onClick: () => setSigns(true) },
-              ]}
-            />
-          </Toolbar>
+          <WritingTools
+            keys={keys}
+            canUndo={!drafting && editor.canUndo}
+            canRedo={!drafting && editor.canRedo}
+            canClear={drafting ? draft !== "" : !empty}
+            acts={nav}
+          />
           <p className="sum" role="status">
             {inTheWay()}
             {!online && ready && <span>{t("home.offline")}</span>}
           </p>
           {!drafting &&
             (rail.length > 1 ? (
-              <Rail
-                lines={rail}
-                summary={inAll}
-                onGo={(id, focus) => editor.go(id, focus)}
-                fieldOf={(id) => editor.fields.current.get(id)}
-              />
+              <Rail lines={rail} summary={inAll} acts={nav} fields={editor.fields} />
             ) : (
               // Its place in the bar of a phone, so nothing moves when it comes.
               <span className="rail" />

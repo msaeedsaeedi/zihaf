@@ -3,7 +3,7 @@
 // when a misra is finished, not on every key: a half-typed misra breaks every
 // metre (#142). Its broken lines are then diagnosed one by one. While a misra
 // is typed, only its finished words are looked up.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LineResult } from "@zihaf/engine";
 import { feet, metres as metreFeet } from "virtual:zihaf-metre-feet";
 import { engine, type Status } from "../engine/index.ts";
@@ -12,34 +12,25 @@ import { useStore } from "../store.ts";
 import { messages } from "../i18n/messages.ts";
 import { poemLines } from "./model.ts";
 import { chosenIn, everywhereInput, fixedFor, OWN, ownFeet, validPin, withOwnBahr } from "./own.ts";
+import { keepSame, type Shown } from "./keep.ts";
 import type { Verse } from "./useEditor.ts";
-import {
-  type Catalogue,
-  filling,
-  lineView,
-  needsIslah,
-  type PoemView,
-  poemView,
-  type Taqti,
-  type View,
-} from "./view.ts";
+import { createWords } from "./words.ts";
+import { type Catalogue, filling, lineView, needsIslah, poemView, type Taqti } from "./view.ts";
 
 const IDLE: Status = { state: "idle" };
 const OWN_NAME = { ur: messages.ur["bahr.own"], en: messages.en["bahr.own"] };
 const queue = createQueue();
+const wordsOf = createWords(queue, (input) => engine.run("scanPoem", input));
 
-export interface Results {
+export interface Results extends Shown {
   readonly status: Status;
   readonly cat: Catalogue;
-  readonly poem: PoemView;
-  /** By line ID. A view of an older text stays until the new one is known. */
-  readonly views: ReadonlyMap<number, View>;
   /** The misra being typed, once its finished words are known. */
   readonly typed: Taqti | null;
   /** The finished words that `typed` is of. */
   readonly heard: string | null;
-  /** Why the poem could not be scanned, in the engine's words. */
-  readonly problem: string | null;
+  /** Asks for the finished words of a misra at the key, before it is drawn. */
+  readonly hear: (text: string) => void;
 }
 
 interface Typing {
@@ -65,17 +56,23 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
   const held = useMemo(() => validPin(verse.pin, ours), [verse.pin, ours]);
   const cat = useMemo(() => withOwnBahr(ours, held, OWN_NAME), [ours, held]);
   const pin = ownFeet(held) ? OWN : held;
-  const [shown, setShown] = useState<Pick<Results, "poem" | "views" | "problem">>(() => ({
+  const [shown, draw] = useState<Shown>(() => ({
     poem: poemView(null, null, cat),
     views: new Map(),
     problem: null,
   }));
+  const last = useRef(shown);
+  /** Shows what `change` makes of what is shown, where it says something new. */
+  const setShown = useCallback((change: (was: Shown) => Shown) => {
+    last.current = keepSame(last.current, change(last.current));
+    draw(last.current);
+  }, []);
 
   useEffect(() => {
     if (cat.metres.size === 0) return undefined;
     const scanned = poemLines(lines).map((l) => ({ ...l, text: l.text.trim() }));
     if (scanned.length === 0) {
-      setShown({ poem: poemView(null, pin, cat), views: new Map(), problem: null });
+      setShown(() => ({ poem: poemView(null, pin, cat), views: new Map(), problem: null }));
       return undefined;
     }
     let stopped = false;
@@ -107,15 +104,17 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
         const waiting = new Set(
           at.flatMap((l, i) => (needsIslah(result, i, poem, l.chosen) ? [i] : [])),
         );
+        const views = at.map((l, i) => lineView(result, i, poem, cat, l.chosen));
         setShown((was) => ({
           poem,
           problem: null,
           views: new Map(
-            at.map((l, i) => {
+            at.flatMap((l, i) => {
               const old = was.views.get(l.id);
               // What is said of a misra stays until there is something new to say.
               const keep = waiting.has(i) && old?.text === l.text && old.level !== "pending";
-              return [l.id, keep ? old : lineView(result, i, poem, cat, l.chosen)] as const;
+              const view = keep ? old : views[i];
+              return view ? [[l.id, view] as const] : [];
             }),
           ),
         }));
@@ -146,6 +145,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     readonly text: string;
     readonly line: LineResult | null;
   } | null>(null);
+  const ownWords = useMemo(() => everywhereInput({ fixes: new Map(), everywhere }), [everywhere]);
   const id = typing?.id ?? null;
   const ready = typing ? finished(typing.text) : "";
   useEffect(() => {
@@ -155,19 +155,20 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
       return undefined;
     }
     let stopped = false;
-    queue.add(async () => {
-      if (stopped) return;
-      const ownWords = everywhereInput({ fixes, everywhere });
-      const { result } = await engine.run("scanPoem", {
-        lines: [ready],
-        ...(ownWords.length > 0 && { ownWords }),
-      });
-      if (!stopped) setWords({ id, text: ready, line: result.lines[0] ?? null });
-    }, true);
+    void wordsOf.lookUp(ready, ownWords).then((line) => {
+      if (!stopped && line !== undefined) setWords({ id, text: ready, line });
+    });
     return () => {
       stopped = true;
     };
-  }, [id, ready, cat, everywhere]);
+  }, [id, ready, cat, ownWords]);
+  const hear = useCallback(
+    (text: string) => {
+      const next = finished(text);
+      if (next !== "" && cat.metres.size > 0) void wordsOf.lookUp(next, ownWords);
+    },
+    [cat, ownWords],
+  );
 
   const { bahr } = shown.poem;
   const typed = useMemo(
@@ -183,5 +184,5 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     [id, words, bahr, everywhere],
   );
   const heard = id !== null && words?.id === id ? words.text : null;
-  return { status, cat, ...shown, typed, heard };
+  return { status, cat, ...shown, typed, heard, hear };
 }
