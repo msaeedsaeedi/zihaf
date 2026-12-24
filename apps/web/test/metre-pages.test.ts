@@ -150,5 +150,7 @@ describe("WP-WEB-05: the scan-in-this-metre link", () => {
     expect(pinAfterLink("b", null, known)).toBe("b");
     expect(pinAfterLink("bogus", "a", known)).toBe("a");
     expect(pinAfterLink("bogus", null, known)).toBeNull();
+    // The bahr of the user's own is no page's: a link cannot name it (R-RNK-061).
+    expect(pinAfterLink("own", "own:fail", new Set(["own"]))).toBe("own:fail");
   });
 });

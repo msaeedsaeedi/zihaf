@@ -9,7 +9,9 @@ import { feet, metres as metreFeet } from "virtual:zihaf-metre-feet";
 import { engine, type Status } from "../engine/index.ts";
 import { createQueue } from "../engine/queue.ts";
 import { useStore } from "../store.ts";
-import { fixedFor, poemLines } from "./model.ts";
+import { messages } from "../i18n/messages.ts";
+import { poemLines } from "./model.ts";
+import { chosenIn, everywhereInput, fixedFor, OWN, ownFeet, validPin, withOwnBahr } from "./own.ts";
 import type { Verse } from "./useEditor.ts";
 import {
   type Catalogue,
@@ -23,7 +25,7 @@ import {
 } from "./view.ts";
 
 const IDLE: Status = { state: "idle" };
-const NO_FIXES: ReadonlyMap<number, number> = new Map();
+const OWN_NAME = { ur: messages.ur["bahr.own"], en: messages.en["bahr.own"] };
 const queue = createQueue();
 
 export interface Results {
@@ -50,7 +52,7 @@ export const finished = (text: string): string => text.replace(/\S*$/u, "").trim
 
 export function useTaqti(verse: Verse, typing: Typing | null): Results {
   const status = useStore(engine.status, IDLE);
-  const cat = useMemo<Catalogue>(
+  const ours = useMemo<Catalogue>(
     () => ({
       metres: new Map((status.state === "ready" ? status.metres : []).map((m) => [m.id, m])),
       feet: metreFeet,
@@ -58,9 +60,11 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     }),
     [status],
   );
-  const { lines, ids, fixes } = verse;
+  const { lines, ids, fixes, everywhere } = verse;
   // A pin the catalogue does not have is no pin.
-  const pin = verse.pin !== null && cat.metres.has(verse.pin) ? verse.pin : null;
+  const held = useMemo(() => validPin(verse.pin, ours), [verse.pin, ours]);
+  const cat = useMemo(() => withOwnBahr(ours, held, OWN_NAME), [ours, held]);
+  const pin = ownFeet(held) ? OWN : held;
   const [shown, setShown] = useState<Pick<Results, "poem" | "views" | "problem">>(() => ({
     poem: poemView(null, null, cat),
     views: new Map(),
@@ -76,9 +80,12 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     }
     let stopped = false;
     const fixed = fixedFor(scanned, fixes);
+    const ownWords = everywhereInput({ fixes, everywhere });
+    const feetOfOwn = ownFeet(held);
     const input = {
       lines: scanned.map((l) => l.text),
-      ...(pin !== null && { metre: pin }),
+      ...(feetOfOwn ? { ownFeet: feetOfOwn } : held !== null && { metre: held }),
+      ...(ownWords.length > 0 && { ownWords }),
       ...(fixed.length > 0 && { fixed }),
     };
     queue.add(async () => {
@@ -87,11 +94,16 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
         const { result } = await engine.run("scanPoem", input);
         if (stopped) return;
         const poem = poemView(result, pin, cat);
-        const at = scanned.map((l) => ({
-          id: ids[l.at] ?? -1,
-          text: l.text,
-          chosen: fixes.get(l.text) ?? NO_FIXES,
-        }));
+        const at = scanned.map((l, i) => {
+          const line = result.lines[i];
+          return {
+            id: ids[l.at] ?? -1,
+            text: l.text,
+            chosen: line
+              ? chosenIn(line, { fixes, everywhere }, l.text)
+              : new Map<number, number>(),
+          };
+        });
         const waiting = new Set(
           at.flatMap((l, i) => (needsIslah(result, i, poem, l.chosen) ? [i] : [])),
         );
@@ -127,7 +139,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     return () => {
       stopped = true;
     };
-  }, [lines, ids, pin, fixes, cat]);
+  }, [lines, ids, held, fixes, everywhere, cat]);
 
   const [words, setWords] = useState<{
     readonly id: number;
@@ -145,18 +157,30 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     let stopped = false;
     queue.add(async () => {
       if (stopped) return;
-      const { result } = await engine.run("scanPoem", { lines: [ready] });
+      const ownWords = everywhereInput({ fixes, everywhere });
+      const { result } = await engine.run("scanPoem", {
+        lines: [ready],
+        ...(ownWords.length > 0 && { ownWords }),
+      });
       if (!stopped) setWords({ id, text: ready, line: result.lines[0] ?? null });
     }, true);
     return () => {
       stopped = true;
     };
-  }, [id, ready, cat]);
+  }, [id, ready, cat, everywhere]);
 
   const { bahr } = shown.poem;
   const typed = useMemo(
-    () => (id !== null && words?.id === id ? filling(words.line, undefined, bahr) : null),
-    [id, words, bahr],
+    () =>
+      id !== null && words?.id === id
+        ? filling(
+            words.line,
+            // The poem's weights alone: the misra's own are for its finished text.
+            words.line ? chosenIn(words.line, { fixes: new Map(), everywhere }, "") : undefined,
+            bahr,
+          )
+        : null,
+    [id, words, bahr, everywhere],
   );
   const heard = id !== null && words?.id === id ? words.text : null;
   return { status, cat, ...shown, typed, heard };

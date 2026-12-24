@@ -4,7 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import { putAway, type Saved, savedVerses } from "../src/taqti/useEditor.ts";
 
-const verse = (...lines: string[]): Saved => ({ lines, pin: null, accepted: [] });
+const NONE = { fixes: [], everywhere: [] };
+const verse = (...lines: string[]): Saved => ({ lines, pin: null, accepted: [], weights: NONE });
 
 describe("#142: earlier work", () => {
   test("the last one put away is first, and a text is kept once", () => {
@@ -29,11 +30,15 @@ describe("#142: earlier work", () => {
   });
 
   test("what is stored comes back, without what is damaged", () => {
-    const a = { lines: ["الف", "", "ب"], pin: "x", accepted: ["ب"] };
-    expect(savedVerses(JSON.stringify([a]))).toEqual([a]);
-    expect(savedVerses(JSON.stringify([null, 3, {}, { lines: [1] }, { lines: [""] }, a]))).toEqual([
-      a,
-    ]);
+    const weights = { fixes: [["ب", [[0, "="]]]], everywhere: [["الف", "-="]] };
+    const a = { lines: ["الف", "", "ب"], pin: "x", accepted: ["ب"], weights };
+    expect(savedVerses(JSON.stringify([a])) as unknown).toEqual([a]);
+    // Work put away before weights were kept.
+    const { weights: _, ...old } = a;
+    expect(savedVerses(JSON.stringify([old])) as unknown).toEqual([{ ...a, weights: NONE }]);
+    expect(
+      savedVerses(JSON.stringify([null, 3, {}, { lines: [1] }, { lines: [""] }, a])) as unknown,
+    ).toEqual([a]);
     expect(savedVerses(JSON.stringify([{ lines: ["الف"], pin: 4, accepted: "x" }]))).toEqual([
       verse("الف"),
     ]);

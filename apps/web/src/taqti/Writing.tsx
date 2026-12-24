@@ -17,7 +17,7 @@ import {
 import { toast, Toaster } from "sonner";
 import { engine } from "../engine/index.ts";
 import { DIRECTION, formatNumber, type MessageKey } from "../i18n/messages.ts";
-import { T } from "../i18n/T.tsx";
+import { Both, T } from "../i18n/T.tsx";
 import { Header } from "../pages/frame.tsx";
 import { OPEN_KEY, usePhone, useTexts } from "../prefs.ts";
 import { ReportDialog } from "../report/ReportDialog.tsx";
@@ -27,13 +27,15 @@ import { Pop } from "../ui/Pop.tsx";
 import { Toolbar } from "../ui/Toolbar.tsx";
 import { phonetic } from "./keyboard.ts";
 import { type Acts, Misra, type Spot } from "./Misra.tsx";
+import { feetOf } from "./metre-search.ts";
 import { pinAfterLink } from "./model.ts";
+import { OWN, pinForFeet, validPin } from "./own.ts";
 import { WordPanel } from "./Panels.tsx";
 import { Picker } from "./Picker.tsx";
 import { type Mode, MODES, Start } from "./Start.tsx";
 import { Rail } from "./Rail.tsx";
 import { Key, Keys, ToolMenu } from "./Tools.tsx";
-import { isBlank, misras, useEditor } from "./useEditor.ts";
+import { draftOf, isBlank, misras, useEditor } from "./useEditor.ts";
 import { useTaqti } from "./useTaqti.ts";
 import { verseSize } from "./verse-size.ts";
 import { filling, numbers, summary } from "./view.ts";
@@ -85,7 +87,7 @@ export function Writing() {
   const [signs, setSigns] = useState(false);
   /** The keyboard on screen. */
   const [keys, setKeys] = useState(false);
-  const [panel, setPanel] = useState<{ id: number; spot: Spot } | null>(null);
+  const [panel, setPanel] = useState<{ id: number; spot: Spot; word?: number } | null>(null);
   const shut = useRef({ key: "", at: 0 });
   const linked = useRef<string | null>(null);
 
@@ -138,7 +140,7 @@ export function Writing() {
     if (!restored || cat.metres.size === 0) return;
     const link = linked.current;
     linked.current = null;
-    const known = verse.pin !== null && cat.metres.has(verse.pin) ? verse.pin : null;
+    const known = validPin(verse.pin, cat);
     const pin = link === null ? known : pinAfterLink(link, known, cat.metres);
     if (pin !== verse.pin) setPin(pin);
   }, [restored, cat]);
@@ -154,7 +156,7 @@ export function Writing() {
     const own = draft !== null && draft.trim() !== "" && !unchanged(draft);
     session.save(UNCHECKED, own ? draft : null);
     if (!own) return undefined;
-    const put = (): void => keep({ lines: misras(draft), pin: verse.pin, accepted: [] });
+    const put = (): void => keep(draftOf(verse, draft));
     addEventListener("pagehide", put);
     return () => removeEventListener("pagehide", put);
   }, [restored, draft, verse]);
@@ -374,7 +376,8 @@ export function Writing() {
   const panelText = panel ? (verse.lines[verse.ids.indexOf(panel.id)] ?? "").trim() : "";
   const showing = panel !== null && view?.text === panelText && typing === null;
   const reporting = showing && panel.spot === "report" ? view : undefined;
-  const word = typeof panel?.spot === "number" ? panel.spot : null;
+  // A report opened from a word is about that word.
+  const word = typeof panel?.spot === "number" ? panel.spot : (panel?.word ?? null);
   const anchor = (): HTMLElement | null =>
     panel &&
     document.querySelector<HTMLElement>(
@@ -423,7 +426,19 @@ export function Writing() {
         <div className="bar">
           <section className="bahr" aria-label={t("bahr.label")}>
             <small>
-              <T k={why} />
+              {poem.metreId === OWN ? (
+                // Its name says nothing of it, so its feet stand here.
+                <Both
+                  ur={feetOf(cat, OWN)
+                    .map(([ur]) => ur)
+                    .join(" · ")}
+                  en={feetOf(cat, OWN)
+                    .map(([, en]) => en)
+                    .join(" · ")}
+                />
+              ) : (
+                <T k={why} />
+              )}
             </small>
             <div>
               <h1>
@@ -615,10 +630,15 @@ export function Writing() {
         open={picker}
         poem={poem}
         cat={cat}
+        pin={verse.pin}
         onClose={() => setPicker(false)}
         onPin={(id) => {
           setPicker(false);
           editor.setPin(id);
+        }}
+        onFeet={(feet) => {
+          setPicker(false);
+          editor.setPin(pinForFeet(cat, feet));
         }}
       />
       <Pop
@@ -632,13 +652,18 @@ export function Writing() {
             view={view}
             word={word}
             accepted={verse.accepted.has(view.text)}
-            onChoose={(reading) => editor.choose(view.text, word, reading)}
+            inFree={poem.free !== null}
+            choices={verse}
+            onChoose={(key, weights) => editor.choose(view.text, word, key, weights)}
+            onEverywhere={(key, on) => editor.setEverywhere(view.text, word, key, on)}
+            onReport={() => panel && setPanel({ id: panel.id, spot: "report", word })}
             onClose={close}
           />
         )}
       </Pop>
       <ReportDialog
         result={reporting?.result ?? null}
+        word={word}
         metres={cat.metres}
         nameOf={nameOf}
         opener={anchor}

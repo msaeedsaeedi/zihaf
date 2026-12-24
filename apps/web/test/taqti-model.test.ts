@@ -21,7 +21,6 @@ import {
   type Doc,
   clearDoc,
   editDoc,
-  fixedFor,
   grid,
   guessedWords,
   insertMark,
@@ -32,7 +31,6 @@ import {
   poemFirst,
   poemLines,
   remember,
-  setFix,
   showWeight,
   suspects,
   UNDO_PAUSE_MS,
@@ -136,30 +134,6 @@ describe("WP-WEB-03 R-MTR-070: the grid", () => {
     const m = r.matches[0];
     if (!m) throw new Error("no match");
     expect(grid(r, { ...m, path: null, spans: null, weights: null }, undefined)).toBeNull();
-  });
-});
-
-describe("WP-WEB-03 FR-TAQ-06: fixed readings in the view", () => {
-  test("follow the line's text, not its place", () => {
-    const text = VERSE[1] ?? "";
-    const word = engine.scanLine(text).words.findIndex((w) => w.readings.length >= 2);
-    expect(word).toBeGreaterThanOrEqual(0);
-    const fixes = setFix(new Map(), text, word, 1);
-    // The line moved down one place: its choice moves with it.
-    const lines = poemLines(["", VERSE[0] ?? "", "", text]);
-    expect(lines.map((l) => l.at)).toEqual([1, 3]);
-    const fixed = fixedFor(lines, fixes);
-    expect(fixed).toEqual([{ line: 1, word, reading: 1 }]);
-    const r = engine.scanPoem(
-      lines.map((l) => l.text),
-      {},
-      fixed,
-    );
-    expect(r.lines[1]?.diagnostics.map((d) => d.code)).not.toContain("inp.no_such_reading");
-    for (const m of r.lines[1]?.matches ?? []) expect(m.path?.[word]).toBe(1);
-    // An edit to the line drops it; clearing the choice removes the entry.
-    expect(fixedFor(poemLines([`${text} اور`]), fixes)).toEqual([]);
-    expect(setFix(fixes, text, word, null).size).toBe(0);
   });
 });
 

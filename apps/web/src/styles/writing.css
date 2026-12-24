@@ -25,6 +25,9 @@
   font-size: 0.8rem;
   display: block;
   line-height: 1.7;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .bahr div {
   display: flex;

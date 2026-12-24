@@ -10,7 +10,6 @@ import type {
   MetreEntry,
   MetreMatchResult,
   ImpliedIzafat,
-  PoemFixedReading,
   WordAnalysis,
 } from "@zihaf/engine";
 import { lineLetters } from "./letters.ts";
@@ -27,39 +26,15 @@ export function poemLines(lines: readonly string[]): PoemLine[] {
 }
 
 /**
- * Readings the user chose (FR-TAQ-06), kept by the line's text: an edited line
- * is without its choices, because word indices may no longer mean the same
- * words, and has them again when Undo brings the text back. Other lines keep
- * theirs, wherever they move.
- */
-export type Fixes = ReadonlyMap<string, ReadonlyMap<number, number>>;
-
-export function setFix(fixes: Fixes, text: string, word: number, reading: number | null): Fixes {
-  const next = new Map(fixes);
-  const line = new Map(fixes.get(text));
-  if (reading === null) line.delete(word);
-  else line.set(word, reading);
-  if (line.size === 0) next.delete(text);
-  else next.set(text, line);
-  return next;
-}
-
-/** The scan input's fixed readings for these lines (`line` indexes `lines`). */
-export function fixedFor(lines: readonly PoemLine[], fixes: Fixes): PoemFixedReading[] {
-  return lines.flatMap((l, line) =>
-    [...(fixes.get(l.text) ?? [])].map(([word, reading]) => ({ line, word, reading })),
-  );
-}
-
-/**
  * The pin after a metre page's link (WP-WEB-05): the linked metre when the
- * catalogue has it; otherwise the pin the user had, untouched.
+ * catalogue has it; otherwise the pin the user had, untouched. The bahr of the
+ * user's own stands among the metres as `own` (R-RNK-061), and no page links to it.
  */
 export const pinAfterLink = (
   linked: string,
   current: string | null,
   known: ReadonlySet<string> | ReadonlyMap<string, unknown>,
-): string | null => (known.has(linked) ? linked : current);
+): string | null => (linked !== "own" && known.has(linked) ? linked : current);
 
 export type Weight = "=" | "-";
 
