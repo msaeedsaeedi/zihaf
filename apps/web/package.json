@@ -14,6 +14,7 @@
     "fonts": "bun scripts/fonts.ts",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "perf": "bun scripts/perf.ts",
+    "ui": "bun scripts/ui.ts",
     "keep-previous": "bun scripts/keep-previous.ts"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "@astrojs/check": "0.9.12",
     "@zihaf/data": "workspace:*",
     "@zihaf/worker": "workspace:*",
+    "axe-core": "4.14.1",
     "subset-font": "2.10.0",
     "typescript": "6.0.3",
     "vite": "8.4.2"

@@ -52,6 +52,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `packages/engine/src/api/learned-costs.ts`, `docs/evidence/cost-learning.md` | `bun run --cwd packages/data learn:costs` (`--report` for the evidence file) |
    | `docs/evidence/benchmark.md`, `docs/evidence/benchmark-ghalib-misses.tsv` | `bun run zihaf bench --report` |
    | `docs/evidence/browser-performance.md` | `bun run --cwd apps/web perf --report` (after `bun run build`; needs Chrome) |
+   | `docs/evidence/ui-measures.md` | `bun run --cwd apps/web ui --report` (after `bun run build`; needs Chrome) |
    | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `bun run build` (`bun run --cwd packages/data report:lexicon` for the evidence file) |
    | `docs/evidence/golden-pilot-scan.md` | `bun run --cwd packages/data report:golden-pilot` |
    | `docs/evidence/typed-heh.md` | `bun run --cwd packages/data report:typed-heh` |
