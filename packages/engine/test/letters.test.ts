@@ -18,8 +18,29 @@ describe("R-WGT-091: letters by weight", () => {
     ["مکھڑا", "=x", "مکھ ڑا"],
     ["یہاں", "-x", "ی ہاں"],
     ["ٹھکرایا", "==x", "ٹھک را یا"],
+    // A long vowel read short after the first letter: its و or ی is silent.
+    ["میری", "-x", "م ری"],
+    ["تیرا", "-x", "ت را"],
+    ["ہوئے", "-x", "ہ ئے"],
+    // Not before another vowel letter, where the ن is nasal, nor later in the word.
+    ["کیونکہ", "-=x", "ک یون کہ"],
+    ["پیالہ", "-=-", null],
+    ["سانولا", "=-x", null],
+    // A hamza and its vowel at the end are one syllable, short here.
+    ["جائے", "=-", "جا ئے"],
+    ["آئی", "=-", "آ ئی"],
+    ["آئے", "-", null],
+    ["ئے", "=-", null],
+    // A nasal ن written in full stays with the long vowel before it.
+    ["باندھتے", "=-x", "بان دھ تے"],
+    ["مانگے", "=x", "مان گے"],
+    ["آنکھ", "=-", "آن کھ"],
+    // A ن with a sound of its own is counted as before.
+    ["جانور", "=-=", "جا ن ور"],
+    // ؤ at the end is a long by itself; مہ and نہ may be one letter.
+    ["جاؤں", "=x", "جا ؤں"],
+    ["تمہیں", "-x", "ت مہیں"],
     // A silent letter, or a doubled one: the count does not come out.
-    ["ہوئے", "-x", null],
     ["دوست", "=-", null],
     ["شبیر", "==-", null],
     // Letters left over, and too few.

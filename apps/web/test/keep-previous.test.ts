@@ -15,10 +15,10 @@ const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
 let dist = "";
 beforeEach(async () => {
   dist = await mkdtemp(join(tmpdir(), "zihaf-keep-"));
-  await mkdir(join(dist, "_astro"));
+  await mkdir(join(dist, "assets"));
   await mkdir(join(dist, "artefacts"));
   await writeFile(join(dist, "index.html"), "new page");
-  await writeFile(join(dist, "_astro", "same.abc.js"), "same");
+  await writeFile(join(dist, "assets", "same.abc.js"), "same");
   await writeFile(join(dist, "artefacts", "lexicon.new.bin"), "new");
 });
 afterEach(() => rm(dist, { recursive: true }));
@@ -37,38 +37,38 @@ const live =
 
 describe("keepPrevious", () => {
   test("adds the live version's files that this build does not have", async () => {
-    const old = { "_astro/page.old.js": "old js", "artefacts/lexicon.old.bin": "old lexicon" };
+    const old = { "assets/page.old.js": "old js", "artefacts/lexicon.old.bin": "old lexicon" };
     const list = {
-      "_astro/same.abc.js": sha("same"),
+      "assets/same.abc.js": sha("same"),
       ...Object.fromEntries(Object.entries(old).map(([k, v]) => [k, sha(v)])),
     };
     const r = await keepPrevious(SITE, dist, live(list, old));
     expect(r).toEqual({ kept: Object.keys(old).sort(), problems: [] });
     for (const [path, body] of Object.entries(old))
       expect(await readFile(join(dist, path), "utf8")).toBe(body);
-    expect(await readFile(join(dist, "_astro", "same.abc.js"), "utf8")).toBe("same");
+    expect(await readFile(join(dist, "assets", "same.abc.js"), "utf8")).toBe("same");
   });
 
   test("a file that is missing or is not what the list says is left out and named", async () => {
-    const list = { "_astro/a.js": sha("a"), "_astro/b.js": sha("b"), "_astro/c.js": sha("c") };
+    const list = { "assets/a.js": sha("a"), "assets/b.js": sha("b"), "assets/c.js": sha("c") };
     const r = await keepPrevious(
       SITE,
       dist,
-      live(list, { "_astro/b.js": "changed", "_astro/c.js": "c" }),
+      live(list, { "assets/b.js": "changed", "assets/c.js": "c" }),
     );
-    expect(r.kept).toEqual(["_astro/c.js"]);
+    expect(r.kept).toEqual(["assets/c.js"]);
     expect(r.problems.length).toBe(2);
-    expect((await readdir(join(dist, "_astro"))).sort()).toEqual(["c.js", "same.abc.js"]);
+    expect((await readdir(join(dist, "assets"))).sort()).toEqual(["c.js", "same.abc.js"]);
   });
 
   test("a path outside the two hashed folders is refused, whatever the list says", async () => {
     const bad = [
       "index.html",
       "../evil.js",
-      "_astro/../../evil.js",
-      "_astro/x/y.js",
+      "assets/../../evil.js",
+      "assets/x/y.js",
       "/etc/x",
-      "_astro/..",
+      "assets/..",
     ];
     const list = Object.fromEntries(bad.map((p) => [p, sha("x")]));
     const r = await keepPrevious(
@@ -82,7 +82,7 @@ describe("keepPrevious", () => {
   });
 
   test("a site without a list, a broken list or no answer is a problem, not a throw", async () => {
-    for (const list of [undefined, "<html>", "[]", "null", '{"_astro/a.js": 1}']) {
+    for (const list of [undefined, "<html>", "[]", "null", '{"assets/a.js": 1}']) {
       const r = await keepPrevious(SITE, dist, live(list, {}));
       expect(r.kept).toEqual([]);
       expect(r.problems.length).toBe(1);
@@ -92,15 +92,15 @@ describe("keepPrevious", () => {
   });
 
   test("a name from the live site cannot start a workflow command of its own", async () => {
-    const r = await keepPrevious(SITE, dist, live({ "_astro/x\r\n::error::100%": sha("x") }, {}));
+    const r = await keepPrevious(SITE, dist, live({ "assets/x\r\n::error::100%": sha("x") }, {}));
     expect(r.problems.map(warning)).toEqual([
-      "::warning::not kept for the changeover: _astro/x%0D%0A::error::100%25: not a hashed file",
+      "::warning::not kept for the changeover: assets/x%0D%0A::error::100%25: not a hashed file",
     ]);
   });
 
   test("the list names this build's hashed files only, so files are kept for one deploy", async () => {
     expect(await hashedFiles(dist)).toEqual({
-      "_astro/same.abc.js": sha("same"),
+      "assets/same.abc.js": sha("same"),
       "artefacts/lexicon.new.bin": sha("new"),
     });
   });

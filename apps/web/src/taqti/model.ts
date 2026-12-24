@@ -11,7 +11,6 @@ import type {
   MetreMatchResult,
   ImpliedIzafat,
   PoemFixedReading,
-  PoemResult,
   WordAnalysis,
 } from "@zihaf/engine";
 import { lineLetters } from "./letters.ts";
@@ -50,16 +49,6 @@ export function fixedFor(lines: readonly PoemLine[], fixes: Fixes): PoemFixedRea
   return lines.flatMap((l, line) =>
     [...(fixes.get(l.text) ?? [])].map(([word, reading]) => ({ line, word, reading })),
   );
-}
-
-/**
- * What a line's result depends on besides the engine: its text, the pin
- * and its own fixed readings. A result is shown only under the key it was
- * scanned with, so a pin or a choice never leaves an old result on screen.
- */
-export function resultKey(text: string, pin: string | null, fixes: Fixes): string {
-  const own = [...(fixes.get(text) ?? [])].sort(([a], [b]) => a - b);
-  return JSON.stringify([text, pin, own]);
 }
 
 /**
@@ -309,6 +298,8 @@ export function plainGrid(
 /** One place where a line breaks, for a sentence about it. */
 export interface Break {
   readonly word: string;
+  /** Index of the word in the line. */
+  readonly at: number;
   readonly edit: Edit;
   readonly needs: Weight | null;
   /** How many syllables of the word break so. */
@@ -319,6 +310,7 @@ export function breaks(line: LineResult, c: Candidate): Break[] {
   return [...same.values()].flatMap((ds) =>
     ds.slice(0, 1).map((d) => ({
       word: line.words[d.word]?.surface ?? "",
+      at: d.word,
       edit: d.operation,
       needs: d.expected,
       times: ds.length,
@@ -373,9 +365,19 @@ export function editDoc(doc: Doc, lines: readonly string[]): Doc {
  */
 export const clearDoc = (doc: Doc): Doc => editDoc({ lines: [], ids: doc.ids }, [""]);
 
+/** `lines` without line `i`, and without a blank one that is then doubled or at an end. */
+export function withoutLine(lines: readonly string[], i: number): string[] {
+  const left = lines.filter((_, k) => k !== i);
+  const blank = (k: number): boolean => (left[k] ?? "").trim() === "";
+  // Outside the lines counts as blank, so a space at either end goes too.
+  if (i >= 0 && i < lines.length && blank(i - 1) && blank(i))
+    left.splice(i < left.length ? i : i - 1, 1);
+  return left.length === 0 ? [""] : left;
+}
+
 /** What Undo goes back to: `doc` and when it was left. */
-export interface Past {
-  readonly doc: Doc;
+export interface Past<T extends Doc = Doc> {
+  readonly doc: T;
   readonly at: number;
 }
 const MAX_PAST = 200;
@@ -384,17 +386,26 @@ export const UNDO_PAUSE_MS = 800;
 
 /**
  * The undo history once `before` has become `after` at time `at`. Typing in
- * one line without a pause is one step; adding, removing or clearing lines
- * is always a step of its own.
+ * one line without a pause is one step; adding, removing or clearing lines,
+ * and a choice that changes no line, are always steps of their own.
  */
-export function remember(past: readonly Past[], before: Doc, after: Doc, at: number): Past[] {
+export function remember<T extends Doc>(
+  past: readonly Past<T>[],
+  before: T,
+  after: T,
+  at: number,
+): Past<T>[] {
+  if (before === after) return [...past];
   const changed = after.lines.flatMap((l, i) => (l === before.lines[i] ? [] : [i]));
-  if (changed.length === 0 && after.lines.length === before.lines.length) return [...past];
   const last = past.at(-1);
   const typing =
     last !== undefined &&
     at - last.at < UNDO_PAUSE_MS &&
     changed.length === 1 &&
+    // A cleared or replaced verse has new rows.
+    before.ids.every((id, i) => id === after.ids[i]) &&
+    // The last step was typing in this line too, not a choice.
+    last.doc.lines[changed[0] ?? 0] !== before.lines[changed[0] ?? 0] &&
     [last.doc, after].every((d) => d.lines.length === before.lines.length) &&
     last.doc.lines.every((l, i) => i === changed[0] || l === before.lines[i]);
   return typing
@@ -409,12 +420,6 @@ export function showWeight(w: Weight | null, notation: Notation): string {
   if (w === null) return notation === "marks" ? "x" : "·";
   if (notation === "digits") return w === "=" ? "2" : "1";
   return w;
-}
-
-/** A reading's weights in the notation; `x` (flexible) stays as it is in marks. */
-export function showWeights(weights: string, notation: Notation): string {
-  if (notation === "marks") return weights;
-  return Array.from(weights, (c) => (c === "=" ? "2" : c === "-" ? "1" : "x")).join(" ");
 }
 
 /**
@@ -439,10 +444,6 @@ export const guessedWords = (line: LineResult): string[] => [
   ...new Set(line.words.filter((w) => w.confidence === "model").map((w) => w.surface)),
 ];
 
-/** What a poem's result depends on: its lines in order, the pin and the choices. */
-export const poemKey = (lines: readonly PoemLine[], pin: string | null, fixes: Fixes): string =>
-  JSON.stringify(lines.map((l) => resultKey(l.text, pin, fixes)));
-
 /**
  * A line's matches with those in the poem's family first (R-POEM-010), each
  * part in the engine's order: a line that fits several metres is read in the
@@ -456,109 +457,6 @@ export function poemFirst(
     ...matches.filter((m) => m.family === family),
     ...matches.filter((m) => m.family !== family),
   ];
-}
-
-/** What the view says of the poem as a whole (§8 "where it breaks"). */
-export interface PoemSummary {
-  /** The poem's metre; null without one, and with a pin, which the view names already. */
-  readonly metreId: string | null;
-  /** Free verse: the foot its lines repeat (R-POEM-030). */
-  readonly foot: { readonly nameUr: string; readonly nameEn: string } | null;
-  /** Another metre fits nearly as well. */
-  readonly close: boolean;
-  /**
-   * Three lines or more were checked and most of them share no metre.
-   */
-  readonly none: boolean;
-  /**
-   * The only two lines checked both fit, but no metre in common: a sher in
-   * two metres. A half-typed second line often fits some metre too, so the
-   * view waits for a pause before it says this.
-   */
-  readonly apart: boolean;
-  /** The metres those two lines are in, to hold both to either. */
-  readonly apartIn: readonly string[];
-  /** Every line fits, in the poem's metre or foot. */
-  readonly allFit: boolean;
-  /** The first line off the poem's metre or foot, or without one the first that fits none; -1 for no such line. */
-  readonly breakAt: number;
-}
-
-/** The summary of a scanned poem, or null when there is nothing to say. */
-export function summarise(poem: PoemResult, pinned: boolean): PoemSummary | null {
-  const { dominant, free, outliers, lines } = poem;
-  const settled = dominant !== null || free !== null;
-  const checked = lines.filter((l) => l.level !== "notChecked");
-  const apart =
-    !settled && checked.length === 2 && checked.every((l) => l.level === "fits") && !pinned;
-  const s: PoemSummary = {
-    metreId: pinned ? null : (dominant?.metreId ?? null),
-    foot: free && { nameUr: free.nameUr, nameEn: free.nameEn },
-    close: !pinned && dominant?.margin === "close",
-    none: !settled && checked.length > 2,
-    apart,
-    apartIn: apart ? checked.flatMap((l) => l.matches[0]?.metreId ?? []) : [],
-    allFit:
-      settled &&
-      outliers.length === 0 &&
-      lines.every((l, i) => (free ? free.lines[i]?.level : l.level) === "fits"),
-    breakAt: settled ? (outliers[0] ?? -1) : lines.findIndex((l) => l.level === "noFit"),
-  };
-  return s.metreId !== null ||
-    s.foot !== null ||
-    s.close ||
-    s.none ||
-    s.apart ||
-    s.allFit ||
-    s.breakAt >= 0
-    ? s
-    : null;
-}
-
-/** A scan of the whole poem, as the view keeps it. */
-export interface PoemScan {
-  /** The poem it is of (poemKey). */
-  readonly key: string;
-  readonly result: PoemResult;
-  /** The lines it is of. */
-  readonly lines: readonly PoemLine[];
-}
-
-/** `result` of scanning `lines`, kept with what it is of. */
-export const poemScan = (
-  lines: readonly PoemLine[],
-  pin: string | null,
-  fixes: Fixes,
-  result: PoemResult,
-): PoemScan => ({
-  key: poemKey(lines, pin, fixes),
-  result,
-  lines,
-});
-
-/**
- * What the poem says of the line `text` at `at`: whether it is off the
- * poem's metre or foot, and its reading as free verse. While a newer scan is
- * on its way a moved line is found by its text. The same text can stand
- * twice in free verse and fit only once, as a foot may run on from the line
- * before, so the place comes first.
- */
-export function lineInPoem(
-  scan: PoemScan | null,
-  at: number,
-  text: string,
-): {
-  readonly off: boolean;
-  readonly free: FreeLine | null;
-} {
-  if (!scan) return { off: false, free: null };
-  const same = (l: PoemLine): boolean => l.text === text;
-  const here = scan.lines.findIndex((l) => l.at === at && same(l));
-  const i = here >= 0 ? here : scan.lines.findIndex(same);
-  return {
-    off: scan.result.outliers.includes(i),
-    free: scan.result.free?.lines[i] ?? null,
-  };
 }
 
 /** The izafats a reading supplies, each with the word it joins: حبِ وطن (R-CRW-012). */
@@ -575,17 +473,6 @@ export const zerPhrases = (line: LineResult, zer: ImpliedIzafat): string[] => {
   }
   return out;
 };
-
-/** The summary for the poem on screen: none for one line, or while `scan` is of another poem. */
-export const summaryOf = (
-  scan: PoemScan | null,
-  lines: readonly PoemLine[],
-  pin: string | null,
-  fixes: Fixes,
-): PoemSummary | null =>
-  scan !== null && lines.length > 1 && scan.key === poemKey(lines, pin, fixes)
-    ? summarise(scan.result, pin !== null)
-    : null;
 
 /**
  * Diacritics the bar offers (§8): marks that choose a reading. Izafat is

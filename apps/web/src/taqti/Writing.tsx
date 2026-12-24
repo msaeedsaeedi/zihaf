@@ -1,0 +1,670 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The writing page (#142): one verse and two ways to work on it. In "Write" the
+// taqti fills in under each misra as it is typed; "Taqti" has the whole text
+// in one box, and checking it leads back to the misras. The bahr and the tools stay in reach in one bar.
+import { ArrowUUpRight, Keyboard, PushPin, Trash } from "@phosphor-icons/react";
+import { motion } from "motion/react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { toast, Toaster } from "sonner";
+import { engine } from "../engine/index.ts";
+import { DIRECTION, formatNumber, type MessageKey } from "../i18n/messages.ts";
+import { T } from "../i18n/T.tsx";
+import { Header } from "../pages/frame.tsx";
+import { OPEN_KEY, usePhone, useTexts } from "../prefs.ts";
+import { ReportDialog } from "../report/ReportDialog.tsx";
+import { load, save, session } from "../storage.ts";
+import { Btn, IconBtn, Tip } from "../ui/controls.tsx";
+import { Pop } from "../ui/Pop.tsx";
+import { Toolbar } from "../ui/Toolbar.tsx";
+import { phonetic } from "./keyboard.ts";
+import { type Acts, Misra, type Spot } from "./Misra.tsx";
+import { pinAfterLink } from "./model.ts";
+import { WordPanel } from "./Panels.tsx";
+import { Picker } from "./Picker.tsx";
+import { type Mode, MODES, Start } from "./Start.tsx";
+import { Rail } from "./Rail.tsx";
+import { Key, Keys, ToolMenu } from "./Tools.tsx";
+import { isBlank, misras, useEditor } from "./useEditor.ts";
+import { useTaqti } from "./useTaqti.ts";
+import { verseSize } from "./verse-size.ts";
+import { filling, numbers, summary } from "./view.ts";
+
+const KEYBOARD = "zihaf.keyboard";
+const UNCHECKED = "zihaf.unchecked";
+
+const useOnline = (): boolean =>
+  useSyncExternalStore(
+    (fn) => {
+      addEventListener("online", fn);
+      addEventListener("offline", fn);
+      return () => {
+        removeEventListener("online", fn);
+        removeEventListener("offline", fn);
+      };
+    },
+    () => navigator.onLine,
+    () => true,
+  );
+
+/** The widest of `lines` at a type size of 1 px, in the verse's font. */
+function widest(lines: readonly string[]): number {
+  const c = document.createElement("canvas").getContext("2d");
+  if (!c) return 1;
+  c.font = "100px Nastaliq";
+  return Math.max(1, ...lines.map((l) => c.measureText(l.trim()).width)) / 100;
+}
+const typeIn = (el: HTMLTextAreaElement, text: string): void => {
+  // Deprecated, and still the only way to type into a field that keeps the
+  // browser's own undo.
+  if (document.execCommand("insertText", false, text)) return;
+  el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+export function Writing() {
+  const { t, lang } = useTexts();
+  const phone = usePhone();
+  const online = useOnline();
+  /** Null until the user says what they came for; a stored verse says it for them. */
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [phoneticOn, setPhoneticOn] = useState(true);
+  const editor = useEditor(phoneticOn);
+  const { verse, settled, typing, restored } = editor;
+  /** The text in the box of the taqti mode; null in the other. */
+  const [draft, setDraft] = useState<string | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [signs, setSigns] = useState(false);
+  /** The keyboard on screen. */
+  const [keys, setKeys] = useState(false);
+  const [panel, setPanel] = useState<{ id: number; spot: Spot } | null>(null);
+  const shut = useRef({ key: "", at: 0 });
+  const linked = useRef<string | null>(null);
+
+  const typed =
+    typing === null ? null : { id: typing, text: verse.lines[verse.ids.indexOf(typing)] ?? "" };
+  const { status, cat, poem, views, typed: filled, heard, problem } = useTaqti(settled, typed);
+
+  useEffect(() => {
+    engine.start();
+    const params = new URLSearchParams(location.search);
+    // A metre page's "scan in this metre": applied once the catalogue is
+    // known, so a bad link leaves the bahr be.
+    linked.current = params.get("metre");
+    const asked = params.get("mode") ?? (linked.current === null ? null : "live");
+    asks.current = asked ?? session.load(OPEN_KEY);
+    if (location.search !== "") history.replaceState(null, "", location.pathname);
+    setPhoneticOn(load(KEYBOARD) !== "off");
+  }, []);
+  const asks = useRef<string | null>(null);
+  const empty = isBlank(verse.lines);
+  useEffect(() => {
+    if (!restored) return;
+    // A page loaded again, or a link: back to the stored verse. Otherwise it
+    // waits on the start screen.
+    const [next] = MODES.filter((m) => m === asks.current);
+    if (next === undefined) return goHome();
+    if (next === "check") setDraft(session.load(UNCHECKED) ?? verse.lines.join("\n"));
+    setMode(next);
+    // Only when the verse is restored, not each time it is emptied.
+  }, [restored]);
+  useEffect(() => {
+    if (restored) session.save(OPEN_KEY, mode);
+    if (restored && mode === null) delete document.documentElement.dataset["begun"];
+  }, [restored, mode]);
+  // The keyboard covers the foot of the page: what is written stays above it.
+  useEffect(() => {
+    const page = document.documentElement;
+    if (!keys) return undefined;
+    page.dataset["keys"] = "";
+    return () => {
+      delete page.dataset["keys"];
+    };
+  }, [keys]);
+  const { here } = editor;
+  useEffect(() => {
+    if (keys) editor.fields.current.get(here)?.closest("li")?.scrollIntoView({ block: "nearest" });
+  }, [keys, here, verse.lines, filled, views]);
+  const { setPin } = editor;
+  useEffect(() => {
+    if (!restored || cat.metres.size === 0) return;
+    const link = linked.current;
+    linked.current = null;
+    const known = verse.pin !== null && cat.metres.has(verse.pin) ? verse.pin : null;
+    const pin = link === null ? known : pinAfterLink(link, known, cat.metres);
+    if (pin !== verse.pin) setPin(pin);
+  }, [restored, cat]);
+
+  /** The box holds the verse as it is. */
+  const unchanged = (text: string): boolean =>
+    misras(text).join("\n") === misras(verse.lines.join("\n")).join("\n");
+  // A text not yet checked is kept too: for this tab, and with the earlier
+  // work once the page is left.
+  const { keep } = editor;
+  useEffect(() => {
+    if (!restored) return undefined;
+    const own = draft !== null && draft.trim() !== "" && !unchanged(draft);
+    session.save(UNCHECKED, own ? draft : null);
+    if (!own) return undefined;
+    const put = (): void => keep({ lines: misras(draft), pin: verse.pin, accepted: [] });
+    addEventListener("pagehide", put);
+    return () => removeEventListener("pagehide", put);
+  }, [restored, draft, verse]);
+
+  const box = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(640);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const watch = new ResizeObserver(([e]) => {
+      if (e) setWidth(e.contentRect.width);
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const [size, setSize] = useState(phone ? 23 : 31);
+  useLayoutEffect(() => {
+    let gone = false;
+    const fit = (): void => {
+      if (!gone) setSize(verseSize(widest(settled.lines), width, phone));
+    };
+    void document.fonts.load("100px Nastaliq", "دل").then(fit, fit);
+    return () => {
+      gone = true;
+    };
+  }, [settled.lines, width, phone]);
+
+  const ready = status.state === "ready";
+  const failed = status.state === "failed";
+  const drafting = mode === "check" && draft !== null;
+  const words = verse.lines.filter((l) => l.trim() !== "");
+  // With a bahr chosen, one word is the start of a misra in it.
+  const chosenBahr = poem.basis === "pin";
+  const lone = !chosenBahr && words.length === 1 && !/\s/u.test((words[0] ?? "").trim());
+  // A bahr that was chosen is there to be filled before a letter is written.
+  const blankBahr = useMemo(
+    () => (chosenBahr ? filling(null, undefined, poem.bahr) : null),
+    [chosenBahr, poem.bahr],
+  );
+  const nameOf = (id: string): string => {
+    const m = cat.metres.get(id);
+    return m ? (lang === "ur" ? m.nameUr : m.nameEn) : id;
+  };
+
+  const spotKey = (x: { id: number; spot: Spot }): string => `${x.id}-${x.spot}`;
+  const close = (): void => {
+    if (panel) shut.current = { key: spotKey(panel), at: Date.now() };
+    setPanel(null);
+  };
+  const open = (id: number, spot: Spot): void => {
+    // The press that closed a word's panel is on the word: it must not open it again.
+    const { key, at } = shut.current;
+    if (key === spotKey({ id, spot }) && Date.now() - at < 350) return;
+    setPanel({ id, spot });
+  };
+  function remove(id: number): void {
+    setPanel(null);
+    // On a touch screen the focus would bring the phone's keyboard up.
+    editor.remove(id, !keys && matchMedia("(hover: hover)").matches);
+    sayGone("misra.deleted", () => latest.current.undo());
+  }
+  const acts = useRef<Acts>({ editor, open, remove });
+  useLayoutEffect(() => {
+    acts.current = { editor, open, remove };
+  });
+
+  const toMode = (next: Mode): void => {
+    if (next === mode) return;
+    entered.current = true;
+    setPanel(null);
+    // Its Undo is for the page it was made on.
+    toast.dismiss();
+    editor.rest();
+    // The same text on both sides, so neither press leaves the page as it was.
+    if (next === "live" && draft !== null && !unchanged(draft))
+      if (draft.trim() === "") {
+        editor.clear();
+        sayGone("tools.cleared", () => latest.current.undo());
+      } else editor.setText(draft);
+    setDraft(next === "check" ? verse.lines.join("\n") : null);
+    setMode(next);
+    scrollTo({ top: 0 });
+  };
+  /** To the start screen: the verse is put with the earlier ones. */
+  function goHome(): void {
+    setPanel(null);
+    setKeys(false);
+    // Its Undo is for the verse that was here.
+    toast.dismiss();
+    setDraft(null);
+    setMode(null);
+    editor.putAway(draft !== null && unchanged(draft) ? null : draft);
+  }
+  // Into the field that was asked for, ready to type.
+  const entered = useRef(false);
+  const draftField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!entered.current) return;
+    entered.current = false;
+    // With a text there already, a phone's keyboard would only hide it.
+    if (!empty) return;
+    if (draft !== null) draftField.current?.focus();
+    else editor.go(verse.ids[0] ?? 0);
+  }, [mode]);
+  const typeText = (text: string): void => {
+    const el = draftField.current;
+    if (draft === null || !el) return editor.mark(text);
+    el.focus();
+    return typeIn(el, text);
+  };
+  const erase = (): void => {
+    const el = draftField.current;
+    if (draft === null || !el) return editor.erase();
+    el.focus();
+    // As typeIn: no other way keeps the browser's undo.
+    document.execCommand("delete");
+  };
+  const run = (): void => {
+    if (draft === null || draft.trim() === "") return;
+    toMode("live");
+  };
+  /** Says what went, and offers it back until the verse is changed again. */
+  const said = useRef(false);
+  const sayGone = (what: MessageKey, undo: () => void): void => {
+    said.current = true;
+    // One notice, for the last change: Undo takes back no other.
+    toast(t(what), {
+      id: "gone",
+      action: { label: t("tools.undo"), onClick: undo },
+    });
+  };
+  const wipe = (): void => {
+    setPanel(null);
+    const before = draft;
+    if (!empty) editor.clear();
+    setDraft(mode === "check" ? "" : null);
+    sayGone("tools.cleared", () => {
+      if (!empty) latest.current.undo();
+      setDraft(before);
+    });
+    // Only the box was cleared: the next change of the verse is a later one.
+    if (empty) said.current = false;
+  };
+  // The toast outlives the render it was made in.
+  const latest = useRef(editor);
+  useLayoutEffect(() => {
+    latest.current = editor;
+  });
+
+  useEffect(() => {
+    // The change just told of, or a later one: Undo would then take back that one.
+    if (said.current) said.current = false;
+    else toast.dismiss();
+  }, [verse]);
+
+  const known = ready && !drafting && !lone;
+  const mixed = known && poem.metreId === null && !poem.free && views.size > 2;
+  const title: ReactNode =
+    known && poem.free ? (
+      poem.free[lang]
+    ) : poem.metreId !== null && (known || poem.basis === "pin") ? (
+      nameOf(poem.metreId)
+    ) : (
+      <T k="bahr.any" />
+    );
+  const settledBahr = title !== null && (poem.basis === "pin" || (known && poem.metreId !== null));
+  const why: MessageKey =
+    !ready && !failed && restored
+      ? "home.loading"
+      : poem.basis === "pin"
+        ? "bahr.pinned"
+        : known && poem.free
+          ? "bahr.free"
+          : mixed
+            ? "bahr.mixed"
+            : known && poem.basis === "poem"
+              ? "bahr.poem"
+              : known && poem.basis === "line"
+                ? "bahr.line"
+                : "bahr.label";
+
+  const sum = known && typing === null ? summary(poem, views, verse.ids, verse.accepted) : null;
+  const sumText = (): string => {
+    if (!sum) return "";
+    const n = (x: number): string => formatNumber(x, lang);
+    const parts = [
+      sum.fit === sum.total
+        ? t("sum.all")
+        : t("sum.fit").replace("N", n(sum.total)).replace("M", n(sum.fit)),
+    ];
+    if (sum.unsure > 0) parts.push(t("sum.unsure").replace("N", n(sum.unsure)));
+    if (sum.accepted > 0) parts.push(t("sum.accepted").replace("N", n(sum.accepted)));
+    return parts.join(lang === "ur" ? "، " : ", ");
+  };
+  const inAll = sumText();
+  /** Only what stands in the way is said in the bar. */
+  const inTheWay = (): ReactNode => {
+    if (failed)
+      return (
+        <>
+          {t("home.failed")} <Btn label={t("home.retry")} onClick={() => location.reload()} />
+        </>
+      );
+    if (problem !== null && !drafting)
+      return (
+        <>
+          {t("home.problem")}{" "}
+          <span lang="en" dir="ltr">
+            {problem}
+          </span>
+        </>
+      );
+    return null;
+  };
+
+  const view = panel ? views.get(panel.id) : undefined;
+  const panelText = panel ? (verse.lines[verse.ids.indexOf(panel.id)] ?? "").trim() : "";
+  const showing = panel !== null && view?.text === panelText && typing === null;
+  const reporting = showing && panel.spot === "report" ? view : undefined;
+  const word = typeof panel?.spot === "number" ? panel.spot : null;
+  const anchor = (): HTMLElement | null =>
+    panel &&
+    document.querySelector<HTMLElement>(
+      word === null ? `[data-report="${panel.id}"]` : `[data-seg="${panel.id}-${word}"]`,
+    );
+
+  const nths = numbers(verse.lines);
+  const settledPin = verse.pin !== null;
+  let nth = -1;
+  const rail = verse.lines.flatMap((text, i) => {
+    const id = verse.ids[i] ?? i;
+    const view = views.get(id);
+    const now = text.trim();
+    if (now === "") return [];
+    return [
+      {
+        id,
+        n: nths[i] ?? 0,
+        text: now,
+        view: view?.text === now ? view : undefined,
+        accepted: verse.accepted.has(now),
+      },
+    ];
+  });
+  return (
+    <div className="app">
+      <Header
+        onHome={goHome}
+        modes={
+          mode !== null &&
+          MODES.map((m) => (
+            <button type="button" key={m} aria-pressed={mode === m} onClick={() => toMode(m)}>
+              <T k={`mode.${m}`} />
+              {mode === m && (
+                <motion.i
+                  layoutId="mode"
+                  transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+                />
+              )}
+            </button>
+          ))
+        }
+      />
+
+      {mode !== null && (
+        <div className="bar">
+          <section className="bahr" aria-label={t("bahr.label")}>
+            <small>
+              <T k={why} />
+            </small>
+            <div>
+              <h1>
+                <Tip label={t(settledBahr ? "bahr.change" : "bahr.choose")}>
+                  <button
+                    type="button"
+                    className="bahr-btn"
+                    disabled={!ready}
+                    onClick={() => setPicker(true)}
+                  >
+                    {title}
+                  </button>
+                </Tip>
+              </h1>
+              {(settledPin || (known && poem.metreId !== null)) && (
+                <IconBtn
+                  icon={<PushPin weight={settledPin ? "fill" : "regular"} />}
+                  className={`pin${settledPin ? " in" : ""}`}
+                  label={t(settledPin ? "bahr.auto" : "bahr.pin")}
+                  onClick={() => editor.setPin(settledPin ? null : poem.metreId)}
+                />
+              )}
+            </div>
+          </section>
+          <Toolbar label={t("tools.label")}>
+            <IconBtn
+              icon={<Keyboard weight={keys ? "fill" : "regular"} />}
+              className={`keys-btn${keys ? " in" : ""}`}
+              label={t("tools.keyboard")}
+              aria-expanded={keys}
+              onClick={() => {
+                setKeys(!keys);
+                if (drafting) draftField.current?.focus();
+                else editor.fields.current.get(here)?.focus();
+              }}
+            />
+            <IconBtn
+              icon={<ArrowUUpRight className="flip" />}
+              className="undo"
+              label={t("tools.undo")}
+              disabled={drafting || !editor.canUndo}
+              onClick={editor.undo}
+            />
+            <IconBtn
+              icon={<Trash />}
+              className="clear"
+              label={t("tools.clear")}
+              disabled={drafting ? draft === "" : empty}
+              onClick={wipe}
+            />
+            <ToolMenu
+              tools={[
+                {
+                  name: "tools.redo",
+                  className: "redo",
+                  disabled: drafting || !editor.canRedo,
+                  onClick: editor.redo,
+                },
+                { name: "tools.key", className: "key-btn", onClick: () => setSigns(true) },
+              ]}
+            />
+          </Toolbar>
+          <p className="sum" role="status">
+            {inTheWay()}
+            {!online && ready && <span>{t("home.offline")}</span>}
+          </p>
+          {!drafting &&
+            (rail.length > 1 ? (
+              <Rail
+                lines={rail}
+                summary={inAll}
+                onGo={(id, focus) => editor.go(id, focus)}
+                fieldOf={(id) => editor.fields.current.get(id)}
+              />
+            ) : (
+              // Its place in the bar of a phone, so nothing moves when it comes.
+              <span className="rail" />
+            ))}
+          <p className="vh" role="status">
+            {inAll}
+          </p>
+        </div>
+      )}
+
+      <main id="main" ref={box} style={{ "--verse": `${size}px` } as CSSProperties}>
+        {mode === null ? (
+          <Start
+            onMode={toMode}
+            onTry={(lines) => {
+              editor.replace(lines);
+              setMode("live");
+            }}
+            recent={editor.recent}
+            onOpen={(saved) => {
+              editor.takeUp(saved);
+              setMode("live");
+            }}
+            onForget={(saved) => {
+              editor.forget(saved);
+              toast(t("home.forgotten"), {
+                action: { label: t("tools.undo"), onClick: () => latest.current.keep(saved) },
+              });
+            }}
+          />
+        ) : drafting ? (
+          <form
+            className="draft"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run();
+            }}
+          >
+            <textarea
+              ref={draftField}
+              inputMode={keys ? "none" : undefined}
+              dir="rtl"
+              lang="ur"
+              spellCheck={false}
+              value={draft}
+              placeholder={t("draft.placeholder")}
+              aria-label={t("draft.placeholder")}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) return run();
+                const c = phoneticOn ? phonetic(e.nativeEvent) : null;
+                if (c === null) return undefined;
+                e.preventDefault();
+                return typeIn(e.currentTarget, c);
+              }}
+            />
+            <button type="submit" className="btn solid" disabled={draft.trim() === "" || failed}>
+              {t("draft.run")}
+            </button>
+          </form>
+        ) : (
+          <ol className="poem" aria-label={t("mode.live")}>
+            {verse.lines.map((text, i) => {
+              const id = verse.ids[i] ?? i;
+              const blank = text.trim() === "";
+              nth = blank ? -1 : nth + 1;
+              // A blank line is the space between two shers, unless it is being written.
+              if (blank && i < verse.lines.length - 1 && id !== editor.here)
+                return <li key={id} className="gap" aria-hidden="true" />;
+              const here = typing === id;
+              return (
+                <Misra
+                  key={id}
+                  id={id}
+                  n={nths[i] ?? 0}
+                  first={nth % 2 === 0}
+                  text={text}
+                  placeholder={
+                    i === 0 && verse.lines.length === 1 ? t("misra.placeholder") : undefined
+                  }
+                  removable={!blank || verse.lines.length > 1}
+                  typing={here}
+                  typed={here ? filled : null}
+                  blankBahr={blankBahr}
+                  heard={here ? heard : null}
+                  view={views.get(id)}
+                  cat={cat}
+                  accepted={verse.accepted.has(text.trim())}
+                  inFree={poem.free !== null}
+                  lone={lone}
+                  open={panel?.id === id && typeof panel.spot === "number" ? panel.spot : null}
+                  width={width}
+                  size={size}
+                  keys={keys}
+                  acts={acts}
+                />
+              );
+            })}
+          </ol>
+        )}
+        {/* Under a finished misra only: it must not move while one is written. */}
+        {mode !== null && !drafting && typing === null && verse.lines.at(-1)?.trim() !== "" && (
+          <button type="button" className="add" onClick={editor.addLine}>
+            {t("misra.add")}
+          </button>
+        )}
+        <noscript>
+          <p>
+            <T k="taqti.noscript" />
+          </p>
+        </noscript>
+      </main>
+
+      <Picker
+        open={picker}
+        poem={poem}
+        cat={cat}
+        onClose={() => setPicker(false)}
+        onPin={(id) => {
+          setPicker(false);
+          editor.setPin(id);
+        }}
+      />
+      <Pop
+        open={showing && !reporting}
+        onClose={close}
+        title={word === null ? "" : (view?.result.words[word]?.surface ?? "")}
+        anchor={anchor}
+      >
+        {view && word !== null && (
+          <WordPanel
+            view={view}
+            word={word}
+            accepted={verse.accepted.has(view.text)}
+            onChoose={(reading) => editor.choose(view.text, word, reading)}
+            onClose={close}
+          />
+        )}
+      </Pop>
+      <ReportDialog
+        result={reporting?.result ?? null}
+        metres={cat.metres}
+        nameOf={nameOf}
+        opener={anchor}
+        onClose={close}
+      />
+      <Key open={signs} onClose={() => setSigns(false)} />
+      {keys && mode !== null && (
+        <Keys
+          phonetic={phoneticOn}
+          onPhonetic={(on) => {
+            setPhoneticOn(on);
+            save(KEYBOARD, on ? "on" : "off");
+          }}
+          onType={typeText}
+          onEnter={() => (drafting ? typeText("\n") : editor.enter())}
+          onErase={erase}
+          onClose={() => setKeys(false)}
+        />
+      )}
+      <Toaster
+        position="bottom-center"
+        // Above the keyboard, not on its keys.
+        {...(keys && { offset: { bottom: 340 }, mobileOffset: { bottom: 340 } })}
+        dir={DIRECTION[lang]}
+        toastOptions={{ unstyled: true, className: "toast" }}
+      />
+    </div>
+  );
+}

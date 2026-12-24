@@ -2,8 +2,7 @@
 // The dependency rules of architecture §5 (docs/chapters/05-architecture-overview.md),
 // as data. Two checks read this table: dependency-cruiser checks the imports
 // of TypeScript and JavaScript (cruiser-config.ts), and checkWorkspaces below
-// checks what dependency-cruiser does not read, the manifests and the Astro
-// files. Change a rule here and in §5 in the same pull request.
+// checks what dependency-cruiser does not read, the manifests. Change a rule here and in §5 in the same pull request.
 //
 // Node imports this file, so it uses erasable syntax only and no Bun API.
 
@@ -21,15 +20,6 @@ export interface Workspace {
   readonly name: string;
   /** The dependencies declared in package.json, and the field each sits in. */
   readonly dependencies: readonly { readonly name: string; readonly field: DependencyField }[];
-}
-
-/** An Astro file and the import specifiers it contains. */
-export interface SourceFile {
-  /** Repo-relative path, posix. */
-  readonly path: string;
-  /** The workspace folder that owns the file. */
-  readonly workspace: string;
-  readonly imports: readonly { readonly specifier: string; readonly line: number }[];
 }
 
 export interface Violation {
@@ -101,27 +91,8 @@ function layerFor(dir: string): Layer | undefined {
   );
 }
 
-/** The package name an import specifier refers to: "@zihaf/data" for "@zihaf/data/lexicon". */
-function packageName(specifier: string): string {
-  return specifier.split("/").slice(0, 2).join("/");
-}
-
-/** The path a relative import in `file` leads to; "" or a "../" start when it leaves the repository. */
-function resolveRelative(file: string, specifier: string): string {
-  const out = file.split("/").slice(0, -1);
-  for (const part of specifier.split("/")) {
-    if (part === "" || part === ".") continue;
-    if (part === ".." && out.length > 0 && out.at(-1) !== "..") out.pop();
-    else out.push(part);
-  }
-  return out.join("/");
-}
-
-/** Checks every manifest, and the imports of every Astro file. Pure: it reads nothing from disk. */
-export function checkWorkspaces(
-  workspaces: readonly Workspace[],
-  astroFiles: readonly SourceFile[],
-): Violation[] {
+/** Checks every manifest. Pure: it reads nothing from disk. */
+export function checkWorkspaces(workspaces: readonly Workspace[]): Violation[] {
   const violations: Violation[] = [];
   const byName = new Map(workspaces.map((w) => [w.name, w]));
 
@@ -155,42 +126,6 @@ export function checkWorkspaces(
           file,
           rule: `rule-${layer.rule}`,
           message: `${ws.name} may not depend on ${name} (${field}; §5 rule ${layer.rule})`,
-        });
-      }
-    }
-  }
-
-  for (const { path, workspace, imports } of astroFiles) {
-    const ws = workspaces.find((w) => w.dir === workspace);
-    const layer = layerFor(workspace);
-    if (!ws || !layer) continue;
-    for (const { specifier, line } of imports) {
-      if (specifier.startsWith(".")) {
-        if (!`${resolveRelative(path, specifier)}/`.startsWith(`${ws.dir}/`)) {
-          violations.push({
-            file: path,
-            line,
-            rule: "by-name",
-            message: `${specifier} leaves the package; import packages by name (AGENTS.md)`,
-          });
-        }
-        continue;
-      }
-      if (!specifier.startsWith("@zihaf/")) continue;
-      const to = byName.get(packageName(specifier));
-      if (!to) {
-        violations.push({
-          file: path,
-          line,
-          rule: "resolvable",
-          message: `${specifier} is not a workspace package`,
-        });
-      } else if (to.dir !== ws.dir && !layer.may.includes(to.dir)) {
-        violations.push({
-          file: path,
-          line,
-          rule: `rule-${layer.rule}`,
-          message: `${ws.name} may not import ${specifier} (§5 rule ${layer.rule})`,
         });
       }
     }

@@ -21,27 +21,19 @@ import {
   type Doc,
   clearDoc,
   editDoc,
-  type Fixes,
-  resultKey,
   fixedFor,
   grid,
   guessedWords,
   insertMark,
   freeGrid,
-  lineInPoem,
   metreWeights,
   type Past,
   plainGrid,
   poemFirst,
-  poemKey,
-  poemScan,
   poemLines,
   remember,
   setFix,
   showWeight,
-  showWeights,
-  summarise,
-  summaryOf,
   suspects,
   UNDO_PAUSE_MS,
   zerPhrases,
@@ -171,25 +163,6 @@ describe("WP-WEB-03 FR-TAQ-06: fixed readings in the view", () => {
   });
 });
 
-describe("WP-WEB-03 R-RNK-060 FR-TAQ-06: a shown result belongs to the current pin and choices", () => {
-  test("a line's key changes with the pin and its own choices, not another line's", () => {
-    const a = "دل ہے";
-    const b = "جاں ہے";
-    const none: Fixes = new Map();
-    const fixedA = setFix(none, a, 0, 1);
-    const base = resultKey(a, null, none);
-    expect(resultKey(a, "hazaj-musamman-salim", none)).not.toBe(base);
-    expect(resultKey(a, null, fixedA)).not.toBe(base);
-    expect(resultKey(a, null, setFix(fixedA, a, 0, 0))).not.toBe(resultKey(a, null, fixedA));
-    expect(resultKey(a, null, setFix(none, b, 0, 1))).toBe(base);
-    expect(resultKey(b, null, none)).not.toBe(base);
-    // The order choices were made in does not matter.
-    const ab = setFix(setFix(none, a, 0, 1), a, 2, 0);
-    const ba = setFix(setFix(none, a, 2, 0), a, 0, 1);
-    expect(resultKey(a, null, ab)).toBe(resultKey(a, null, ba));
-  });
-});
-
 describe("WP-WEB-03: small parts", () => {
   test("each metre is named once, at its best match", () => {
     let repeated = 0;
@@ -222,92 +195,10 @@ describe("WP-WEB-03: small parts", () => {
       showWeight("-", "digits"),
       showWeight(null, "marks"),
     ]).toEqual(["=", "1", "x"]);
-    expect(showWeights("=-x", "digits")).toBe("2 1 x");
-    expect(showWeights("=-x", "marks")).toBe("=-x");
   });
 
-  describe("R-POEM-010: the poem's metre in the view (#173)", () => {
-    const [C02 = "", C03 = "", PROSE = "", UNKNOWN = ""] = LINES;
-    const say = (lines: string[], pin?: string) =>
-      summarise(engine.scanPoem(lines, pin === undefined ? {} : { metre: pin }), pin !== undefined);
-    const id = (line: string) => engine.scanLine(line).matches[0]?.metreId ?? "?";
-    const nothing = {
-      metreId: null,
-      foot: null,
-      close: false,
-      none: false,
-      apart: false,
-      apartIn: [],
-      allFit: false,
-      breakAt: -1,
-    };
-
-    test("it is named, and the break is the first line off it, even one that fits another metre", () => {
-      expect(say([C02, C02])).toEqual({ ...nothing, metreId: id(C02), allFit: true });
-      expect(engine.scanLine(C03).level).toBe("fits");
-      expect(say([C02, C03, C02, PROSE, C02])).toEqual({
-        ...nothing,
-        metreId: id(C02),
-        breakAt: 1,
-      });
-    });
-
-    test("every line fits only when each is in the poem's metre; a break can be the first line", () => {
-      // All three fit a metre, the last not the poem's.
-      expect(say([C02, C02, C03])).toEqual({ ...nothing, metreId: id(C02), breakAt: 2 });
-      expect(say([PROSE, C02])).toEqual({ ...nothing, breakAt: 0 });
-      const two = poemLines([C02, C02]);
-      const pinned = engine.scanPoem([C02, C02], { metre: id(C02) });
-      expect(summaryOf(poemScan(two, id(C02), new Map(), pinned), two, id(C02), new Map())).toEqual(
-        { ...nothing, allFit: true },
-      );
-    });
-
-    test("two lines that only share a third metre at a strain are still apart", () => {
-      // Pritchett: hazaj ashtar, and ramal mashkul musakkan (ADR-033). Both can be read in hindi.
-      const pair = ["کہتے ہو نہ دیں گے ہم دل اگر پڑا پایا", "میں اور بزمِ مے سے یوں تشنہ کام آؤں"];
-      const [a, b] = pair.map((l) => new Set(engine.scanLine(l).matches.map((m) => m.family)));
-      expect([...(a ?? [])].filter((f) => b?.has(f)).length).toBeGreaterThan(0);
-      expect(say(pair)).toEqual({ ...nothing, apart: true, apartIn: pair.map(id) });
-    });
-
-    test("a line that was not checked is no break, but not every line fits", () => {
-      expect(say([C02, UNKNOWN, C02])).toEqual({ ...nothing, metreId: id(C02) });
-    });
-
-    test("without a metre: two lines apart, many that share none, and the first that fits none", () => {
-      // A sher in two metres, also with a third line that was not checked.
-      expect(say([C02, C03])).toEqual({ ...nothing, apart: true, apartIn: [id(C02), id(C03)] });
-      expect(say([C02, UNKNOWN, C03])).toEqual({
-        ...nothing,
-        apart: true,
-        apartIn: [id(C02), id(C03)],
-      });
-      // One of the two fits nothing: the link to it says what is wrong.
-      expect(say([C03, PROSE])).toEqual({ ...nothing, breakAt: 1 });
-      expect(say([C02, PROSE])).toEqual({ ...nothing, breakAt: 1 });
-      expect(say([C02, PROSE, UNKNOWN])).toEqual({ ...nothing, breakAt: 1 });
-      expect(say([C02, C03, PROSE])).toEqual({ ...nothing, none: true, breakAt: 2 });
-      expect(say([C02, UNKNOWN])).toBeNull();
-    });
-
-    test("R-RNK-060: a pin is not named twice, and its lines are judged by it", () => {
-      expect(say([C02, C02], id(C02))).toEqual({ ...nothing, allFit: true });
-      expect(say([C02, C03], id(C02))).toEqual({ ...nothing, breakAt: 1 });
-    });
-
-    test("a close choice says so, but not when pinned", () => {
-      const poem = engine.scanPoem([C02, C02]);
-      const close = {
-        ...poem,
-        dominant: poem.dominant && { ...poem.dominant, margin: "close" as const },
-      };
-      expect([summarise(close, false)?.close, summarise(close, true)?.close]).toEqual([
-        true,
-        false,
-      ]);
-    });
-
+  describe("R-POEM-010: a line in its poem (#173)", () => {
+    const [, C03 = ""] = LINES;
     test("a line is shown in the poem's family first; the rest keep their order", () => {
       const ms = engine.scanLine(C03).matches;
       const later = ms.find((m) => m.family !== ms[0]?.family)?.family ?? "?";
@@ -319,54 +210,7 @@ describe("WP-WEB-03: small parts", () => {
       expect(poemFirst(ms, "none")).toEqual([...ms]);
     });
 
-    test("the summary is of the poem on screen, and the marks of the lines off its metre", () => {
-      const lines = poemLines([C02, "", C03, C02, PROSE, C02, C02]);
-      const none: Fixes = new Map();
-      const scan = poemScan(lines, null, none, engine.scanPoem(lines.map((l) => l.text)));
-      const off = lines.filter((l) => lineInPoem(scan, l.at, l.text).off);
-      expect(off.map((l) => l.text)).toEqual([C03, PROSE]);
-      // A line moved since the scan is found by its text; one not scanned is not off.
-      expect(lineInPoem(scan, 9, PROSE)).toEqual({ off: true, free: null });
-      expect(lineInPoem(scan, 2, "نیا")).toEqual({ off: false, free: null });
-      expect(lineInPoem(null, 2, C03)).toEqual({ off: false, free: null });
-      const s = summaryOf(scan, lines, null, none);
-      expect(s).toEqual(summarise(scan.result, false));
-      // Of the scanned lines, so the link skips the blank one.
-      expect(lines[s?.breakAt ?? -1]?.at).toBe(2);
-      // Edited, pinned, or with a reading chosen since: nothing until the new scan.
-      expect(summaryOf(scan, lines.slice(1), null, none)).toBeNull();
-      expect(summaryOf(scan, lines, id(C02), none)).toBeNull();
-      expect(summaryOf(scan, lines, null, new Map([[C02, new Map([[0, 0]])]]))).toBeNull();
-      expect(summaryOf(null, lines, null, none)).toBeNull();
-      const one = poemLines([PROSE]);
-      expect(
-        summaryOf(poemScan(one, null, none, engine.scanPoem([PROSE])), one, null, none),
-      ).toBeNull();
-    });
-
     describe("R-CRW-012: izafats the text has no mark for", () => {
-      // M. H. Azad's "Hubb-e vatan" with no izafat marks: the first line lacks one.
-      const AZAD = [
-        "اے آفتاب حب وطن تو کدھر ہے آج",
-        "تو ہے کدھر کہ کچھ نہیں آتا نظر ہے آج",
-        "تجھ بن جہاں ہے آنکھوں میں اندھیر ہو رہا",
-        "اور انتظام دل ہے زبر زیر ہو رہا",
-      ];
-
-      test("the line is in the poem's metre, and its match names the phrase to mark", () => {
-        const lines = poemLines(AZAD);
-        const scan = poemScan(lines, null, new Map(), engine.scanPoem(AZAD));
-        expect(lineInPoem(scan, 0, AZAD[0] ?? "").off).toBe(false);
-        expect(summarise(scan.result, false)?.allFit).toBe(true);
-        const line = scan.result.lines[0] as LineResult;
-        const m = line.matches.find((x) => x.family === scan.result.dominant?.family);
-        if (!m?.impliedIzafat) throw new Error("no izafat supplied");
-        expect(zerPhrases(line, m.impliedIzafat)).toEqual(["حبِ وطن"]);
-        // Once the mark is in, there is nothing left to say.
-        const fixed = engine.scanLine(m.impliedIzafat.text);
-        expect(fixed.matches.find((x) => x.metreId === m.metreId)?.impliedIzafat).toBeNull();
-      });
-
       test("words that follow one another are one phrase", () => {
         const line = engine.scanLine("شوق دل عاشق اور راہ وفا");
         const words = [
@@ -392,51 +236,6 @@ describe("WP-WEB-03: small parts", () => {
         "ہیں تماشا",
       ];
 
-      test("the foot is named, not a metre, and no line is off it", () => {
-        const s = say(FREE);
-        expect(s).toEqual({
-          ...nothing,
-          foot: { nameUr: "فعولن", nameEn: "fauulun" },
-          allFit: true,
-        });
-        // By the catalogue's metres alone some would be faults.
-        expect(FREE.filter((l) => engine.scanLine(l).level === "noFit").length).toBeGreaterThan(0);
-      });
-
-      test("guessed words: an unlikely one is not sure, and a line not checked is no evidence", () => {
-        // No such words; the model guesses them, and the second as nothing that fits.
-        const long = (w: string) => `نہ گل ہیں نہ ${w} نو بوٹے نہ پتے زمیں کھا وہاں ان کو گزرے`;
-        const unlikely = engine.scanPoem([...FREE.slice(0, 6), long("زڑڑے")]);
-        expect(unlikely.free?.lines.map((l) => l?.level)).toEqual([
-          ...Array(6).fill("fits"),
-          "notSure",
-        ]);
-        expect(summarise(unlikely, false)?.allFit).toBe(false);
-
-        // Seven lines of six syllables or more fit, and three of prose do not: four to spare.
-        const prose = [PROSE, "ہم نے آج دفتر میں بہت کام کیا", "میں نے کتاب پڑھی اور سو گیا"];
-        const r = engine.scanPoem([...FREE, ...prose, long("زسڑ")]);
-        expect(r.lines[11]?.level).toBe("notChecked");
-        // The last line is neither for nor against, and no outlier.
-        expect([r.free?.footId, r.free?.lines[11], r.outliers]).toEqual([
-          "fauulun",
-          null,
-          [8, 9, 10],
-        ]);
-        expect(engine.scanPoem([...FREE, ...prose, `${PROSE} تھی`]).free).toBeNull();
-      });
-
-      test("a line off the foot is the break, and its mark goes by place", () => {
-        expect(say([...FREE, C02])).toMatchObject({ metreId: null, allFit: false, breakAt: 8 });
-        // The last line again: here no foot before it is left to finish.
-        const lines = poemLines([...FREE, "ہیں تماشا"]);
-        const texts = lines.map((l) => l.text);
-        const scan = poemScan(lines, null, new Map(), engine.scanPoem(texts));
-        const at = (i: number) => lineInPoem(scan, i, texts[i] ?? "");
-        expect([at(7).off, at(7).free?.startsInFoot]).toEqual([false, true]);
-        expect([at(8).off, at(8).free]).toEqual([true, null]);
-      });
-
       test("the grid lays the feet over the words and marks a broken one", () => {
         const r = engine.scanPoem(FREE);
         r.lines.forEach((l, i) => {
@@ -457,47 +256,6 @@ describe("WP-WEB-03: small parts", () => {
           expect(g.feet.map((x) => x.broken)).toEqual(read.map((x) => x !== "-=="));
         });
       });
-    });
-
-    // Every mix of line kinds, so no poem out of one metre looks right.
-    test("ticks alone are never all a mixed poem gets", () => {
-      const kinds = [C02, C03, PROSE, UNKNOWN];
-      let mixed = 0;
-      const check = (texts: string[]): void => {
-        const r = engine.scanPoem(texts);
-        const s = summarise(r, false);
-        const checked = r.lines.filter((l) => l.level !== "notChecked");
-        if (checked.length < 2) return;
-        // With two lines or more checked there is always something to say.
-        expect([texts, s]).not.toEqual([texts, null]);
-        const families = checked.map((l) => new Set(l.matches.map((m) => m.family)));
-        const shared = [...(families[0] ?? [])].some((f) => families.every((x) => x.has(f)));
-        if (shared) return;
-        mixed++;
-        expect(s?.allFit).toBe(false);
-        expect(s !== null && (s.apart || s.none || s.breakAt >= 0)).toBe(true);
-        if (checked.some((l) => l.level === "noFit")) expect(s?.breakAt).toBeGreaterThanOrEqual(0);
-      };
-      const grow = (texts: string[]): void => {
-        if (texts.length > 1) check(texts);
-        if (texts.length < 5) for (const k of kinds) grow([...texts, k]);
-      };
-      grow([]);
-      expect(mixed).toBeGreaterThan(50);
-    }, 60_000);
-
-    test("a poem's key changes with its lines, their order, the pin and a choice", () => {
-      const at = (texts: string[]) => texts.map((text, i) => ({ at: i, text }));
-      const keys = [
-        poemKey(at(["a", "b"]), null, new Map()),
-        poemKey(at(["b", "a"]), null, new Map()),
-        poemKey(at(["a"]), null, new Map()),
-        poemKey(at(["a", "b"]), "m", new Map()),
-        poemKey(at(["a", "b"]), null, new Map([["a", new Map([[0, 1]])]])),
-      ];
-      expect(new Set(keys).size).toBe(keys.length);
-      // A blank line between them changes nothing that is scanned.
-      expect(poemKey(poemLines(["a", "", "b"]), null, new Map())).toBe(keys[0] ?? "?");
     });
   });
 
@@ -611,9 +369,9 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
         .filter((c) => c.letters === null).length;
     }
     expect(cells).toBeGreaterThan(30_000);
-    // 2.3%; without the rule 16.5%.
+    // 0.9%; without the rule 16.5%.
     expect(Math.round((1000 * without) / cells)).toBe(165);
-    expect(empty / cells).toBeLessThan(0.03);
+    expect(empty / cells).toBeLessThan(0.01);
     expect(byRule / cells).toBeGreaterThan(0.14);
   }, 60_000);
 
@@ -814,6 +572,7 @@ describe("FR-ISL-02: the grid of a line that breaks its metre", () => {
     expect(breaks(result, c)).toEqual([
       {
         word: result.words[c.deviations[0]?.word ?? -1]?.surface ?? "?",
+        at: c.deviations[0]?.word ?? -1,
         edit: "del",
         needs: null,
         times: 2,
@@ -892,8 +651,23 @@ describe("undo goes back one step of the writer's", () => {
     past = remember(past, of("ax", "by", ""), of(""), 3);
     expect(undo(past)).toEqual(["a/b", "ax/b", "ax/by", "ax/by/"]);
   });
+  test("a choice that changes no line is a step of its own, apart from the typing around it", () => {
+    let past = remember([], of("a"), of("ab"), 0);
+    past = remember(past, of("ab"), of("ab"), 1);
+    past = remember(past, of("ab"), of("abc"), 2);
+    past = remember(past, of("abc"), of("abcd"), 3);
+    expect(undo(past)).toEqual(["a", "ab", "ab"]);
+  });
+  test("clearing a verse of one misra right after typing is a step of its own", () => {
+    const typed = of("ab");
+    let past = remember([], of(""), of("a"), 0);
+    past = remember(past, of("a"), typed, 100);
+    past = remember(past, typed, clearDoc(typed), 400);
+    expect(undo(past)).toEqual(["", "ab"]);
+  });
   test("no change is no step, and the history is bounded", () => {
-    expect(remember([], of("a"), of("a"), 0)).toEqual([]);
+    const same = of("a");
+    expect(remember([], same, same, 0)).toEqual([]);
     let past: Past[] = [];
     for (let i = 0; i < 500; i++) past = remember(past, of(`${i}`), of(`${i + 1}`), i * 10_000);
     expect(past.length).toBeLessThanOrEqual(200);

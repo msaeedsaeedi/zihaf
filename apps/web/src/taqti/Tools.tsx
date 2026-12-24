@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The writing tools that open: the menu of what is seldom needed, the key to
+// the taqti's signs, and the keyboard on screen (§8).
+import { Dialog } from "@base-ui/react/dialog";
+import { Menu } from "@base-ui/react/menu";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
+import { Switch } from "@base-ui/react/switch";
+import { ArrowElbowDownLeft, Backspace, DotsThree, X } from "@phosphor-icons/react";
+import { useState } from "react";
+import type { MessageKey } from "../i18n/messages.ts";
+import { setNotation, useNotation, useTexts } from "../prefs.ts";
+import { glyph, IconBtn, Tip } from "../ui/controls.tsx";
+import { KEY_ROWS, KEYMAP } from "./keyboard.ts";
+import { DIACRITICS, type Notation } from "./model.ts";
+
+export interface MenuTool {
+  readonly name: MessageKey;
+  readonly className: string;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
+}
+export function ToolMenu({ tools }: { readonly tools: readonly MenuTool[] }) {
+  const { t } = useTexts();
+  return (
+    <Menu.Root modal={false}>
+      <Tip label={t("tools.menu")}>
+        <Menu.Trigger className="ib menu-btn" aria-label={t("tools.menu")}>
+          <DotsThree weight="bold" />
+        </Menu.Trigger>
+      </Tip>
+      <Menu.Portal>
+        <Menu.Positioner className="pop-at" sideOffset={6} align="end">
+          <Menu.Popup className="pop menu">
+            {tools.map((x) => (
+              <Menu.Item
+                key={x.name}
+                className={`menu-item ${x.className}`}
+                disabled={x.disabled}
+                onClick={x.onClick}
+              >
+                {t(x.name)}
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+/** Keeps the caret in the misra being written. */
+const keepFocus = (e: { preventDefault: () => void }): void => e.preventDefault();
+
+interface KeysProps {
+  readonly phonetic: boolean;
+  readonly onPhonetic: (on: boolean) => void;
+  readonly onType: (text: string) => void;
+  readonly onEnter: () => void;
+  readonly onErase: () => void;
+  readonly onClose: () => void;
+}
+/**
+ * The keyboard, along the foot of the screen, so the misra being written stays
+ * in sight. Each key types its letter and shows the Latin key that does too.
+ */
+export function Keys(p: KeysProps) {
+  const { t } = useTexts();
+  const [shift, setShift] = useState(false);
+  const shown = (urdu: string): string => (/\p{M}/u.test(urdu) ? `\u25CC${urdu}` : urdu);
+  return (
+    <section className="dock" aria-label={t("tools.keyboard")}>
+      <div className="dock-in">
+        <header>
+          <span className="for-touch">{t("tools.keyboard")}</span>
+          <label className="switch-row">
+            <Switch.Root className="switch" checked={p.phonetic} onCheckedChange={p.onPhonetic}>
+              <Switch.Thumb />
+            </Switch.Root>
+            {t("keyboard.phonetic")}
+          </label>
+          <IconBtn icon={<X />} label={t("do.close")} className="shut" onClick={p.onClose} />
+        </header>
+        <div className="keys" dir="ltr">
+          <div className="marks" role="group" aria-label={t("tools.marks")}>
+            {DIACRITICS.map((d) => (
+              <button
+                type="button"
+                key={d.key}
+                aria-label={`ب${d.mark} ${t(`marks.${d.key}`)}`}
+                title={t(`marks.${d.key}`)}
+                onMouseDown={keepFocus}
+                onClick={() => p.onType(d.mark)}
+              >
+                <span lang="ur">{`ب${d.mark}`}</span>
+              </button>
+            ))}
+          </div>
+          {KEY_ROWS[shift ? "shift" : "plain"].map((row) => (
+            <div key={row}>
+              {Array.from(row, (key) => {
+                const urdu = KEYMAP[key] ?? key;
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-label={shown(urdu)}
+                    // The two Arabic ligatures (U+FDFA, U+FDFD) are many letters wide.
+                    className={/[\uFDF0-\uFDFF]/u.test(urdu) ? "wide" : undefined}
+                    onMouseDown={keepFocus}
+                    onClick={() => p.onType(urdu)}
+                  >
+                    <span lang="ur">{shown(urdu)}</span>
+                    <kbd aria-hidden="true">{key}</kbd>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          <div>
+            <button
+              type="button"
+              className="shift"
+              aria-pressed={shift}
+              onMouseDown={keepFocus}
+              onClick={() => setShift(!shift)}
+            >
+              Shift
+            </button>
+            <button
+              type="button"
+              className="space"
+              onMouseDown={keepFocus}
+              onClick={() => p.onType(" ")}
+            >
+              {t("keyboard.space")}
+            </button>
+            <button
+              type="button"
+              className="erase"
+              aria-label={t("keyboard.erase")}
+              onMouseDown={keepFocus}
+              onClick={p.onErase}
+            >
+              <Backspace />
+            </button>
+            <button
+              type="button"
+              className="enter"
+              aria-label={t("misra.add")}
+              onMouseDown={keepFocus}
+              onClick={p.onEnter}
+            >
+              <ArrowElbowDownLeft />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SIGNS: readonly (readonly [Notation, string])[] = [
+  ["digits", "2 1"],
+  ["marks", "= -"],
+];
+/** What the taqti's signs mean, and the choice between the two ways to write them. */
+export function Key(p: { readonly open: boolean; readonly onClose: () => void }) {
+  const { t } = useTexts();
+  const notation = useNotation();
+  const sample = (
+    kind: "l" | "s" | "l bad",
+    letters: string,
+    name: MessageKey,
+    hint: MessageKey,
+  ) => (
+    <li>
+      <span className={`cell foot0 ${kind}`} aria-hidden="true">
+        <em lang="ur">{letters}</em>
+        <b dir="ltr">{glyph(kind === "s" ? "-" : "=", notation)}</b>
+      </span>
+      <p>
+        {t(name)}
+        <small>{t(hint)}</small>
+      </p>
+    </li>
+  );
+  return (
+    <Dialog.Root
+      open={p.open}
+      onOpenChange={(open) => {
+        if (!open) p.onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className="scrim" />
+        <Dialog.Popup className="picker key">
+          <header>
+            <Dialog.Title>{t("tools.key")}</Dialog.Title>
+            <IconBtn icon={<X />} label={t("do.close")} onClick={p.onClose} />
+          </header>
+          <ul>
+            {sample("l", "دل", "sound.long", "sound.longHint")}
+            {sample("s", "کہ", "sound.short", "sound.shortHint")}
+            {sample("l bad", "بہت", "key.bad", "key.badHint")}
+            <li>
+              <span className="seg guess" aria-hidden="true">
+                <span className="cell foot0 l" />
+              </span>
+              <p>
+                {t("key.guess")}
+                <small>{t("word.guessed")}</small>
+              </p>
+            </li>
+          </ul>
+          <p className="hint">{t("key.feet")}</p>
+          <RadioGroup
+            className="signs"
+            value={notation}
+            onValueChange={(v: Notation) => setNotation(v)}
+            aria-label={t("key.notation")}
+          >
+            <span className="hint">{t("key.notation")}</span>
+            {SIGNS.map(([value, signs]) => (
+              <Radio.Root key={value} value={value} aria-label={signs} dir="ltr">
+                {signs}
+              </Radio.Root>
+            ))}
+          </RadioGroup>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

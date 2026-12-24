@@ -9,8 +9,8 @@ const SITE = [
   file("index.html"),
   file("404.html"),
   file("metres/index.html"),
-  file("_astro/index.abc.js"),
-  file("_astro/Noto.def.woff2"),
+  file("assets/index.abc.js"),
+  file("assets/Noto.def.woff2"),
   file("version.json"),
   file("artefacts/lexicon.0.bin"),
   file("sw.js"),
@@ -22,8 +22,8 @@ describe("WP-WEB-07 FR-UI-03: the shell", () => {
     // The 404 page is served for missing paths, not at a path of its own
     // (the host may redirect /404.html); offline, a missing page gets the home page.
     expect(shellBuild(SITE).precache).toEqual([
-      "/_astro/Noto.def.woff2",
-      "/_astro/index.abc.js",
+      "/assets/Noto.def.woff2",
+      "/assets/index.abc.js",
       "/",
       "/metres/",
     ]);

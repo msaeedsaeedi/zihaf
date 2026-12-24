@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Tests for the part of the §5 check that reads manifests and Astro files.
-// Each violation is a synthetic manifest or import that breaks one rule; each
+// Tests for the part of the §5 check that reads manifests.
+// Each violation is a synthetic manifest that breaks one rule; each
 // allowed case is the nearest legal one, so a rule that flags too much fails.
 // The imports of TypeScript files are tested in cruiser.test.ts.
 
 import { describe, expect, test } from "bun:test";
-import {
-  checkWorkspaces,
-  type DependencyField,
-  type SourceFile,
-  type Workspace,
-} from "../src/rules.ts";
+import { checkWorkspaces, type DependencyField, type Workspace } from "../src/rules.ts";
 
 const WORKSPACES: readonly Workspace[] = [
   "packages/engine",
@@ -28,13 +23,7 @@ function declares(dir: string, name: string, field: DependencyField = "dependenc
   const all = WORKSPACES.map((w) =>
     w.dir === dir ? { ...w, dependencies: [{ name, field }] } : w,
   );
-  return checkWorkspaces(all, []).map((v) => v.rule);
-}
-
-/** The rules broken when an Astro file of apps/web imports `specifier`. */
-function astro(specifier: string, path = "apps/web/src/pages/index.astro"): string[] {
-  const file: SourceFile = { path, workspace: "apps/web", imports: [{ specifier, line: 2 }] };
-  return checkWorkspaces(WORKSPACES, [file]).map((v) => v.rule);
+  return checkWorkspaces(all).map((v) => v.rule);
 }
 
 describe("§5: what a package.json may declare", () => {
@@ -89,32 +78,9 @@ describe("§5: what a package.json may declare", () => {
   test("a workspace missing from the rules table is a violation", () => {
     for (const dir of ["packages/new", "apps/group/new", "other"]) {
       const unknown: Workspace = { dir, name: "@zihaf/new", dependencies: [] };
-      expect(checkWorkspaces([...WORKSPACES, unknown], [])).toMatchObject([
+      expect(checkWorkspaces([...WORKSPACES, unknown])).toMatchObject([
         { file: `${dir}/package.json`, rule: "classified" },
       ]);
     }
-  });
-});
-
-describe("§5: what an Astro file may import", () => {
-  test("rule 3: the engine, data and npm packages, not another application or a tool", () => {
-    expect(astro("@zihaf/engine")).toEqual([]);
-    expect(astro("@zihaf/data/version")).toEqual([]);
-    expect(astro("astro:content")).toEqual([]);
-    expect(astro("@astrojs/preact")).toEqual([]);
-    expect(astro("@zihaf/worker/report")).toEqual(["rule-3"]);
-    expect(astro("@zihaf/review")).toEqual(["rule-3"]);
-  });
-
-  test("a relative import stays inside its package", () => {
-    expect(astro("../layouts/Base.astro")).toEqual([]);
-    expect(astro("../../package.json")).toEqual([]);
-    expect(astro("../../../worker/src/app.ts")).toEqual(["by-name"]);
-    expect(astro("../../../web-old/x.ts")).toEqual(["by-name"]);
-    expect(astro("../../../../../../x.ts")).toEqual(["by-name"]);
-  });
-
-  test("an unknown @zihaf package is a violation", () => {
-    expect(astro("@zihaf/nope")).toEqual(["resolvable"]);
   });
 });

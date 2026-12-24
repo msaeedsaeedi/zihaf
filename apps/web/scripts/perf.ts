@@ -43,12 +43,13 @@ try {
   // PERF_QUICK=1 for a short run while working on the harness.
   const quick = process.env.PERF_QUICK === "1";
   const v = await visits(cdp, served, FAST_4G, poem[0] ?? "", quick ? 1 : 5, quick ? 2 : 10);
-  const keys = await keystrokes(cdp, served, poem, quick ? 10 : 60);
+  const keys = await keystrokes(cdp, served, poem, quick ? 4 : 20);
   const m = {
     sizes,
     first: v.first,
     repeat: v.repeat,
-    keystrokes: keys,
+    words: keys.words,
+    verdicts: keys.verdicts,
     chrome: product.replace("HeadlessChrome", "Chrome"),
     cpu: cpus()[0]?.model.trim() ?? "an unknown CPU",
     poem: POEM,
@@ -57,7 +58,8 @@ try {
   for (const [name, t] of [
     ["first visit", v.first],
     ["repeat visit", v.repeat],
-    ["keystroke", keys],
+    ["keystroke to a word's sounds", keys.words],
+    ["Enter to the verdict", keys.verdicts],
   ] as const)
     console.log(name, summarise(t));
   if (args.has("--report")) {

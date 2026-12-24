@@ -30,7 +30,7 @@ Containers. Scanning runs entirely on the user's device. One Worker serves the s
 
 | Container | Responsibility | Technology |
 |------------------------------|----------------------------------------------------------------------------------------------|--------------------------------|
-| Site UI | Taqti, islah and metre pages; editor and keyboard; report form. Pre-rendered; interactive parts are islands. | Astro 7, Preact |
+| Site UI | Taqti, islah and metre pages; editor and keyboard; report form. Pre-rendered; the writing page is one React application. | React 19, Vite 8 |
 | Engine worker | Runs the engine off the main thread; loads artefacts; caches line results. | Web Worker |
 | `@zihaf/engine` | Pure scansion library: normalise, build lattice, match, rank, islah, explain. No I/O; web-standard APIs only, so it runs unchanged in browsers, Workers, Bun and Node. | TypeScript, no dependencies |
 | Artefacts | Lexicon, catalogue and model files built from `data/`; content-hashed. | `@zihaf/data` |
@@ -49,7 +49,7 @@ Versions are the current major lines as of December 2026 (basis in document cont
 | Toolchain | Bun 1.4: install, workspaces, scripts, tests, CLI runtime | One tool instead of pnpm, Node, tsx and Vitest; runs TypeScript directly, so internal packages need no build step (ADR-017). |
 | Lint, format | Oxlint (type-aware through `oxlint-tsgolint`), Oxfmt | Fast Rust tools with one small config each; typescript-eslint does not yet support TypeScript 7. |
 | Dependency rules | dependency-cruiser, run by Node, and a script for what it does not read | An existing tool for resolving imports; an own checker for all of it, and Oxlint's import rule, rejected (ADR-039). |
-| Site | Astro 7 (Vite 8, Rolldown), static output; Preact islands with signals; `astro check` on TypeScript 6 until it supports 7 (OQ-11) | No JavaScript on content pages; island runtime of a few kilobytes instead of React's tens (ADR-018). |
+| Site | React 19, static pages built by Vite 8 and a plugin of ours (ADR-043) | The widest choice of accessible parts for one interactive application; pages that are read stay plain HTML. |
 | Hosting | One Cloudflare Worker with static assets | Site, API and MCP deploy and roll back together (ADR-019). |
 | API | Hono 5 | Small typed router; runs in Workers and in Bun for tests. |
 | MCP | MCP TypeScript SDK v2, spec 2026-07-28 | The protocol is now stateless, matching a stateless Worker. Version 2 ships as split packages (`@modelcontextprotocol/server`); the old `sdk` package is still 1.x. Checked at WP-AGT-02. |
@@ -73,7 +73,7 @@ Packages and allowed dependencies; arrows point from user to dependency. Dashed 
 Dependency rules. `bun run check` enforces them through `lint:deps`, in the package `tools/deps` (ADR-039). The rules are one table, `tools/deps/src/rules.ts`, read by two checks:
 
 - **dependency-cruiser** checks every import in the TypeScript and JavaScript files, type-only imports included, by the file it resolves to. An import that does not resolve fails.
-- **A script of ours** checks what dependency-cruiser does not read: the dependencies in each `package.json`, the imports in Astro files, and that every workspace is in the table, so a new package is classified when it is added.
+- **A script of ours** checks what dependency-cruiser does not read: the dependencies in each `package.json`, and that every workspace is in the table, so a new package is classified when it is added.
 
 Both cover rules 1 to 4 and 6, and that packages import each other by name, never by relative path (AGENTS.md). Neither sees the use of globals, a path computed at run time, or a path that is not in an import, as in `new URL("…", import.meta.url)`. Build output and `docs/evidence/` are not read.
 

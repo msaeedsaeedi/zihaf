@@ -4,11 +4,11 @@
 // the manifest on load and hourly. A new version is never swapped in under
 // the user: a quiet notice offers a reload, and the reload applies it. A
 // poet's screen does not change while they write.
-import { signal } from "@preact/signals";
 import type { ArtefactHashes } from "../engine/protocol.ts";
+import { createStore } from "../store.ts";
 
 /** A new version is ready; the notice offers a reload. */
-export const updateReady = signal(false);
+export const updateReady = createStore(false);
 
 export const CHECK_EVERY_MS = 60 * 60 * 1000;
 
@@ -76,8 +76,11 @@ export function startOffline(deps: OfflineDeps): Offline {
     if (r.waiting && deps.controlled()) updateReady.value = true;
     r.addEventListener("updatefound", () => {
       const w = r.installing;
+      // Asked now, not once installed: the first install claims the page, and
+      // on a slow page that can come before the event.
+      const update = deps.controlled();
       w?.addEventListener("statechange", () => {
-        if (w.state === "installed" && deps.controlled()) updateReady.value = true;
+        if (w.state === "installed" && update) updateReady.value = true;
       });
     });
   };

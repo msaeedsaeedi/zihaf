@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* Pages that are read: the metre index, a metre, "not found". */
+.page {
+  padding-block: 26px 80px;
+}
+.page h1 {
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 2.1;
+}
+.page h1:lang(en) {
+  font-weight: 600;
+  font-size: 1.4rem;
+  line-height: 1.5;
+}
+.page h2 {
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--soft);
+  margin-block: 28px 6px;
+}
+.page a:not(.btn) {
+  color: var(--act);
+}
+.lead {
+  color: var(--soft);
+}
+.btn.solid[href] {
+  display: inline-grid;
+  align-items: center;
+  text-decoration: none;
+  margin-block: 8px 18px;
+}
+.metre-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  min-height: 44px;
+  border-block-end: 1px solid var(--line);
+}
+.metre-list a {
+  text-decoration: none;
+}
+.metre-list a:hover {
+  text-decoration: underline;
+}
+.metre dt {
+  color: var(--soft);
+  font-size: 0.86rem;
+  margin-block-start: 14px;
+}
+.metre dd .digits {
+  font-size: 0.95rem;
+}
+.metre-feet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.page :is(li, dd, p) > a:not(.btn) {
+  display: inline-grid;
+  align-items: center;
+  min-height: 32px;
+}

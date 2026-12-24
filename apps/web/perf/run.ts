@@ -4,7 +4,9 @@
 // - BM-INT-02: first visit (fresh profile, empty caches) to the first line's
 //   result on screen, over Fast 4G;
 // - BM-INT-03: a repeat visit (warm caches, service worker) to the same;
-// - BM-INT-01: on a 12-couplet ghazal, a keystroke to its line's new result.
+// - BM-INT-01: on a 12-couplet ghazal, a keystroke that finishes or removes a
+//   word to that word's sounds, and Enter to the misra's verdict (ADR-042: a
+//   misra is judged when it is finished, not on every key).
 // The page's main thread runs at a 4× CPU slowdown; Chrome does not slow
 // workers through the protocol, so the engine itself runs at full speed. Times are taken inside
 // the page: navigation start, or the input event's own time stamp, to the
@@ -17,26 +19,39 @@ export const CPU_SLOWDOWN = 4;
 /** Runs in every document before the page's scripts. */
 const instrument = (draft: readonly string[]): string => `(() => {
   try { localStorage.setItem("zihaf.draft", ${JSON.stringify(JSON.stringify(draft))}); } catch {}
-  const perf = (window.__perf = { firstResult: null, edits: [] });
+  const perf = (window.__perf = { firstResult: null, edits: [], verdicts: [] });
   let pending = null;
+  let enter = null;
+  const field = (e) => (e.target instanceof HTMLTextAreaElement && e.target.classList.contains("line") ? e.target : null);
   document.addEventListener("input", (e) => {
-    const t = e.target;
-    if (t instanceof HTMLInputElement && t.classList.contains("line"))
-      pending = { t: e.timeStamp, li: t.closest("li"), text: t.value };
+    const f = field(e);
+    if (!f) return;
+    // Only a key that changes the finished words has anything to wait for.
+    const words = f.value.replace(/\\S*$/u, "").trim();
+    const li = f.closest("li");
+    if (li.dataset.heard !== words) pending = { t: e.timeStamp, li, words };
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const f = field(e);
+    if (f && e.key === "Enter") enter = { t: e.timeStamp, li: f.closest("li"), text: f.value.trim() };
   }, true);
   const frame = (fn) => requestAnimationFrame(() => fn(performance.now()));
   new MutationObserver(() => {
-    if (perf.firstResult === null && document.querySelector(".result[data-input]")) {
+    if (perf.firstResult === null && document.querySelector("[data-result]")) {
       perf.firstResult = -1;
       frame((now) => (perf.firstResult = now));
     }
     if (pending) {
-      const r = pending.li && pending.li.querySelector(".result[data-input]");
-      if (r && r.getAttribute("data-input") === pending.text && !r.classList.contains("stale")) {
+      if (pending.li.dataset.heard === pending.words) {
         const t0 = pending.t;
         pending = null;
         frame((now) => perf.edits.push(now - t0));
       }
+    }
+    if (enter && enter.li.querySelector("[data-result]")?.dataset.result === enter.text) {
+      const t0 = enter.t;
+      enter = null;
+      frame((now) => perf.verdicts.push(now - t0));
     }
   }).observe(document, { subtree: true, childList: true, attributes: true });
 })();`;
@@ -151,7 +166,7 @@ export async function visits(
   for (let i = 0; i < runs; i++) {
     const page = await openPage(cdp, [line]);
     served.shape(link);
-    first.push(await load(cdp, page, `${served.url}/`));
+    first.push(await load(cdp, page, `${served.url}/?mode=live`));
     progress(`first visit ${i + 1}/${runs}: ${Math.round(first[first.length - 1] ?? 0)} ms`);
     // The repeat visit is warm: the shell is installed and the artefacts kept.
     await until(
@@ -170,50 +185,75 @@ export async function visits(
   return { first, repeat };
 }
 
+export interface KeyTimes {
+  /** A key that finishes or removes a word, to that word's sounds. */
+  readonly words: number[];
+  /** Enter, to the misra's verdict. */
+  readonly verdicts: number[];
+}
+
 /**
- * BM-INT-01: `edits` keystrokes spread over the poem's lines, each a letter
- * typed at a line's end and then deleted, each timed to its own result.
+ * BM-INT-01: `rounds` rounds spread over the poem's misras. Each types a word
+ * of one letter at a misra's end and a space, takes the space away, and
+ * presses Enter, then puts the misra back as it was.
  */
 export async function keystrokes(
   cdp: Cdp,
   served: Served,
   poem: readonly string[],
-  edits: number,
-): Promise<number[]> {
+  rounds: number,
+): Promise<KeyTimes> {
   const page = await openPage(cdp, poem);
-  await cdp.send("Page.navigate", { url: `${served.url}/` }, page.session);
+  await cdp.send("Page.navigate", { url: `${served.url}/?mode=live` }, page.session);
   await until(
     page,
-    `document.querySelectorAll(".lines .result[data-input]").length === ${poem.length}`,
+    `document.querySelectorAll("[data-result]").length === ${poem.length}`,
     120_000,
-    "every line's result",
+    "every misra's result",
   );
-  const done = async (n: number) =>
-    until(page, `window.__perf.edits.length >= ${n}`, 10_000, `keystroke ${n}`);
-  for (let i = 0; i < edits; i++) {
-    // A letter typed, then deleted, on the same line; the next pair elsewhere.
-    const line = (Math.floor(i / 2) * 7) % poem.length;
+  const press = async (key: "Backspace" | "Enter", code: number): Promise<void> => {
+    for (const type of ["rawKeyDown", "keyUp"])
+      await cdp.send(
+        "Input.dispatchKeyEvent",
+        {
+          type,
+          key,
+          code: key,
+          windowsVirtualKeyCode: code,
+          commands: type === "rawKeyDown" && key === "Backspace" ? ["deleteBackward"] : [],
+        },
+        page.session,
+      );
+  };
+  const type = (text: string) => cdp.send("Input.insertText", { text }, page.session);
+  const count = (what: "edits" | "verdicts") => page.eval<number>(`window.__perf.${what}.length`);
+  const next = async (what: "edits" | "verdicts", key: () => Promise<unknown>): Promise<void> => {
+    const n = await count(what);
+    await key();
+    await until(page, `window.__perf.${what}.length > ${n}`, 10_000, `${what} ${n + 1}`);
+  };
+  for (let i = 0; i < rounds; i++) {
+    const line = (i * 7) % poem.length;
     await page.eval(
-      `(() => { const el = document.querySelectorAll("input.line")[${line}]; el.focus(); el.setSelectionRange(el.value.length, el.value.length); return true; })()`,
+      `(() => { const el = document.querySelectorAll("textarea.line")[${line}]; el.focus(); el.setSelectionRange(el.value.length, el.value.length); return true; })()`,
     );
-    if (i % 2 === 0) await cdp.send("Input.insertText", { text: "ا" }, page.session);
-    else
-      for (const type of ["rawKeyDown", "keyUp"])
-        await cdp.send(
-          "Input.dispatchKeyEvent",
-          {
-            type,
-            key: "Backspace",
-            code: "Backspace",
-            windowsVirtualKeyCode: 8,
-            commands: type === "rawKeyDown" ? ["deleteBackward"] : [],
-          },
-          page.session,
-        );
-    await done(i + 1);
-    if ((i + 1) % 10 === 0) progress(`keystrokes ${i + 1}/${edits}`);
+    await next("edits", () => type(" ا"));
+    await next("edits", () => type(" "));
+    await next("edits", () => press("Backspace", 8));
+    await next("verdicts", () => press("Enter", 13));
+    // The new empty misra, the letter and the space go again.
+    for (let k = 0; k < 3; k++) await press("Backspace", 8);
+    await until(
+      page,
+      `document.querySelectorAll("textarea.line").length === ${poem.length} && document.querySelectorAll("textarea.line")[${line}].value === ${JSON.stringify(poem[line])}`,
+      10_000,
+      `misra ${line + 1} as it was`,
+    );
+    if ((i + 1) % 5 === 0) progress(`keystrokes: round ${i + 1}/${rounds}`);
   }
-  const times = await page.eval<number[]>("window.__perf.edits");
+  const times = await page.eval<KeyTimes>(
+    "({ words: window.__perf.edits, verdicts: window.__perf.verdicts })",
+  );
   await page.close();
   return times;
 }
