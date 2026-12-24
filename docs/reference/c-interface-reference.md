@@ -59,10 +59,10 @@ The engine worker is one more channel over the operation table (ADR-021). The ty
 
 | Message | Direction | Content and behaviour |
 |----------------------|--------------------|------------------------------------------------------------------------------------------------------------------|
-| `init` | UI to worker | The site root. The worker fetches `version.json` fresh and each artefact it names from Cache Storage or the network, checks every file against the manifest's SHA-256, and keeps only the current files in the cache. Sent once. |
+| `init` | UI to worker | The site root. The worker takes each artefact its script was built with from Cache Storage or the network, or, if one cannot be had, each one a fresh `version.json` names (ADR-044), checks every file against its SHA-256, and keeps only the current files in the cache. Sent once. |
 | `run` | UI to worker | Request ID, operation (`scanPoem` or `islah`) and the operation's input. Checked against the `worker` ceilings. Latest request wins: a newer `run` supersedes the one waiting or running. Requests sent while loading wait, and only the latest runs. |
 | `cancel` | UI to worker | Request ID; the request stops at its next pause. |
-| `update` | worker to UI | `loading` with bytes loaded and total (uncompressed), then `ready` with the versions, the catalogue's metres for the metre pin (sent once here, so listing metres never supersedes a scan) and the SHA-256 of each artefact loaded, for the hourly update check. Offline, the worker loads by the last manifest it kept (FR-UI-03). |
+| `update` | worker to UI | `loading` with bytes loaded and total (uncompressed), then `ready` with the versions, the catalogue's metres for the metre pin (sent once here, so listing metres never supersedes a scan) and the SHA-256 of each artefact loaded, for the hourly update check. Offline, a worker whose own files are not kept yet loads by the last manifest that was (FR-UI-03). |
 | `result` | worker to UI | Request ID, operation, result, and how many lines were computed; the rest came from the line cache. |
 | `error` | worker to UI | Request ID (none for a load failure) and a code: `superseded`, `cancelled`, `input` (over a ceiling or malformed), `load` (artefacts could not be loaded; every later request gets it too), `internal`. |
 

@@ -118,3 +118,35 @@ export function startOffline(deps: OfflineDeps): Offline {
   deps.every(() => void check(), CHECK_EVERY_MS);
   return { check, registration: () => reg };
 }
+
+/** What applying an update needs of the browser. */
+export interface UpdateDeps {
+  /** Calls `fn` once, when another service worker takes control of the page. */
+  readonly onceControlled: (fn: () => void) => void;
+  readonly reload: () => void;
+}
+
+/**
+ * Reloads into the new version. The saved pages are served first (ADR-044), so
+ * a reload while the new version still installs would bring the old one back:
+ * it is looked for and waited for, takes over, and only then the page reloads.
+ */
+export async function takeUpdate(reg: Registration | null, deps: UpdateDeps): Promise<void> {
+  if (reg && !reg.waiting && !reg.installing) await reg.update().catch(() => undefined);
+  const next = reg?.installing;
+  if (next)
+    await new Promise<void>((done) => {
+      const look = (): void => {
+        if (next.state !== "installing") done();
+      };
+      next.addEventListener("statechange", look);
+      look();
+    });
+  const waiting = reg?.waiting;
+  if (!waiting) return deps.reload();
+  await new Promise<void>((done) => {
+    deps.onceControlled(done);
+    waiting.postMessage({ type: "skipWaiting" });
+  });
+  deps.reload();
+}

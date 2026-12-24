@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Loads the engine's artefacts (RS-01, §7 "Versioning", §10 "Offline and
-// caching"). The manifest (version.json) is fetched fresh every time; the
-// artefacts have content-hashed names, so a copy in Cache Storage is used
-// as is, and only files the manifest names are kept there. Every file is
-// checked against the manifest's SHA-256 before the engine sees it, so a
-// truncated download or a damaged cache entry is fetched again, never used.
+// caching"). The script knows the files it was built with, so it starts by
+// them without asking the server (ADR-044); only if that fails is the manifest
+// (version.json) fetched, fresh. The artefacts have content-hashed names, so a
+// copy in Cache Storage is used as is, and only files the manifest names are
+// kept there. Every file is checked against its SHA-256 before the engine sees
+// it, so a truncated download or a damaged cache entry is fetched again, never
+// used.
 //
 // For a minute or two after a deploy the edge can answer with either version
 // (#166), so a manifest may name a file that is gone or not there yet, or an
@@ -16,7 +18,7 @@ import type { EngineArtefacts } from "@zihaf/engine";
 /** Cache Storage bucket for artefacts. */
 export const ARTEFACT_CACHE = "zihaf-artefacts";
 
-/** The artefacts the engine needs. The largest, the lexicon, is loaded last. */
+/** The artefacts the engine needs. */
 const NEEDED = ["catalogue", "lexicon"] as const;
 /**
  * The unknown-word model (WP-ENG-10): loaded when the manifest names it. A
@@ -48,6 +50,8 @@ export interface LoadDeps {
   readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** Absent where Cache Storage is (private windows, some embedded views). */
   readonly caches?: Pick<CacheStorage, "open"> | undefined;
+  /** The manifest of the files this script was built with; checked like any other. */
+  readonly built?: unknown;
   /** Waits between tries; a timer unless a test replaces it. */
   readonly wait?: (ms: number) => Promise<void>;
 }
@@ -60,10 +64,10 @@ export interface Loaded {
   /** Files read from Cache Storage rather than the network. */
   readonly fromCache: number;
   /**
-   * Where the manifest came from: the network, or the copy kept from the
-   * last load when the network failed (offline, FR-UI-03).
+   * Where the manifest came from: this script's own build, the network, or the
+   * copy kept from the last load when the network failed (offline, FR-UI-03).
    */
-  readonly manifestFrom: "network" | "cache";
+  readonly manifestFrom: "build" | "network" | "cache";
 }
 
 export type Progress = (loaded: number, total: number) => void;
@@ -127,6 +131,13 @@ export async function loadArtefacts(
     shown = loaded;
     progress(loaded, total);
   };
+  if (deps.built !== undefined)
+    try {
+      return await loadFrom(JSON.stringify(deps.built), "build", base, deps, forward);
+    } catch {
+      // Its files are not there: gone with a later deploy, or this is a new
+      // version's first start, offline. The manifest decides, and reports.
+    }
   for (const ms of WAITS)
     try {
       return await loadOnce(base, deps, forward);
@@ -137,24 +148,39 @@ export async function loadArtefacts(
   return loadOnce(base, deps, forward);
 }
 
+const openCache = (deps: LoadDeps): Promise<Cache | undefined> | undefined =>
+  deps.caches?.open(ARTEFACT_CACHE).catch(() => undefined);
+
 async function loadOnce(base: string, deps: LoadDeps, progress: Progress): Promise<Loaded> {
-  const url = (path: string): string => new URL(path, base).href;
-  const cache = await deps.caches?.open(ARTEFACT_CACHE).catch(() => undefined);
+  const url = new URL("version.json", base).href;
   // The manifest is never cached by HTTP (§10); the loader keeps a copy of
   // the last one it loaded by, so the engine starts offline (FR-UI-03).
   let text: string;
-  let manifestFrom: Loaded["manifestFrom"] = "network";
+  let from: Loaded["manifestFrom"] = "network";
   try {
-    const res = await deps.fetch(url("version.json"), { cache: "no-cache" });
+    const res = await deps.fetch(url, { cache: "no-cache" });
     if (!res.ok) throw new Error(`version.json: HTTP ${res.status}`);
     text = await res.text();
   } catch (e) {
-    const kept = await cache?.match(url("version.json")).catch(() => undefined);
+    const kept = await (await openCache(deps))?.match(url).catch(() => undefined);
     const keptText = await kept?.text().catch(() => undefined);
     if (keptText === undefined) throw e;
     text = keptText;
-    manifestFrom = "cache";
+    from = "cache";
   }
+  return loadFrom(text, from, base, deps, progress);
+}
+
+/** Loads the files a manifest names. */
+async function loadFrom(
+  text: string,
+  manifestFrom: Loaded["manifestFrom"],
+  base: string,
+  deps: LoadDeps,
+  progress: Progress,
+): Promise<Loaded> {
+  const url = (path: string): string => new URL(path, base).href;
+  const cache = await openCache(deps);
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -190,48 +216,57 @@ async function loadOnce(base: string, deps: LoadDeps, progress: Progress): Promi
   let loaded = 0;
   let fromCache = 0;
   progress(0, total);
-  const bytes: Partial<Record<Key, Uint8Array>> = {};
-  for (const [key, entry] of entries) {
+  const add = (n: number): void => {
+    loaded += n;
+    progress(loaded, total);
+  };
+  const load = async (entry: ManifestEntry): Promise<Uint8Array> => {
     const at = url(entry.file);
     // An entry that cannot be read counts as damaged: fetch it again.
     const hit = await cache?.match(at).catch(() => undefined);
-    let b: Uint8Array | undefined = hit
-      ? await hit.arrayBuffer().then(
-          (a) => new Uint8Array(a),
-          () => undefined,
-        )
-      : undefined;
-    if (b && (await sha256(b)) === entry.sha256) {
+    const kept = await hit?.arrayBuffer().then(
+      (a) => new Uint8Array(a),
+      () => undefined,
+    );
+    if (kept && (await sha256(kept)) === entry.sha256) {
       fromCache++;
-      loaded += entry.bytes;
-      progress(loaded, total);
-    } else {
-      const start = loaded;
-      // Asked of the server even if the browser has an answer: the host marks
-      // these immutable for a year, its 404s included.
-      const r = await deps.fetch(at, { cache: "no-cache" });
-      if (!r.ok) {
-        const problem = `${entry.file}: HTTP ${r.status}`;
-        throw r.status === 404 && manifestFrom === "network"
-          ? new ChangeoverError(problem)
-          : new Error(problem);
-      }
-      b = await readBody(r, (n) => {
-        loaded = Math.min(start + entry.bytes, loaded + n);
-        progress(loaded, total);
-      });
-      if ((await sha256(b)) !== entry.sha256)
-        throw new Error(`${entry.file}: content does not match its SHA-256`);
-      loaded = start + entry.bytes;
-      progress(loaded, total);
-      await cache?.put(at, new Response(b as BodyInit)).catch(() => undefined);
+      add(entry.bytes);
+      return kept;
     }
-    bytes[key] = b;
+    // Asked of the server even if the browser has an answer: the host marks
+    // these immutable for a year, its 404s included.
+    const r = await deps.fetch(at, { cache: "no-cache" });
+    if (!r.ok) {
+      const problem = `${entry.file}: HTTP ${r.status}`;
+      throw r.status === 404 && manifestFrom === "network"
+        ? new ChangeoverError(problem)
+        : new Error(problem);
+    }
+    let counted = 0;
+    const b = await readBody(r, (n) => {
+      const more = Math.min(n, entry.bytes - counted);
+      counted += more;
+      add(more);
+    });
+    if ((await sha256(b)) !== entry.sha256)
+      throw new Error(`${entry.file}: content does not match its SHA-256`);
+    add(entry.bytes - counted);
+    await cache?.put(at, new Response(b as BodyInit)).catch(() => undefined);
+    return b;
+  };
+  // Together, and all of them ended before a failure is reported: none runs on
+  // into the next try, which finds in the cache what did come.
+  const ended = await Promise.allSettled(entries.map(([, e]) => load(e)));
+  const bytes: Partial<Record<Key, Uint8Array>> = {};
+  for (const [i, [key]] of entries.entries()) {
+    const one = ended[i];
+    if (one?.status === "rejected") throw one.reason;
+    if (one) bytes[key] = one.value;
   }
 
   // Drop artefacts of earlier versions.
   if (cache) {
-    if (manifestFrom === "network")
+    if (manifestFrom !== "cache")
       await cache.put(url("version.json"), new Response(text)).catch(() => undefined);
     const keep = new Set([url("version.json"), ...entries.map(([, e]) => url(e.file))]);
     for (const req of await cache.keys().catch(() => [] as readonly Request[]))

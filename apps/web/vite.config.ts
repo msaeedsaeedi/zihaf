@@ -6,10 +6,11 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { artefactServer } from "./integrations/data-artefacts.ts";
 import { metreFeet } from "./integrations/metre-feet.ts";
+import { ownArtefacts } from "./integrations/own-artefacts.ts";
 import { staticPages } from "./integrations/static-pages.ts";
 
 export default defineConfig({
-  plugins: [react(), metreFeet(), artefactServer(), staticPages()],
+  plugins: [react(), metreFeet(), ownArtefacts(), artefactServer(), staticPages()],
   // The engine worker is a module worker (WP-WEB-02).
-  worker: { format: "es" },
+  worker: { format: "es", plugins: () => [ownArtefacts()] },
 });

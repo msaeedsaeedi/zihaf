@@ -4,7 +4,7 @@
 // cache files that change on every save. Nothing happens on import: the pages
 // are also rendered at build time, where there is no browser.
 import { engine } from "../engine/index.ts";
-import { type Offline, type Registration, startOffline } from "./updates.ts";
+import { type Offline, type Registration, startOffline, takeUpdate } from "./updates.ts";
 
 let offline: Offline | null = null;
 
@@ -37,18 +37,11 @@ export function startOfflineUse(): void {
   offline = started;
 }
 
-/**
- * Reloads into the new version: a waiting service worker takes over first,
- * so the reload gets the new shell, and the engine loads the new artefacts.
- */
+/** Applies the update the notice offers. */
 export function applyUpdate(): void {
-  const waiting = offline?.registration()?.waiting;
-  if (!waiting || !navigator.serviceWorker) {
-    location.reload();
-    return;
-  }
-  navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {
-    once: true,
+  const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+  void takeUpdate(offline?.registration() ?? null, {
+    onceControlled: (fn) => sw?.addEventListener("controllerchange", fn, { once: true }),
+    reload: () => location.reload(),
   });
-  waiting.postMessage({ type: "skipWaiting" });
 }

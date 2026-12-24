@@ -91,7 +91,7 @@ Every artefact has a semantic version and a content hash. Results carry all of t
 | Lexicon | Binary format change | Entry added, removed or changed | Metadata only |
 | Catalogue | Format change | Metre added, removed or changed | Names or examples only |
 
-A small manifest (`version.json`, never cached) names the current artefact files; the files themselves have content-hashed names, so a copy never goes stale.
+A small manifest (`version.json`, never cached by the browser) names the current artefact files, and the site's engine worker has the names of its own build's files in its script (ADR-044); the files themselves have content-hashed names, so a copy never goes stale.
 
 ## Data pipeline {#sec-pipeline}
 

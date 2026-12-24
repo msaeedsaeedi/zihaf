@@ -136,24 +136,36 @@ describe("FR-UI-03: install and activate", () => {
 });
 
 describe("FR-UI-03 QR-08: offline after one visit", () => {
-  test("a page comes from the network while online, and its copy offline", async () => {
-    const { deps, net } = setup();
-    await install(deps, BUILD);
-    const online = await respond(req("/", "navigate"), deps, BUILD);
-    expect(await online?.text()).toBe("home v1");
-    net.online = false;
-    const offline = await respond(req("/?q=1", "navigate"), deps, BUILD);
-    expect(await offline?.text()).toBe("home v1");
-  });
-
-  test("online, a newer page replaces the copy (network first)", async () => {
+  test("#145: a saved page is served without the network, online or offline", async () => {
     const pages = { "/": "home v1", "/404.html": "404", "/assets/a.js": "js" };
     const { deps, net } = setup(pages);
     await install(deps, BUILD);
+    // A deploy: the saved version stays until the update is applied.
     pages["/"] = "home v2";
-    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v2");
+    net.fetched.length = 0;
+    const online = await respond(req("/?mode=live", "navigate"), deps, BUILD);
+    expect(await online?.text()).toBe("home v1");
+    expect(net.fetched).toEqual([]);
     net.online = false;
-    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v2");
+    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v1");
+  });
+
+  test("#145: a saved page that is gone from the store comes from the network", async () => {
+    const { deps, net } = setup();
+    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v1");
+    expect(net.fetched).toEqual(["/"]);
+  });
+
+  test("an address that is not a page of the build is asked for each time", async () => {
+    const pages: Record<string, string> = { "/": "home", "/404.html": "404", "/assets/a.js": "js" };
+    const { deps, net } = setup(pages);
+    await install(deps, BUILD);
+    pages["/other"] = "one";
+    expect(await (await respond(req("/other", "navigate"), deps, BUILD))?.text()).toBe("one");
+    pages["/other"] = "two";
+    expect(await (await respond(req("/other", "navigate"), deps, BUILD))?.text()).toBe("two");
+    net.online = false;
+    expect(await (await respond(req("/other", "navigate"), deps, BUILD))?.text()).toBe("two");
   });
 
   test("offline, a page never saved falls back to the home page, or says it is offline", async () => {

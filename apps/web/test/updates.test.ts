@@ -9,6 +9,7 @@ import {
   type OfflineDeps,
   type Registration,
   startOffline,
+  takeUpdate,
   updateReady,
 } from "../src/offline/updates.ts";
 import { fakeSite } from "./engine-fakes.ts";
@@ -211,5 +212,93 @@ describe("WP-WEB-07: a new service worker", () => {
     await settle();
     expect(o.registration()).toBeNull();
     expect(updateReady.value).toBe(false);
+  });
+});
+
+describe("#145: applying the update, with the saved page served first", () => {
+  /** A browser's registration: `installing` becomes `waiting`, which takes over when told to. */
+  function browser(start: "none" | "installing" | "waiting") {
+    const log: string[] = [];
+    let onChange = (): void => {};
+    const listeners = new Set<() => void>();
+    const worker = (state: string) => ({
+      state,
+      addEventListener: (_t: "statechange", fn: () => void) => void listeners.add(fn),
+      postMessage: (m: unknown) => {
+        log.push(JSON.stringify(m));
+        onChange();
+      },
+    });
+    const next = worker(start === "waiting" ? "installed" : "installing");
+    const reg = {
+      waiting: start === "waiting" ? next : null,
+      installing: start === "installing" ? next : null,
+      addEventListener: () => {},
+      update: async () => void log.push("update"),
+    } as { -readonly [K in keyof Registration]: Registration[K] };
+    const finish = (state: "installed" | "redundant"): void => {
+      next.state = state;
+      reg.installing = null;
+      if (state === "installed") reg.waiting = next;
+      for (const fn of listeners) fn();
+    };
+    return {
+      log,
+      reg,
+      next,
+      finish,
+      env: {
+        onceControlled: (fn: () => void) => void (onChange = fn),
+        reload: () => void log.push("reload"),
+      },
+    };
+  }
+  const SKIP = '{"type":"skipWaiting"}';
+
+  test("a waiting version takes over, then the page reloads, once", async () => {
+    const b = browser("waiting");
+    await takeUpdate(b.reg, b.env);
+    expect(b.log).toEqual([SKIP, "reload"]);
+  });
+
+  test("one still installing is waited for: a reload now would bring the old page back", async () => {
+    const b = browser("installing");
+    const done = takeUpdate(b.reg, b.env);
+    await settle();
+    expect(b.log).toEqual([]);
+    b.finish("installed");
+    await done;
+    expect(b.log).toEqual([SKIP, "reload"]);
+  });
+
+  test("one not found yet is looked for first", async () => {
+    const b = browser("none");
+    b.reg.update = async () => {
+      b.log.push("update");
+      b.reg.installing = b.next;
+    };
+    const done = takeUpdate(b.reg, b.env);
+    await settle();
+    b.finish("installed");
+    await done;
+    expect(b.log).toEqual(["update", SKIP, "reload"]);
+  });
+
+  test("no newer worker, a failed install, no network, no service worker: a plain reload", async () => {
+    const none = browser("none");
+    await takeUpdate(none.reg, none.env);
+    expect(none.log).toEqual(["update", "reload"]);
+    const failed = browser("installing");
+    const done = takeUpdate(failed.reg, failed.env);
+    failed.finish("redundant");
+    await done;
+    expect(failed.log).toEqual(["reload"]);
+    const offline = browser("none");
+    offline.reg.update = () => Promise.reject(new TypeError("Failed to fetch"));
+    await takeUpdate(offline.reg, offline.env);
+    expect(offline.log).toEqual(["reload"]);
+    const without = browser("none");
+    await takeUpdate(null, without.env);
+    expect(without.log).toEqual(["reload"]);
   });
 });

@@ -4,7 +4,7 @@
 
 ### RS-01 First visit
 
-The pre-rendered page loads and the input box is usable at once. A page script starts the engine worker, which reads the manifest and fetches the catalogue, the G2P model and then the lexicon (the largest file), checking each against the manifest's SHA-256 and storing it in Cache Storage (WP-WEB-02; the G2P model, WP-ENG-10, only when the manifest names it, so a manifest kept from an older visit still starts the engine offline); a service worker caches the app shell (WP-WEB-07), so later visits work offline (FR-UI-03). Text typed before the worker is ready is scanned as soon as it is (QR-05).
+The pre-rendered page loads and the input box is usable at once. A page script starts the engine worker, which fetches the catalogue, the G2P model and the lexicon together, by the names its script was built with (ADR-044), checking each against its SHA-256 and storing it in Cache Storage (WP-WEB-02). If one cannot be had it reads the manifest (the G2P model, WP-ENG-10, only when the manifest names it, so a manifest kept from an older visit still starts the engine offline); a service worker caches the app shell (WP-WEB-07), so later visits work offline (FR-UI-03). Text typed before the worker is ready is scanned as soon as it is (QR-05).
 
 ### RS-02 Live taqti while typing {#sec-web-runtime}
 
@@ -32,7 +32,7 @@ RS-04. The Worker only stores the report. An hourly scheduled job reads new repo
 
 ### RS-05 A data fix reaches users
 
-A contributor edits a lexicon file and adds the failing line to the regression corpus. CI lints, builds, tests and posts the behaviour diff; the maintainer reviews and merges; CI publishes and deploys. On the next visit the service worker sees the new manifest and downloads the changed artefact in the background. Target: live within 15 minutes of merge.
+A contributor edits a lexicon file and adds the failing line to the regression corpus. CI lints, builds, tests and posts the behaviour diff; the maintainer reviews and merges; CI publishes and deploys. On the next visit the browser installs the new version in the background and the page offers it (ADR-044); the changed artefact is downloaded when it opens. Target: live within 15 minutes of merge.
 
 ### RS-06 An AI agent uses the MCP server
 

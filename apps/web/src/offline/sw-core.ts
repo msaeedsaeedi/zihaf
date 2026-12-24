@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The service worker's logic (WP-WEB-07, FR-UI-03, §10 "Offline and
 // caching"), apart from the worker's events so the tests can drive it.
-// Pages are network-first with an offline copy; the build's content-hashed
-// scripts, styles and fonts are cache-first; the manifest and the data
+// The build's pages and its content-hashed scripts, styles and fonts are
+// cache-first (ADR-044): a new version is installed beside this one and
+// offered (updates.ts). Any other address is network-first. The manifest and the data
 // artefacts are the engine loader's (it checks each against its SHA-256 and
 // keeps its own cache), so they pass through untouched.
 
@@ -100,7 +101,12 @@ export async function respond(
     if (res.ok) await cache.put(request.url, res.clone());
     return res;
   }
-  // A page: the network first, so a deploy shows at once; the copy offline.
+  // A page of this build: its saved copy goes with the saved scripts. The page
+  // of a later version comes with that version's service worker.
+  if (build.precache.includes(new URL(request.url).pathname)) {
+    const saved = await cache.match(pageKey(request.url));
+    if (saved) return saved;
+  }
   try {
     const res = await deps.fetch(request);
     if (res.ok) await cache.put(pageKey(request.url), plain(res.clone()));
