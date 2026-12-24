@@ -401,7 +401,7 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
     test("R-MTR-002 a flexible vowel as the extra short pays licence.final_short_open", () => {
       expect(extra(ending("ہمارا"))).toBe(3);
       // یے has no written hamza (decided 20 Dec 2026).
-      expect(extra(ending("کہ لائیے"))).toBe(3);
+      expect(extra(ending("کہ کیجیے"))).toBe(3);
     });
 
     test("R-MTR-002 a one-letter syllable, or hamza and a vowel, does not", () => {
