@@ -6,9 +6,12 @@ import { Info, User, X } from "@phosphor-icons/react";
 import type { WordAnalysis } from "@zihaf/engine";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useNotation, useTexts } from "../prefs.ts";
-import { Btn, glyph, IconBtn } from "../ui/controls.tsx";
+import { glyph, IconBtn } from "../ui/controls.tsx";
 import { breakText } from "./faults.ts";
 import type { Weight } from "./model.ts";
+import { type Choices, chosenWeight, isEverywhere, MAX_WORDS } from "./own.ts";
+import { OwnWeight } from "./OwnWeight.tsx";
+import { kindOf, useVerdict } from "./Verdict.tsx";
 import type { View } from "./view.ts";
 
 type Reading = WordAnalysis["readings"][number];
@@ -47,23 +50,41 @@ const Hint = ({ k }: { readonly k: MessageKey }) => {
   return <p className="hint">{t(k)}</p>;
 };
 
+/** Keeps the height it opens with: a press on a sound must not move the sound. */
+const hold = (el: HTMLElement | null): void => {
+  if (el && el.style.height === "") el.style.height = `${el.offsetHeight}px`;
+};
+
 interface WordProps {
   readonly view: View;
   readonly word: number;
   /** The user says the misra is right: no fault is named. */
   readonly accepted: boolean;
-  readonly onChoose: (reading: number | null) => void;
+  readonly inFree: boolean;
+  readonly choices: Choices;
+  /** Gives the word (by its lexicon key) a weight, or lets it go. */
+  readonly onChoose: (key: string, weights: string | null) => void;
+  readonly onEverywhere: (key: string, on: boolean) => void;
+  readonly onReport: () => void;
   readonly onClose: () => void;
 }
 export function WordPanel(p: WordProps) {
   const { t, lang } = useTexts();
+  const verdict = useVerdict(p.view, p.accepted, p.inFree);
   const w = p.view.result.words[p.word];
   const shown = p.view.taqti?.words[p.word];
   if (!w) return null;
   const chosen = p.view.chosen.get(p.word);
-  const [only] = w.readings;
+  // What the engine knows; the user's own weight is in its place below.
+  const known = w.readings.filter((r) => r.source !== "user");
+  const { text } = p.view;
+  const given = chosenWeight(p.choices, text, p.word, w.key);
+  const inUse = w.readings[chosen ?? shown?.reading ?? 0];
+  // Of a weight of their own there is nothing to explain.
+  const own = inUse?.source === "user";
+  const broken = p.accepted ? undefined : p.view.breaks.find((b) => b.at === p.word);
   return (
-    <div className="panel">
+    <div className="panel" ref={hold}>
       <header>
         <h3 lang="ur">{w.surface}</h3>
         {chosen !== undefined && (
@@ -74,31 +95,29 @@ export function WordPanel(p: WordProps) {
         )}
         <IconBtn icon={<X />} label={t("do.close")} onClick={p.onClose} />
       </header>
-      {!p.accepted &&
-        p.view.breaks
-          .filter((b) => b.at === p.word)
-          .map((b) => (
-            <p className="said broken" key={b.edit + b.needs}>
-              {breakText(b, p.view.hedged, t, lang)}
-            </p>
-          ))}
-      {!p.accepted && p.view.doubts.has(p.word) && <Hint k="word.doubt" />}
+      <div className="says" role="status">
+        {/* One line whatever a change does: the first fault of the word, or how the misra
+            stands, since on a phone the panel may lie over it. */}
+        <p className={`said ${broken ? "broken" : kindOf(p.view, p.accepted)}`}>
+          {broken ? breakText(broken, p.view.hedged, t, lang) : verdict}
+        </p>
+      </div>
       {w.confidence === "model" && (
         <p className="note">
           <Info aria-hidden="true" />
           {t("word.guessed")}
         </p>
       )}
-      {w.readings.length > 1 ? (
+      {known.length > 1 ? (
         <section>
           <h4>{t("word.readings")}</h4>
           <RadioGroup
             className="reads"
             value={chosen ?? shown?.reading ?? -1}
-            onValueChange={(v) => p.onChoose(v)}
+            onValueChange={(v: number) => p.onChoose(w.key, known[v]?.weights ?? null)}
             aria-label={t("word.readings")}
           >
-            {w.readings.map((r, k) => (
+            {known.map((r, k) => (
               <Radio.Root key={k} value={k} className="read">
                 <span className="dot">
                   <Radio.Indicator />
@@ -108,29 +127,31 @@ export function WordPanel(p: WordProps) {
             ))}
           </RadioGroup>
         </section>
-      ) : only ? (
-        <section>
-          <Sounds reading={only} surface={w.surface} />
-          <Hint k="word.one" />
-        </section>
-      ) : (
+      ) : known.length === 1 ? null : (
         <Hint k="word.none" />
       )}
-      {shown?.cells.some((c) => c.flexible) && <Hint k="word.flexible" />}
+      <OwnWeight
+        weights={given ?? inUse?.weights ?? ""}
+        letters={inUse ? lettersOf(inUse, w.surface) : null}
+        chosen={given !== null}
+        unlisted={own}
+        everywhere={isEverywhere(p.choices, text, p.word, w.key)}
+        full={p.choices.everywhere.size >= MAX_WORDS}
+        onChange={(weights) => p.onChoose(w.key, weights)}
+        onEverywhere={(on) => p.onEverywhere(w.key, on)}
+        onReport={p.onReport}
+      />
+      {!p.accepted && p.view.doubts.has(p.word) && <Hint k="word.doubt" />}
+      {!own && shown?.cells.some((c) => c.flexible) && <Hint k="word.flexible" />}
       {shown?.cells.some((c) => c.joined) && <Hint k="word.joined" />}
-      {shown?.cells.some((c) => c.byRule) && <Hint k="word.byRule" />}
-      {shown && shown.rules.length > 0 && (
+      {!own && shown?.cells.some((c) => c.byRule) && <Hint k="word.byRule" />}
+      {!own && shown && shown.rules.length > 0 && (
         <p className="hint rules">
           {t("word.rules")}:{" "}
           <span lang="en" dir="ltr">
             {shown.rules.join(", ")}
           </span>
         </p>
-      )}
-      {chosen !== undefined && (
-        <footer>
-          <Btn label={t("bahr.auto")} onClick={() => p.onChoose(null)} />
-        </footer>
       )}
     </div>
   );

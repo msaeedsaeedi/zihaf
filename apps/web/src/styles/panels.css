@@ -767,3 +767,139 @@
   height: 44px;
   color: var(--good);
 }
+
+/* A weight of the user's own: a press turns a sound. */
+.own-weight .head {
+  display: flex;
+  align-items: center;
+}
+.own-weight h4 {
+  flex: 1;
+}
+.sounds {
+  display: flex;
+  gap: 2px;
+  height: 56px;
+}
+.sounds .cell {
+  flex: 1 1 0;
+  max-width: 52px;
+  border-radius: 6px;
+  /* Pressed often and fast: no fading in again. */
+  animation: none;
+}
+.sounds .cell:hover {
+  background: color-mix(in srgb, var(--long) 92%, var(--ink));
+}
+.own-weight .switch-row {
+  padding: 0;
+  margin-block-start: 6px;
+}
+.switch[data-disabled] {
+  opacity: 0.45;
+}
+.switch-row:has([data-disabled]) {
+  color: var(--soft);
+  cursor: default;
+}
+.panel .own-weight footer {
+  margin-block-start: 0;
+  margin-inline: -12px;
+}
+.own-weight .unset {
+  visibility: hidden;
+}
+/* A bahr of the user's own. */
+.picker .build {
+  border-block-start: 1px solid var(--line);
+  padding: 6px 12px;
+}
+.own-bahr {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.own-bahr header,
+.own-bahr footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+}
+.own-bahr h2 {
+  flex: 1;
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+.own-bahr footer {
+  justify-content: space-between;
+  border-block-start: 1px solid var(--line);
+}
+.own-bahr .hint {
+  padding: 8px 20px 4px;
+}
+/* Four to a row; the second row has its place from the start. */
+.own-feet {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 62px 62px;
+  gap: 4px;
+  padding-inline: 16px;
+}
+.own-feet button,
+.all-feet button {
+  width: 100%;
+  height: 100%;
+  min-height: 58px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--t, var(--field));
+}
+.own-feet b,
+.all-feet b {
+  font-weight: 400;
+  font-size: 0.92rem;
+  line-height: 1.9;
+  white-space: nowrap;
+}
+/* The longest name on the narrowest phone. */
+.own-feet b:lang(en) {
+  font-size: min(0.92rem, 3.3vw);
+}
+.own-feet .next {
+  color: var(--soft);
+  background: none;
+  border: 1.5px dashed var(--control);
+}
+.own-feet [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--act);
+}
+.own-feet .next[aria-pressed="true"] {
+  border-color: transparent;
+  color: var(--act);
+}
+.all-feet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 4px;
+  padding: 2px 16px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.all-feet button:hover {
+  background: var(--hover);
+}
+.all-feet [aria-pressed="true"] {
+  color: var(--act);
+}
+.says {
+  min-height: 1.9rem;
+}
+.says p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -14,10 +14,12 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import type { LineResult, MetreEntry } from "@zihaf/engine";
 import type { MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
+import { OWN } from "../taqti/own.ts";
 import { Btn, IconBtn } from "../ui/controls.tsx";
 import {
   buildReport,
   expectedFor,
+  givenWeights,
   MAX_NOTE,
   MAX_REPORT_BYTES,
   outcome,
@@ -47,6 +49,8 @@ const STATUS_KEY: Record<Exclude<Status, "idle">, MessageKey> = {
 interface Props {
   /** The misra reported; null while the dialog is shut. */
   readonly result: LineResult | null;
+  /** The word it is about, if it was opened from one: its weight in use is what is expected. */
+  readonly word: number | null;
   readonly metres: ReadonlyMap<string, MetreEntry>;
   readonly nameOf: (id: string) => string;
   /** What opened it, to take the focus back. */
@@ -56,8 +60,8 @@ interface Props {
 export function ReportDialog(p: Props) {
   const back = useRef<HTMLElement | null>(null);
   // Shown until it has faded out.
-  const last = useRef<LineResult | null>(null);
-  if (p.result) last.current = p.result;
+  const last = useRef<{ result: LineResult; word: number | null } | null>(null);
+  if (p.result) last.current = { result: p.result, word: p.word };
   useEffect(() => {
     if (p.result) back.current = p.opener();
   }, [p.result !== null]);
@@ -76,8 +80,8 @@ export function ReportDialog(p: Props) {
                 carry over to another. */}
             {last.current && (
               <Form
-                key={last.current.input}
-                result={last.current}
+                key={`${last.current.word} ${last.current.result.input}`}
+                {...last.current}
                 metres={p.metres}
                 nameOf={p.nameOf}
                 onClose={p.onClose}
@@ -94,10 +98,10 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
   const { t } = useTexts();
   const id = useId();
   /** What is wrong: the whole result, the bahr, or a word by its index. */
-  const [target, setTarget] = useState<"line" | "metre" | number>("line");
+  const [target, setTarget] = useState<"line" | "metre" | number>(p.word ?? "line");
   const word = typeof target === "number" ? target : null;
   const kind: ReportKind = typeof target === "number" ? "word" : target;
-  const [weights, setWeights] = useState("");
+  const [weights, setWeights] = useState(() => givenWeights(p.result, p.word));
   const [metre, setMetre] = useState("");
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
@@ -164,7 +168,8 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
   }
 
   const sent = status === "sent";
-  const metreOptions = [...p.metres.keys()].filter((m, i, all) => {
+  const ours = [...p.metres.keys()].filter((m) => m !== OWN);
+  const metreOptions = ours.filter((m, i, all) => {
     // One option per name, as the result lists them.
     const name = p.nameOf(m);
     return all.findIndex((x) => p.nameOf(x) === name) === i;

@@ -30,6 +30,7 @@ import {
   type Weight,
   zerPhrases,
 } from "./model.ts";
+import { OWN } from "./own.ts";
 
 /** What the engine's catalogue says of the metres, with the names of their feet. */
 export interface Catalogue {
@@ -176,7 +177,9 @@ export function poemView(poem: PoemResult | null, pin: string | null, cat: Catal
     close: pin === null && poem?.dominant?.margin === "close",
     near: [
       ...new Set(poem?.lines.flatMap((l) => l.matches.slice(0, 2).map((m) => m.metreId)) ?? []),
-    ].slice(0, 4),
+    ]
+      .filter((id) => id !== OWN)
+      .slice(0, 4),
     bahr: bahrOf(metreId, cat),
   };
 }
@@ -388,7 +391,9 @@ export function otherBahrs(
   nameOf: (id: string) => string,
 ): string[] {
   const own = view.metreId === null ? null : nameOf(view.metreId);
-  return view[kind].filter((id) => view.level === "broken" || nameOf(id) !== own).slice(0, 5);
+  return view[kind]
+    .filter((id) => id !== OWN && (view.level === "broken" || nameOf(id) !== own))
+    .slice(0, 5);
 }
 
 /**

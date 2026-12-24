@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Finding a metre among the catalogue's (FR-TAQ-05).
+import { OWN } from "./own.ts";
 import type { Catalogue } from "./view.ts";
 
 const flat = (x: string): string => x.toLowerCase().replace(/[\u064B-\u065F]/g, "");
@@ -22,6 +23,7 @@ export function findMetres(cat: Catalogue, query: string): string[] {
   const byWeight = /^[12]+$/.test(weights);
   return [...cat.metres.values()]
     .filter((m) => {
+      if (m.id === OWN) return false;
       if (byWeight)
         return m.pattern
           .replace(/[^=-]/g, "")

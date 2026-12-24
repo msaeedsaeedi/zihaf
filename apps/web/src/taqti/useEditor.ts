@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The verse and everything the user can do to it: typing, lines, undo, the
-// bahr they force, the readings they choose and the misras they accept. It is
+// bahr they force, the weights they choose and the misras they accept. It is
 // kept in the browser, and one Undo takes back any of it.
 import {
   type ClipboardEvent,
@@ -16,18 +16,24 @@ import {
   clearDoc,
   type Doc,
   editDoc,
-  type Fixes,
   insertMark,
   type Past,
   remember,
-  setFix,
   withoutLine,
 } from "./model.ts";
+import {
+  type Choices,
+  choicesFrom,
+  chooseWeight,
+  NO_CHOICES,
+  setEverywhere,
+  stored,
+  type StoredChoices,
+} from "./own.ts";
 
-export interface Verse extends Doc {
-  /** The metre the user holds the poem to. */
+export interface Verse extends Doc, Choices {
+  /** The bahr the user holds the poem to: a metre's ID, or their own feet (own.ts). */
   readonly pin: string | null;
-  readonly fixes: Fixes;
   /** Misras the user says are right, by their text: a changed misra is another one. */
   readonly accepted: ReadonlySet<string>;
 }
@@ -35,6 +41,7 @@ export interface Verse extends Doc {
 const DRAFT = "zihaf.draft";
 const PIN = "zihaf.pin";
 const ACCEPTED = "zihaf.accepted";
+const WEIGHTS = "zihaf.weights";
 const RECENT = "zihaf.recent";
 /** This tab's own verse, so another tab's does not come back in its place. */
 const OWN = "zihaf.verse";
@@ -46,7 +53,7 @@ const EMPTY: Verse = {
   lines: [""],
   ids: [0],
   pin: null,
-  fixes: new Map(),
+  ...NO_CHOICES,
   accepted: new Set(),
 };
 
@@ -55,6 +62,7 @@ export interface Saved {
   readonly lines: readonly string[];
   readonly pin: string | null;
   readonly accepted: readonly string[];
+  readonly weights: StoredChoices;
 }
 export const isBlank = (lines: readonly string[]): boolean => lines.every((l) => l.trim() === "");
 
@@ -65,13 +73,13 @@ export function putAway(recent: readonly Saved[], saved: Saved): Saved[] {
   return [saved, ...recent.filter((s) => key(s) !== key(saved))].slice(0, MAX_RECENT);
 }
 /** The verses stored, without any that is damaged. */
-export function savedVerses(stored: string | null): Saved[] {
+export function savedVerses(json: string | null): Saved[] {
   try {
-    const v: unknown = JSON.parse(stored ?? "null");
+    const v: unknown = JSON.parse(json ?? "null");
     if (!Array.isArray(v)) return [];
     return v.flatMap((x: unknown) => {
       if (typeof x !== "object" || x === null) return [];
-      const { lines, pin, accepted } = x as Record<string, unknown>;
+      const { lines, pin, accepted, weights } = x as Record<string, unknown>;
       const ls = texts(JSON.stringify(lines ?? null));
       if (isBlank(ls)) return [];
       return [
@@ -79,6 +87,7 @@ export function savedVerses(stored: string | null): Saved[] {
           lines: ls,
           pin: typeof pin === "string" ? pin : null,
           accepted: texts(JSON.stringify(accepted ?? null)),
+          weights: stored(choicesFrom(weights), ls),
         },
       ];
     });
@@ -87,7 +96,24 @@ export function savedVerses(stored: string | null): Saved[] {
   }
 }
 
-const asSaved = (v: Verse): Saved => ({ lines: v.lines, pin: v.pin, accepted: [...v.accepted] });
+const asSaved = (v: Verse): Saved => ({
+  lines: v.lines,
+  pin: v.pin,
+  accepted: [...v.accepted],
+  weights: stored(v, v.lines),
+});
+/** A text not yet checked, as work to keep, in the bahr and with the weights of the verse it is from. */
+export const draftOf = (v: Verse, draft: string): Saved => {
+  const lines = misras(draft);
+  return { lines, pin: v.pin, accepted: [], weights: stored(v, lines) };
+};
+const json = (text: string | null): unknown => {
+  try {
+    return JSON.parse(text ?? "null");
+  } catch {
+    return null;
+  }
+};
 /** `known` where storage has none, or is blocked. */
 const storedRecent = (known: readonly Saved[]): readonly Saved[] => {
   const stored = load(RECENT);
@@ -138,12 +164,14 @@ export function useEditor(phoneticOn: boolean) {
       lines: texts(load(DRAFT)),
       pin: load(PIN),
       accepted: texts(load(ACCEPTED)),
+      weights: json(load(WEIGHTS)),
     };
     setVerse((v) => ({
       ...v,
       ...editDoc(v, was.lines),
       pin: was.pin,
       accepted: new Set(was.accepted),
+      ...choicesFrom(was.weights),
     }));
     setRecent(savedVerses(load(RECENT)));
     setRestored(true);
@@ -155,6 +183,9 @@ export function useEditor(phoneticOn: boolean) {
     session.save(OWN, isBlank(verse.lines) ? null : JSON.stringify([asSaved(verse)]));
     save(PIN, verse.pin);
     save(ACCEPTED, verse.accepted.size === 0 ? null : JSON.stringify([...verse.accepted]));
+    const weights = stored(verse, verse.lines);
+    const none = weights.fixes.length === 0 && weights.everywhere.length === 0;
+    save(WEIGHTS, none ? null : JSON.stringify(weights));
   }, [verse, restored]);
   /** Changes the verses put away, from what is stored now: another tab may have added one. */
   function changeRecent(change: (all: readonly Saved[]) => readonly Saved[]): void {
@@ -379,9 +410,7 @@ export function useEditor(phoneticOn: boolean) {
     changeRecent((all) => {
       const others = next ? all.filter((s) => !same(s, next)) : all;
       const kept = putAway(others, asSaved(verse));
-      return draft === null
-        ? kept
-        : putAway(kept, { lines: misras(draft), pin: verse.pin, accepted: [] });
+      return draft === null ? kept : putAway(kept, draftOf(verse, draft));
     });
     const clear = { ...EMPTY, ...clearDoc(verse) };
     setVerse(
@@ -391,6 +420,7 @@ export function useEditor(phoneticOn: boolean) {
             ...editDoc(clear, next.lines),
             pin: next.pin,
             accepted: new Set(next.accepted),
+            ...choicesFrom(next.weights),
           }
         : clear,
     );
@@ -428,8 +458,12 @@ export function useEditor(phoneticOn: boolean) {
     /** Undoes `forget`. */
     keep: (saved: Saved) => changeRecent((all) => putAway(all, saved)),
     setPin: (pin: string | null) => become({ ...verse, pin }, null),
-    choose: (text: string, word: number, reading: number | null) =>
-      become({ ...verse, fixes: setFix(verse.fixes, text, word, reading) }, null),
+    /** Gives a word of the misra `text` a weight, or lets the weight go. */
+    choose: (text: string, word: number, key: string, weights: string | null) =>
+      become({ ...verse, ...chooseWeight(verse, text, word, key, weights) }, null),
+    /** Whether its weight is for the word in the whole poem. */
+    setEverywhere: (text: string, word: number, key: string, on: boolean) =>
+      become({ ...verse, ...setEverywhere(verse, text, word, key, on) }, null),
     accept(text: string) {
       const accepted = new Set(verse.accepted);
       if (!accepted.delete(text)) accepted.add(text);

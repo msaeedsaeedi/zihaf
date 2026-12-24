@@ -6,15 +6,20 @@ import { Check, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { Command } from "cmdk";
 import { useMemo, useState } from "react";
 import { useTexts } from "../prefs.ts";
-import { Digits, IconBtn } from "../ui/controls.tsx";
+import { Btn, Digits, IconBtn } from "../ui/controls.tsx";
 import { feetOf, findMetres } from "./metre-search.ts";
+import { startFeet } from "./own.ts";
+import { OwnBahr } from "./OwnBahr.tsx";
 import type { Catalogue, PoemView } from "./view.ts";
 
 interface Props {
   readonly open: boolean;
   readonly poem: PoemView;
   readonly cat: Catalogue;
+  /** What the user holds the poem to now. */
+  readonly pin: string | null;
   readonly onPin: (id: string) => void;
+  readonly onFeet: (feet: readonly string[]) => void;
   readonly onClose: () => void;
 }
 export function Picker(p: Props) {
@@ -30,10 +35,34 @@ export function Picker(p: Props) {
         <Dialog.Backdrop className="scrim" />
         <Dialog.Popup className="picker">
           <Dialog.Title className="vh">{t("bahr.choose")}</Dialog.Title>
-          <Search {...p} />
+          <Choosing {...p} />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** The list, or in its place the user's own bahr. */
+function Choosing(p: Props) {
+  const { t } = useTexts();
+  const [building, setBuilding] = useState(false);
+  if (building)
+    return (
+      <OwnBahr
+        cat={p.cat}
+        start={startFeet(p.cat, p.pin, p.poem.metreId)}
+        onUse={p.onFeet}
+        onBack={() => setBuilding(false)}
+        onClose={p.onClose}
+      />
+    );
+  return (
+    <>
+      <Search {...p} />
+      <footer className="build">
+        <Btn label={t("own.make")} onClick={() => setBuilding(true)} />
+      </footer>
+    </>
   );
 }
 

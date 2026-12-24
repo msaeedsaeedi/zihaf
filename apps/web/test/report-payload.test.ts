@@ -9,6 +9,7 @@ import {
   buildReport,
   expectedFor,
   expectedWeights,
+  givenWeights,
   MAX_NOTE,
   MAX_REPORT_BYTES,
   outcome,
@@ -61,6 +62,26 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
       r.matches.slice(0, 20).map((m) => m.metreId),
     );
     expect(body.output.words).toEqual(r.words.map((w) => w.readings.map((x) => x.weights)));
+  });
+
+  test("a weight or bahr of the user's own is not sent as the engine's answer", () => {
+    const line = "دل ناداں تجھے ہوا کیا ہے";
+    const free = engine.scanLine(line);
+    const word = 2;
+    const own = engine.scanLine(line, {}, [{ word, weights: "==" }]);
+    expect(own.words[word]?.readings.at(-1)?.source).toBe("user");
+    expect(givenWeights(own, word)).toBe("22");
+    expect(givenWeights(free, word)).toBe("");
+    expect(givenWeights(own, null)).toBe("");
+    const body = buildReport(own, choice({ kind: "word", word, expected: "==" }), TOKEN);
+    expect(body.output.words).toEqual(free.words.map((w) => w.readings.map((r) => r.weights)));
+    // Every match rests on the user's weight.
+    expect(own.matches.length).toBeGreaterThan(0);
+    expect(body.output.matches).toEqual([]);
+    expect(ReportInput.safeParse(body).success).toBe(true);
+    const bahr = engine.scanLine(line, { ownFeet: ["faailaatun", "mafaailun", "failun"] });
+    expect(bahr.matches.map((m) => m.metreId)).toEqual(["own"]);
+    expect(buildReport(bahr, choice(), TOKEN).output.matches).toEqual([]);
   });
 
   test("QR-10: without consent, nothing the reporter typed or scanned is sent", () => {

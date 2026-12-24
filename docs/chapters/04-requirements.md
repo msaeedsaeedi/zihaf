@@ -12,7 +12,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-TAQ-03 | Show the feet of the chosen metre aligned to the syllables. | [Must]{.badge} | Every golden match has an alignment covering all syllables. |
 | FR-TAQ-04 | Rescan as the user writes: a word when it is finished, a misra on Enter or a pause (ADR-042), recomputing only edited lines. | [Must]{.badge} | Latency meets QR-03. |
 | FR-TAQ-05 | Treat diacritics typed by the user as constraints that remove incompatible readings. | [Must]{.badge} | Adding a diacritic never adds a reading (property test). |
-| FR-TAQ-06 | Let the user choose another reading for a word and rescan with it fixed. | [Should]{.badge} | UI test: the choice changes the result. |
+| FR-TAQ-06 | Let the user choose another reading for a word, or set its weights themself, in one misra or the whole poem, and rescan with it. | [Should]{.badge} | UI test: the choice changes the result. |
 | FR-TAQ-07 | Mark words not in the lexicon and show guessed readings with confidence. | [Must]{.badge} | Guessed readings are flagged and visibly marked. |
 | FR-TAQ-08 | Recognise rubai metres, allowing different rubai metres across the four lines. | [Should]{.badge} | Golden rubai set passes. |
 | FR-TAQ-09 | Recognise Hindi and zamzama metres, using the handbook's model [@R1] as the specification. | [Must]{.badge} | Golden set passes, including Mir; prose and broken lines are rejected (negative tests); a single line gets a hedge. |
