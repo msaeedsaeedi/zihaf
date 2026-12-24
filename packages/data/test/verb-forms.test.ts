@@ -218,8 +218,8 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
     const all = [...tally.values()].reduce((s, [n, of]) => [s[0] + n, s[1] + of] as const, [
       0, 0,
     ] as readonly [number, number]);
-    expect(all[1]).toBeGreaterThan(1000);
-    expect(all[0] / all[1]).toBeGreaterThan(0.88);
+    // The figures rules.md gives for R-LEX-026.
+    expect(all).toEqual([2234, 2467]);
   }, 60_000);
 });
 
