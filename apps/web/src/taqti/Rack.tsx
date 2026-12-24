@@ -5,7 +5,7 @@ import { User } from "@phosphor-icons/react";
 import { memo, type CSSProperties, type ReactNode } from "react";
 import type { LineResult } from "@zihaf/engine";
 import { useNotation, useTexts } from "../prefs.ts";
-import { glyph } from "../ui/controls.tsx";
+import { glyph, Tip } from "../ui/controls.tsx";
 import { type Col, footColours, type Taqti } from "./view.ts";
 
 /** A long sound is half as wide again as a short one. */
@@ -49,6 +49,12 @@ interface Props {
   /** The word whose panel is open. */
   readonly open: number | null;
   readonly chosen: ReadonlyMap<number, number> | undefined;
+  /** What is wrong with a word, or not certain, by its index. */
+  readonly said: ReadonlyMap<number, string>;
+  /** Words where the break may be instead. */
+  readonly doubts: ReadonlySet<number> | undefined;
+  /** The names of the two rows: the bahr's, and the misra's own. */
+  readonly bahr: ReactNode;
   readonly status: ReactNode;
   readonly onWord: (id: number, word: number) => void;
 }
@@ -109,19 +115,21 @@ export const Rack = memo(function Rack(p: Props) {
       .filter((c) => c.has !== null)
       .map((c) => t(c.has === "-" ? "sound.short" : c.has === "=" ? "sound.long" : "sound.either"));
     // One element from its first letter to the verdict, so nothing is drawn again.
-    return (
+    const said = p.said.get(g.word);
+    const doubt = !p.ok && p.doubts?.has(g.word) === true;
+    const button = (key?: string) => (
       <button
-        key={`${g.word}-${band}`}
+        key={key}
         type="button"
         disabled={!w}
         data-seg={`${p.id}-${g.word}`}
-        className={`seg${spelt ? "" : " whole"}${guessed ? " guess" : ""}${open ? " on" : ""}`}
+        className={`seg${spelt ? "" : " whole"}${guessed ? " guess" : ""}${doubt ? " doubt" : ""}${open ? " on" : ""}`}
         style={style}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => p.onWord(p.id, g.word)}
       >
-        <span className="vh">{`${surface}: ${sounds.join("، ")}`}</span>
+        <span className="vh">{`${surface}: ${sounds.join("، ")}${said === undefined ? "" : `. ${said}`}`}</span>
         {cells}
         {yours && (
           <span className="who">
@@ -130,6 +138,14 @@ export const Rack = memo(function Rack(p: Props) {
           </span>
         )}
       </button>
+    );
+    const key = `${g.word}-${band}`;
+    return said === undefined ? (
+      button(key)
+    ) : (
+      <Tip key={key} label={said}>
+        {button()}
+      </Tip>
     );
   };
 
@@ -140,17 +156,18 @@ export const Rack = memo(function Rack(p: Props) {
         const columns = `var(--tag) ${tracks(band)}${spare > 0 ? ` minmax(0,${spare}fr)` : ""}`;
         return (
           <div className="band" key={bi} style={{ gridTemplateColumns: columns }}>
-            {!bare && <span className="tag upper">{t("row.bahr")}</span>}
+            {!bare && <span className="tag upper">{p.bahr}</span>}
             <span className="tag low">{(bi === 0 && p.status) || t("row.yours")}</span>
             {!bare &&
               [...new Set(band.map((c) => c.foot))].map((f) => {
                 const from = band.findIndex((c) => c.foot === f);
                 const [first] = band.slice(from);
+                const bad = !p.ok && band.some((c) => c.foot === f && c.edit !== null);
                 const n = band.filter((c) => c.foot === f).length;
                 return (
                   <span
                     key={`f${f}`}
-                    className={`tray${first ? colour(first) : ""}`}
+                    className={`tray${first ? colour(first) : ""}${bad ? " bad" : ""}`}
                     style={{ gridColumn: `${from + 2} / span ${n}` }}
                   >
                     <b lang={lang}>{feet[f]?.[lang]}</b>

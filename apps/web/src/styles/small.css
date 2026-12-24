@@ -22,9 +22,6 @@
   .bar {
     padding-block: 4px 0;
   }
-  .bahr {
-    grid-column: 1/3;
-  }
   .nth {
     inset-inline-end: calc(100% - 1px);
     font-size: 0.66rem;
@@ -47,11 +44,30 @@
   .keys button {
     height: 44px;
   }
-  .tools {
+  /* The poem at a glance lies along the foot of the bar, a part for each misra. */
+  .rail {
+    position: static;
+    transform: none;
     grid-column: 1/3;
-    grid-row: 2;
-    justify-content: space-between;
-    margin-inline: -8px;
+    flex-direction: row;
+    gap: 3px;
+    min-height: 24px;
+    padding: 0;
+    align-items: center;
+  }
+  .rail i,
+  .rail i:is(.broken, .unknown) {
+    flex: 1 1 0;
+    width: auto;
+    height: 3px;
+  }
+  .rail i::before {
+    inset: 0;
+    height: 3px;
+  }
+  .rail i:is(.broken, .unknown)::before {
+    inset-block: -2px;
+    height: 7px;
   }
   .bahr h1 {
     font-size: 1.12rem;
@@ -64,7 +80,6 @@
     width: 36px;
   }
   .sum {
-    min-height: 28px;
     font-size: 0.84rem;
   }
   main {
@@ -73,22 +88,14 @@
   .misra.first:not(:first-child) {
     margin-block-start: 30px;
   }
-  .rack,
-  .verdict {
+  .rack {
     --tag: 1.7rem;
-  }
-  .verdict {
-    padding-inline-start: 1.7rem;
-    font-size: 0.86rem;
   }
   .tag {
     font-size: 0.7rem;
   }
   .cell em {
     font-size: 0.94rem;
-  }
-  .verdict .btn {
-    padding-inline: 8px;
   }
   .draft textarea {
     font-size: 1.15rem;

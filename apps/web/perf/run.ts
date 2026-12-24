@@ -166,7 +166,7 @@ export async function visits(
   for (let i = 0; i < runs; i++) {
     const page = await openPage(cdp, [line]);
     served.shape(link);
-    first.push(await load(cdp, page, `${served.url}/`));
+    first.push(await load(cdp, page, `${served.url}/?mode=live`));
     progress(`first visit ${i + 1}/${runs}: ${Math.round(first[first.length - 1] ?? 0)} ms`);
     // The repeat visit is warm: the shell is installed and the artefacts kept.
     await until(
@@ -204,7 +204,7 @@ export async function keystrokes(
   rounds: number,
 ): Promise<KeyTimes> {
   const page = await openPage(cdp, poem);
-  await cdp.send("Page.navigate", { url: `${served.url}/` }, page.session);
+  await cdp.send("Page.navigate", { url: `${served.url}/?mode=live` }, page.session);
   await until(
     page,
     `document.querySelectorAll("[data-result]").length === ${poem.length}`,

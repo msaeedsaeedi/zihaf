@@ -298,6 +298,8 @@ export function plainGrid(
 /** One place where a line breaks, for a sentence about it. */
 export interface Break {
   readonly word: string;
+  /** Index of the word in the line. */
+  readonly at: number;
   readonly edit: Edit;
   readonly needs: Weight | null;
   /** How many syllables of the word break so. */
@@ -308,6 +310,7 @@ export function breaks(line: LineResult, c: Candidate): Break[] {
   return [...same.values()].flatMap((ds) =>
     ds.slice(0, 1).map((d) => ({
       word: line.words[d.word]?.surface ?? "",
+      at: d.word,
       edit: d.operation,
       needs: d.expected,
       times: ds.length,

@@ -7,7 +7,8 @@ import { useTexts } from "../prefs.ts";
 import { LoneWord } from "./Panels.tsx";
 import { Rack } from "./Rack.tsx";
 import type { Editor } from "./useEditor.ts";
-import { Status, Verdict } from "./Verdict.tsx";
+import { wordTexts } from "./faults.ts";
+import { BahrName, Status, useVerdict } from "./Verdict.tsx";
 import type { Catalogue, Taqti, View } from "./view.ts";
 
 export type Spot = "report" | number;
@@ -17,6 +18,8 @@ export interface Acts {
   readonly editor: Editor;
   open(id: number, spot: Spot): void;
 }
+
+const NOTHING: ReadonlyMap<number, string> = new Map();
 
 interface Props {
   readonly id: number;
@@ -41,6 +44,8 @@ interface Props {
   readonly width: number;
   /** Size of the verse in pixels: the field's height follows it. */
   readonly size: number;
+  /** The keys on screen are open, so a phone's own keyboard stays away. */
+  readonly keys: boolean;
   readonly acts: RefObject<Acts>;
 }
 
@@ -71,6 +76,20 @@ export const Misra = memo(function Misra(p: Props) {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [p.text, p.width, p.size, line]);
+  const verdict = useVerdict(current, ok, p.inFree);
+  const status = current && (
+    <Status
+      id={id}
+      view={current}
+      ok={ok}
+      inFree={p.inFree}
+      cat={p.cat}
+      onReport={() => acts.current.open(id, "report")}
+      onPin={(metre) => acts.current.editor.setPin(metre)}
+      onText={(to) => acts.current.editor.write(id, to, to.length)}
+      onAccept={() => acts.current.editor.accept(text)}
+    />
+  );
   return (
     <li className={`misra${p.first ? " first" : ""}`} data-heard={p.heard ?? undefined}>
       <span className="nth" aria-hidden="true">
@@ -86,6 +105,7 @@ export const Misra = memo(function Misra(p: Props) {
         dir="rtl"
         lang="ur"
         spellCheck={false}
+        inputMode={p.keys ? "none" : undefined}
         value={p.text}
         placeholder={p.placeholder}
         aria-label={`${t("misra.label")} ${formatNumber(p.n, lang)}`}
@@ -93,7 +113,7 @@ export const Misra = memo(function Misra(p: Props) {
         onKeyDown={(e) => acts.current.editor.onKeyDown(id, e)}
         onPaste={(e) => acts.current.editor.onPaste(id, e)}
         onFocus={() => {
-          acts.current.editor.lastField.current = id;
+          acts.current.editor.setHere(id);
         }}
         onBlur={() => {
           if (p.typing) acts.current.editor.rest();
@@ -113,27 +133,36 @@ export const Misra = memo(function Misra(p: Props) {
                 ok={ok || !current}
                 open={p.open}
                 chosen={current?.chosen}
-                status={current && <Status view={current} ok={ok} />}
+                said={current && !ok ? wordTexts(current, t, lang) : NOTHING}
+                doubts={current?.doubts}
+                bahr={
+                  current ? (
+                    <BahrName
+                      view={current}
+                      cat={p.cat}
+                      onPin={(metre) => acts.current.editor.setPin(metre)}
+                    />
+                  ) : (
+                    t("row.bahr")
+                  )
+                }
+                status={status}
                 onWord={(x, word) => acts.current.open(x, word)}
               />
+            ) : current && current.level !== "pending" ? (
+              // Nothing to lay out: the verdict alone, in words.
+              <div className="unlaid">
+                {status}
+                <span aria-hidden="true">{verdict}</span>
+              </div>
             ) : (
               // Its place, while the engine loads.
               <div className="rack hold" />
             )}
-            <Verdict
-              id={id}
-              view={current}
-              ok={ok}
-              inFree={p.inFree}
-              cat={p.cat}
-              onReport={() => acts.current.open(id, "report")}
-              onPin={(metre) => acts.current.editor.setPin(metre)}
-              onText={(to) => acts.current.editor.write(id, to, to.length)}
-              onAccept={() => acts.current.editor.accept(text)}
-              onWord={() =>
-                acts.current.open(id, current?.taqti?.cols.find((c) => c.edit)?.word ?? 0)
-              }
-            />
+            {/* Said to a screen reader as it comes; the eye has the sign and the red word. */}
+            <p className="verdict vh" role="status" data-result={verdict === "" ? undefined : text}>
+              {verdict}
+            </p>
           </>
         )
       )}

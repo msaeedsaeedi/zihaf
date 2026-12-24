@@ -107,6 +107,9 @@ svg {
 .skip:focus {
   transform: none;
 }
+.app {
+  overflow-x: clip;
+}
 .app > *,
 .top,
 .page,

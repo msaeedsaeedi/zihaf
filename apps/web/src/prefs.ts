@@ -14,11 +14,13 @@ const NOTATION_KEY = "zihaf.notation";
 
 export type Theme = "light" | "dark";
 
+/** The mode a tab is in, for as long as it is open. */
+export const OPEN_KEY = "zihaf.open";
 /**
- * Also on the writing page: a verse in the browser, or a link that says what
- * to open, hides the start screen before it is drawn (Start.tsx).
+ * Also on the writing page: a page loaded again, or a link that says what to
+ * open, hides the start screen before it is drawn (Start.tsx).
  */
-export const BEFORE_HOME = `try{if(/[^\\[\\]",\\s]/.test(localStorage.getItem("zihaf.draft")??"")||/[?&](mode|metre)=/.test(location.search))document.documentElement.dataset.begun=""}catch{}`;
+export const BEFORE_HOME = `try{if(sessionStorage.getItem("${OPEN_KEY}")||/[?&](mode|metre)=/.test(location.search))document.documentElement.dataset.begun=""}catch{}`;
 
 /** Runs in the head of every page, before anything is drawn. */
 export const BEFORE = `try{const d=document.documentElement;if(localStorage.getItem("${LANG_KEY}")==="en"){d.lang="en";d.dir="ltr"}if(localStorage.getItem("${THEME_KEY}")==="dark")d.dataset.theme="dark"}catch{}`;

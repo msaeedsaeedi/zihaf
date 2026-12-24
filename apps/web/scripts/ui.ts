@@ -32,7 +32,7 @@ try {
       const e = await measure(empty);
       const wide = await secondRow(empty, ghalib);
       const page = await openPage(cdp, SHER);
-      await show(cdp, page, `${served.url}/`, width, SHER.length);
+      await show(cdp, page, `${served.url}/?mode=live`, width, SHER.length);
       const full = await measure(page);
       const faults = [...(await axe(empty, axeSource)), ...(await axe(page, axeSource))];
       const live = await openPage(cdp, [SHER[0], ""]);

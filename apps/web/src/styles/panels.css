@@ -27,46 +27,96 @@
   opacity: 0;
   transform: translateY(-4px);
 }
-.pop.marks {
+.pop.about {
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px 16px;
+}
+.about footer {
   display: flex;
+  flex-wrap: wrap;
+  margin-block-start: 4px;
+  margin-inline: -12px;
+}
+.about .note {
+  justify-content: space-between;
+}
+.said.broken {
+  color: var(--bad);
+}
+.said:is(.ok, .notSure, .unknown) {
+  color: var(--mine);
+}
+.said.fits {
+  color: var(--good);
+}
+.pop.menu {
   width: auto;
+  min-width: 190px;
   padding: 6px;
-  gap: 2px;
 }
-.marks button {
-  width: 44px;
-  height: 56px;
-  border-radius: 9px;
+.menu-item {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  min-height: 42px;
+  padding-inline: 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  outline: 0;
 }
-.marks button:hover {
+.menu-item[data-highlighted] {
   background: var(--hover);
 }
-.marks b {
-  font-weight: 400;
-  font-size: 1.15rem;
-  line-height: 32px;
-  height: 34px;
+.menu-item[data-disabled] {
+  opacity: 0.4;
+  cursor: default;
 }
-.marks button span {
-  font-size: 0.66rem;
-  line-height: 18px;
+.pop.overview {
+  width: min(330px, calc(100vw - 48px));
+  max-height: min(70vh, var(--available-height));
+  padding: 8px;
+}
+.overview .hint {
+  padding: 2px 10px 6px;
+}
+.overview li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+.overview li button:is(:hover, :focus-visible) {
+  background: var(--hover);
+}
+.overview .num {
   color: var(--soft);
+  font-size: 0.8rem;
+  min-width: 1.1rem;
+}
+.overview .words {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
 }
-.aside-pop {
-  padding: 10px 16px;
-  width: fit-content;
-  max-width: min(340px, calc(100vw - 32px));
+.picker.key {
+  width: min(360px, calc(100vw - 20px));
+  padding: 14px 20px 20px;
+  overflow: auto;
 }
-.aside-pop .btn {
-  margin-inline-start: -12px;
+.key header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 8px;
 }
-.pop.key {
-  width: min(320px, calc(100vw - 20px));
-  padding: 14px 18px;
+.key h2 {
+  font-size: 1.05rem;
+  font-weight: 400;
 }
 .key li {
   display: flex;
@@ -83,8 +133,7 @@
 .key .seg {
   padding: 0;
 }
-.key small,
-.switch-row small {
+.key small {
   display: block;
   color: var(--soft);
   font-size: 0.8rem;
@@ -108,17 +157,46 @@
   box-shadow: inset 0 0 0 1.5px var(--act);
   color: var(--act);
 }
-.pop.keyboard {
-  width: min(560px, calc(100vw - 16px));
-  padding: 12px;
+/* The keyboard, along the foot of the screen. */
+.dock {
+  max-width: none;
+  margin: 0;
+  padding-inline: 0;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  background: var(--page);
+  border-block-start: 1px solid var(--line);
+  box-shadow: 0 -10px 30px -18px #1a2b2b40;
+  padding-block-end: env(safe-area-inset-bottom);
+}
+.dock-in {
+  max-width: 600px;
+  margin-inline: auto;
+  padding: 4px 8px 10px;
+}
+.dock header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+[data-keys] {
+  scroll-padding-block-end: 345px;
+}
+[data-keys] main {
+  padding-block-end: 360px;
+}
+[data-keys] .draft textarea {
+  min-height: 150px;
+  max-height: calc(100vh - 560px);
 }
 .switch-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+  min-height: 40px;
   padding-inline: 6px;
-  margin-block-end: 10px;
   cursor: pointer;
 }
 .switch {
@@ -459,7 +537,7 @@
   background: var(--hover);
 }
 .keys button:active {
-  background: var(--foot-a-short);
+  background: var(--foot-a);
 }
 .keys button span {
   font-size: 1.05rem;
@@ -473,6 +551,15 @@
   inset: auto 5px 3px auto;
   font: 500 0.62rem/1 var(--en);
   color: var(--soft);
+}
+.keys .marks button {
+  background: var(--foot-b);
+}
+.keys :is(.erase, .enter) {
+  flex: 1.4 1 0;
+  max-width: 66px;
+  display: grid;
+  place-items: center;
 }
 .keys .space {
   max-width: 260px;

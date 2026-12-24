@@ -24,6 +24,9 @@ export function Tip({
   );
 }
 
+/** A panel that also opens on hover takes the focus only when it is opened by keyboard. */
+export const byKeyboard = (how: string): boolean => how === "keyboard";
+
 interface IconBtnProps extends Omit<ComponentProps<"button">, "children"> {
   readonly icon: ReactNode;
   readonly label: string;

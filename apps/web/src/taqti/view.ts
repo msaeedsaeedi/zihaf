@@ -212,6 +212,8 @@ export interface View {
   /** The bahr is itself a guess, so what breaks it is one too. */
   readonly hedged: boolean;
   readonly breaks: readonly Break[];
+  /** Words where the break may be instead, by index (R-ISL-030). */
+  readonly doubts: ReadonlySet<number>;
   readonly reason: Message | null;
   /** Bahrs the misra fits, and, where it breaks, those it comes near. */
   readonly fits: readonly string[];
@@ -219,6 +221,11 @@ export interface View {
   readonly notes: readonly Note[];
   /** Readings the user chose, by word. */
   readonly chosen: ReadonlyMap<number, number>;
+}
+
+function doubtsOf(c: IslahResult["candidates"][number] | undefined): Set<number> {
+  const sure = new Set(c?.deviations.map((d) => d.word));
+  return new Set((c?.ties ?? []).flat().flatMap((d) => (sure.has(d.word) ? [] : [d.word])));
 }
 
 const listed = (words: readonly string[]): string => words.join("، ");
@@ -290,6 +297,7 @@ export function lineView(
     metreId: null,
     hedged: view.basis === "line" || view.basis === null,
     breaks: [],
+    doubts: new Set(),
     reason: null,
     fits: names(poemFirst(result.matches, view.family)),
     near: [],
@@ -360,6 +368,7 @@ export function lineView(
     metreId: c?.metreId ?? view.metreId,
     hedged: base.hedged || islah?.hedged === true,
     breaks: c ? breaks(result, c) : [],
+    doubts: doubtsOf(c),
     near,
     notes: [
       ...(zer ? [{ kind: "zer", words: listed(zerPhrases(result, zer)) } as const] : []),
@@ -397,7 +406,7 @@ export function numbers(lines: readonly string[]): number[] {
   return lines.map((l) => (l.trim() === "" ? n + 1 : ++n));
 }
 
-/** What the bar says of a whole poem in a bahr, once nothing is pending. */
+/** What is said of a whole poem in a bahr, once nothing is pending. */
 export interface Summary {
   readonly total: number;
   readonly fit: number;

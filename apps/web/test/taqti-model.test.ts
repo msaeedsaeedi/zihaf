@@ -572,6 +572,7 @@ describe("FR-ISL-02: the grid of a line that breaks its metre", () => {
     expect(breaks(result, c)).toEqual([
       {
         word: result.words[c.deviations[0]?.word ?? -1]?.surface ?? "?",
+        at: c.deviations[0]?.word ?? -1,
         edit: "del",
         needs: null,
         times: 2,

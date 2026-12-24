@@ -7,6 +7,7 @@ import type { WordAnalysis } from "@zihaf/engine";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useNotation, useTexts } from "../prefs.ts";
 import { Btn, glyph, IconBtn } from "../ui/controls.tsx";
+import { breakText } from "./faults.ts";
 import type { Weight } from "./model.ts";
 import type { View } from "./view.ts";
 
@@ -49,11 +50,13 @@ const Hint = ({ k }: { readonly k: MessageKey }) => {
 interface WordProps {
   readonly view: View;
   readonly word: number;
+  /** The user says the misra is right: no fault is named. */
+  readonly accepted: boolean;
   readonly onChoose: (reading: number | null) => void;
   readonly onClose: () => void;
 }
 export function WordPanel(p: WordProps) {
-  const { t } = useTexts();
+  const { t, lang } = useTexts();
   const w = p.view.result.words[p.word];
   const shown = p.view.taqti?.words[p.word];
   if (!w) return null;
@@ -71,6 +74,15 @@ export function WordPanel(p: WordProps) {
         )}
         <IconBtn icon={<X />} label={t("do.close")} onClick={p.onClose} />
       </header>
+      {!p.accepted &&
+        p.view.breaks
+          .filter((b) => b.at === p.word)
+          .map((b) => (
+            <p className="said broken" key={b.edit + b.needs}>
+              {breakText(b, p.view.hedged, t, lang)}
+            </p>
+          ))}
+      {!p.accepted && p.view.doubts.has(p.word) && <Hint k="word.doubt" />}
       {w.confidence === "model" && (
         <p className="note">
           <Info aria-hidden="true" />

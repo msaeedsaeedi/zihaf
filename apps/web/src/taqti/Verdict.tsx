@@ -1,145 +1,200 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// What is said of a misra: nothing but a tick when it fits; one sentence and a
-// way past it when it does not. What else there is to say stands beside it.
-import { CheckCircle, Flag, Question, User, WarningCircle } from "@phosphor-icons/react";
+// What is said of a misra (#142): a sign at the start of its own row. All there
+// is to say and to do about the misra opens from the sign, and the other bahrs
+// from the bahr row's name; what is wrong with a word is on the word (Rack.tsx).
+import { Popover } from "@base-ui/react/popover";
+import {
+  CheckCircle,
+  CircleDashed,
+  MinusCircle,
+  Question,
+  User,
+  WarningCircle,
+} from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { formatNumber, type MessageKey } from "../i18n/messages.ts";
+import type { MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
-import { Btn, IconBtn, Tip } from "../ui/controls.tsx";
-import type { Break } from "./model.ts";
-import { Asides } from "./Asides.tsx";
-import type { Catalogue, View } from "./view.ts";
+import { Btn, byKeyboard, Digits } from "../ui/controls.tsx";
+import { breakText } from "./faults.ts";
+import { type Catalogue, type Note, otherBahrs, type View } from "./view.ts";
 
-/** The sign at the start of the misra's own row; null when there is nothing to say. */
-export function Status({ view, ok }: { readonly view: View; readonly ok: boolean }) {
+type Kind = View["level"] | "ok";
+export const kindOf = (view: View | undefined, ok: boolean): Kind =>
+  view === undefined ? "pending" : ok ? "ok" : view.level;
+
+const SIGN: Readonly<Record<Exclude<Kind, "pending">, readonly [MessageKey, ReactNode]>> = {
+  ok: ["verdict.accepted", <User key="i" weight="fill" />],
+  fits: ["verdict.fits", <CheckCircle key="i" weight="fill" />],
+  notSure: ["verdict.notSure", <Question key="i" weight="bold" />],
+  broken: ["verdict.broken", <WarningCircle key="i" weight="fill" />],
+  unknown: ["verdict.unknown", <Question key="i" weight="bold" />],
+  unfinished: ["verdict.unfinished", <CircleDashed key="i" weight="bold" />],
+  unchecked: ["verdict.unchecked", <MinusCircle key="i" weight="bold" />],
+};
+export const Sign = ({ kind }: { readonly kind: Kind }) => (
+  <span className={`st ${kind}`} aria-hidden="true">
+    {kind === "pending" ? <CircleDashed weight="bold" /> : SIGN[kind][1]}
+  </span>
+);
+
+const NOTE: Readonly<Record<Note["kind"], MessageKey>> = {
+  guess: "note.guess",
+  zer: "note.zer",
+  short: "note.short",
+  close: "note.close",
+  ties: "note.ties",
+};
+
+/** The verdict in words. */
+export function useVerdict(view: View | undefined, ok: boolean, inFree: boolean): string {
+  const { t, lang } = useTexts();
+  const kind = kindOf(view, ok);
+  if (!view || kind === "pending") return "";
+  if (kind === "broken") {
+    if (view.breaks.length === 0) return t(inFree ? "verdict.offFoot" : "verdict.offBahr");
+    return view.breaks
+      .map((b) => breakText(b, view.hedged, t, lang))
+      .join(lang === "ur" ? "۔ " : ". ");
+  }
+  return `${t(SIGN[kind][0])}${view.reason ? ` ${view.reason.en}` : ""}`;
+}
+
+interface OpenProps {
+  readonly className: string;
+  readonly label: string;
+  readonly report?: number;
+  readonly icon: ReactNode;
+  readonly children: ReactNode;
+}
+const Opens = (p: OpenProps) => (
+  <Popover.Root>
+    <Popover.Trigger
+      className={p.className}
+      openOnHover
+      delay={120}
+      closeDelay={220}
+      aria-label={p.label}
+      data-report={p.report}
+    >
+      {p.icon}
+    </Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Positioner className="pop-at" sideOffset={4} collisionPadding={12} align="start">
+        <Popover.Popup className="pop about" initialFocus={byKeyboard}>
+          {p.children}
+        </Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  </Popover.Root>
+);
+
+interface BahrProps {
+  readonly view: View;
+  readonly cat: Catalogue;
+  readonly onPin: (metre: string) => void;
+}
+function useOthers({ view, cat }: Pick<BahrProps, "view" | "cat">) {
+  const { lang } = useTexts();
+  const nameOf = (id: string): string => {
+    const m = cat.metres.get(id);
+    return m ? (lang === "ur" ? m.nameUr : m.nameEn) : id;
+  };
+  const lists = (["near", "fits"] as const).flatMap((kind) => {
+    const ids = otherBahrs(view, kind, nameOf);
+    return ids.length === 0 ? [] : [{ kind, ids }];
+  });
+  return { nameOf, lists };
+}
+function Bahrs(p: BahrProps) {
   const { t } = useTexts();
-  const sign: readonly [MessageKey, string, ReactNode] | null = ok
-    ? ["verdict.accepted", "ok", <User key="i" weight="fill" />]
-    : view.level === "fits"
-      ? ["verdict.fits", "fits", <CheckCircle key="i" weight="fill" />]
-      : view.level === "notSure"
-        ? ["verdict.notSure", "notSure", <Question key="i" weight="bold" />]
-        : view.level === "broken"
-          ? ["verdict.broken", "broken", <WarningCircle key="i" weight="fill" />]
-          : null;
-  if (!sign) return <>{t("row.yours")}</>;
-  const [key, kind, icon] = sign;
+  const { nameOf, lists } = useOthers(p);
+  return lists.map(({ kind, ids }) => (
+    <section key={kind}>
+      <p className="hint">{t(`more.${kind}`)}</p>
+      <div className="also">
+        {ids.map((id) => (
+          <Popover.Close key={id} onClick={() => p.onPin(id)}>
+            <span>{nameOf(id)}</span>
+            <Digits pattern={p.cat.metres.get(id)?.pattern ?? ""} />
+          </Popover.Close>
+        ))}
+      </div>
+    </section>
+  ));
+}
+
+/** The name of the bahr row: other bahrs for the poem open from it, where there are any. */
+export function BahrName(p: BahrProps) {
+  const { t } = useTexts();
+  const { lists } = useOthers(p);
+  if (lists.length === 0) return <>{t("row.bahr")}</>;
   return (
-    <Tip label={t(key)}>
-      <span className={`st ${kind}`} role="img" aria-label={t(key)}>
-        {icon}
-      </span>
-    </Tip>
+    <Opens
+      className="row-name"
+      label={t("row.others")}
+      icon={<span aria-hidden="true">{t("row.bahr")}</span>}
+    >
+      <Bahrs {...p} />
+    </Opens>
   );
 }
 
-const breakKey = (b: Break): MessageKey =>
-  b.edit === "sub"
-    ? b.needs === "="
-      ? "break.long"
-      : "break.short"
-    : b.edit === "ins"
-      ? b.times > 1
-        ? "break.lessN"
-        : "break.less"
-      : b.times > 1
-        ? "break.moreN"
-        : "break.more";
-
-const PLAIN: Partial<Record<View["level"], MessageKey>> = {
-  unfinished: "verdict.unfinished",
-  unknown: "verdict.unknown",
-  notSure: "verdict.notSure",
-  unchecked: "verdict.unchecked",
-};
-
-interface Props {
+interface StatusProps extends BahrProps {
   readonly id: number;
-  /** Undefined while the misra is typed, or its result is on its way. */
-  readonly view: View | undefined;
   readonly ok: boolean;
   readonly inFree: boolean;
-  readonly cat: Catalogue;
   readonly onReport: () => void;
-  readonly onPin: (metre: string) => void;
   readonly onText: (text: string) => void;
   readonly onAccept: () => void;
-  readonly onWord: () => void;
 }
-
-export function Verdict(p: Props) {
-  const { t, lang } = useTexts();
-  const { view } = p;
-  // Its place is kept, so a verdict moves nothing.
-  if (!view || view.level === "pending") return <div className="verdict" />;
-  const off = !p.ok && (view.level === "broken" || view.level === "unknown");
-  const plain = PLAIN[view.level];
-
-  const sentence = (): ReactNode => {
-    if (p.ok) return t("verdict.accepted");
-    if (view.level === "fits") return <span className="vh">{t("verdict.fits")}</span>;
-    if (plain)
-      return (
-        <>
-          {t(plain)}
-          {view.reason && (
-            <span lang="en" dir="ltr">
-              {" "}
-              {view.reason.en}
-            </span>
-          )}
-        </>
-      );
-    const [b] = view.breaks;
-    if (!b) return t(p.inFree ? "verdict.offFoot" : "verdict.offBahr");
-    const others = [...new Set(view.breaks.map((x) => x.word))].filter((w) => w !== b.word);
-    return (
-      <>
-        {view.hedged && `${t("verdict.perhaps")} `}
-        <bdi lang="ur" className="w">
-          {b.word}
-        </bdi>{" "}
-        {t(breakKey(b)).replace("N", formatNumber(b.times, lang))}
-        {others.length > 0 && (
-          <>
-            {lang === "ur" ? "۔ " : ". "}
-            {t("verdict.also")}{" "}
-            <bdi lang="ur" className="w">
-              {others.join("، ")}
-            </bdi>
-          </>
-        )}
-      </>
-    );
-  };
-
+export function Status(p: StatusProps) {
+  const { t } = useTexts();
+  const { view, ok } = p;
+  const kind = kindOf(view, ok);
+  const text = useVerdict(view, ok, p.inFree);
+  if (kind === "pending") return <>{t("row.yours")}</>;
+  const off = kind === "broken" || kind === "unknown";
+  // With no bahr row there is no name to open the bahrs from.
+  const bare = view.taqti?.cols.every((c) => c.need === null) ?? true;
   return (
-    <div className={`verdict ${p.ok ? "ok" : view.level}`} data-result={view.text}>
-      <p role="status">
-        {view.breaks.length > 0 && !p.ok ? (
-          <Tip label={t("note.cause")}>
-            <span>{sentence()}</span>
-          </Tip>
-        ) : (
-          sentence()
+    <Opens
+      className={`sign${view.notes.length > 0 && !ok ? " noted" : ""}`}
+      label={text}
+      report={p.id}
+      icon={<Sign kind={kind} />}
+    >
+      <p className={`said ${kind}`}>{text}</p>
+      {kind === "broken" && view.breaks.length > 0 && <p className="hint">{t("note.cause")}</p>}
+      {!ok &&
+        view.notes.map((n) => {
+          const { text: put } = n;
+          return (
+            <div className="note" key={`${n.kind} ${n.words}`}>
+              <span>
+                {t(NOTE[n.kind])}{" "}
+                <bdi lang="ur" className="w">
+                  {n.words}
+                </bdi>
+              </span>
+              {put !== undefined && (
+                <Popover.Close render={<Btn label={t("do.put")} />} onClick={() => p.onText(put)} />
+              )}
+            </div>
+          );
+        })}
+      {bare && <Bahrs view={view} cat={p.cat} onPin={p.onPin} />}
+      <footer>
+        {(off || ok) && (
+          <Popover.Close
+            render={<Btn label={t(ok ? "do.unaccept" : "do.accept")} className="accept" />}
+            onClick={p.onAccept}
+          />
         )}
-        {view.chosen.size > 0 && !p.ok && <span className="mine">{t("verdict.yours")}</span>}
-      </p>
-      <div className="does">
-        <Asides view={view} cat={p.cat} onPin={p.onPin} onText={p.onText} />
-        {off && <Btn label={t("do.accept")} className="accept" onClick={p.onAccept} />}
-        {off && view.breaks.length > 0 && (
-          <Btn label={t("do.reading")} className="fix" onClick={p.onWord} />
-        )}
-        {p.ok && <Btn label={t("do.unaccept")} onClick={p.onAccept} />}
-        <IconBtn
-          icon={<Flag />}
-          label={t("do.report")}
-          className="report-btn"
-          data-report={p.id}
+        <Popover.Close
+          render={<Btn label={t("do.report")} className="report-btn" />}
           onClick={p.onReport}
         />
-      </div>
-    </div>
+      </footer>
+    </Opens>
   );
 }

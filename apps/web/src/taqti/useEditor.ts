@@ -34,6 +34,8 @@ export interface Verse extends Doc {
 const DRAFT = "zihaf.draft";
 const PIN = "zihaf.pin";
 const ACCEPTED = "zihaf.accepted";
+const RECENT = "zihaf.recent";
+const MAX_RECENT = 8;
 /** No key for this long and the misra is taken as finished. */
 export const REST_MS = 1000;
 
@@ -44,6 +46,43 @@ const EMPTY: Verse = {
   fixes: new Map(),
   accepted: new Set(),
 };
+
+/** A verse put away, to be opened again from the start screen. */
+export interface Saved {
+  readonly lines: readonly string[];
+  readonly pin: string | null;
+  readonly accepted: readonly string[];
+}
+export const isBlank = (lines: readonly string[]): boolean => lines.every((l) => l.trim() === "");
+
+/** The verses put away, `saved` first; the same text is kept once, and an empty one not at all. */
+export function putAway(recent: readonly Saved[], saved: Saved): Saved[] {
+  const key = (s: Saved): string => s.lines.join("\n").trim();
+  if (isBlank(saved.lines)) return [...recent];
+  return [saved, ...recent.filter((s) => key(s) !== key(saved))].slice(0, MAX_RECENT);
+}
+/** The verses stored, without any that is damaged. */
+export function savedVerses(stored: string | null): Saved[] {
+  try {
+    const v: unknown = JSON.parse(stored ?? "null");
+    if (!Array.isArray(v)) return [];
+    return v.flatMap((x: unknown) => {
+      if (typeof x !== "object" || x === null) return [];
+      const { lines, pin, accepted } = x as Record<string, unknown>;
+      const ls = texts(JSON.stringify(lines ?? null));
+      if (isBlank(ls)) return [];
+      return [
+        {
+          lines: ls,
+          pin: typeof pin === "string" ? pin : null,
+          accepted: texts(JSON.stringify(accepted ?? null)),
+        },
+      ];
+    });
+  } catch {
+    return [];
+  }
+}
 
 /** A stored list of texts, or nothing if it is damaged. */
 export function texts(stored: string | null): string[] {
@@ -69,6 +108,9 @@ export function useEditor(phoneticOn: boolean) {
   const [restored, setRestored] = useState(false);
   const [past, setPast] = useState<readonly Past<Verse>[]>([]);
   const [future, setFuture] = useState<readonly Verse[]>([]);
+  /** The misra last written in. A blank line elsewhere is a gap, not a field. */
+  const [here, setHere] = useState(0);
+  const [recent, setRecent] = useState<readonly Saved[]>([]);
   /** The misra being typed, until Enter, a pause or leaving it. */
   const [typing, setTyping] = useState<number | null>(null);
   /** The verse as it was before that misra was touched: what the engine judges. */
@@ -76,7 +118,6 @@ export function useEditor(phoneticOn: boolean) {
   if (typing === null && settled !== verse) setSettled(verse);
 
   const fields = useRef(new Map<number, HTMLElement>());
-  const lastField = useRef(0);
   const focusNext = useRef<{ id: number; caret: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -88,6 +129,7 @@ export function useEditor(phoneticOn: boolean) {
       pin: load(PIN),
       accepted: new Set(texts(load(ACCEPTED))),
     }));
+    setRecent(savedVerses(load(RECENT)));
     setRestored(true);
     return () => clearTimeout(timer.current);
   }, []);
@@ -97,6 +139,9 @@ export function useEditor(phoneticOn: boolean) {
     save(PIN, verse.pin);
     save(ACCEPTED, verse.accepted.size === 0 ? null : JSON.stringify([...verse.accepted]));
   }, [verse, restored]);
+  useEffect(() => {
+    if (restored) save(RECENT, recent.length === 0 ? null : JSON.stringify(recent));
+  }, [recent, restored]);
 
   useLayoutEffect(() => {
     const next = focusNext.current;
@@ -120,15 +165,19 @@ export function useEditor(phoneticOn: boolean) {
     setTyping(line);
     if (line !== null) timer.current = setTimeout(() => setTyping(null), REST_MS);
   }
+  function focusOn(id: number, caret: number): void {
+    focusNext.current = { id, caret };
+    setHere(id);
+  }
   function edit(lines: readonly string[], focus?: { line: number; caret: number }): void {
     const doc = editDoc(verse, lines);
-    if (focus) focusNext.current = { id: doc.ids[focus.line] ?? 0, caret: focus.caret };
+    if (focus) focusOn(doc.ids[focus.line] ?? 0, focus.caret);
     become({ ...verse, ...doc }, null);
   }
   /** Goes to a verse from the history, with the caret at the end of the first misra it changes. */
   function goBack(to: Verse): void {
     const at = to.lines.findIndex((l, i) => l !== verse.lines[i]);
-    if (at >= 0) focusNext.current = { id: to.ids[at] ?? 0, caret: (to.lines[at] ?? "").length };
+    if (at >= 0) focusOn(to.ids[at] ?? 0, (to.lines[at] ?? "").length);
     setVerse(to);
     rest();
   }
@@ -148,9 +197,28 @@ export function useEditor(phoneticOn: boolean) {
   }
 
   function write(id: number, text: string, caret?: number): void {
-    if (caret !== undefined) focusNext.current = { id, caret };
+    if (caret !== undefined) focusOn(id, caret);
     const lines = verse.lines.map((l, i) => (verse.ids[i] === id ? text : l));
     become({ ...verse, lines }, id);
+  }
+
+  /** Enter: what is after the caret is the next misra. */
+  function split(i: number, start: number, end: number): void {
+    const { lines } = verse;
+    const text = lines[i] ?? "";
+    edit([...lines.slice(0, i), text.slice(0, start), text.slice(end), ...lines.slice(i + 1)], {
+      line: i + 1,
+      caret: 0,
+    });
+  }
+  /** Backspace at a misra's start: it goes on the end of the one before. */
+  function joinBefore(i: number): void {
+    const { lines } = verse;
+    const before = lines[i - 1] ?? "";
+    edit([...lines.slice(0, i - 1), before + (lines[i] ?? ""), ...lines.slice(i + 1)], {
+      line: i - 1,
+      caret: before.length,
+    });
   }
 
   function onKeyDown(id: number, e: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -179,30 +247,23 @@ export function useEditor(phoneticOn: boolean) {
     const lone = start === end;
     if (e.key === "Enter") {
       e.preventDefault();
-      edit([...lines.slice(0, i), text.slice(0, start), text.slice(end), ...lines.slice(i + 1)], {
-        line: i + 1,
-        caret: 0,
-      });
+      split(i, start, end);
     } else if (e.key === "Backspace" && lone && start === 0 && i > 0) {
       e.preventDefault();
-      const before = lines[i - 1] ?? "";
-      edit([...lines.slice(0, i - 1), before + text, ...lines.slice(i + 1)], {
-        line: i - 1,
-        caret: before.length,
-      });
+      joinBefore(i);
     } else if (e.key === "Delete" && lone && start === text.length && i < lines.length - 1) {
       e.preventDefault();
       edit([...lines.slice(0, i), text + (lines[i + 1] ?? ""), ...lines.slice(i + 2)], {
         line: i,
         caret: text.length,
       });
-    } else if (
-      (e.key === "ArrowUp" || e.key === "ArrowDown") &&
-      !e.shiftKey &&
-      ids[e.key === "ArrowUp" ? i - 1 : i + 1] !== undefined
-    ) {
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey) {
+      // Past the gaps, which have no field.
+      const step = e.key === "ArrowUp" ? -1 : 1;
+      let to = i + step;
+      while (ids[to] !== undefined && !fields.current.has(ids[to] ?? -1)) to += step;
+      if (ids[to] === undefined) return;
       e.preventDefault();
-      const to = e.key === "ArrowUp" ? i - 1 : i + 1;
       const next = fields.current.get(ids[to] ?? -1);
       next?.focus();
       const caret = Math.min(start, (lines[to] ?? "").length);
@@ -227,16 +288,63 @@ export function useEditor(phoneticOn: boolean) {
     edit([...lines.slice(0, i), ...parts, ...lines.slice(i + 1)], { line: i + last, caret });
   }
 
-  /** Puts a diacritic at the caret of the misra last written in. */
-  function mark(m: string): void {
-    const at = Math.max(0, verse.ids.indexOf(lastField.current));
+  /** Where the misra last written in is, and its selection. */
+  function caret() {
+    const at = Math.max(0, verse.ids.indexOf(here));
     const id = verse.ids[at] ?? 0;
     const text = verse.lines[at] ?? "";
     const el = fields.current.get(id);
     const field = el instanceof HTMLTextAreaElement ? el : null;
     const start = field?.selectionStart ?? text.length;
-    const r = insertMark(text, start, field?.selectionEnd ?? start, m);
+    return { at, id, text, start, end: field?.selectionEnd ?? start };
+  }
+  /** Types there, from the keys on screen. */
+  function mark(m: string): void {
+    const { id, text, start, end } = caret();
+    const r = insertMark(text, start, end, m);
     write(id, r.text, r.caret);
+  }
+  function enter(): void {
+    const { at, start, end } = caret();
+    split(at, start, end);
+  }
+  function erase(): void {
+    const { at, id, text, start, end } = caret();
+    if (start === end && start === 0) {
+      if (at > 0) joinBefore(at);
+      return;
+    }
+    // A whole code point, as the browser takes away.
+    const from =
+      start === end ? start - (Array.from(text.slice(0, start)).at(-1) ?? "").length : start;
+    write(id, text.slice(0, from) + text.slice(end), from);
+  }
+  /** An empty misra at the end, or the one that is there. */
+  function addLine(): void {
+    const last = verse.lines.length - 1;
+    if ((verse.lines[last] ?? "").trim() === "") focusOn(verse.ids[last] ?? 0, 0);
+    else return edit([...verse.lines, ""], { line: last + 1, caret: 0 });
+    return rest();
+  }
+
+  /** Puts the verse away and opens `next`, or an empty one, with no undo into the last. */
+  function swap(next: Saved | null, others: readonly Saved[]): void {
+    const { lines, pin, accepted } = verse;
+    setRecent(putAway(others, { lines, pin, accepted: [...accepted] }));
+    const clear = { ...EMPTY, ...clearDoc(verse) };
+    setVerse(
+      next
+        ? {
+            ...clear,
+            ...editDoc(clear, next.lines),
+            pin: next.pin,
+            accepted: new Set(next.accepted),
+          }
+        : clear,
+    );
+    setPast([]);
+    setFuture([]);
+    rest();
   }
 
   return {
@@ -245,7 +353,8 @@ export function useEditor(phoneticOn: boolean) {
     typing,
     restored,
     fields,
-    lastField,
+    here,
+    setHere,
     rest,
     undo,
     redo,
@@ -255,6 +364,23 @@ export function useEditor(phoneticOn: boolean) {
     onKeyDown,
     onPaste,
     mark,
+    enter,
+    erase,
+    addLine,
+    recent,
+    /** `draft` is a text not yet checked, which is then what is kept. */
+    putAway: (draft: string | null) =>
+      draft === null || draft.trim() === ""
+        ? swap(null, recent)
+        : swap(null, putAway(recent, { lines: misras(draft), pin: verse.pin, accepted: [] })),
+    takeUp: (saved: Saved) =>
+      swap(
+        saved,
+        recent.filter((s) => s !== saved),
+      ),
+    forget: (saved: Saved) => setRecent(recent.filter((s) => s !== saved)),
+    /** Undoes `forget`. */
+    keep: (saved: Saved) => setRecent((all) => putAway(all, saved)),
     setPin: (pin: string | null) => become({ ...verse, pin }, null),
     choose: (text: string, word: number, reading: number | null) =>
       become({ ...verse, fixes: setFix(verse.fixes, text, word, reading) }, null),

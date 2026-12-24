@@ -35,13 +35,7 @@ const TEXT: Readonly<Record<string, readonly string[]>> = {
   hover: ["ink", "act"],
   field: ["ink", "soft"],
   long: ["ink", "soft"],
-  short: ["ink", "soft"],
-  ...Object.fromEntries(
-    ["a", "b", "c", "d"].flatMap((f) => [
-      [`foot-${f}`, ["ink", "soft"]],
-      [`foot-${f}-short`, ["ink", "soft"]],
-    ]),
-  ),
+  ...Object.fromEntries(["a", "b", "c", "d"].map((f) => [`foot-${f}`, ["ink", "soft"]] as const)),
   "bad-soft": ["ink", "bad"],
   "mine-soft": ["ink", "mine"],
   act: ["on-act"],

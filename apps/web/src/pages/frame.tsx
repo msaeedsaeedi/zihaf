@@ -13,12 +13,24 @@ export const Skip = () => (
   </a>
 );
 
-export function Header(p: { readonly modes: ReactNode; readonly icons?: ReactNode }) {
+export function Header(p: {
+  readonly modes: ReactNode;
+  readonly icons?: ReactNode;
+  readonly onHome?: () => void;
+}) {
   const { t, lang } = useTexts();
   const dark = useStore(theme, "light") === "dark";
   return (
     <header className="top">
-      <a className="brand" href="/">
+      <a
+        className="brand"
+        href="/"
+        onClick={(e) => {
+          if (!p.onHome || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          p.onHome();
+        }}
+      >
         <T k="site.name" />
       </a>
       {p.modes ? (
