@@ -81,15 +81,23 @@ describe("WP-WEB-07: routes", () => {
 });
 
 describe("FR-UI-03: install and activate", () => {
-  test("install fills this build's shell, from the network and not the HTTP cache", async () => {
+  test("install fills this build's shell: pages past the HTTP cache, hashed files from it", async () => {
     const { deps, stores } = setup();
-    const modes: (RequestCache | undefined)[] = [];
+    const modes = new Map<string, RequestCache>();
     const fetch = deps.fetch;
-    await install({ ...deps, fetch: (r) => (modes.push(r.cache), fetch(r)) }, BUILD);
+    await install(
+      { ...deps, fetch: (r) => (modes.set(new URL(r.url).pathname, r.cache), fetch(r)) },
+      BUILD,
+    );
     expect([...(stores.get(shellCache(BUILD))?.keys() ?? [])].sort()).toEqual(
       BUILD.precache.map((p) => `${ORIGIN}${p}`).sort(),
     );
-    expect(modes.every((m) => m === "reload")).toBe(true);
+    // The page has just loaded the scripts and fonts: they are not downloaded twice.
+    expect(Object.fromEntries(modes)).toEqual({
+      "/": "reload",
+      "/404.html": "reload",
+      "/assets/a.js": "default",
+    });
   });
 
   test("a redirected response is stored as a plain one, usable for a navigation", async () => {

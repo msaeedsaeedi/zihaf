@@ -55,6 +55,8 @@ export interface OfflineDeps {
   readonly fetchManifest: () => Promise<unknown>;
   /** The hashes the engine was loaded from, once it is ready. */
   readonly inUse: () => ArtefactHashes | null;
+  /** When the page first looks at the manifest. */
+  readonly first: (check: () => void) => void;
   readonly every: (fn: () => void, ms: number) => void;
   /** Called when another service worker takes control of the page. */
   readonly onControllerChange?: ((fn: () => void) => void) | undefined;
@@ -88,6 +90,9 @@ export function startOffline(deps: OfflineDeps): Offline {
 
   async function check(): Promise<void> {
     await reg?.update().catch(() => undefined);
+    await look();
+  }
+  async function look(): Promise<void> {
     let served: ArtefactHashes | null;
     try {
       served = manifestHashes(await deps.fetchManifest());
@@ -115,7 +120,8 @@ export function startOffline(deps: OfflineDeps): Offline {
       },
       () => undefined, // Without a service worker the site still works online.
     );
-  void check();
+  // The browser has just looked for a new service worker itself, with the page.
+  deps.first(() => void look());
   deps.every(() => void check(), CHECK_EVERY_MS);
   return { check, registration: () => reg };
 }
@@ -151,6 +157,23 @@ export function dataFirst(engine: Store<Status>, page: PageDeps): Promise<void> 
     });
     page.onLoad(() => look(true));
     page.after(done, DATA_FIRST_MS);
+  });
+}
+
+/**
+ * The page's first look at the manifest: once the engine has its data, when it
+ * is known which artefacts are in use, or once `free` settles without that.
+ */
+export function checkAfterData(
+  engine: Store<Status>,
+  free: Promise<void>,
+  check: () => void,
+): void {
+  engine.subscribe((s) => {
+    if (s.state === "ready") check();
+  });
+  void free.then(() => {
+    if (engine.value.state !== "ready") check();
   });
 }
 

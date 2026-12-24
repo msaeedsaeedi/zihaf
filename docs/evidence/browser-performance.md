@@ -8,10 +8,10 @@ Measured 2026-12-24 on the built site, in headless Chrome/152.0.7977.64 on AMD R
 
 | | Median ms | p95 ms | Max ms | Runs | Budget | Met |
 |---|--:|--:|--:|--:|---|---|
-| First visit to first result (BM-INT-02) | 1,876 | 1,908 | 1,908 | 5 | ≤2,500 (QR-05) | yes |
-| Repeat visit to first result (BM-INT-03) | 261 | 375 | 464 | 50 | ≤500 (QR-05) | yes |
-| Keystroke to a word's sounds, 12-couplet ghazal (BM-INT-01) | 43 | 133 | 244 | 89 | p95 ≤50 (QR-03) | **no** |
-| Enter to the misra's verdict, the same ghazal (BM-INT-01) | 139 | 220 | 315 | 20 | p95 ≤50 (QR-03) | **no** |
+| First visit to first result (BM-INT-02) | 1,907 | 1,996 | 1,996 | 5 | ≤2,500 (QR-05) | yes |
+| Repeat visit to first result (BM-INT-03) | 271 | 349 | 425 | 50 | ≤500 (QR-05) | yes |
+| Keystroke to a word's sounds, 12-couplet ghazal (BM-INT-01) | 37 | 89 | 124 | 94 | p95 ≤50 (QR-03) | **no** |
+| Enter to the misra's verdict, the same ghazal (BM-INT-01) | 115 | 145 | 186 | 20 | p95 ≤50 (QR-03) | **no** |
 
 The ghazal is `ghalib:37:110` from the development corpus (`data/corpus/ghalib.tsv`), 24 lines. A misra is judged when it is finished, not on every key (ADR-042), so two things are timed. Each round adds a word of one letter at a misra's end, on misras spread over the poem: a key that finishes or removes a word is timed to that word's sounds, and Enter to the verdict on the misra, which the added letter breaks, so its diagnosis is included.
 
@@ -25,4 +25,4 @@ The built site, as `apps/web/perf/sizes.ts` measures it; the build fails over a 
 | Lexicon artefact, brotli (BM-SIZ-02) | 377,358 | 1,200,000 (QR-06) | yes |
 | Fonts, WOFF2 (BM-SIZ-03) | 260,212 | 358,400 (QR-06) | yes |
 | Files deployed (BM-SIZ-04) | 174 | 400 (QR-15) | yes |
-| Every file a first visit can download (all but the 404 page; fonts load only when used), brotli | 1,244,313 | – | – |
+| Every file a first visit can download (all but the 404 page; fonts load only when used), brotli | 1,243,871 | – | – |

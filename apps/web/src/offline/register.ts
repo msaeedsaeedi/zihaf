@@ -4,23 +4,30 @@
 // cache files that change on every save. Nothing happens on import: the pages
 // are also rendered at build time, where there is no browser.
 import { engine } from "../engine/index.ts";
-import { dataFirst, type Offline, type Registration, startOffline, takeUpdate } from "./updates.ts";
+import {
+  checkAfterData,
+  dataFirst,
+  type Offline,
+  type Registration,
+  startOffline,
+  takeUpdate,
+} from "./updates.ts";
 
 let offline: Offline | null = null;
 
 /** Called once, by the script of each page. */
 export function startOfflineUse(): void {
-  const started = startOffline({
+  const free = dataFirst(engine.status, {
+    loaded: document.readyState === "complete",
+    onLoad: (fn) => addEventListener("load", fn, { once: true }),
+    after: (fn, ms) => void setTimeout(fn, ms),
+  });
+  offline = startOffline({
     register:
       import.meta.env.PROD && "serviceWorker" in navigator
         ? async () => {
             // One that is installed already has the site's files.
-            if (navigator.serviceWorker.controller === null)
-              await dataFirst(engine.status, {
-                loaded: document.readyState === "complete",
-                onLoad: (fn) => addEventListener("load", fn, { once: true }),
-                after: (fn, ms) => void setTimeout(fn, ms),
-              });
+            if (navigator.serviceWorker.controller === null) await free;
             return (await navigator.serviceWorker.register("/sw.js")) as Registration;
           }
         : undefined,
@@ -34,16 +41,10 @@ export function startOfflineUse(): void {
       const s = engine.status.value;
       return s.state === "ready" ? s.artefacts : null;
     },
+    first: (check) => checkAfterData(engine.status, free, check),
     every: (fn, ms) => void setInterval(fn, ms),
     onControllerChange: (fn) => navigator.serviceWorker?.addEventListener("controllerchange", fn),
   });
-
-  // Check again once the engine is ready: it may have loaded older artefacts
-  // (by its kept manifest) than the manifest the page saw on load.
-  engine.status.subscribe((s) => {
-    if (s.state === "ready") void started.check();
-  });
-  offline = started;
 }
 
 /** Applies the update the notice offers. */

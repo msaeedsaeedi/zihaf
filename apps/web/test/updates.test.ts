@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   CHECK_EVERY_MS,
+  checkAfterData,
   dataFirst,
   manifestHashes,
   newerArtefacts,
@@ -32,6 +33,7 @@ function deps(over: Partial<OfflineDeps> = {}) {
     controlled: () => true,
     fetchManifest: async () => manifest(A),
     inUse: () => A,
+    first: (check) => check(),
     every: (fn, ms) => {
       tick = fn;
       interval = ms;
@@ -191,6 +193,8 @@ describe("WP-WEB-07: a new service worker", () => {
     let controlled = false;
     startOffline(deps({ register: async () => reg.r, controlled: () => controlled }).d);
     await settle();
+    // The page's first check leaves the service worker to the browser.
+    expect(reg.updates()).toBe(0);
     reg.found();
     // A slow page: the claim comes first, then the event of the install.
     controlled = true;
@@ -368,5 +372,51 @@ describe("#146: on a first visit the engine's data goes ahead of the offline cop
     const done = page("ready");
     await settle();
     expect(done.open()).toBe(true);
+  });
+});
+
+describe("#145: one look at the manifest for a page load", () => {
+  async function checks(...states: Status["state"][]) {
+    const status = createStore<Status>({ state: "loading", loaded: 0, total: 0 });
+    let free = (): void => {};
+    let n = 0;
+    checkAfterData(status, new Promise((r) => (free = r)), () => {
+      n++;
+    });
+    await settle();
+    expect(n).toBe(0);
+    return {
+      n: () => n,
+      free: async () => {
+        free();
+        await settle();
+      },
+      go: async () => {
+        for (const state of states) status.value = { state } as Status;
+        await settle();
+      },
+    };
+  }
+
+  test("the engine is ready: once, not once before and once after", async () => {
+    const c = await checks("ready");
+    await c.go();
+    await c.free();
+    expect(c.n()).toBe(1);
+  });
+
+  test("the engine failed, or the page has none: once", async () => {
+    const c = await checks("failed");
+    await c.go();
+    await c.free();
+    expect(c.n()).toBe(1);
+  });
+
+  test("an engine that is ready only after the wait ended is looked at again", async () => {
+    const c = await checks("ready");
+    await c.free();
+    expect(c.n()).toBe(1);
+    await c.go();
+    expect(c.n()).toBe(2);
   });
 });

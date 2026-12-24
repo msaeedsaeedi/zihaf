@@ -41,13 +41,15 @@ const plain = (res: Response): Response =>
     : res;
 
 /**
- * Fills this build's cache, bypassing the HTTP cache. Any failure fails the
+ * Fills this build's cache. Pages bypass the HTTP cache; a hashed file is the
+ * same wherever it comes from, and the page has often just loaded it. Any failure fails the
  * install, so a half-filled shell never takes over from a whole one.
  */
 export async function install(deps: SwDeps, build: ShellBuild): Promise<void> {
   const responses = await Promise.all(
     build.precache.map(async (path) => {
-      const res = await deps.fetch(new Request(new URL(path, deps.origin), { cache: "reload" }));
+      const cache = path.startsWith("/assets/") ? "default" : "reload";
+      const res = await deps.fetch(new Request(new URL(path, deps.origin), { cache }));
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
       return [path, res] as const;
     }),

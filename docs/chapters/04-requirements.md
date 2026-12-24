@@ -60,7 +60,7 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-05 | First and repeat visit | First scan ≤2.5 s (first visit), ≤0.5 s (repeat) | BM-INT-02/03 |
 | QR-06 | Download size (brotli) | Engine ≤60 KB; lexicon ≤1.2 MB; Urdu fonts ≤350 KB | BM-SIZ-01..03 |
 | QR-07 | Same input and versions, any runtime | Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers | Cross-runtime run |
-| QR-08 | Network lost after first visit | Taqti, islah and metre pages work | Offline test |
+| QR-08 | Network lost after first visit | Taqti and islah work, and each metre page that was opened | Offline test |
 | QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review |
 | QR-10 | Privacy of poems | No poem text leaves the device except in a consented report; no IP addresses stored | Review, network test |
 | QR-11 | Accessibility | WCAG 2.2 AA; full keyboard operation | axe, manual audit |
