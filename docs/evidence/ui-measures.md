@@ -8,13 +8,13 @@ Measured 2026-12-24 on the built site, in headless Chrome/152.0.7977.64, in Urdu
 |---|--:|--:|--:|
 | Result changes while a misra of 24 characters is typed | 0 | 0 | 0 |
 | Result changes after the pause | 1 | 1 | 1 |
-| Layout shift while typing | 0.0164 | 0.0000 | 0.0000 |
-| Top of the first misra, px | 167 | 167 | 242 |
+| Layout shift while typing | 0.0000 | 0.0000 | 0.0000 |
+| Top of the first misra, px | 194 | 194 | 242 |
 | Tab stops before the first misra, empty page | 8 | 8 | 8 |
-| Tab stops before the first misra, a sher | 9 | 9 | 9 |
+| Tab stops before the first misra, a sher | 10 | 10 | 10 |
 | Ghalib misras that need a second row, of 2371 | 10 | 0 | 0 |
-| Controls under 24 px, a sher | 0 of 35 | 0 of 35 | 0 of 35 |
-| Controls under 44 px, a sher | 24 of 35 | 24 of 35 | 18 of 35 |
+| Controls under 24 px, a sher | 0 of 39 | 0 of 39 | 0 of 39 |
+| Controls under 44 px, a sher | 27 of 39 | 27 of 39 | 21 of 39 |
 | Page wider than the screen, px | 0 | 0 | 0 |
 | Live regions | 5 | 5 | 5 |
 | axe violations, WCAG 2.2 A and AA | 0 | 0 | 0 |

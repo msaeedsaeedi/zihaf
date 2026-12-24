@@ -116,6 +116,11 @@ export function Writing() {
     setMode((m) => m ?? (load(MODE) === "check" ? "check" : "live"));
     // Only when the verse is restored, not each time it is emptied.
   }, [restored]);
+  // The start screen was hidden for a verse that turned out empty or damaged,
+  // or a link that names no mode.
+  useEffect(() => {
+    if (restored && empty && mode === null) delete document.documentElement.dataset["begun"];
+  }, [restored, empty, mode]);
   const { setPin } = editor;
   useEffect(() => {
     if (!restored || cat.metres.size === 0) return;

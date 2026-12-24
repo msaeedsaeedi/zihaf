@@ -8,10 +8,10 @@ Measured 2026-12-24 on the built site, in headless Chrome/152.0.7977.64 on AMD R
 
 | | Median ms | p95 ms | Max ms | Runs | Budget | Met |
 |---|--:|--:|--:|--:|---|---|
-| First visit to first result (BM-INT-02) | 2,550 | 2,582 | 2,582 | 5 | ≤2,500 (QR-05) | **no** |
-| Repeat visit to first result (BM-INT-03) | 787 | 885 | 970 | 50 | ≤500 (QR-05) | **no** |
-| Keystroke to a word's sounds, 12-couplet ghazal (BM-INT-01) | 100 | 183 | 259 | 84 | p95 ≤50 (QR-03) | **no** |
-| Enter to the misra's verdict, the same ghazal (BM-INT-01) | 240 | 295 | 346 | 20 | p95 ≤50 (QR-03) | **no** |
+| First visit to first result (BM-INT-02) | 2,433 | 2,488 | 2,488 | 5 | ≤2,500 (QR-05) | yes |
+| Repeat visit to first result (BM-INT-03) | 692 | 900 | 984 | 50 | ≤500 (QR-05) | **no** |
+| Keystroke to a word's sounds, 12-couplet ghazal (BM-INT-01) | 56 | 156 | 219 | 81 | p95 ≤50 (QR-03) | **no** |
+| Enter to the misra's verdict, the same ghazal (BM-INT-01) | 163 | 234 | 298 | 20 | p95 ≤50 (QR-03) | **no** |
 
 The ghazal is `ghalib:37:110` from the development corpus (`data/corpus/ghalib.tsv`), 24 lines. A misra is judged when it is finished, not on every key (ADR-042), so two things are timed. Each round adds a word of one letter at a misra's end, on misras spread over the poem: a key that finishes or removes a word is timed to that word's sounds, and Enter to the verdict on the misra, which the added letter breaks, so its diagnosis is included.
 
@@ -21,8 +21,8 @@ The built site, as `apps/web/perf/sizes.ts` measures it; the build fails over a 
 
 | | Bytes | Budget | Met |
 |---|--:|--:|---|
-| Engine worker script, brotli; the page's host chunk not counted (BM-SIZ-01) | 30,789 | 60,000 (QR-06) | yes |
+| Engine worker script, brotli; the page's host chunk not counted (BM-SIZ-01) | 30,967 | 60,000 (QR-06) | yes |
 | Lexicon artefact, brotli (BM-SIZ-02) | 377,358 | 1,200,000 (QR-06) | yes |
 | Fonts, WOFF2 (BM-SIZ-03) | 260,212 | 358,400 (QR-06) | yes |
 | Files deployed (BM-SIZ-04) | 174 | 400 (QR-15) | yes |
-| Every file a first visit can download (all but the 404 page; fonts load only when used), brotli | 1,229,813 | – | – |
+| Every file a first visit can download (all but the 404 page; fonts load only when used), brotli | 1,221,215 | – | – |
