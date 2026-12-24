@@ -130,6 +130,8 @@ export interface UpdateDeps {
  * Reloads into the new version. The saved pages are served first (ADR-044), so
  * a reload while the new version still installs would bring the old one back:
  * it is looked for and waited for, takes over, and only then the page reloads.
+ * If none is found, as when the edge still answers with the old one (#166), it
+ * is a plain reload, and the notice comes back at a later check.
  */
 export async function takeUpdate(reg: Registration | null, deps: UpdateDeps): Promise<void> {
   if (reg && !reg.waiting && !reg.installing) await reg.update().catch(() => undefined);
