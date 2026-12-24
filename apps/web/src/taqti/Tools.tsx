@@ -6,21 +6,30 @@ import { Menu } from "@base-ui/react/menu";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Switch } from "@base-ui/react/switch";
-import { ArrowElbowDownLeft, Backspace, DotsThree, X } from "@phosphor-icons/react";
-import { useState } from "react";
+import {
+  ArrowElbowDownLeft,
+  ArrowUUpRight,
+  Backspace,
+  DotsThree,
+  Keyboard,
+  Trash,
+  X,
+} from "@phosphor-icons/react";
+import { memo, type RefObject, useState } from "react";
 import type { MessageKey } from "../i18n/messages.ts";
 import { setNotation, useNotation, useTexts } from "../prefs.ts";
 import { glyph, IconBtn, Tip } from "../ui/controls.tsx";
+import { Toolbar } from "../ui/Toolbar.tsx";
 import { KEY_ROWS, KEYMAP } from "./keyboard.ts";
 import { DIACRITICS, type Notation } from "./model.ts";
 
-export interface MenuTool {
+interface MenuTool {
   readonly name: MessageKey;
   readonly className: string;
   readonly disabled?: boolean;
   readonly onClick: () => void;
 }
-export function ToolMenu({ tools }: { readonly tools: readonly MenuTool[] }) {
+function ToolMenu({ tools }: { readonly tools: readonly MenuTool[] }) {
   const { t } = useTexts();
   return (
     <Menu.Root modal={false}>
@@ -48,6 +57,63 @@ export function ToolMenu({ tools }: { readonly tools: readonly MenuTool[] }) {
     </Menu.Root>
   );
 }
+
+interface ToolActs {
+  onKeys(): void;
+  onUndo(): void;
+  onRedo(): void;
+  onClear(): void;
+  onSigns(): void;
+}
+interface WritingToolsProps {
+  /** The keyboard on screen is open. */
+  readonly keys: boolean;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly canClear: boolean;
+  readonly acts: RefObject<ToolActs>;
+}
+/** The tools beside the bahr. Drawn again only for new props (#144). */
+export const WritingTools = memo(function WritingTools(p: WritingToolsProps) {
+  const { t } = useTexts();
+  const { keys, acts } = p;
+  return (
+    <Toolbar label={t("tools.label")}>
+      <IconBtn
+        icon={<Keyboard weight={keys ? "fill" : "regular"} />}
+        className={`keys-btn${keys ? " in" : ""}`}
+        label={t("tools.keyboard")}
+        aria-expanded={keys}
+        onClick={() => acts.current.onKeys()}
+      />
+      <IconBtn
+        icon={<ArrowUUpRight className="flip" />}
+        className="undo"
+        label={t("tools.undo")}
+        disabled={!p.canUndo}
+        onClick={() => acts.current.onUndo()}
+      />
+      <IconBtn
+        icon={<Trash />}
+        className="clear"
+        label={t("tools.clear")}
+        disabled={!p.canClear}
+        onClick={() => acts.current.onClear()}
+      />
+      <ToolMenu
+        tools={[
+          {
+            name: "tools.redo",
+            className: "redo",
+            disabled: !p.canRedo,
+            onClick: () => acts.current.onRedo(),
+          },
+          { name: "tools.key", className: "key-btn", onClick: () => acts.current.onSigns() },
+        ]}
+      />
+    </Toolbar>
+  );
+});
 
 /** Keeps the caret in the misra being written. */
 const keepFocus = (e: { preventDefault: () => void }): void => e.preventDefault();

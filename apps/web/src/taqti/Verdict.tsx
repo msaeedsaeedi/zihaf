@@ -18,7 +18,7 @@ import { Btn, byKeyboard, Digits } from "../ui/controls.tsx";
 import { breakText } from "./faults.ts";
 import { type Catalogue, type Note, otherBahrs, type View } from "./view.ts";
 
-type Kind = View["level"] | "ok";
+export type Kind = View["level"] | "ok";
 export const kindOf = (view: View | undefined, ok: boolean): Kind =>
   view === undefined ? "pending" : ok ? "ok" : view.level;
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // What every page has: the header, the footer and the update notice.
 import { Moon, Sun, Translate } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { T } from "../i18n/T.tsx";
 import { setLanguage, setTheme, theme, useTexts } from "../prefs.ts";
 import { useStore } from "../store.ts";
@@ -13,7 +13,8 @@ export const Skip = () => (
   </a>
 );
 
-export function Header(p: {
+/** Drawn again only for new props: the writing page is drawn at every key (#144). */
+export const Header = memo(function Header(p: {
   readonly modes: ReactNode;
   readonly icons?: ReactNode;
   readonly onHome?: () => void;
@@ -56,7 +57,7 @@ export function Header(p: {
       </div>
     </header>
   );
-}
+});
 
 /** The header of a page of its own: the modes are links to the writing page. */
 export const PageHeader = () => (

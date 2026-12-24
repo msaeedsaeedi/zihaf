@@ -2,6 +2,7 @@
 // One misra: its text, its taqti under it and what is said of it. The rows
 // keep their place from the first letter on, so a result moves nothing.
 import { X } from "@phosphor-icons/react";
+import type { LineResult } from "@zihaf/engine";
 import { memo, type RefObject, useLayoutEffect, useRef } from "react";
 import { formatNumber } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
@@ -18,6 +19,8 @@ export type Spot = "report" | number;
 /** What a misra can ask for: the latest functions, in a box that stays the same. */
 export interface Acts {
   readonly editor: Editor;
+  /** Has the engine start on a misra's finished words. */
+  hear(text: string): void;
   open(id: number, spot: Spot): void;
   remove(id: number): void;
 }
@@ -81,24 +84,10 @@ export const Misra = memo(function Misra(p: Props) {
   useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;
+    // Not `field-sizing`: it leaves out the letters that reach past their line.
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [p.text, p.width, p.size, line]);
-  const verdict = useVerdict(current, ok, p.inFree);
-  const status = current && (
-    <Status
-      id={id}
-      view={current}
-      ok={ok}
-      inFree={p.inFree}
-      cat={p.cat}
-      onReport={() => acts.current.open(id, "report")}
-      onPin={(metre) => acts.current.editor.setPin(metre)}
-      onText={(to) => acts.current.editor.write(id, to, to.length)}
-      onAccept={() => acts.current.editor.accept(text)}
-      onDelete={() => acts.current.remove(id)}
-    />
-  );
   return (
     <li className={`misra${p.first ? " first" : ""}`} data-heard={p.heard ?? undefined}>
       <span className="nth" aria-hidden="true">
@@ -118,7 +107,11 @@ export const Misra = memo(function Misra(p: Props) {
         value={p.text}
         placeholder={p.placeholder}
         aria-label={`${t("misra.label")} ${formatNumber(p.n, lang)}`}
-        onChange={(e) => acts.current.editor.write(id, e.target.value.replace(/\n/g, " "))}
+        onChange={(e) => {
+          const to = e.target.value.replace(/\n/g, " ");
+          acts.current.hear(to);
+          acts.current.editor.write(id, to);
+        }}
         onKeyDown={(e) => acts.current.editor.onKeyDown(id, e)}
         onPaste={(e) => acts.current.editor.onPaste(id, e)}
         onFocus={() => {
@@ -142,53 +135,100 @@ export const Misra = memo(function Misra(p: Props) {
           </button>
         </Tip>
       )}
-      {lone ? (
-        <LoneWord word={lone} />
-      ) : (
-        (taqti || text !== "") && (
-          <>
-            {taqti && taqti.cols.length > 0 ? (
-              <Rack
-                id={id}
-                taqti={taqti}
-                result={current?.result ?? null}
-                width={p.width}
-                ok={ok || !current}
-                open={p.open}
-                chosen={current?.chosen}
-                said={current && !ok ? wordTexts(current, t, lang) : NOTHING}
-                doubts={current?.doubts}
-                bahr={
-                  current ? (
-                    <BahrName
-                      view={current}
-                      cat={p.cat}
-                      onPin={(metre) => acts.current.editor.setPin(metre)}
-                    />
-                  ) : (
-                    t("row.bahr")
-                  )
-                }
-                status={status}
-                onWord={(x, word) => acts.current.open(x, word)}
-              />
-            ) : current && current.level !== "pending" ? (
-              // Nothing to lay out: the verdict alone, in words.
-              <div className="unlaid">
-                {status}
-                <span aria-hidden="true">{verdict}</span>
-              </div>
-            ) : (
-              // Its place, while the engine loads.
-              <div className="rack hold" />
-            )}
-            {/* Said to a screen reader as it comes; the eye has the sign and the red word. */}
-            <p className="verdict vh" role="status" data-result={verdict === "" ? undefined : text}>
-              {verdict}
-            </p>
-          </>
-        )
-      )}
+      <Under
+        id={id}
+        view={current}
+        taqti={taqti}
+        written={text !== ""}
+        ok={ok}
+        inFree={p.inFree}
+        lone={lone}
+        cat={p.cat}
+        width={p.width}
+        open={p.open}
+        acts={acts}
+      />
     </li>
+  );
+});
+
+interface UnderProps extends Pick<Props, "id" | "inFree" | "cat" | "width" | "open" | "acts"> {
+  /** What is known of the misra as it stands. */
+  readonly view: View | undefined;
+  readonly taqti: Taqti | null;
+  readonly written: boolean;
+  readonly ok: boolean;
+  readonly lone: LineResult["words"][number] | undefined;
+}
+/**
+ * The taqti and the verdict: apart from the misra's text and number, so a
+ * letter, or a misra put in above, does not draw them again (#144).
+ */
+const Under = memo(function Under(p: UnderProps) {
+  const { t, lang } = useTexts();
+  const { id, view: current, taqti, ok, lone, acts } = p;
+  const verdict = useVerdict(current, ok, p.inFree);
+  const status = current && (
+    <Status
+      id={id}
+      view={current}
+      ok={ok}
+      inFree={p.inFree}
+      cat={p.cat}
+      onReport={() => acts.current.open(id, "report")}
+      onPin={(metre) => acts.current.editor.setPin(metre)}
+      onText={(to) => acts.current.editor.write(id, to, to.length)}
+      onAccept={() => acts.current.editor.accept(current.text)}
+      onDelete={() => acts.current.remove(id)}
+    />
+  );
+  if (lone) return <LoneWord word={lone} />;
+  if (!taqti && !p.written) return null;
+  return (
+    <>
+      {taqti && taqti.cols.length > 0 ? (
+        <Rack
+          id={id}
+          taqti={taqti}
+          result={current?.result ?? null}
+          width={p.width}
+          ok={ok || !current}
+          open={p.open}
+          chosen={current?.chosen}
+          said={current && !ok ? wordTexts(current, t, lang) : NOTHING}
+          doubts={current?.doubts}
+          bahr={
+            current ? (
+              <BahrName
+                view={current}
+                cat={p.cat}
+                onPin={(metre) => acts.current.editor.setPin(metre)}
+              />
+            ) : (
+              t("row.bahr")
+            )
+          }
+          status={status}
+          onWord={(x, word) => acts.current.open(x, word)}
+        />
+      ) : current && current.level !== "pending" ? (
+        // Nothing to lay out: the verdict alone, in words.
+        <div className="unlaid">
+          {status}
+          <span aria-hidden="true">{verdict}</span>
+        </div>
+      ) : (
+        // Its place, while the engine loads.
+        <div className="rack hold" />
+      )}
+      {/* Said to a screen reader as it comes; the eye has the sign and the red word. */}
+      <p
+        className="verdict vh"
+        role="status"
+        data-result={verdict === "" ? undefined : current?.text}
+      >
+        {verdict}
+      </p>
+    </>
   );
 });

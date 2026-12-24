@@ -9,6 +9,8 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type RefObject,
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -18,23 +20,25 @@ import {
 import { formatNumber } from "../i18n/messages.ts";
 import { usePhone, useTexts } from "../prefs.ts";
 import { byKeyboard } from "../ui/controls.tsx";
-import { kindOf, Sign } from "./Verdict.tsx";
-import type { View } from "./view.ts";
+import { type Kind, Sign } from "./Verdict.tsx";
 
 export interface RailLine {
   readonly id: number;
   readonly n: number;
-  readonly text: string;
-  readonly view: View | undefined;
-  readonly accepted: boolean;
+  readonly kind: Kind;
+}
+interface RailActs {
+  /** `focus` is false for a finger: a phone's keyboard must not come up. */
+  onGo(id: number, focus: boolean): void;
+  /** A misra's text as it is now: the list alone shows it, when it opens. */
+  textOf(id: number): string;
 }
 interface Props {
   readonly lines: readonly RailLine[];
   /** The poem in one sentence, for the name and the head of the list. */
   readonly summary: string;
-  /** `focus` is false for a finger: a phone's keyboard must not come up. */
-  readonly onGo: (id: number, focus: boolean) => void;
-  readonly fieldOf: (id: number) => HTMLElement | undefined;
+  readonly acts: RefObject<RailActs>;
+  readonly fields: RefObject<ReadonlyMap<number, HTMLElement>>;
 }
 
 /** Index of the place in `places` nearest to `at`; -1 for none. */
@@ -57,7 +61,8 @@ const NEAR = [1, 0.55, 0.2];
 /** A finger that moves less than this has pressed, not drawn. */
 const DRAWN = 8;
 
-export function Rail({ lines, summary, onGo, fieldOf }: Props) {
+/** Drawn again only for new props: not at every key (#144). */
+export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) {
   const { t, lang } = useTexts();
   const phone = usePhone();
   const [open, setOpen] = useState(false);
@@ -79,14 +84,14 @@ export function Rail({ lines, summary, onGo, fieldOf }: Props) {
       const inSight = (r: DOMRect): boolean => r.bottom > 0 && r.top < innerHeight;
       // The misra being written, if it can be seen; else the one in the middle,
       // or the first or last at an end of the page, which never get there.
-      const written = lines.findIndex((l) => fieldOf(l.id) === document.activeElement);
-      const field = fieldOf(lines[written]?.id ?? -1);
+      const written = lines.findIndex((l) => fields.current.get(l.id) === document.activeElement);
+      const field = fields.current.get(lines[written]?.id ?? -1);
       if (field && inSight(field.getBoundingClientRect())) return setNow(written);
       if (scrollY < 8) return setNow(0);
       if (scrollY + innerHeight > document.documentElement.scrollHeight - 8)
         return setNow(lines.length - 1);
       const middles = lines.map((l) => {
-        const r = fieldOf(l.id)?.closest("li")?.getBoundingClientRect();
+        const r = fields.current.get(l.id)?.closest("li")?.getBoundingClientRect();
         return r ? r.top + r.height / 2 : Infinity;
       });
       // The middle of what the bar and the keyboard leave, where a misra is taken to.
@@ -158,7 +163,7 @@ export function Rail({ lines, summary, onGo, fieldOf }: Props) {
     const line = lines[i];
     if (!line) return;
     gone.current = true;
-    onGo(line.id, focus);
+    acts.current.onGo(line.id, focus);
   };
   const change = (next: boolean): void => {
     setOpen(next);
@@ -225,7 +230,7 @@ export function Rail({ lines, summary, onGo, fieldOf }: Props) {
         {lines.map((l, i) => (
           <i
             key={l.id}
-            className={`${kindOf(l.view, l.accepted)}${i === now ? " now" : ""}`}
+            className={`${l.kind}${i === now ? " now" : ""}`}
             style={
               { "--near": at === null ? 0 : (NEAR[Math.abs(i - centre)] ?? 0) } as CSSProperties
             }
@@ -261,10 +266,10 @@ export function Rail({ lines, summary, onGo, fieldOf }: Props) {
                     }}
                     onClick={() => go(i, pointer.current === "mouse")}
                   >
-                    <Sign kind={kindOf(l.view, l.accepted)} />
+                    <Sign kind={l.kind} />
                     <span className="num">{formatNumber(l.n, lang)}</span>
                     <span className="words" lang="ur" dir="rtl">
-                      {l.text}
+                      {acts.current.textOf(l.id)}
                     </span>
                   </Popover.Close>
                 </li>
@@ -275,4 +280,4 @@ export function Rail({ lines, summary, onGo, fieldOf }: Props) {
       </Popover.Portal>
     </Popover.Root>
   );
-}
+});
