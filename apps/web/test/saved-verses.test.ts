@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// The verses put away on the start screen (#142): nothing written is lost, and
-// a damaged store is dropped, not shown.
+// The verses put away on the start screen (#142): the newest twenty are kept,
+// and a damaged store is dropped, not shown.
 import { describe, expect, test } from "bun:test";
 import { putAway, type Saved, savedVerses } from "../src/taqti/useEditor.ts";
 
@@ -20,11 +20,11 @@ describe("#142: earlier work", () => {
     expect(putAway([a], verse("", "  "))).toEqual([a]);
   });
 
-  test("eight are kept, the oldest goes", () => {
+  test("twenty are kept, the oldest goes", () => {
     let all: Saved[] = [];
-    for (let i = 0; i < 9; i++) all = putAway(all, verse(`مصرع ${i}`));
-    expect(all).toHaveLength(8);
-    expect(all[0]).toEqual(verse("مصرع 8"));
+    for (let i = 0; i < 21; i++) all = putAway(all, verse(`مصرع ${i}`));
+    expect(all).toHaveLength(20);
+    expect(all[0]).toEqual(verse("مصرع 20"));
     expect(all.at(-1)).toEqual(verse("مصرع 1"));
   });
 

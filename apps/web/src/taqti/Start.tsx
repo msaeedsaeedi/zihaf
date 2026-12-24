@@ -47,7 +47,7 @@ function Earlier({ recent, onOpen, onForget }: Pick<Props, "recent" | "onOpen" |
         {recent.map((s) => {
           const lines = s.lines.filter((l) => l.trim() !== "");
           return (
-            <li key={lines.join("\n")}>
+            <li key={s.lines.join("\n")}>
               <button type="button" onClick={() => onOpen(s)}>
                 <span lang="ur" dir="rtl">
                   {lines[0]}

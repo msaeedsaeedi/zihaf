@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { load, save } from "../storage.ts";
+import { load, save, session } from "../storage.ts";
 import { phonetic } from "./keyboard.ts";
 import {
   clearDoc,
@@ -35,7 +35,9 @@ const DRAFT = "zihaf.draft";
 const PIN = "zihaf.pin";
 const ACCEPTED = "zihaf.accepted";
 const RECENT = "zihaf.recent";
-const MAX_RECENT = 8;
+/** This tab's own verse, so another tab's does not come back in its place. */
+const OWN = "zihaf.verse";
+const MAX_RECENT = 20;
 /** No key for this long and the misra is taken as finished. */
 export const REST_MS = 1000;
 
@@ -84,6 +86,14 @@ export function savedVerses(stored: string | null): Saved[] {
   }
 }
 
+const asSaved = (v: Verse): Saved => ({ lines: v.lines, pin: v.pin, accepted: [...v.accepted] });
+/** `known` where storage has none, or is blocked. */
+const storedRecent = (known: readonly Saved[]): readonly Saved[] => {
+  const stored = load(RECENT);
+  return stored === null ? known : savedVerses(stored);
+};
+const same = (a: Saved, b: Saved): boolean => a.lines.join("\n") === b.lines.join("\n");
+
 /** A stored list of texts, or nothing if it is damaged. */
 export function texts(stored: string | null): string[] {
   try {
@@ -122,12 +132,17 @@ export function useEditor(phoneticOn: boolean) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
-    const lines = texts(load(DRAFT));
+    const [own] = savedVerses(session.load(OWN));
+    const was = own ?? {
+      lines: texts(load(DRAFT)),
+      pin: load(PIN),
+      accepted: texts(load(ACCEPTED)),
+    };
     setVerse((v) => ({
       ...v,
-      ...editDoc(v, lines),
-      pin: load(PIN),
-      accepted: new Set(texts(load(ACCEPTED))),
+      ...editDoc(v, was.lines),
+      pin: was.pin,
+      accepted: new Set(was.accepted),
     }));
     setRecent(savedVerses(load(RECENT)));
     setRestored(true);
@@ -136,12 +151,27 @@ export function useEditor(phoneticOn: boolean) {
   useEffect(() => {
     if (!restored) return;
     save(DRAFT, JSON.stringify(verse.lines));
+    session.save(OWN, isBlank(verse.lines) ? null : JSON.stringify([asSaved(verse)]));
     save(PIN, verse.pin);
     save(ACCEPTED, verse.accepted.size === 0 ? null : JSON.stringify([...verse.accepted]));
   }, [verse, restored]);
+  /** Changes the verses put away, from what is stored now: another tab may have added one. */
+  function changeRecent(change: (all: readonly Saved[]) => readonly Saved[]): void {
+    const next = change(storedRecent(recent));
+    setRecent(next);
+    save(RECENT, next.length === 0 ? null : JSON.stringify(next));
+  }
+  // The tab closes: a verse that another tab has written over is put away.
   useEffect(() => {
-    if (restored) save(RECENT, recent.length === 0 ? null : JSON.stringify(recent));
-  }, [recent, restored]);
+    if (!restored) return undefined;
+    const keep = (): void => {
+      if (load(DRAFT) === JSON.stringify(verse.lines)) return;
+      const next = putAway(storedRecent([]), asSaved(verse));
+      if (next.length > 0) save(RECENT, JSON.stringify(next));
+    };
+    addEventListener("pagehide", keep);
+    return () => removeEventListener("pagehide", keep);
+  }, [verse, restored]);
 
   useLayoutEffect(() => {
     const next = focusNext.current;
@@ -177,7 +207,10 @@ export function useEditor(phoneticOn: boolean) {
   /** Goes to a verse from the history, with the caret at the end of the first misra it changes. */
   function goBack(to: Verse): void {
     const at = to.lines.findIndex((l, i) => l !== verse.lines[i]);
-    if (at >= 0) focusOn(to.ids[at] ?? 0, (to.lines[at] ?? "").length);
+    // Lines were only added at the end: the last one left.
+    const line = at < 0 ? to.lines.length - 1 : at;
+    if (to.lines.length !== verse.lines.length || at >= 0)
+      focusOn(to.ids[line] ?? 0, (to.lines[line] ?? "").length);
     setVerse(to);
     rest();
   }
@@ -290,7 +323,8 @@ export function useEditor(phoneticOn: boolean) {
 
   /** Where the misra last written in is, and its selection. */
   function caret() {
-    const at = Math.max(0, verse.ids.indexOf(here));
+    const found = verse.ids.indexOf(here);
+    const at = found < 0 ? verse.lines.length - 1 : found;
     const id = verse.ids[at] ?? 0;
     const text = verse.lines[at] ?? "";
     const el = fields.current.get(id);
@@ -328,9 +362,14 @@ export function useEditor(phoneticOn: boolean) {
   }
 
   /** Puts the verse away and opens `next`, or an empty one, with no undo into the last. */
-  function swap(next: Saved | null, others: readonly Saved[]): void {
-    const { lines, pin, accepted } = verse;
-    setRecent(putAway(others, { lines, pin, accepted: [...accepted] }));
+  function swap(next: Saved | null, draft: string | null = null): void {
+    changeRecent((all) => {
+      const others = next ? all.filter((s) => !same(s, next)) : all;
+      const kept = putAway(others, asSaved(verse));
+      return draft === null
+        ? kept
+        : putAway(kept, { lines: misras(draft), pin: verse.pin, accepted: [] });
+    });
     const clear = { ...EMPTY, ...clearDoc(verse) };
     setVerse(
       next
@@ -368,19 +407,12 @@ export function useEditor(phoneticOn: boolean) {
     erase,
     addLine,
     recent,
-    /** `draft` is a text not yet checked, which is then what is kept. */
-    putAway: (draft: string | null) =>
-      draft === null || draft.trim() === ""
-        ? swap(null, recent)
-        : swap(null, putAway(recent, { lines: misras(draft), pin: verse.pin, accepted: [] })),
-    takeUp: (saved: Saved) =>
-      swap(
-        saved,
-        recent.filter((s) => s !== saved),
-      ),
-    forget: (saved: Saved) => setRecent(recent.filter((s) => s !== saved)),
+    /** `draft` is a text not yet checked, kept beside the verse. */
+    putAway: (draft: string | null) => swap(null, draft),
+    takeUp: (saved: Saved) => swap(saved),
+    forget: (saved: Saved) => changeRecent((all) => all.filter((s) => !same(s, saved))),
     /** Undoes `forget`. */
-    keep: (saved: Saved) => setRecent((all) => putAway(all, saved)),
+    keep: (saved: Saved) => changeRecent((all) => putAway(all, saved)),
     setPin: (pin: string | null) => become({ ...verse, pin }, null),
     choose: (text: string, word: number, reading: number | null) =>
       become({ ...verse, fixes: setFix(verse.fixes, text, word, reading) }, null),

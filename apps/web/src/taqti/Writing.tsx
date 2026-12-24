@@ -32,12 +32,13 @@ import { Picker } from "./Picker.tsx";
 import { type Mode, MODES, Start } from "./Start.tsx";
 import { Rail } from "./Rail.tsx";
 import { Key, Keys, ToolMenu } from "./Tools.tsx";
-import { isBlank, useEditor } from "./useEditor.ts";
+import { isBlank, misras, useEditor } from "./useEditor.ts";
 import { useTaqti } from "./useTaqti.ts";
 import { verseSize } from "./verse-size.ts";
 import { numbers, summary } from "./view.ts";
 
 const KEYBOARD = "zihaf.keyboard";
+const UNCHECKED = "zihaf.unchecked";
 
 const useOnline = (): boolean =>
   useSyncExternalStore(
@@ -110,7 +111,7 @@ export function Writing() {
     // waits on the start screen.
     const [next] = MODES.filter((m) => m === asks.current);
     if (next === undefined) return goHome();
-    if (next === "check" && empty) setDraft("");
+    if (next === "check") setDraft(session.load(UNCHECKED) ?? (empty ? "" : null));
     setMode(next);
     // Only when the verse is restored, not each time it is emptied.
   }, [restored]);
@@ -140,6 +141,18 @@ export function Writing() {
     const pin = link === null ? known : pinAfterLink(link, known, cat.metres);
     if (pin !== verse.pin) setPin(pin);
   }, [restored, cat]);
+
+  // A text not yet checked is kept too: for this tab, and with the earlier
+  // work once the page is left.
+  const { keep } = editor;
+  useEffect(() => {
+    if (!restored) return undefined;
+    session.save(UNCHECKED, draft === null || draft.trim() === "" ? null : draft);
+    if (draft === null || draft.trim() === "") return undefined;
+    const put = (): void => keep({ lines: misras(draft), pin: null, accepted: [] });
+    addEventListener("pagehide", put);
+    return () => removeEventListener("pagehide", put);
+  }, [restored, draft]);
 
   const box = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(640);
@@ -203,6 +216,8 @@ export function Writing() {
   function goHome(): void {
     setPanel(null);
     setKeys(false);
+    // Its Undo is for the verse that was here.
+    toast.dismiss();
     setDraft(null);
     setMode(null);
     editor.putAway(draft);
@@ -408,8 +423,8 @@ export function Writing() {
               aria-expanded={keys}
               onClick={() => {
                 setKeys(!keys);
-                if (!drafting && !keys) editor.mark("");
-                else if (drafting) draftField.current?.focus();
+                if (drafting) draftField.current?.focus();
+                else editor.fields.current.get(here)?.focus();
               }}
             />
             <IconBtn
@@ -451,9 +466,13 @@ export function Writing() {
             {said()}
             {!online && ready && <span>{t("home.offline")}</span>}
           </p>
-          {!drafting && rail.length > 1 && (
-            <Rail lines={rail} summary={inAll} onGo={(id) => editor.go(id)} />
-          )}
+          {!drafting &&
+            (rail.length > 1 ? (
+              <Rail lines={rail} summary={inAll} onGo={(id) => editor.go(id)} />
+            ) : (
+              // Its place in the bar of a phone, so nothing moves when it comes.
+              <span className="rail" />
+            ))}
           <p className="vh" role="status">
             {inAll}
           </p>
@@ -548,7 +567,8 @@ export function Writing() {
             })}
           </ol>
         )}
-        {mode !== null && !drafting && !empty && (
+        {/* Under a finished misra only: it must not move while one is written. */}
+        {mode !== null && !drafting && typing === null && verse.lines.at(-1)?.trim() !== "" && (
           <button type="button" className="add" onClick={editor.addLine}>
             {t("misra.add")}
           </button>
