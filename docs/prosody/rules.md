@@ -861,13 +861,13 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (parity); improved-profile conditions proposed |
+| Status | legacy-only (parity); improved: the consonant و confirmed, its cost provisional; other conditions proposed |
 | Profiles | both |
-| Source | `Scansion.cs:3840–3862`. Handbook §3.2: on ی, usually ī becomes a consonant (شوخیِ *sho-xi-ye* `=-x`), and "in these rather rare cases" stays long (ساقیِ ازل *saa-qii-e* `==-`). On silent ہ, its exercise notes (ghazal 17, verse 5) scan صدمۂ یک as *sad-ma-he yak*, `=-x`. |
+| Source | `Scansion.cs:3840–3862`. Handbook §3.2: on و, usually a syllable of its own (کوئے *kū-e*), but sometimes و is a consonant (جو, *ja-ve*); on ی, usually ī becomes a consonant (شوخیِ *sho-xi-ye* `=-x`), and "in these rather rare cases" stays long (ساقیِ ازل *saa-qii-e* `==-`). On silent ہ, its exercise notes (ghazal 17, verse 5) scan صدمۂ یک as *sad-ma-he yak*, `=-x`. |
 | Statement | After a long vowel, izafat adds a flexible syllable. |
 | Applies | Known words ending in ا or و with final `=`/`x`: the last weight becomes `=x`. Ending in ی: the last weight becomes `-x`, and the old code with `x` appended is added after the word's other readings. Ending in ے, ہ or ۂ: `-x`. |
-| Effect | As stated. Improved: as R-CRW-010. |
-| Cost | Parity: 0. Improved: as R-CRW-010. |
+| Effect | As stated. Improved: as R-CRW-010; and a word ending in و, but not one of two letters (`xx` already), may also end `-x`, the و read as a consonant. |
+| Cost | Parity: 0. Improved: as R-CRW-010, and `licence.izafat_long` once more for the consonant و. |
 | Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): looked up as `=x`, شوخیٔ gets `=-x` and `=xx` *(oracle, `words`)*. زندگیِ دل: زندگیِ `=--x` and `=-xx` *(oracle, `words`)*, read `=-=-` in a metre. |
 | Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); on looked-up words `packages/data/test/izafat-hamza.test.ts`; names contain `R-CRW-011`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
@@ -891,15 +891,15 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (parity); improved-profile conditions proposed |
+| Status | legacy-only (parity); improved: after a long vowel confirmed, its cost provisional |
 | Profiles | both |
-| Source | `Scansion.cs:3894–3967`; `isConsonantPlusConsonant` `:266–284`. |
+| Source | `Scansion.cs:3894–3967`; `isConsonantPlusConsonant` `:266–284`. Improved: handbook §3.3 (و after ا, ی, ے, و and ہ); Thiesen §54 (the conjunction is short, very often long). |
 | Statement | The conjunction و joins the previous word: it adds a short vowel to that word's last syllable and loses its own syllable. |
 | Applies | The token is exactly و and is not the first word. Improved: not after a word in izafat (R-CRW-010/011), which already gives that boundary its vowel. |
-| Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. Improved: the same weights as an extra reading, the plain one stays; the boundary after the word is *vowel carried* (R-MTR-010), و then has an empty edge, and the final `x` becomes two edges, short and long. |
-| Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long. |
-| Examples | دوست و دشمن: دوست `=x`, و empty *(oracle, `words`)*, read `==`; مے و مینا: مے `-x` *(oracle)*, read `-=`. |
-| Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-020`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
+| Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. Improved: the same weights as an extra reading, the plain one stays; the boundary after the word is *vowel carried* (R-MTR-010), و then has an empty edge, and the final `x` becomes two edges, short and long. Two readings legacy has not: a final ی may join و too, ending `-x` (شادی و as *shā-di-yo*, which the handbook finds only sometimes); and a و that stays apart after a word ending in a vowel (ا ی ے و ہ ؤ) is `x`, not `-`. After a consonant, and after another و, a separate و stays `-`. |
+| Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long, and once more for joining a final ی, so that join costs one short and two long. Cost learning does not count the join. |
+| Examples | دوست و دشمن: دوست `=x`, و empty *(oracle, `words`)*, read `==`; مے و مینا: مے `-x` *(oracle)*, read `-=`. Improved: صوفی و ملا read `=--==` (Iqbal, رہ گئے صوفی و ملا کے غلام اے ساقی, ramal). |
+| Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-020`; through the lexicon, `packages/data/test/ataf.test.ts`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-030 Alif-wasl
 

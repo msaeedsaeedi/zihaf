@@ -79,7 +79,7 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
 });
 
 describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
-  test("r4's prose and broken lines fit no Hindi or zamzama metre, but three", () => {
+  test("r4's prose and broken lines fit no Hindi or zamzama metre, but four", () => {
     const fitting = r4
       .filter((l) => l.cat.startsWith("broken") || l.cat === "prose" || l.cat === "mixed-script")
       .filter((l) => hindiOf(engine.scanLine(l.text)).length > 0)
@@ -91,6 +91,8 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
     expect(fitting).toEqual([
       "B07 hindi-mutaqarib-musaddas-muzaaf,zamzama-mutadarik-musaddas-muzaaf",
       "B10 zamzama-mutadarik-musaddas-muzaaf",
+      // R-CRW-020: the و of لالہ و گل may stand apart and be long.
+      "B15 hindi-mutaqarib-musaddas-muzaaf",
       "P03 hindi-mutaqarib-murabba-mahzuf",
     ]);
   });
@@ -114,6 +116,6 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
       const h = hindiOf(r).length;
       if (h > 0 && h === r.matches.length) onlyHindi++;
     }
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 168, 29]);
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 170, 31]);
   });
 });
