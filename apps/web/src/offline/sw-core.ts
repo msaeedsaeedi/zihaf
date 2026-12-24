@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The service worker's logic (WP-WEB-07, FR-UI-03, §10 "Offline and
 // caching"), apart from the worker's events so the tests can drive it.
-// Pages are network-first with an offline copy; the build's content-hashed
-// scripts, styles and fonts are cache-first; the manifest and the data
+// The build's pages and its content-hashed scripts, styles and fonts are
+// cache-first (ADR-044): a new version is installed beside this one and
+// offered (updates.ts). Any other address is network-first. The manifest and the data
 // artefacts are the engine loader's (it checks each against its SHA-256 and
 // keeps its own cache), so they pass through untouched.
 
@@ -40,13 +41,15 @@ const plain = (res: Response): Response =>
     : res;
 
 /**
- * Fills this build's cache, bypassing the HTTP cache. Any failure fails the
+ * Fills this build's cache. Pages bypass the HTTP cache; a hashed file is the
+ * same wherever it comes from, and the page has often just loaded it. Any failure fails the
  * install, so a half-filled shell never takes over from a whole one.
  */
 export async function install(deps: SwDeps, build: ShellBuild): Promise<void> {
   const responses = await Promise.all(
     build.precache.map(async (path) => {
-      const res = await deps.fetch(new Request(new URL(path, deps.origin), { cache: "reload" }));
+      const cache = path.startsWith("/assets/") ? "default" : "reload";
+      const res = await deps.fetch(new Request(new URL(path, deps.origin), { cache }));
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
       return [path, res] as const;
     }),
@@ -100,7 +103,12 @@ export async function respond(
     if (res.ok) await cache.put(request.url, res.clone());
     return res;
   }
-  // A page: the network first, so a deploy shows at once; the copy offline.
+  // A page of this build: its saved copy goes with the saved scripts. The page
+  // of a later version comes with that version's service worker.
+  if (build.precache.includes(new URL(request.url).pathname)) {
+    const saved = await cache.match(pageKey(request.url));
+    if (saved) return saved;
+  }
   try {
     const res = await deps.fetch(request);
     if (res.ok) await cache.put(pageKey(request.url), plain(res.clone()));

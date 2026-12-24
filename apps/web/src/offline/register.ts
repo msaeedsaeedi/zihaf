@@ -4,16 +4,32 @@
 // cache files that change on every save. Nothing happens on import: the pages
 // are also rendered at build time, where there is no browser.
 import { engine } from "../engine/index.ts";
-import { type Offline, type Registration, startOffline } from "./updates.ts";
+import {
+  checkAfterData,
+  dataFirst,
+  type Offline,
+  type Registration,
+  startOffline,
+  takeUpdate,
+} from "./updates.ts";
 
 let offline: Offline | null = null;
 
 /** Called once, by the script of each page. */
 export function startOfflineUse(): void {
-  const started = startOffline({
+  const free = dataFirst(engine.status, {
+    loaded: document.readyState === "complete",
+    onLoad: (fn) => addEventListener("load", fn, { once: true }),
+    after: (fn, ms) => void setTimeout(fn, ms),
+  });
+  offline = startOffline({
     register:
       import.meta.env.PROD && "serviceWorker" in navigator
-        ? () => navigator.serviceWorker.register("/sw.js") as Promise<Registration>
+        ? async () => {
+            // One that is installed already has the site's files.
+            if (navigator.serviceWorker.controller === null) await free;
+            return (await navigator.serviceWorker.register("/sw.js")) as Registration;
+          }
         : undefined,
     controlled: () => navigator.serviceWorker?.controller != null,
     fetchManifest: async () => {
@@ -25,30 +41,17 @@ export function startOfflineUse(): void {
       const s = engine.status.value;
       return s.state === "ready" ? s.artefacts : null;
     },
+    first: (check) => checkAfterData(engine.status, free, check),
     every: (fn, ms) => void setInterval(fn, ms),
     onControllerChange: (fn) => navigator.serviceWorker?.addEventListener("controllerchange", fn),
   });
-
-  // Check again once the engine is ready: it may have loaded older artefacts
-  // (by its kept manifest) than the manifest the page saw on load.
-  engine.status.subscribe((s) => {
-    if (s.state === "ready") void started.check();
-  });
-  offline = started;
 }
 
-/**
- * Reloads into the new version: a waiting service worker takes over first,
- * so the reload gets the new shell, and the engine loads the new artefacts.
- */
+/** Applies the update the notice offers. */
 export function applyUpdate(): void {
-  const waiting = offline?.registration()?.waiting;
-  if (!waiting || !navigator.serviceWorker) {
-    location.reload();
-    return;
-  }
-  navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {
-    once: true,
+  const sw = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+  void takeUpdate(offline?.registration() ?? null, {
+    onceControlled: (fn) => sw?.addEventListener("controllerchange", fn, { once: true }),
+    reload: () => location.reload(),
   });
-  waiting.postMessage({ type: "skipWaiting" });
 }

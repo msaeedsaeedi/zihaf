@@ -18,14 +18,15 @@ const SITE = [
 ];
 
 describe("WP-WEB-07 FR-UI-03: the shell", () => {
-  test("pages at the paths they are served at, and every hashed file; not the data, the worker or the 404 page", () => {
+  test("the writing page and every hashed file; not the metre pages, the data, the worker or the 404 page", () => {
+    // 155 metre pages were fetched for every visitor, and again after every
+    // deploy; one is saved when it is opened.
     // The 404 page is served for missing paths, not at a path of its own
     // (the host may redirect /404.html); offline, a missing page gets the home page.
     expect(shellBuild(SITE).precache).toEqual([
       "/assets/Noto.def.woff2",
       "/assets/index.abc.js",
       "/",
-      "/metres/",
     ]);
     expect([pagePath("index.html"), pagePath("a/b/index.html"), pagePath("404.html")]).toEqual([
       "/",

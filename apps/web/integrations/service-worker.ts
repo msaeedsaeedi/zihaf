@@ -34,9 +34,12 @@ export function pagePath(file: string): string {
 export function shellBuild(files: readonly BuiltFile[]): ShellBuild {
   // The 404 page is served for missing paths, not at a path of its own (the
   // host may redirect /404.html); offline, a missing page gets the home page.
+  // The metre pages are saved as they are opened: there are 155 of them.
   const shell = files
     .filter(
-      (f) => (f.path.endsWith(".html") && f.path !== "404.html") || f.path.startsWith("assets/"),
+      (f) =>
+        (f.path.endsWith(".html") && f.path !== "404.html" && !f.path.startsWith("metres/")) ||
+        f.path.startsWith("assets/"),
     )
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const hash = createHash("sha256");

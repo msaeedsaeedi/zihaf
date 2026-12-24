@@ -4,13 +4,18 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   CHECK_EVERY_MS,
+  checkAfterData,
+  dataFirst,
   manifestHashes,
   newerArtefacts,
   type OfflineDeps,
   type Registration,
   startOffline,
+  takeUpdate,
   updateReady,
 } from "../src/offline/updates.ts";
+import type { Status } from "../src/engine/client.ts";
+import { createStore } from "../src/store.ts";
 import { fakeSite } from "./engine-fakes.ts";
 
 const A = { catalogue: "a".repeat(64), lexicon: "b".repeat(64), g2p: "d".repeat(64) };
@@ -28,6 +33,7 @@ function deps(over: Partial<OfflineDeps> = {}) {
     controlled: () => true,
     fetchManifest: async () => manifest(A),
     inUse: () => A,
+    first: (check) => check(),
     every: (fn, ms) => {
       tick = fn;
       interval = ms;
@@ -187,6 +193,8 @@ describe("WP-WEB-07: a new service worker", () => {
     let controlled = false;
     startOffline(deps({ register: async () => reg.r, controlled: () => controlled }).d);
     await settle();
+    // The page's first check leaves the service worker to the browser.
+    expect(reg.updates()).toBe(0);
     reg.found();
     // A slow page: the claim comes first, then the event of the install.
     controlled = true;
@@ -211,5 +219,204 @@ describe("WP-WEB-07: a new service worker", () => {
     await settle();
     expect(o.registration()).toBeNull();
     expect(updateReady.value).toBe(false);
+  });
+});
+
+describe("#145: applying the update, with the saved page served first", () => {
+  /** A browser's registration: `installing` becomes `waiting`, which takes over when told to. */
+  function browser(start: "none" | "installing" | "waiting") {
+    const log: string[] = [];
+    let onChange = (): void => {};
+    const listeners = new Set<() => void>();
+    const worker = (state: string) => ({
+      state,
+      addEventListener: (_t: "statechange", fn: () => void) => void listeners.add(fn),
+      postMessage: (m: unknown) => {
+        log.push(JSON.stringify(m));
+        onChange();
+      },
+    });
+    const next = worker(start === "waiting" ? "installed" : "installing");
+    const reg = {
+      waiting: start === "waiting" ? next : null,
+      installing: start === "installing" ? next : null,
+      addEventListener: () => {},
+      update: async () => void log.push("update"),
+    } as { -readonly [K in keyof Registration]: Registration[K] };
+    const finish = (state: "installed" | "redundant"): void => {
+      next.state = state;
+      reg.installing = null;
+      if (state === "installed") reg.waiting = next;
+      for (const fn of listeners) fn();
+    };
+    return {
+      log,
+      reg,
+      next,
+      finish,
+      env: {
+        onceControlled: (fn: () => void) => void (onChange = fn),
+        reload: () => void log.push("reload"),
+      },
+    };
+  }
+  const SKIP = '{"type":"skipWaiting"}';
+
+  test("a waiting version takes over, then the page reloads, once", async () => {
+    const b = browser("waiting");
+    await takeUpdate(b.reg, b.env);
+    expect(b.log).toEqual([SKIP, "reload"]);
+  });
+
+  test("one still installing is waited for: a reload now would bring the old page back", async () => {
+    const b = browser("installing");
+    const done = takeUpdate(b.reg, b.env);
+    await settle();
+    expect(b.log).toEqual([]);
+    b.finish("installed");
+    await done;
+    expect(b.log).toEqual([SKIP, "reload"]);
+  });
+
+  test("one not found yet is looked for first", async () => {
+    const b = browser("none");
+    b.reg.update = async () => {
+      b.log.push("update");
+      b.reg.installing = b.next;
+    };
+    const done = takeUpdate(b.reg, b.env);
+    await settle();
+    b.finish("installed");
+    await done;
+    expect(b.log).toEqual(["update", SKIP, "reload"]);
+  });
+
+  test("no newer worker, a failed install, no network, no service worker: a plain reload", async () => {
+    const none = browser("none");
+    await takeUpdate(none.reg, none.env);
+    expect(none.log).toEqual(["update", "reload"]);
+    const failed = browser("installing");
+    const done = takeUpdate(failed.reg, failed.env);
+    failed.finish("redundant");
+    await done;
+    expect(failed.log).toEqual(["reload"]);
+    const offline = browser("none");
+    offline.reg.update = () => Promise.reject(new TypeError("Failed to fetch"));
+    await takeUpdate(offline.reg, offline.env);
+    expect(offline.log).toEqual(["reload"]);
+    const without = browser("none");
+    await takeUpdate(null, without.env);
+    expect(without.log).toEqual(["reload"]);
+  });
+});
+
+describe("#146: on a first visit the engine's data goes ahead of the offline copy", () => {
+  function page(state: Status["state"], loaded = false) {
+    const status = createStore<Status>({ state } as Status);
+    let load = (): void => {};
+    let late = (): void => {};
+    let limit = 0;
+    let open = false;
+    void dataFirst(status, {
+      loaded,
+      onLoad: (fn) => (load = fn),
+      after: (fn, ms) => {
+        late = fn;
+        limit = ms;
+      },
+    }).then(() => (open = true));
+    return { status, load: () => load(), late: () => late(), limit: () => limit, open: () => open };
+  }
+
+  test("it waits while the engine loads, and no longer", async () => {
+    const p = page("loading");
+    p.load();
+    await settle();
+    expect(p.open()).toBe(false);
+    p.status.value = { state: "loading", loaded: 1, total: 2 };
+    await settle();
+    expect(p.open()).toBe(false);
+    p.status.value = { state: "ready" } as Status;
+    await settle();
+    expect(p.open()).toBe(true);
+  });
+
+  test("an engine that failed does not hold it back", async () => {
+    const p = page("loading");
+    p.status.value = { state: "failed", message: "x" };
+    await settle();
+    expect(p.open()).toBe(true);
+  });
+
+  test("an engine that never answers holds it back for half a minute at most", async () => {
+    const p = page("loading");
+    p.load();
+    await settle();
+    expect(p.open()).toBe(false);
+    expect(p.limit()).toBe(30_000);
+    p.late();
+    await settle();
+    expect(p.open()).toBe(true);
+  });
+
+  test("a page without the engine waits only for its own files", async () => {
+    const p = page("idle");
+    await settle();
+    expect(p.open()).toBe(false);
+    p.load();
+    await settle();
+    expect(p.open()).toBe(true);
+    const late = page("idle", true);
+    await settle();
+    expect(late.open()).toBe(true);
+    const done = page("ready");
+    await settle();
+    expect(done.open()).toBe(true);
+  });
+});
+
+describe("#145: one look at the manifest for a page load", () => {
+  async function checks(...states: Status["state"][]) {
+    const status = createStore<Status>({ state: "loading", loaded: 0, total: 0 });
+    let free = (): void => {};
+    let n = 0;
+    checkAfterData(status, new Promise((r) => (free = r)), () => {
+      n++;
+    });
+    await settle();
+    expect(n).toBe(0);
+    return {
+      n: () => n,
+      free: async () => {
+        free();
+        await settle();
+      },
+      go: async () => {
+        for (const state of states) status.value = { state } as Status;
+        await settle();
+      },
+    };
+  }
+
+  test("the engine is ready: once, not once before and once after", async () => {
+    const c = await checks("ready");
+    await c.go();
+    await c.free();
+    expect(c.n()).toBe(1);
+  });
+
+  test("the engine failed, or the page has none: once", async () => {
+    const c = await checks("failed");
+    await c.go();
+    await c.free();
+    expect(c.n()).toBe(1);
+  });
+
+  test("an engine that is ready only after the wait ended is looked at again", async () => {
+    const c = await checks("ready");
+    await c.free();
+    expect(c.n()).toBe(1);
+    await c.go();
+    expect(c.n()).toBe(2);
   });
 });
