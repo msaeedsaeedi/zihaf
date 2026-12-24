@@ -120,29 +120,37 @@ export function startOffline(deps: OfflineDeps): Offline {
   return { check, registration: () => reg };
 }
 
+/** The longest the offline copy waits for the engine's data. */
+const DATA_FIRST_MS = 30_000;
+
+export interface PageDeps {
+  /** The page and its files have loaded already. */
+  readonly loaded: boolean;
+  readonly onLoad: (fn: () => void) => void;
+  readonly after: (fn: () => void, ms: number) => void;
+}
+
 /**
  * Settles once the engine has its data, or has failed to get it, or, on a page
  * that does not start it, once the page has loaded. The offline copy of the
  * whole site is fetched after that: on a first visit the two would share the
- * connection, and the first result would wait for pages nobody asked for.
+ * connection, and the first result would wait for pages nobody asked for. An
+ * engine whose script never came says nothing at all, so the wait has an end.
  */
-export function dataFirst(
-  engine: Store<Status>,
-  loaded: boolean,
-  onLoad: (fn: () => void) => void,
-): Promise<void> {
+export function dataFirst(engine: Store<Status>, page: PageDeps): Promise<void> {
   return new Promise((done) => {
-    const look = (pageLoaded: boolean): boolean => {
+    const look = (loaded: boolean): boolean => {
       const { state } = engine.value;
-      const free = state === "ready" || state === "failed" || (state === "idle" && pageLoaded);
+      const free = state === "ready" || state === "failed" || (state === "idle" && loaded);
       if (free) done();
       return free;
     };
-    if (look(loaded)) return;
+    if (look(page.loaded)) return;
     const stop = engine.subscribe(() => {
       if (look(false)) stop();
     });
-    onLoad(() => look(true));
+    page.onLoad(() => look(true));
+    page.after(done, DATA_FIRST_MS);
   });
 }
 

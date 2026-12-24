@@ -10,7 +10,7 @@ status: accepted
 
 - The service worker answers a page of its own build from its cache, as it already does scripts, styles and fonts. Any other address is still asked for from the network first.
 - The build writes the names, sizes and SHA-256 of its data files into the engine worker's script. The worker starts by them, without asking for the manifest, and loads the files together. If that fails, for example because a file is gone after a later deploy, it reads the manifest as before, with the same waits (#166).
-- On a first visit the engine starts before the page is drawn, and the offline copy of the site is fetched only once the engine has its data, or has failed to get it. The two shared the connection before.
+- On a first visit the engine starts before the page is drawn, and the offline copy of the site is fetched only once the engine has its data, or has failed to get it, or after 30 seconds. The two shared the connection before.
 - The data files are sent with a content type the host compresses. A `.bin` file's own type is not one of them, so the lexicon and the unknown-word model went out at 1.78 MB in place of 0.65 MB, which the speed harness did not show: it compressed them itself. It now compresses as the host does.
 - The manifest stays: for the update check on load, when the engine is ready and hourly, for the check after a deploy, and for a first start of a new version offline.
 

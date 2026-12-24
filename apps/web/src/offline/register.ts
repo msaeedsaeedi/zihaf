@@ -16,9 +16,11 @@ export function startOfflineUse(): void {
         ? async () => {
             // One that is installed already has the site's files.
             if (navigator.serviceWorker.controller === null)
-              await dataFirst(engine.status, document.readyState === "complete", (fn) =>
-                addEventListener("load", fn, { once: true }),
-              );
+              await dataFirst(engine.status, {
+                loaded: document.readyState === "complete",
+                onLoad: (fn) => addEventListener("load", fn, { once: true }),
+                after: (fn, ms) => void setTimeout(fn, ms),
+              });
             return (await navigator.serviceWorker.register("/sw.js")) as Registration;
           }
         : undefined,

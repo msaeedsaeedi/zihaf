@@ -33,7 +33,9 @@ test("#146: every data file is sent with a type the host compresses", async () =
   const files = Object.values(await readManifest()).map((e) => e.file);
   expect(files.length).toBe(3);
   for (const file of files) {
-    const type = file.endsWith(".json") ? "application/json" : typeOf(rules, `/artefacts/${file}`);
+    // Without a rule the host goes by the extension, and only .json's type is on the list.
+    const own = file.endsWith(".json") ? "application/json" : undefined;
+    const type = typeOf(rules, `/artefacts/${file}`) ?? own;
     expect([file, COMPRESSED.has(type ?? "application/octet-stream")]).toEqual([file, true]);
   }
 });

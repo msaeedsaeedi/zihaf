@@ -310,9 +310,18 @@ describe("#146: on a first visit the engine's data goes ahead of the offline cop
   function page(state: Status["state"], loaded = false) {
     const status = createStore<Status>({ state } as Status);
     let load = (): void => {};
+    let late = (): void => {};
+    let limit = 0;
     let open = false;
-    void dataFirst(status, loaded, (fn) => (load = fn)).then(() => (open = true));
-    return { status, load: () => load(), open: () => open };
+    void dataFirst(status, {
+      loaded,
+      onLoad: (fn) => (load = fn),
+      after: (fn, ms) => {
+        late = fn;
+        limit = ms;
+      },
+    }).then(() => (open = true));
+    return { status, load: () => load(), late: () => late(), limit: () => limit, open: () => open };
   }
 
   test("it waits while the engine loads, and no longer", async () => {
@@ -331,6 +340,17 @@ describe("#146: on a first visit the engine's data goes ahead of the offline cop
   test("an engine that failed does not hold it back", async () => {
     const p = page("loading");
     p.status.value = { state: "failed", message: "x" };
+    await settle();
+    expect(p.open()).toBe(true);
+  });
+
+  test("an engine that never answers holds it back for half a minute at most", async () => {
+    const p = page("loading");
+    p.load();
+    await settle();
+    expect(p.open()).toBe(false);
+    expect(p.limit()).toBe(30_000);
+    p.late();
     await settle();
     expect(p.open()).toBe(true);
   });
