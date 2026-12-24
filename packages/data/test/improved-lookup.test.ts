@@ -103,11 +103,16 @@ describe("R-LEX-020: suffix derivation in the improved profile, at lex.derived",
       }
     });
 
+  // R-LEX-026 reads verb forms first; this holds the rest to legacy's derivation.
+  const verbForm = (word: string): boolean =>
+    look(word, { ...NONE, derived: true }).some((r) => r.rules.includes("R-LEX-026"));
+
   test("it gives legacy's readings, plus any from rows legacy does not see", () => {
     let same = 0;
     let more = 0;
     const other: string[] = [];
-    for (const { word, codes } of derivedByParity) {
+    const nouns = derivedByParity.filter((c) => !verbForm(c.word));
+    for (const { word, codes } of nouns) {
       const got = look(word, { ...NONE, derived: true });
       expect(got.every((r) => r.source === "derived" && r.cost === 1)).toBe(true);
       expect(got.every((r) => r.rules.includes("R-LEX-020") && r.ids.length > 0)).toBe(true);
@@ -116,10 +121,8 @@ describe("R-LEX-020: suffix derivation in the improved profile, at lex.derived",
       else if (codes.every((c) => weights.includes(c))) more++;
       else other.push(`${word} ${codes.join(",")} → ${weights.join(",")}`);
     }
-    expect([derivedByParity.length, same, more]).toEqual([3236, 3214, 21]);
-    // A shadowed row is found as a shorter stem before legacy's infinitive
-    // (دابنا), so one of legacy's two readings is not derived.
-    expect(other).toEqual(["دابتے =-x,-=x → =-x"]);
+    expect([derivedByParity.length, nouns.length, same, more]).toEqual([3236, 2701, 2682, 19]);
+    expect(other).toEqual([]);
   });
 
   test("off, the same words are unknown", () => {

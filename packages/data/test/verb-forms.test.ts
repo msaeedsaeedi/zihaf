@@ -132,11 +132,65 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
     expect(byRule("کئے", without("کرنا"))).toEqual([]);
   });
 
-  test("a word with a row, or that the 2015 derivation reads, keeps its reading", () => {
+  test("a word with a row keeps its reading", () => {
     for (const w of ["نکلے", "کیجیے", "دیکھے", "گئے"]) {
       expect(look(w).length).toBeGreaterThan(0);
       expect([w, byRule(w)]).toEqual([w, []]);
     }
+  });
+
+  // The 2015 derivation matches endings by spelling: it cut پہچانے as پہچا + نے,
+  // kept گزر's second vowel as a noun's and took الجھتا's ال for the article.
+  test("a verb form is read from its verb, not by the suffix derivation (R-LEX-020)", () => {
+    for (const [form, want] of [
+      ["پہچانے", ["==x"]],
+      ["پہچانی", ["==x"]],
+      ["گزریں", ["=x"]],
+      ["نکلیں", ["=x"]],
+    ] as const) {
+      expect([form, has(form)]).toEqual([form, false]);
+      // All readings, not only the rule's: the derivation's are dropped.
+      expect([form, look(form).map((r) => r.weight)]).toEqual([form, [...want]]);
+    }
+  });
+
+  test("the imperfect participle keeps the root's weight (Platts §163)", () => {
+    for (const [form, want] of [
+      ["الجھتا", ["-=x"]],
+      ["الجھتی", ["-=x"]],
+      ["گزرتیں", ["-=x"]],
+      ["ٹکرتا", ["-=x"]],
+      ["پہچانتا", ["==-x"]],
+      ["کھاتا", ["=x"]],
+      ["جاتیں", ["=x"]],
+    ] as const) {
+      const lex = without(form);
+      expect([form, look(form, {}, lex).map((r) => r.weight)]).toEqual([form, [...want]]);
+      expect([form, weights(form, lex)]).toEqual([form, [...want]]);
+    }
+  });
+
+  // کھینچ is `=-` and سنبھل `-=` by their rows; their infinitives' rows count the ن.
+  test("a root with a row of its own gives the weight, not its infinitive's row", () => {
+    for (const form of ["کھینچا", "سنبھلا"]) {
+      expect([form, has(form)]).toEqual([form, false]);
+      expect([form, look(form).map((r) => r.weight)]).toEqual([form, ["=x"]]);
+      const [r] = byRule(form);
+      const ids = built.readings(`${form.slice(0, -1)}نا`).map((x) => x.id);
+      expect(r?.ids.some((id) => ids.includes(id))).toBe(true);
+    }
+  });
+
+  test("a noun with no infinitive stays with R-LEX-020, and مکھی keeps R-LEX-025's reading", () => {
+    expect(has("کتابنا")).toBe(false);
+    const noun = look("کتابوں", {}, without("کتابوں"));
+    expect(noun.length).toBeGreaterThan(0);
+    expect(noun.every((r) => r.rules.includes("R-LEX-020"))).toBe(true);
+    expect(
+      look("مکھی")
+        .filter((r) => r.rules.includes("R-LEX-025"))
+        .map((r) => r.weight),
+    ).toEqual(["=x"]);
   });
 
   test("off with lookupDerived", () => {
@@ -184,6 +238,19 @@ describe("R-LEX-026: in a scan", () => {
     expect(r.level).toBe("fits");
     expect(r.words.map((w) => w.confidence)).not.toContain("model");
     expect(r.words[2]?.readings[0]).toMatchObject({ source: "derived", weights: "=-x" });
+  });
+
+  test("lines with a participle or a verb form in یں fit", () => {
+    for (const line of [
+      "کیا کیا الجھتا ہے تری زلفوں کے تار سے",
+      "بہت نکلیں گے روز حشر تیرے جور کے خواہاں",
+    ])
+      expect([line, engine.scanLine(line).level]).toEqual([line, "fits"]);
+  });
+
+  test("the parity profile keeps the 2015 reading of پہچانے", () => {
+    const [w] = engine.scanLine("پہچانے", { profile: "parity" }).words;
+    expect(w?.readings.map((r) => r.weights)).toEqual(["--=x"]);
   });
 
   test("the parity profile does not use it", () => {
