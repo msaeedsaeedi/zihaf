@@ -1,6 +1,6 @@
 # Size of an island: React and Preact
 
-For ADR-042, which keeps ADR-018's choice. Measured once by hand on 24 December 2026: one button that counts its clicks, hydrated in the page body, bundled by esbuild 0.28.2 (`--bundle --minify`, production mode) and compressed with Node's brotli at its default quality.
+For ADR-043, which chooses React. Measured once by hand on 24 December 2026: one button that counts its clicks, hydrated in the page body, bundled by esbuild 0.28.2 (`--bundle --minify`, production mode) and compressed with Node's brotli at its default quality.
 
 | | Raw, bytes | Brotli, bytes |
 |---|--:|--:|

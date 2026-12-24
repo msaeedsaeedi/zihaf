@@ -15,15 +15,13 @@ status: accepted
 - **One misra alone, in no bahr,** shows its own weights and the nearest bahrs to choose from, not a guess at the broken word.
 - **The user has the last word.** They can force a bahr, build one from the catalogue's feet, set a word's weights, and accept a misra as it is. What they set is marked as theirs, can be undone, and never enters the lexicon or the catalogue (C-08). The summary counts accepted misras apart from those that fit.
 - **One sentence for each misra**, and the rest behind *More*: two levels, no deeper.
-- **Look.** A printed page: black ink on white, ruled lines, square corners. In the taqti a long syllable has a blue ground and a short one a green ground, with the weight always written too. Each other colour has one meaning: action, fits, broken, doubt, the user's own.
+- **Look, being redone.** The maintainer found the first look dated on 24 December 2026, after its foundation was built. A new one is proposed and not yet agreed; until then the site has the first: a printed page: black ink on white, ruled lines, square corners. In the taqti a long syllable has a blue ground and a short one a green ground, with the weight always written too. Each other colour has one meaning: action, fits, broken, doubt, the user's own.
 - **Nastaliq for all Urdu text**, verse and interface. Digits are the exception: they are set in Naskh, because Nastaliq's ۱ reads as alif (found with the review sheets, `tools/review`). There is no bold Nastaliq; size and place make the hierarchy.
 - **Verse is always justified** to one width, as in printed divans, and one size serves the whole poem.
 - **An icon and a visible word** on every action, with everyday Urdu before the prosody term.
 
-**Astro stays.** The maintainer asked whether Astro holds the interface back, and whether React with static generation would serve better. ADR-018 is kept. Astro only writes the pages; everything interactive is one Preact application, and the proposal was built with Preact alone. The same one-button application is 59.4 KB with React 19.3 and 5.2 KB with Preact 11.3 (minified, brotli; `docs/evidence/island-size.md`), and the first visit already misses QR-05 (2,567 ms against 2,500). To be looked at again if a part the design needs exists only for React and does not run on `preact/compat`.
-
 **Consequences.** The engine needs two additions, each with its own rule and plan: a misra read as far as it goes, and weights and feet given by the user. The interface fonts shrink. The view shows more at once, so typing speed with every taqti open is measured (QR-03). No poet has tested the design: none was available, so what is known of its use comes from the maintainer.
 
-**Rejected.** A side panel or a second view for the taqti: the eye would leave the verse. A verdict on every key: most are wrong. Justifying a misra only once it is finished: the maintainer chose one behaviour throughout. Kashi, a look with tiled cells and the Gulzar typeface: its cell colours were kept. Takhta, a blackboard. React islands, as above.
+**Rejected.** A side panel or a second view for the taqti: the eye would leave the verse. A verdict on every key: most are wrong. Justifying a misra only once it is finished: the maintainer chose one behaviour throughout. Kashi, a look with tiled cells and the Gulzar typeface: its cell colours were kept. Takhta, a blackboard.
 
 **Amends.** §8 "Web app views", and §10 "Typography, direction and accessibility".

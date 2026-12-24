@@ -49,7 +49,7 @@ Versions are the current major lines as of December 2026 (basis in document cont
 | Toolchain | Bun 1.4: install, workspaces, scripts, tests, CLI runtime | One tool instead of pnpm, Node, tsx and Vitest; runs TypeScript directly, so internal packages need no build step (ADR-017). |
 | Lint, format | Oxlint (type-aware through `oxlint-tsgolint`), Oxfmt | Fast Rust tools with one small config each; typescript-eslint does not yet support TypeScript 7. |
 | Dependency rules | dependency-cruiser, run by Node, and a script for what it does not read | An existing tool for resolving imports; an own checker for all of it, and Oxlint's import rule, rejected (ADR-039). |
-| Site | Astro 7 (Vite 8, Rolldown), static output; Preact islands with signals; `astro check` on TypeScript 6 until it supports 7 (OQ-11) | No JavaScript on content pages; island runtime of a few kilobytes instead of React's tens (ADR-018). |
+| Site | To move to React, static pages (ADR-043, #142). Until then Astro 7 (Vite 8, Rolldown), static output; Preact islands with signals; `astro check` on TypeScript 6 until it supports 7 (OQ-11) | No JavaScript on content pages; island runtime of a few kilobytes instead of React's tens (ADR-018). |
 | Hosting | One Cloudflare Worker with static assets | Site, API and MCP deploy and roll back together (ADR-019). |
 | API | Hono 5 | Small typed router; runs in Workers and in Bun for tests. |
 | MCP | MCP TypeScript SDK v2, spec 2026-07-28 | The protocol is now stateless, matching a stateless Worker. Version 2 ships as split packages (`@modelcontextprotocol/server`); the old `sdk` package is still 1.x. Checked at WP-AGT-02. |
