@@ -104,17 +104,15 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
         const waiting = new Set(
           at.flatMap((l, i) => (needsIslah(result, i, poem, l.chosen) ? [i] : [])),
         );
-        const views = at.map((l, i) => lineView(result, i, poem, cat, l.chosen));
         setShown((was) => ({
           poem,
           problem: null,
           views: new Map(
-            at.flatMap((l, i) => {
+            at.map((l, i) => {
               const old = was.views.get(l.id);
               // What is said of a misra stays until there is something new to say.
               const keep = waiting.has(i) && old?.text === l.text && old.level !== "pending";
-              const view = keep ? old : views[i];
-              return view ? [[l.id, view] as const] : [];
+              return [l.id, keep ? old : lineView(result, i, poem, cat, l.chosen)] as const;
             }),
           ),
         }));
