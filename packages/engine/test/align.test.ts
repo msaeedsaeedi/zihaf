@@ -7,6 +7,7 @@ import fc from "fast-check";
 import {
   type AlignedSyllable,
   type Alignment,
+  alignmentCosts,
   cheapestAlignment,
   cheapestPath,
   compile,
@@ -160,6 +161,73 @@ describe("R-ISL-010: islah agrees with the enumerated definition", () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+// The cost pass builds no fixes, so islah ranks its metres with it and aligns
+// only those it lists. It has to give cheapestAlignment's cost exactly.
+describe("R-ISL-010: the cost alone is the alignment's cost", () => {
+  // Whole lattices and patterns with caesuras and splits, past what the
+  // enumeration can afford, with the pattern's own costs set too.
+  const large = fc.record({
+    c: scanCase,
+    splitCost: fc.nat(3),
+    cost: fc.nat(3),
+  });
+
+  test(`as cheapestAlignment, with and without a ceiling, ${RUNS} random lattices`, () => {
+    let found = 0;
+    let none = 0;
+    fc.assert(
+      fc.property(
+        large,
+        budget,
+        costs,
+        fc.nat(40),
+        ({ c: { lattice, patterns }, ...own }, b, c, ceiling) => {
+          const costOf = alignmentCosts(lattice, b, c);
+          for (const x of patterns) {
+            const p = { ...improvedOnly(x), ...own };
+            const want = cheapestAlignment(lattice, p, b, c)?.cost;
+            if (want === undefined) none++;
+            else found++;
+            expect(costOf(p)).toBe(want);
+            const within = want !== undefined && want <= ceiling ? want : undefined;
+            expect(costOf(p, ceiling)).toBe(within);
+            if (want !== undefined) expect(costOf(p, want)).toBe(want);
+          }
+        },
+      ),
+      { numRuns: RUNS },
+    );
+    expect(found).toBeGreaterThan(RUNS / 2);
+    expect(none).toBeGreaterThan(RUNS / 10);
+  });
+
+  test(`as the enumerated definition, ${RUNS} random lattices`, () => {
+    fc.assert(
+      fc.property(small, budget, costs, ({ lattice, patterns }, b, c) => {
+        for (const p of patterns)
+          expect(alignmentCosts(lattice, b, c)(p)).toBe(referenceAlign(lattice, p, b, c)?.cost);
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  test("R-MTR-010: only a word that starts at the caesura crosses it", () => {
+    // After a deletion the word still starts there; after a syllable it does not.
+    const lat = [word("=="), word("-=-")];
+    const p = metre("===", [2]);
+    expect(alignmentCosts(lat, 3, COSTS)(p)).toBe(cheapestAlignment(lat, p, 3, COSTS)?.cost);
+    const carried = [word("=", { to: VOWEL_CARRIED }), word("==", { from: VOWEL_CARRIED })];
+    const q = metre("===", [1]);
+    expect(alignmentCosts(carried, 3, COSTS)(q)).toBe(
+      cheapestAlignment(carried, q, 3, COSTS)?.cost,
+    );
+  });
+
+  test("R-ISL-001: the parity profile's patterns are refused", () => {
+    expect(() => alignmentCosts([word("=")], 3, COSTS)(metre("=S"))).toThrow("parity");
   });
 });
 
