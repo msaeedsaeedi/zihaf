@@ -603,7 +603,8 @@
   padding: 12px;
 }
 .report {
-  width: min(480px, 100%);
+  position: relative;
+  width: min(500px, 100%);
   max-height: calc(100dvh - 24px);
   display: flex;
   flex-direction: column;
@@ -644,8 +645,12 @@
   border-block-start: 1px solid var(--line);
 }
 .report footer p {
-  margin-inline-start: auto;
+  flex: 1;
   font-size: 0.86rem;
+  line-height: 1.7;
+  /* Two lines, so an answer moves nothing. */
+  min-height: 3.4em;
+  align-content: center;
   color: var(--soft);
 }
 .report footer p.no {
@@ -658,13 +663,42 @@
   gap: 18px;
   padding: 4px 24px 20px;
 }
-.report blockquote {
-  margin: 0;
-  padding: 6px 16px 10px;
+/* The misra itself is where the wrong word is chosen. */
+.target {
+  display: grid;
+  gap: 8px;
+}
+.target button {
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 10px;
+}
+.target button:hover {
+  background: var(--hover);
+}
+.target button[data-checked] {
+  background: var(--act);
+  color: var(--on-act);
+}
+.target .words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px;
   border-radius: 12px;
   background: var(--field);
-  text-align: center;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+}
+.target .whole {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.whole button {
+  border: 1px solid var(--control);
+}
+.whole button[data-checked] {
+  border-color: var(--act);
 }
 .field {
   display: grid;
@@ -685,41 +719,40 @@
 }
 .field > textarea {
   padding-block: 8px;
-  resize: vertical;
+  resize: none;
 }
 .field > :is(select, textarea, input):focus {
   outline: 0;
   border-color: var(--act);
   box-shadow: 0 0 0 1px var(--act);
 }
-.picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.field > textarea:disabled {
+  border-color: var(--line);
+  background: var(--field);
 }
-.picks button {
-  min-height: 44px;
-  padding-inline: 16px;
-  border: 1px solid var(--control);
-  border-radius: 10px;
-  font-size: 0.94rem;
+/* The place of Turnstile's box, which comes later: its compact one is taller. */
+.turnstile {
+  min-height: 65px;
 }
-.picks button:hover {
-  background: var(--hover);
-}
-.picks button[data-checked] {
-  border-color: var(--act);
-  box-shadow: 0 0 0 1px var(--act);
-  color: var(--act);
+@media (max-width: 371px) {
+  .turnstile {
+    min-height: 140px;
+  }
 }
 .report .switch-row {
   padding: 0;
 }
+.report form.done {
+  visibility: hidden;
+}
 .report .thanks {
+  position: absolute;
+  inset: 70px 0 0;
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: 12px;
-  padding: 24px 24px 40px;
+  padding: 0 24px 60px;
 }
 .thanks svg {
   width: 44px;

@@ -423,8 +423,8 @@ export function useEditor(phoneticOn: boolean) {
     },
     /** A whole new text for the verse, keeping what was chosen for misras still in it. */
     setText: (text: string) => become({ ...verse, ...editDoc(verse, misras(text)) }, null),
-    /** An empty verse, with no choice left over from the last one. */
-    clear: () => become({ ...EMPTY, ...clearDoc(verse) }, null),
+    /** An empty verse. A bahr the user chose stays: the pin beside its name lets it go. */
+    clear: () => become({ ...EMPTY, ...clearDoc(verse), pin: verse.pin }, null),
     /** Other verse in place of this one. */
     replace: (lines: readonly string[]) =>
       become({ ...EMPTY, ...editDoc(clearDoc(verse), lines) }, null),

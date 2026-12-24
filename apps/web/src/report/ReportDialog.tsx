@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The report form (WP-WEB-08, FR-REP-01/02, §8 "Web app views"): a dialog in
 // the middle of the page, opened from the sign of a misra. What is sent is
-// payload.ts's; consent starts off, the note is asked for only with it, and
+// payload.ts's; consent starts off, the note can be written only with it, and
 // the bot check is Turnstile, loaded when the form opens. A token is spent by
-// one try, so the widget is reset after every answer.
+// one try, so the widget is reset after every answer. Every part has its place
+// from the start: nothing the reporter does moves another part.
 import { Dialog } from "@base-ui/react/dialog";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
@@ -20,7 +21,6 @@ import {
   MAX_NOTE,
   MAX_REPORT_BYTES,
   outcome,
-  REPORT_KINDS,
   type ReportKind,
   reportBytes,
   type SendOutcome,
@@ -93,8 +93,10 @@ export function ReportDialog(p: Props) {
 function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResult }) {
   const { t } = useTexts();
   const id = useId();
-  const [kind, setKind] = useState<ReportKind>("line");
-  const [word, setWord] = useState(0);
+  /** What is wrong: the whole result, the bahr, or a word by its index. */
+  const [target, setTarget] = useState<"line" | "metre" | number>("line");
+  const word = typeof target === "number" ? target : null;
+  const kind: ReportKind = typeof target === "number" ? "word" : target;
   const [weights, setWeights] = useState("");
   const [metre, setMetre] = useState("");
   const [consent, setConsent] = useState(false);
@@ -112,6 +114,8 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
         const w = api.render(box.current, {
           sitekey: sitekeyFor(location.hostname),
           action: REPORT_ACTION,
+          // The normal one is 300 px wide.
+          size: box.current.clientWidth < 300 ? "compact" : "normal",
           callback: (tok) => setToken(tok),
           "expired-callback": () => setToken(null),
           "error-callback": () => setToken(null),
@@ -136,11 +140,7 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
       setStatus("badExpected");
       return;
     }
-    const body = buildReport(
-      p.result,
-      { kind, consent, word: kind === "word" ? word : null, expected: typed, note },
-      token,
-    );
+    const body = buildReport(p.result, { kind, consent, word, expected: typed, note }, token);
     if (reportBytes(body) > MAX_REPORT_BYTES) {
       setStatus("tooLarge");
       return;
@@ -169,75 +169,72 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
     const name = p.nameOf(m);
     return all.findIndex((x) => p.nameOf(x) === name) === i;
   });
-  const head = (
-    <header>
-      <Dialog.Title>{t("report.title")}</Dialog.Title>
-      <IconBtn icon={<X />} label={t("report.close")} onClick={p.onClose} />
-    </header>
+  const waiting = token === null && status !== "loadFailed" && status !== "sending";
+  // An answer is said before the wait for the next check.
+  const saying = status !== "idle" ? t(STATUS_KEY[status]) : waiting ? t("report.checking") : "";
+  const choose = (value: "line" | "metre" | number, name: string) => (
+    <Radio.Root key={value} value={value} nativeButton render={<button type="button" />}>
+      {name}
+    </Radio.Root>
   );
-  if (sent)
-    return (
-      <>
-        {head}
+  return (
+    <>
+      <header>
+        <Dialog.Title>{t("report.title")}</Dialog.Title>
+        <IconBtn icon={<X />} label={t("report.close")} onClick={p.onClose} />
+      </header>
+      {sent && (
+        // Over the form, which keeps the dialog's size.
         <div className="thanks">
           <CheckCircle weight="fill" aria-hidden="true" />
           <p role="status">{t("report.sent")}</p>
           <Btn kind="solid" label={t("report.close")} onClick={p.onClose} autoFocus />
         </div>
-      </>
-    );
-  const waiting = token === null && status !== "loadFailed" && status !== "sending";
-  // An answer is said before the wait for the next check.
-  const saying = status !== "idle" ? t(STATUS_KEY[status]) : waiting ? t("report.checking") : "";
-  return (
-    <form onSubmit={(e) => void send(e)}>
-      {head}
-      <div className="ask">
-        <blockquote lang="ur" dir="rtl">
-          {p.result.input}
-        </blockquote>
-        <div className="field">
-          <span className="name" id={`${id}-kind`}>
-            {t("report.kind")}
-          </span>
-          <RadioGroup
-            className="picks"
-            aria-labelledby={`${id}-kind`}
-            value={kind}
-            onValueChange={(k: ReportKind) => setKind(k)}
-          >
-            {REPORT_KINDS.filter((k) => k !== "word" || p.result.words.length > 0).map((k) => (
-              <Radio.Root key={k} value={k} nativeButton render={<button type="button" />}>
-                {t(`report.kind.${k}` as MessageKey)}
-              </Radio.Root>
-            ))}
-          </RadioGroup>
-        </div>
-        {kind === "word" && (
-          <>
-            <div className="field">
-              <span className="name" id={`${id}-word`}>
-                {t("report.word")}
-              </span>
-              <RadioGroup
-                className="picks"
-                lang="ur"
-                aria-labelledby={`${id}-word`}
-                value={word}
-                onValueChange={(w: number) => setWord(w)}
+      )}
+      <form className={sent ? "done" : undefined} onSubmit={(e) => void send(e)}>
+        <div className="ask">
+          <div className="field">
+            <span className="name" id={`${id}-target`}>
+              {t("report.target")}
+            </span>
+            <RadioGroup
+              className="target"
+              aria-labelledby={`${id}-target`}
+              value={target}
+              onValueChange={(v: "line" | "metre" | number) => {
+                setTarget(v);
+                if (status === "badExpected") setStatus("idle");
+              }}
+            >
+              <div className="words" lang="ur" dir="rtl">
+                {p.result.words.map((w, i) => choose(i, w.surface))}
+              </div>
+              <div className="whole">
+                {choose("line", t("report.kind.line"))}
+                {choose("metre", t("report.kind.metre"))}
+              </div>
+            </RadioGroup>
+          </div>
+          <div className="field">
+            <label htmlFor={`${id}-right`}>{t("report.right")}</label>
+            {word === null ? (
+              <select
+                id={`${id}-right`}
+                aria-describedby={`${id}-right-hint`}
+                value={metre}
+                onChange={(e) => setMetre(e.currentTarget.value)}
               >
-                {p.result.words.map((w, i) => (
-                  <Radio.Root key={i} value={i} nativeButton render={<button type="button" />}>
-                    {w.surface}
-                  </Radio.Root>
+                <option value="">{t("report.none")}</option>
+                {metreOptions.map((m) => (
+                  <option key={m} value={m}>
+                    {p.nameOf(m)}
+                  </option>
                 ))}
-              </RadioGroup>
-            </div>
-            <div className="field">
-              <label htmlFor={`${id}-weights`}>{t("report.expectedWeights")}</label>
+              </select>
+            ) : (
               <input
-                id={`${id}-weights`}
-                aria-describedby={`${id}-weights-hint`}
+                id={`${id}-right`}
+                aria-describedby={`${id}-right-hint`}
                 aria-invalid={status === "badExpected"}
                 dir="ltr"
                 autoComplete="off"
@@ -249,75 +246,54 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
                   if (status === "badExpected") setStatus("idle");
                 }}
               />
-              <p className="hint" id={`${id}-weights-hint`}>
-                {t("report.weightsHint")}
-              </p>
-            </div>
-          </>
-        )}
-        {(kind === "line" || kind === "metre") && (
-          <div className="field">
-            <label htmlFor={`${id}-metre`}>{t("report.expectedMetre")}</label>
-            <select
-              id={`${id}-metre`}
-              value={metre}
-              onChange={(e) => setMetre(e.currentTarget.value)}
-            >
-              <option value="">{t("report.none")}</option>
-              {metreOptions.map((m) => (
-                <option key={m} value={m}>
-                  {p.nameOf(m)}
-                </option>
-              ))}
-            </select>
+            )}
+            <p className="hint" id={`${id}-right-hint`}>
+              {t(word === null ? "report.metreHint" : "report.weightsHint")}
+            </p>
           </div>
-        )}
-        <div className="field">
-          <label className="switch-row">
-            <Switch.Root
-              className="switch consent"
-              checked={consent}
-              onCheckedChange={setConsent}
-              aria-describedby={`${id}-consent`}
-            >
-              <Switch.Thumb />
-            </Switch.Root>
-            {t("report.consent")}
-          </label>
-          <p className="hint" id={`${id}-consent`}>
-            {t("report.consentHint")}
-          </p>
-        </div>
-        {consent && (
           <div className="field">
-            <label htmlFor={`${id}-note`}>{t("report.note")}</label>
+            <label className="switch-row">
+              <Switch.Root
+                className="switch consent"
+                checked={consent}
+                onCheckedChange={setConsent}
+                aria-describedby={`${id}-consent`}
+              >
+                <Switch.Thumb />
+              </Switch.Root>
+              {t("report.consent")}
+            </label>
+            <p className="hint" id={`${id}-consent`}>
+              {t("report.consentHint")}
+            </p>
             <textarea
-              id={`${id}-note`}
-              rows={3}
+              rows={2}
               dir="auto"
+              aria-label={t("report.note")}
+              placeholder={t(consent ? "report.note" : "report.noteOff")}
+              disabled={!consent}
               maxLength={MAX_NOTE}
               value={note}
               onChange={(e) => setNote(e.currentTarget.value)}
             />
           </div>
-        )}
-        <div>
-          <div className="turnstile" ref={box} />
-          <p className="hint">{t("report.botCheck")}</p>
+          <div>
+            <div className="turnstile" ref={box} />
+            <p className="hint">{t("report.botCheck")}</p>
+          </div>
         </div>
-      </div>
-      <footer>
-        <Btn
-          type="submit"
-          kind="solid"
-          label={t("report.send")}
-          disabled={token === null || status === "sending"}
-        />
-        <Btn label={t("report.close")} onClick={p.onClose} />
-        <p role="status" className={status === "idle" || status === "sending" ? undefined : "no"}>
-          {saying}
-        </p>
-      </footer>
-    </form>
+        <footer>
+          <p role="status" className={status === "idle" || status === "sending" ? undefined : "no"}>
+            {sent ? "" : saying}
+          </p>
+          <Btn
+            type="submit"
+            kind="solid"
+            label={t("report.send")}
+            disabled={token === null || status === "sending"}
+          />
+        </footer>
+      </form>
+    </>
   );
 }

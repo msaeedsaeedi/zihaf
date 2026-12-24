@@ -6,6 +6,7 @@
 // these payloads with it.
 import type { LineResult } from "@zihaf/engine";
 
+/** The Worker's kinds; the form offers all but `other`. */
 export const REPORT_KINDS = ["line", "word", "metre", "other"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The writing page (#142): one verse and two ways to work on it. In "Write" the
-// taqti fills in under each misra as it is typed; in "Taqti" a whole text is
-// put in and checked, and corrected in its place. The bahr and the tools stay in reach in one bar.
+// taqti fills in under each misra as it is typed; "Taqti" has the whole text
+// in one box, and checking it leads back to the misras. The bahr and the tools stay in reach in one bar.
 import { ArrowUUpRight, Keyboard, PushPin, Trash } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import {
@@ -79,7 +79,7 @@ export function Writing() {
   const [phoneticOn, setPhoneticOn] = useState(true);
   const editor = useEditor(phoneticOn);
   const { verse, settled, typing, restored } = editor;
-  /** The text being put in, in the taqti mode; null when it is checked. */
+  /** The text in the box of the taqti mode; null in the other. */
   const [draft, setDraft] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [signs, setSigns] = useState(false);
@@ -112,7 +112,7 @@ export function Writing() {
     // waits on the start screen.
     const [next] = MODES.filter((m) => m === asks.current);
     if (next === undefined) return goHome();
-    if (next === "check") setDraft(session.load(UNCHECKED) ?? (empty ? "" : null));
+    if (next === "check") setDraft(session.load(UNCHECKED) ?? verse.lines.join("\n"));
     setMode(next);
     // Only when the verse is restored, not each time it is emptied.
   }, [restored]);
@@ -143,17 +143,21 @@ export function Writing() {
     if (pin !== verse.pin) setPin(pin);
   }, [restored, cat]);
 
+  /** The box holds the verse as it is. */
+  const unchanged = (text: string): boolean =>
+    misras(text).join("\n") === misras(verse.lines.join("\n")).join("\n");
   // A text not yet checked is kept too: for this tab, and with the earlier
   // work once the page is left.
   const { keep } = editor;
   useEffect(() => {
     if (!restored) return undefined;
-    session.save(UNCHECKED, draft === null || draft.trim() === "" ? null : draft);
-    if (draft === null || draft.trim() === "") return undefined;
+    const own = draft !== null && draft.trim() !== "" && !unchanged(draft);
+    session.save(UNCHECKED, own ? draft : null);
+    if (!own) return undefined;
     const put = (): void => keep({ lines: misras(draft), pin: verse.pin, accepted: [] });
     addEventListener("pagehide", put);
     return () => removeEventListener("pagehide", put);
-  }, [restored, draft, verse.pin]);
+  }, [restored, draft, verse]);
 
   const box = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(640);
@@ -215,10 +219,18 @@ export function Writing() {
     if (next === mode) return;
     entered.current = true;
     setPanel(null);
-    if (next === "live" && draft !== null && draft.trim() !== "") editor.setText(draft);
+    // Its Undo is for the page it was made on.
+    toast.dismiss();
     editor.rest();
-    setDraft(next === "check" && empty ? "" : null);
+    // The same text on both sides, so neither press leaves the page as it was.
+    if (next === "live" && draft !== null && !unchanged(draft))
+      if (draft.trim() === "") {
+        editor.clear();
+        sayCleared(() => latest.current.undo());
+      } else editor.setText(draft);
+    setDraft(next === "check" ? verse.lines.join("\n") : null);
     setMode(next);
+    scrollTo({ top: 0 });
   };
   /** To the start screen: the verse is put with the earlier ones. */
   function goHome(): void {
@@ -228,7 +240,7 @@ export function Writing() {
     toast.dismiss();
     setDraft(null);
     setMode(null);
-    editor.putAway(draft);
+    editor.putAway(draft !== null && unchanged(draft) ? null : draft);
   }
   // Into the field that was asked for, ready to type.
   const entered = useRef(false);
@@ -236,8 +248,10 @@ export function Writing() {
   useEffect(() => {
     if (!entered.current) return;
     entered.current = false;
+    // With a text there already, a phone's keyboard would only hide it.
+    if (!empty) return;
     if (draft !== null) draftField.current?.focus();
-    else if (empty) editor.go(verse.ids[0] ?? 0);
+    else editor.go(verse.ids[0] ?? 0);
   }, [mode]);
   const typeText = (text: string): void => {
     const el = draftField.current;
@@ -254,23 +268,19 @@ export function Writing() {
   };
   const run = (): void => {
     if (draft === null || draft.trim() === "") return;
-    editor.setText(draft);
-    setDraft(null);
-    scrollTo({ top: 0 });
+    toMode("live");
+  };
+  const sayCleared = (undo: () => void): void => {
+    toast(t("tools.cleared"), { action: { label: t("tools.undo"), onClick: undo } });
   };
   const wipe = (): void => {
     setPanel(null);
     const before = draft;
     if (!empty) editor.clear();
     setDraft(mode === "check" ? "" : null);
-    toast(t("tools.cleared"), {
-      action: {
-        label: t("tools.undo"),
-        onClick: () => {
-          if (!empty) latest.current.undo();
-          setDraft(before);
-        },
-      },
+    sayCleared(() => {
+      if (!empty) latest.current.undo();
+      setDraft(before);
     });
   };
   // The toast outlives the render it was made in.
