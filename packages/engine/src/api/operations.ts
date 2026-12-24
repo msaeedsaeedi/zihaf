@@ -8,7 +8,7 @@
 // the channels do (the CLI, WP-API-01 for HTTP and MCP).
 
 import type { MetreGroup } from "../catalogue/artefact.ts";
-import type { Profile } from "./config.ts";
+import type { EngineConfig, OwnWord, Profile } from "./config.ts";
 import type { Engine, PoemFixedReading } from "./engine.ts";
 import type { IslahResult, MetreEntry, PoemResult, Versions } from "./result.ts";
 
@@ -31,6 +31,10 @@ export interface ScanInput {
   readonly metreGroups?: MetreGroup[];
   /** A pinned metre's ID (R-RNK-060, FR-ISL-04); overrides `metreGroups`. */
   readonly metre?: string;
+  /** Weights the user gives words wherever they come (R-LEX-070). */
+  readonly ownWords?: OwnWord[];
+  /** A bahr the user gives, as foot IDs (R-RNK-061); not with `metre`. */
+  readonly ownFeet?: string[];
 }
 export interface IslahInput {
   readonly lines: string[];
@@ -42,7 +46,21 @@ export interface IslahInput {
   readonly metre?: string;
   /** Readings the user chose (FR-TAQ-06), as in a scan. */
   readonly fixed?: PoemFixedReading[];
+  /** As in a scan. */
+  readonly ownWords?: OwnWord[];
+  readonly ownFeet?: string[];
 }
+/** The configuration an operation's input sets. */
+export const overridesOf = (
+  input: Omit<ScanInput & IslahInput, "lines">,
+): Partial<EngineConfig> => ({
+  ...(input.profile && { profile: input.profile }),
+  ...(input.metreGroups && { metreGroups: input.metreGroups }),
+  ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
+  ...(input.metre !== undefined && { metre: input.metre }),
+  ...(input.ownWords && { ownWords: input.ownWords }),
+  ...(input.ownFeet && { ownFeet: input.ownFeet }),
+});
 export interface ListMetresInput {
   readonly group?: MetreGroup;
   readonly query?: string;
@@ -75,33 +93,14 @@ export const OPERATIONS = {
     summary: "Scan one or more lines; one line is a poem of one line.",
     result: "PoemResult",
     limits: POEM_LIMITS,
-    run: (engine, input) =>
-      engine.scanPoem(
-        input.lines,
-        {
-          ...(input.profile && { profile: input.profile }),
-          ...(input.metreGroups && { metreGroups: input.metreGroups }),
-          ...(input.metre !== undefined && { metre: input.metre }),
-        },
-        input.fixed,
-      ),
+    run: (engine, input) => engine.scanPoem(input.lines, overridesOf(input), input.fixed),
   } satisfies Operation<ScanInput, PoemResult>,
   islah: {
     name: "islah",
     summary: "Diagnose a line against the metre of its poem.",
     result: "IslahResult",
     limits: POEM_LIMITS,
-    run: (engine, input) =>
-      engine.islah(
-        input.lines,
-        input.focus,
-        {
-          ...(input.profile && { profile: input.profile }),
-          ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
-          ...(input.metre !== undefined && { metre: input.metre }),
-        },
-        input.fixed,
-      ),
+    run: (engine, input) => engine.islah(input.lines, input.focus, overridesOf(input), input.fixed),
   } satisfies Operation<IslahInput, IslahResult>,
   listMetres: {
     name: "listMetres",

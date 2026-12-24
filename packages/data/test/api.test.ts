@@ -401,6 +401,8 @@ describe("WP-ENG-12: configuration", () => {
       maxReadingsPerWord: 8,
       metreGroups: ["regular", "rubai", "hindi", "zamzama"],
       metre: null,
+      ownWords: [],
+      ownFeet: null,
       language: "ur",
       lookupDerived: true,
       lookupCompound: true,

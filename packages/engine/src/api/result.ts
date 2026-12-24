@@ -56,7 +56,8 @@ export type ReadingSource =
   | "variation"
   | "derived"
   | "compound"
-  | "g2p";
+  | "g2p"
+  | "user";
 export type Severity = "error" | "warning" | "info";
 /** Which of a metre's patterns matched (R-MTR-001..004). */
 export type Variant = "base" | "finalShort" | "caesuraShort" | "both";

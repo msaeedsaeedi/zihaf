@@ -54,6 +54,19 @@ describe("R-ISL-040: words spelt like one the lexicon lacks", () => {
     expect(brief(r.closeWords)).toContainEqual([[3], "ماجرا"]);
   });
 
+  test("R-LEX-070: not for a word the user gave a weight, though it is the guesser's", () => {
+    const line = "یا الٰہی یہ ماخرا کیا ہے";
+    const free = engine.islah([line], 0, { metre: KHAFIF });
+    const at = free.line.matches[0]?.path?.[3] ?? -1;
+    const weights = free.line.words[3]?.readings[at]?.weights ?? "";
+    const close = (own: object, fixed: { line: number; word: number; weights: string }[]) =>
+      engine.islah([line], 0, { metre: KHAFIF, ...own }, fixed).closeWords;
+    expect(free.closeWords.length).toBeGreaterThan(0);
+    expect(close({}, [{ line: 0, word: 3, weights }])).toEqual([]);
+    expect(close({ ownWords: [{ word: "ماخرا", weights }] }, [])).toEqual([]);
+    expect(close({}, [{ line: 0, word: 3, weights: "12" }])).toEqual(free.closeWords as never);
+  });
+
   test("in a poem the line is held to the poem's metre", () => {
     const r = engine.islah([...GHAZAL, "ہم ہیں مستاق اور وہ بیزار"], 4);
     expect(r.basis).toBe("poem");

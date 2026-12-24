@@ -17,6 +17,8 @@
 
 **A pinned metre (R-RNK-060, FR-ISL-04).** Scan input `metre` pins one metre by its ID (configuration `metre`). The line result is `fits` with that metre's match alone, the same match the unpinned scan gives for it, or `noFit`. The pin is part of the configuration hash, so the web worker's line cache keeps pinned and unpinned results apart. The engine checks the ID against its catalogue and throws a `RangeError` for one it does not have; the web worker answers that with code `input`. Islah input takes `metre` too: the line is diagnosed against that metre alone, and the result is not hedged (R-ISL-020).
 
+**Weights and feet the user gives (R-LEX-070, R-RNK-061).** A fix in `fixed` may be `{line, word, weights}` instead: the word's reading with those weights is kept, or one of source `user` is added after its own. Weights that are none, or a word the line does not have, give `inp.bad_weights` on the line result, and are ignored. The web worker refuses malformed weights (code `input`). Input `ownWords` does the same for a word in every line, and says nothing of a word no line has, since one may be written later; `ownFeet` holds the poem to a bahr the catalogue may not have, whose matches have the metre ID `own`. Both are part of the configuration hash when given; without them the hash is what it was. The parity profile takes neither: a fix with weights gives `inp.own_weights_parity`, and the two inputs are an input error. The site has no control for them yet (#142).
+
 | Configuration | Meaning | Default |
 |------------------------------|----------------------------------------------------------------------------------------------------|--------------------------|
 | `profile` | parity or improved | improved |
@@ -24,6 +26,8 @@
 | `maxReadingsPerWord` | cap on readings kept per word, improved profile (the parity profile keeps legacy's readings) | 8 |
 | `metreGroups` | regular, rubai, hindi, zamzama | all |
 | `metre` | a pinned metre's ID: each line is checked against it alone, and no other match is listed (R-RNK-060, FR-ISL-04); overrides `metreGroups`, which may then be empty; an ID not in the catalogue is an input error | none |
+| `ownWords` | improved profile: up to 50 `{word, weights}`, each the word's weight wherever it comes (R-LEX-070); a bad weight, or two for one word, is an input error | none |
+| `ownFeet` | improved profile: a bahr the user gives, 1 to 8 foot IDs, used as a pinned metre is (R-RNK-061); not together with `metre` | none |
 | `language` | language of messages in text output (results carry both) | ur |
 | `lookupDerived` | improved profile: suffix derivation for a word not in the lexicon (R-LEX-020, `lex.derived`) | true |
 | `lookupCompound` | improved profile: split a word not in the lexicon into two known words (R-LEX-030, `lex.compound`); with `lookupModel` its letters are weighed too | true |

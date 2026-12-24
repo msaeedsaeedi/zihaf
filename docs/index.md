@@ -119,6 +119,7 @@
 | 1.0.103 | 24 Dec 2026 | The writing page (ADR-042, #142): a chosen bahr is shown before a letter is written, and one word in it is the start of a misra; *Clear* is a tool of its own and *Edit the text* is gone, since a checked text is corrected in its place; the report is a dialog in the middle of the page; the rail and its list move together. |
 | 1.0.104 | 24 Dec 2026 | *Taqti* is always the whole text in a box and *Write* always its misras, so going from one to the other shows a change; *Clear* keeps a chosen bahr; the report form is drawn anew, with the wrong word chosen in the misra itself and nothing that moves (#142). |
 | 1.0.105 | 24 Dec 2026 | A misra can be deleted, by a cross beside it or from its sign, with undo; the keys on a phone show no Latin letters (#142). |
+| 1.0.106 | 24 Dec 2026 | The engine takes a weight the user gives a word, in one line or the whole poem, and a bahr the user gives as feet (R-LEX-070, R-RNK-061, #142). The site does not offer them yet. |
 
 ## Status {.unnumbered}
 

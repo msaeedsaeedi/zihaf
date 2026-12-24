@@ -408,6 +408,15 @@ describe("R-G2P-001: the improved profile", () => {
     expect(engine.scanLine(line, {}, [{ word: 4, reading }]).level).toBe("fits");
   });
 
+  test("R-LEX-070 R-RNK-040: a weight the user gives is no guess, in the line or the poem", () => {
+    const line = "شورِ جولاں تھا کنارِ بحر پر کس کا کہ آج";
+    const own = { ownWords: [{ word: "بحر", weights: "=-" }] };
+    expect(engine.scanLine(line, {}, [{ word: 4, weights: "=-" }]).level).toBe("fits");
+    expect(engine.scanLine(line, own).level).toBe("fits");
+    // A weight that is none settles nothing.
+    expect(engine.scanLine(line, {}, [{ word: 4, weights: "12" }]).level).toBe("notSure");
+  });
+
   test("R-WGT-070: a typed shadda is found after letters the key folds", () => {
     // ۓ is two letters in the key; ي and ك are the Arabic forms of ی and ک.
     for (const word of ["ژپۓلّہ", "ژيپّل", "ژكپّل"]) {

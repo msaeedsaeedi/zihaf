@@ -4,6 +4,7 @@
 // table's ceilings first (ADR-021), so a bad value here is a caller's bug
 // and throws.
 
+import { lexiconKey } from "../text/key.ts";
 import { METRE_GROUPS, type MetreGroup } from "../catalogue/artefact.ts";
 import { canonicalCosts, checkCosts, type Costs, DEFAULT_COSTS } from "./costs.ts";
 
@@ -11,6 +12,19 @@ export const PROFILES = ["parity", "improved"] as const;
 export type Profile = (typeof PROFILES)[number];
 export const LANGUAGES = ["ur", "en"] as const;
 export type Language = (typeof LANGUAGES)[number];
+
+/** A weight the user gives a word wherever it comes (R-LEX-070). */
+export interface OwnWord {
+  readonly word: string;
+  readonly weights: string;
+}
+/** Most words that can be given a weight at once. */
+export const MAX_OWN_WORDS = 50;
+/** Most feet of a bahr the user gives (R-RNK-061): as many as the longest in the catalogue. */
+export const MAX_OWN_FEET = 8;
+/** A weight as the user may give it; `x`, long or short, is in the lexicon's own readings. */
+export const isOwnWeight = (weights: unknown): weights is string =>
+  typeof weights === "string" && /^[-=x]{1,12}$/.test(weights);
 
 export interface EngineConfig {
   readonly profile: Profile;
@@ -25,6 +39,16 @@ export interface EngineConfig {
    * checks the ID against its catalogue.
    */
   readonly metre: string | null;
+  /**
+   * Improved profile: weights the user gives words (R-LEX-070), by lexicon key.
+   * One fixed in its line (`FixedReading`) comes before them.
+   */
+  readonly ownWords: readonly OwnWord[];
+  /**
+   * Improved profile: a bahr the user gives as foot IDs (R-RNK-061), which
+   * works as a pin does. The engine checks the IDs against its catalogue.
+   */
+  readonly ownFeet: readonly string[] | null;
   /** Language of messages in text output. */
   readonly language: Language;
   /**
@@ -79,6 +103,8 @@ export const DEFAULT_CONFIG: EngineConfig = {
   maxReadingsPerWord: 8,
   metreGroups: METRE_GROUPS,
   metre: null,
+  ownWords: [],
+  ownFeet: null,
   language: "ur",
   lookupDerived: true,
   lookupCompound: true,
@@ -97,6 +123,31 @@ const whole = (v: number, min: number, name: string): void => {
   if (!Number.isSafeInteger(v) || v < min)
     throw new RangeError(`config: ${name} must be a whole number from ${min}`);
 };
+
+/** Lists ownWordsOf made: a resolved configuration is resolved again for each line of a poem. */
+const checkedWords = new WeakSet<readonly OwnWord[]>();
+
+/** The user's words by lexicon key, in one order whatever theirs was. */
+function ownWordsOf(given: readonly OwnWord[]): readonly OwnWord[] {
+  if (checkedWords.has(given)) return given;
+  if (!Array.isArray(given) || given.length > MAX_OWN_WORDS)
+    throw new RangeError(`config: ownWords must be a list of at most ${MAX_OWN_WORDS} words`);
+  const by = new Map<string, OwnWord>();
+  for (const own of given) {
+    const { word, weights } = (own ?? {}) as Partial<OwnWord>;
+    const key = typeof word === "string" ? lexiconKey(word) : "";
+    if (key === "") throw new RangeError(`config: no word in ${JSON.stringify(word)}`);
+    if (!isOwnWeight(weights))
+      throw new RangeError(
+        `config: weights ${JSON.stringify(weights)} for ${JSON.stringify(word)}`,
+      );
+    if (by.has(key)) throw new RangeError(`config: two weights for ${JSON.stringify(key)}`);
+    by.set(key, { word: key, weights });
+  }
+  const words = Object.freeze([...by.values()].sort((a, b) => (a.word < b.word ? -1 : 1)));
+  checkedWords.add(words);
+  return words;
+}
 
 /** The configuration with `overrides` applied, checked; groups in catalogue order. */
 export function resolveConfig(
@@ -131,10 +182,22 @@ export function resolveConfig(
       throw new RangeError(`config: metre group ${JSON.stringify(g)}`);
   if (c.metre !== null && typeof c.metre !== "string")
     throw new RangeError("config: metre must be a metre ID or null");
+  const ownWords = ownWordsOf(c.ownWords);
+  if (c.ownFeet !== null) {
+    if (!Array.isArray(c.ownFeet) || c.ownFeet.length < 1 || c.ownFeet.length > MAX_OWN_FEET)
+      throw new RangeError(`config: ownFeet must be 1 to ${MAX_OWN_FEET} feet`);
+    if (c.metre !== null) throw new RangeError("config: a pinned metre and ownFeet at once");
+  }
+  if (c.profile === "parity" && (ownWords.length > 0 || c.ownFeet !== null))
+    throw new RangeError("config: the parity profile takes no weights or feet from the user");
   // With a pin the groups are not used (R-RNK-060), so they may be empty.
-  if (c.metreGroups.length === 0 && c.metre === null)
+  if (c.metreGroups.length === 0 && c.metre === null && c.ownFeet === null)
     throw new RangeError("config: no metre groups");
-  return { ...c, metreGroups: METRE_GROUPS.filter((g) => c.metreGroups.includes(g)) };
+  return {
+    ...c,
+    metreGroups: METRE_GROUPS.filter((g) => c.metreGroups.includes(g)),
+    ownWords,
+  };
 }
 
 /**
@@ -180,6 +243,10 @@ export function configHash(c: EngineConfig): string {
       c.hehAspirate,
       c.impliedIzafat,
       canonicalCosts(c.costs),
+      // Only where given, so every other configuration keeps its hash.
+      ...(c.ownWords.length > 0 || c.ownFeet !== null
+        ? [c.ownWords.map((w) => [w.word, w.weights]), c.ownFeet]
+        : []),
     ]),
   );
 }

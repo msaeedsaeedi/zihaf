@@ -35,7 +35,14 @@ import { tokeniseParity } from "../text/parity.ts";
 import { tokenise } from "../text/tokenise.ts";
 import { LegacyFault } from "../weights/legacy.ts";
 import { lettersByWeight } from "../weights/letters.ts";
-import { configHash, DEFAULT_CONFIG, type EngineConfig, hash53, resolveConfig } from "./config.ts";
+import {
+  configHash,
+  DEFAULT_CONFIG,
+  type EngineConfig,
+  hash53,
+  isOwnWeight,
+  resolveConfig,
+} from "./config.ts";
 import { diagnostic, notBuilt } from "./diagnostics.ts";
 import { alignFeet } from "./feet.ts";
 import { respellings } from "./close-words.ts";
@@ -81,14 +88,18 @@ export interface EngineArtefacts {
 }
 
 /** A word's reading the user chose (FR-TAQ-06): indices into `words` and its `readings`. */
-export interface FixedReading {
+export interface ChosenReading {
   readonly word: number;
   readonly reading: number;
 }
-/** A fixed reading in a poem: `line` indexes the poem's lines. */
-export interface PoemFixedReading extends FixedReading {
-  readonly line: number;
+/** The weight the user gives a word of the line (R-LEX-070, FR-TAQ-06). */
+export interface GivenWeights {
+  readonly word: number;
+  readonly weights: string;
 }
+export type FixedReading = ChosenReading | GivenWeights;
+/** A fixed reading in a poem: `line` indexes the poem's lines. */
+export type PoemFixedReading = FixedReading & { readonly line: number };
 
 export interface Engine {
   readonly config: EngineConfig;
@@ -98,6 +109,8 @@ export interface Engine {
    * `fixed` keeps only the chosen reading of each word it names. A fix that
    * names no reading is an input error (`inp.no_such_reading`) and is
    * ignored; a second fix for a word is reported (`inp.fixed_twice`).
+   * A fix may give weights instead (R-LEX-070): the reading that has them is
+   * kept, or one more, of source `user`, after the word's own.
    */
   scanLine(
     text: string,
@@ -260,29 +273,64 @@ const confidenceOf = (readings: readonly ReadingResult[]): Confidence | null =>
         ? "lexicon"
         : "derived";
 
-/** The fixes that name a reading of the scan, and a diagnostic for each that does not. */
+/** Whether a fix gives weights, or names one of a word's `readings` readings. */
+const isFix = (f: FixedReading, readings: number): boolean =>
+  "weights" in f
+    ? isOwnWeight(f.weights)
+    : Number.isInteger(f.reading) && f.reading >= 0 && f.reading < readings;
+
+/**
+ * The fixes that name a reading of the scan, and a diagnostic for each that
+ * does not. `own` has the reading of each word that was given weights, by
+ * its fix or for the whole poem (R-LEX-070); null in the parity profile.
+ */
 function checkFixes(
   words: readonly WordAnalysis[],
   fixed: readonly FixedReading[],
+  own: ReadonlyMap<number, number> | null,
 ): { keep: Map<number, number>; diagnostics: DiagnosticResult[] } {
   const keep = new Map<number, number>();
   const diagnostics: DiagnosticResult[] = [];
   for (const f of fixed) {
     const w = words[f.word];
+    const what = `word ${f.word}, ${"weights" in f ? `weights ${f.weights}` : `reading ${f.reading}`}`;
     if (keep.has(f.word))
       // The first fix stands; a second for the same word is a slip to show.
-      diagnostics.push(
-        diagnostic("inp.fixed_twice", w?.span ?? null, `word ${f.word}, reading ${f.reading}`),
-      );
-    else if (Number.isInteger(f.reading) && f.reading >= 0 && w && f.reading < w.readings.length)
-      keep.set(f.word, f.reading);
-    else
-      diagnostics.push(
-        diagnostic("inp.no_such_reading", w?.span ?? null, `word ${f.word}, reading ${f.reading}`),
-      );
+      diagnostics.push(diagnostic("inp.fixed_twice", w?.span ?? null, what));
+    else if ("weights" in f) {
+      const k = isOwnWeight(f.weights) ? own?.get(f.word) : undefined;
+      if (k !== undefined) keep.set(f.word, k);
+      else
+        diagnostics.push(
+          diagnostic(own ? "inp.bad_weights" : "inp.own_weights_parity", w?.span ?? null, what),
+        );
+    } else if (w && isFix(f, w.readings.length)) keep.set(f.word, f.reading);
+    else diagnostics.push(diagnostic("inp.no_such_reading", w?.span ?? null, what));
   }
+  for (const [word, k] of own ?? []) if (!keep.has(word)) keep.set(word, k);
   return { keep, diagnostics };
 }
+
+/**
+ * The words whose reading is the user's: fixed in the line, or given weights
+ * for the whole poem. None of them is a guess (R-RNK-040).
+ */
+const settled = (
+  words: readonly WordAnalysis[],
+  fixed: readonly FixedReading[],
+  c: EngineConfig,
+): ReadonlySet<number> =>
+  new Set([
+    ...fixed.flatMap((f) => (isFix(f, words[f.word]?.readings.length ?? 0) ? [f.word] : [])),
+    ...words.flatMap((w, i) => (c.ownWords.some((o) => o.word === w.key) ? [i] : [])),
+  ]);
+
+/**
+ * R-WGT-020 on a weight the user gave: a final long vowel may be read short.
+ * They hear the word where it stands, and another line may need it short.
+ */
+const ownCode = (key: string, weights: string): string =>
+  weights.endsWith("=") && /[اوؤیےۓہۂ]ں?$/u.test(key) ? `${weights.slice(0, -1)}x` : weights;
 
 /** A word as typed, marks in place, with ھ for ہ where `spelling`, a key, has it (R-NRM-013). */
 function respell(word: string, spelling: string): string {
@@ -381,6 +429,9 @@ const surePath = (
     return r === undefined || r.source !== "g2p" || r.cost - modelCost <= SURE_GUESS;
   });
 
+/** The ID and family of a bahr the user gave (R-RNK-061); no metre of the catalogue has it. */
+export const OWN_METRE = "own";
+
 /** R-CRW-012: whether a metre of this group may be read with an izafat supplied. */
 const mayImply = (group: MetreGroup): boolean => group !== "hindi" && group !== "zamzama";
 
@@ -393,9 +444,17 @@ export function createEngine(
   const artefact: CatalogueArtefact = decodeCatalogue(artefacts.catalogue);
   const feetById = new Map(artefact.feet.map((f) => [f.id, f]));
   const byMetreId = new Map(artefact.metres.map((m) => [m.id, m]));
+  // The feet a user's bahr may have (R-RNK-061): the Hindi and zamzama metres'
+  // are matched by rules of their own (R-MTR-020).
+  const bahrFeet = new Set(
+    artefact.metres.flatMap((m) => (m.group === "regular" || m.group === "rubai" ? m.feet : [])),
+  );
   // A pin is checked here: resolveConfig does not know the catalogue.
   const resolve = (b: EngineConfig, o?: Partial<EngineConfig>): EngineConfig => {
     const c = resolveConfig(b, o);
+    for (const id of c.ownFeet ?? [])
+      if (!bahrFeet.has(id))
+        throw new RangeError(`config: no foot ${JSON.stringify(id)} for a bahr`);
     if (c.metre !== null) {
       const m = byMetreId.get(c.metre);
       if (!m) throw new RangeError(`config: no metre ${JSON.stringify(c.metre)}`);
@@ -422,18 +481,49 @@ export function createEngine(
   // Catalogues per set of metre groups, built when first needed.
   const parityCats = new Map<string, ParityCatalogue>();
   const improvedCats = new Map<string, ImprovedCatalogue>();
+  let ownCats: { readonly feet: string; readonly by: Map<string, ImprovedCatalogue> } = {
+    feet: "",
+    by: new Map(),
+  };
   // In the improved profile a pin on a superseded entry means the one that
   // stands for it (R-MTR-040), so an old link still works.
   const pinned = (c: EngineConfig): string | null =>
     c.metre === null || c.profile === "parity"
       ? c.metre
       : (byMetreId.get(c.metre)?.supersededBy ?? c.metre);
+  /**
+   * R-RNK-061: the user's feet as a metre, which may end in one extra short,
+   * as nearly every metre of the catalogue may (R-MTR-002). No caesura is known.
+   */
+  const ownMetre = (feet: readonly string[]): CatalogueMetre => {
+    const names = feet.flatMap((id) => feetById.get(id) ?? []);
+    return {
+      id: OWN_METRE,
+      legacyIndex: null,
+      group: "regular",
+      nameUr: names.map((f) => f.nameUr).join(" "),
+      nameEn: names.map((f) => f.nameEn).join(" "),
+      family: OWN_METRE,
+      frequency: "common",
+      usage: null,
+      pattern: names.map((f) => f.pattern).join("/"),
+      legacyPattern: null,
+      supersededBy: null,
+      variants: ["final_short"],
+      feet,
+    };
+  };
+  /** The metre every line is held to, or null. */
+  const pinOf = (c: EngineConfig): CatalogueMetre | null =>
+    c.ownFeet ? ownMetre(c.ownFeet) : (byMetreId.get(pinned(c) ?? "") ?? null);
   // A pin selects its metre alone, whatever the groups (R-RNK-060, FR-ISL-04).
   const only = (c: EngineConfig): CatalogueArtefact => ({
     ...artefact,
-    metres: artefact.metres.filter((m) =>
-      c.metre === null ? c.metreGroups.includes(m.group) : m.id === pinned(c),
-    ),
+    metres: c.ownFeet
+      ? [ownMetre(c.ownFeet)]
+      : artefact.metres.filter((m) =>
+          c.metre === null ? c.metreGroups.includes(m.group) : m.id === pinned(c),
+        ),
   });
   const selection = (c: EngineConfig): string => c.metre ?? c.metreGroups.join();
   const parityCat = (c: EngineConfig): ParityCatalogue => {
@@ -446,7 +536,12 @@ export function createEngine(
   // metre; `izafat` to the metres that may be read with an izafat supplied, or
   // to the others (R-CRW-012).
   const improvedCat = (c: EngineConfig, family?: string, izafat?: boolean): ImprovedCatalogue => {
-    const k = `${selection(c)} ${family ?? ""} ${izafat ?? ""} ${JSON.stringify(c.costs.metre)}`;
+    const what = `${family ?? ""} ${izafat ?? ""} ${JSON.stringify(c.costs.metre)}`;
+    const feet = c.ownFeet?.join();
+    // A user tries many feet: only the last bahr given is kept.
+    if (feet !== undefined && feet !== ownCats.feet) ownCats = { feet, by: new Map() };
+    const cats = feet === undefined ? improvedCats : ownCats.by;
+    const k = feet === undefined ? `${selection(c)} ${what}` : what;
     const of = (a: CatalogueArtefact): CatalogueArtefact => ({
       ...a,
       metres: a.metres.filter(
@@ -455,8 +550,8 @@ export function createEngine(
           (izafat === undefined || mayImply(m.group) === izafat),
       ),
     });
-    const cat = improvedCats.get(k) ?? improvedCatalogue(of(only(c)), c.costs.metre);
-    improvedCats.set(k, cat);
+    const cat = cats.get(k) ?? improvedCatalogue(of(only(c)), c.costs.metre);
+    cats.set(k, cat);
     return cat;
   };
 
@@ -520,7 +615,7 @@ export function createEngine(
           confidence: confidenceOf(readings),
         };
       });
-      const fix = checkFixes(words, fixed);
+      const fix = checkFixes(words, fixed, null);
       const lattice = built.map((col, w) => {
         const k = fix.keep.get(w);
         return k === undefined ? col : keepReading(col, k, words[w]?.readings[k]?.weights ?? "");
@@ -616,9 +711,20 @@ export function createEngine(
     const words: WordAnalysis[] = [];
     const scanned: number[] = [];
     const priced: PricedCode[][] = [];
+    /** The reading of each word that the user gave weights (R-LEX-070). */
+    const own = new Map<number, number>();
     // The scanned words as the cross-word rules see them.
     const spelt: string[] = [];
     const lastScanned = line.tokens.findLastIndex((t) => t.scan);
+    /**
+     * The weights the user gives a word: in this line, else for the whole poem.
+     * A fix that is ignored (checkFixes) leaves the poem's in place.
+     */
+    const givenWeights = (word: number, key: string, readings: number): string | undefined => {
+      const f = fixed.find((x) => x.word === word && isFix(x, readings));
+      if (f) return "weights" in f ? f.weights : undefined;
+      return c.ownWords.find((o) => o.word === key)?.weights;
+    };
     const switches = {
       derived: c.lookupDerived,
       compound: c.lookupCompound,
@@ -633,6 +739,8 @@ export function createEngine(
     for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];
       const codes: PricedCode[] = [];
+      // Of the engine's own readings: the user's says nothing of the lexicon.
+      let confidence: Confidence | null = null;
       if (t.scan) {
         // The first source with readings (R-LEX-001); one per weight.
         const found = lookupImproved(
@@ -681,6 +789,28 @@ export function createEngine(
             ...(r.spelling !== undefined && { word: respell(spelt.at(-1) ?? "", r.spelling) }),
           });
         }
+        confidence = confidenceOf(readings);
+        const given = givenWeights(words.length, t.key, readings.length);
+        if (given !== undefined) {
+          const code = ownCode(t.key, given);
+          const has = (x: string): number => readings.findIndex((r) => r.weights === x);
+          let k = has(given) < 0 ? has(code) : has(given);
+          if (k < 0) {
+            k = readings.length;
+            const rules = ["R-LEX-070"];
+            readings.push({
+              weights: code,
+              syllables: null,
+              ruleSyllables: lettersByWeight(t.key, code),
+              cost: 0,
+              rules,
+              source: "user",
+              entryIds: [],
+            });
+            codes.push({ code, rules, cost: 0, own: true });
+          }
+          own.set(words.length, k);
+        }
         scanned.push(words.length);
         priced.push(codes);
         if (codes.length === 0)
@@ -693,12 +823,12 @@ export function createEngine(
         surface: text.slice(t.from, t.to),
         key: t.key,
         readings,
-        confidence: confidenceOf(readings),
+        confidence,
       });
     }
     // Checked before the early returns, so a bad fix is named on a line
     // that is not checked too.
-    const fix = checkFixes(words, fixed);
+    const fix = checkFixes(words, fixed, own);
     diagnostics.push(...fix.diagnostics);
     if (!line.scan || scanned.length === 0) {
       if (line.scan) diagnostics.push(diagnostic("tok.nothing_to_scan", null));
@@ -803,14 +933,15 @@ export function createEngine(
     overrides?: Partial<EngineConfig>,
     fixed: readonly PoemFixedReading[] = [],
   ): PoemResult {
+    const c = resolve(base, overrides);
     const results = lines.map((l, i) =>
       scanLine(
         l,
-        overrides,
+        c,
         fixed.filter((f) => f.line === i),
       ),
     );
-    return poemOf(results, overrides, fixed);
+    return poemOf(results, c, fixed);
   }
 
   function poemOf(
@@ -822,7 +953,7 @@ export function createEngine(
     // Legacy chooses no metre for a poem (R-POEM-001).
     if (c.profile === "parity")
       return { lines: [...lines], dominant: null, free: null, outliers: [] };
-    const pin = byMetreId.get(pinned(c) ?? "") ?? null;
+    const pin = pinOf(c);
     const poem = poemResult(lines, searchOrder, pin);
     const free = pin ? null : freeVerse(poem, c, fixed);
     if (!free) return poem;
@@ -880,7 +1011,11 @@ export function createEngine(
         if (!m || !t || !line) return null;
         const words = line.words;
         const path = widenPath(words.length, t.words, readingPath(t.lattice, m.path));
-        const kept = new Set(fixed.filter((f) => f.line === i).map((f) => f.word));
+        const kept = settled(
+          words,
+          fixed.filter((f) => f.line === i),
+          c,
+        );
         return {
           level: surePath(words, guesses(words, kept), path, c.costs.lookup.model)
             ? "fits"
@@ -924,12 +1059,13 @@ export function createEngine(
     // R-ISL-020: the poem's metre when no other comes close to it; a pin is
     // the poem's (poemResult), and is named in the parity profile too.
     const target = poem.dominant?.margin === "clear" ? poem.dominant : null;
-    const poemMetre = c.metre ?? target?.metreId ?? null;
+    const held = c.metre ?? (c.ownFeet ? OWN_METRE : null);
+    const poemMetre = held ?? target?.metreId ?? null;
     // Free verse has no metre for its lines to share.
     const others =
       poemMetre === null && !poem.free ? familiesOfMost(results.filter((_, i) => i !== at)) : [];
     const basis: IslahBasis =
-      c.metre !== null ? "pin" : target ? "poem" : others.length > 0 ? "others" : "line";
+      held !== null ? "pin" : target ? "poem" : others.length > 0 ? "others" : "line";
     const context = { basis, poemMetre, hedged: poemMetre === null };
     if (c.profile === "parity")
       return {
@@ -940,8 +1076,8 @@ export function createEngine(
       };
     const own = fixed.filter((f) => f.line === at);
     // Free verse has no metre a spelling could put the line in.
-    const held = target ? [target.family] : others.map((f) => f.family);
-    const closeWords = poem.free ? [] : closeWordsOf(line, c, held, own);
+    const families = target ? [target.family] : others.map((f) => f.family);
+    const closeWords = poem.free ? [] : closeWordsOf(line, c, families, own);
     // A line whose guessed word may be why it fits nothing is not called broken
     // (R-RNK-040), but islah says what the metre would need of the guesses. Any
     // other line not checked has no weights to compare.
@@ -1009,7 +1145,17 @@ export function createEngine(
   ): CloseWord[] {
     const held = (m: MetreMatchResult): boolean =>
       families.length === 0 || families.includes(m.family);
+    // A word the user gave a weight is no slip, though a guess has that weight too (R-LEX-070).
+    const given = new Set(
+      line.words.flatMap((w, i) =>
+        fixed.some((f) => f.word === i && "weights" in f && isOwnWeight(f.weights)) ||
+        c.ownWords.some((o) => o.word === w.key)
+          ? [i]
+          : [],
+      ),
+    );
     return respellings(lex, line.input, line.words)
+      .filter(({ words }) => !words.some((w) => given.has(w)))
       .flatMap(({ words, spelling, text }) => {
         const [first = 0] = words;
         // The user's readings stay with their words; two words made one move the rest back.
@@ -1018,7 +1164,7 @@ export function createEngine(
           .map((f) => (f.word > first ? { ...f, word: f.word - words.length + 1 } : f));
         const r = scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, kept);
         // Each metre must be sure of itself: the line's level may rest on another.
-        const guessed = guesses(r.words ?? [], new Set(kept.map((f) => f.word)));
+        const guessed = guesses(r.words ?? [], settled(r.words ?? [], kept, c));
         const sure = (m: MetreMatchResult): boolean =>
           surePath(r.words ?? [], guessed, m.path, c.costs.lookup.model);
         const matches = (r.matches ?? []).filter((m) => held(m) && sure(m));
