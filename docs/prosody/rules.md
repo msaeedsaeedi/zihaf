@@ -80,6 +80,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided; built (improved, switch `spellingVariants`) | Handbook §2.4, §7; Thiesen §312, §317; §6 "Readings" | A6 |
 | R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (parity); lists decided and built (improved, switch `flexLists`) | `Scansion.cs:682–697`; handbook §2.1; Thiesen §293, §295 | A10 |
 | R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
+| R-LEX-070 | A weight the user gives a word | proposed; built (improved) | FR-TAQ-06; #142 | – |
 
 ### R-WGT: weights
 
@@ -142,6 +143,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-RNK-040 | Result levels: fits, not sure, does not fit, not checked | proposed | §6 "Ranking"; App. A | E1 |
 | R-RNK-050 | Final tie-break: cost, lexicon order, rule order | proposed | §6 "Model"; `packages/engine/src/kernel/model.ts` | – |
 | R-RNK-060 | A pinned metre: each line checked against it alone | proposed; built | FR-ISL-04; App. C | – |
+| R-RNK-061 | A bahr the user gives, as feet | proposed; built (improved) | FR-ISL-04; #142 | – |
 
 ### R-ISL: islah
 
@@ -636,6 +638,20 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Cost | Parity: 0. Improved: `lex.alif_final` (A9), unless another row of the word gives the same weight. |
 | Examples | دوا: `-=` *(oracle)*. Negative: ہوا keeps `-x` and gets no extra reading, because its first reading ends in `x` *(oracle)*. |
 | Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-060`. The extra reading is stored in the lexicon artefact. Improved: its cost `lex.alif_final`, `packages/data/test/reading-rules.test.ts`; a cost, not a switch, so a cost variant measures it. |
+
+#### R-LEX-070 A weight the user gives a word
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (#142) |
+| Profiles | improved; the parity profile refuses it (`inp.own_weights_parity`) |
+| Source | FR-TAQ-06; the maintainer's decision, 24 Dec 2026 (#142): the lexicon can be wrong (#242), and a poet must be able to say so. Not a claim about the word: it enters no lexicon (C-08). |
+| Statement | A weight the user gives a word is the word's only reading in the scan. |
+| Applies | One word of one line (`fixed`), or every word of the poem with that lexicon key (`ownWords`). The line's comes first. The word need not be in the lexicon. |
+| Effect | The word's own reading that has the weight is kept. If none has, one more is added after them, of source `user`, at no cost. In it a final long vowel is flexible (R-WGT-020), since another line may need it short. The rules between words apply as to any reading (R-CRW-010 to R-CRW-040), but no rule puts a set weight in its place: دلِ, always `xx` by R-CRW-010, follows the weight given, as a two-letter word does before و (R-CRW-020) and the article (R-CRW-040). The word is no guess (R-RNK-040), and is offered no other spelling (R-ISL-040). A weight is 1 to 12 of `-`, `=` and `x`; another is an input error. |
+| Cost | None. |
+| Examples | ہم غریبوں کی آن بان میں کیا, with غریبوں given `-==`: *fits* khafif. An unknown word given `-=` in the place of تجھے: the line is checked, and fits what the known line fits. |
+| Tests | `packages/data/test/own-weights.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-LEX-070`. |
 
 ### Weights
 
@@ -1170,6 +1186,20 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Cost | None: the match keeps the cost it has unpinned. |
 | Examples | A line the unpinned scan matches to several metres, pinned to one of them: *fits*, with that match only; pinned to a metre it does not match: *does not fit*. |
 | Tests | `packages/data/test/metre-pin.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-RNK-060`. |
+
+#### R-RNK-061 A bahr the user gives
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (#142) |
+| Profiles | improved; the parity profile refuses it |
+| Source | FR-ISL-04; the maintainer's decision, 24 Dec 2026 (#142). Not a claim that the feet are a known metre: it enters no catalogue (C-08). |
+| Statement | When the user gives a bahr as feet, the scan checks each line against those feet alone, as it does for a pinned metre (R-RNK-060). |
+| Applies | Every scan and islah with configuration `ownFeet` set: 1 to 8 feet of the catalogue's fixed feet, not those of the Hindi and zamzama metres (R-MTR-020). Not together with a pinned metre. |
+| Effect | As R-RNK-060. The metre and its family have the ID `own`. It may end in one extra short (`final_short`), as nearly every regular metre may, and has no caesura. An unknown foot, or too many, is an input error. |
+| Cost | That of the final short; no metre prior. |
+| Examples | The feet of a catalogue metre fit the lines that metre fits when pinned, in the same way. |
+| Tests | `packages/data/test/own-bahr.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-RNK-061`. |
 
 ### Islah
 

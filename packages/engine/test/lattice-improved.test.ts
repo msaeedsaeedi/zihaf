@@ -248,6 +248,31 @@ describe("R-CRW-040: the article after a typed vowel", () => {
   });
 });
 
+describe("R-LEX-070: a two-letter word's own weight before the rules between words", () => {
+  // `code` of the first word as the lexicon's, and as the user's.
+  const both = (word: string, code: string, next: string): string[][] =>
+    [false, true].map((own) => {
+      const [first, ...rest] = line(`${word}:${code} ${next}`);
+      const readings = (first?.readings ?? []).map((r) => (own ? { ...r, own: true as const } : r));
+      return paths(improvedLattice([{ word, readings }, ...rest])).map(
+        (p) => p.split(" ")[0] ?? "",
+      );
+    });
+  test.each([
+    // The rules' own xx (izafat, و) and == (the article) against 2 → 1 1, 1 → 1.
+    ["R-CRW-010", "دلِ", "-", "جاں:="],
+    ["R-CRW-020", "دل", "-", "و:x"],
+    ["R-CRW-040", "دلُ", "-", "الحال:=="],
+  ])("%s", (_rule, word, code, next) => {
+    const [lexicon = [], own = []] = both(word, code, next);
+    expect(lexicon.length).toBeGreaterThan(0);
+    expect(own.length).toBeGreaterThan(0);
+    const shortest = (xs: string[]): number => Math.min(...xs.map((x) => x.length));
+    // One syllable stays one: the lexicon's becomes two.
+    expect(shortest(own)).toBe(shortest(lexicon) - 1);
+  });
+});
+
 describe("R-MTR-010: a carried boundary is no caesura", () => {
   const p = (s: string, caesuras: number[] = []): Pattern => ({
     tokens: Array.from(s) as Pattern["tokens"],

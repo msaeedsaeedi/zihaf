@@ -83,6 +83,16 @@ export const DIAGNOSTICS = {
     rule: null,
     en: "A word was fixed twice; the first fix stands.",
   },
+  "inp.bad_weights": {
+    severity: "error",
+    rule: "R-LEX-070",
+    en: "A weight given for a word is not 1 to 12 of = and - (or x), or names no word to weigh, so it was ignored.",
+  },
+  "inp.own_weights_parity": {
+    severity: "error",
+    rule: "R-LEX-070",
+    en: "The parity profile weighs every word as the 2015 engine did, so a weight given for one was ignored.",
+  },
   "api.islah_not_built": {
     severity: "info",
     rule: null,

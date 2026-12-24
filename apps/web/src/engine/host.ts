@@ -9,8 +9,8 @@ import {
   checkLimits,
   configHash,
   type Engine,
-  type EngineConfig,
   type IslahInput,
+  overridesOf,
   type PoemResult,
   resolveConfig,
   type ScanInput,
@@ -45,6 +45,11 @@ export interface Host {
 const isLines = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((l) => typeof l === "string");
 
+const whole = (f: object, k: string): boolean => {
+  const v = (f as Record<string, unknown>)[k];
+  return Number.isSafeInteger(v) && (v as number) >= 0;
+};
+
 /** The input's problem, or null if it may run. */
 function inputProblem(r: Run): string | null {
   const input = r.input as Partial<ScanInput & IslahInput> | null;
@@ -59,14 +64,14 @@ function inputProblem(r: Run): string | null {
         (f: unknown) =>
           typeof f === "object" &&
           f !== null &&
-          ["line", "word", "reading"].every((k) => {
-            const v = (f as Record<string, unknown>)[k];
-            return Number.isSafeInteger(v) && (v as number) >= 0;
-          }),
+          whole(f, "line") &&
+          whole(f, "word") &&
+          // Whether they are weights is the engine's to say, in the line's result.
+          (whole(f, "reading") || typeof (f as Record<string, unknown>)["weights"] === "string"),
       )
     )
   )
-    return "input.fixed must be a list of {line, word, reading} whole numbers";
+    return "input.fixed must be a list of {line, word, reading} whole numbers, or {line, word, weights}";
   // A fix for a line not sent has no line result to report it in.
   if (input.fixed?.some((f) => f.line >= (input.lines?.length ?? 0)))
     return "input.fixed names a line that was not sent";
@@ -77,16 +82,6 @@ function inputProblem(r: Run): string | null {
   return over.length > 0
     ? over.map((v) => `${v.limit} ${v.actual} is over ${v.max}`).join("; ")
     : null;
-}
-
-/** The overrides an operation's input sets (as OPERATIONS[op].run passes them). */
-function overridesOf(input: ScanInput & IslahInput): Partial<EngineConfig> {
-  return {
-    ...(input.islahBudget !== undefined && { islahBudget: input.islahBudget }),
-    ...(input.profile && { profile: input.profile }),
-    ...(input.metreGroups && { metreGroups: input.metreGroups }),
-    ...(input.metre !== undefined && { metre: input.metre }),
-  };
 }
 
 export function createHost(deps: HostDeps): Host {
@@ -121,7 +116,11 @@ export function createHost(deps: HostDeps): Host {
       // A line's fixed readings are part of what its result depends on.
       const fixed = (input.fixed ?? [])
         .filter((f) => f.line === i)
-        .map(({ word, reading }) => ({ word, reading }));
+        .map((f) =>
+          "weights" in f
+            ? { word: f.word, weights: f.weights }
+            : { word: f.word, reading: f.reading },
+        );
       const lineKey = fixed.length === 0 ? key : `${key} ${JSON.stringify(fixed)}`;
       let r = cache.get(lineKey, text);
       if (r === undefined) {

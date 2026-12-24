@@ -37,7 +37,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `ruleSyllables` | list of text \| null | Where `syllables` is null, the letters shared out by rule (R-WGT-091). Not from the lexicon: a display must say so. Null where the letters do not settle it |
 | `cost` | integer | 0 in the parity profile |
 | `rules` | list of Rule IDs | Rules that produced this reading |
-| `source` | exception \| lexicon \| plural \| variation \| derived \| compound \| g2p | Where it came from (R-LEX-001); `derived` is suffix derivation (R-LEX-020); `g2p` is a guess from the letters (R-G2P-001; in the parity profile legacy's letter counts) |
+| `source` | exception \| lexicon \| plural \| variation \| derived \| compound \| g2p \| user | Where it came from (R-LEX-001); `derived` is suffix derivation (R-LEX-020); `g2p` is a guess from the letters (R-G2P-001; in the parity profile legacy's letter counts); `user` is a weight the user gave (R-LEX-070) |
 | `entryIds` | list of text | Lexicon rows used (provenance) |
 | **Metre match** |  |  |
 | `metreId` | text | Stable catalogue ID |
