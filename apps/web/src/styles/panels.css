@@ -563,6 +563,10 @@
 .keys .wide span {
   font-size: 0.5rem;
 }
+.for-touch {
+  display: none;
+  padding-inline: 6px;
+}
 .keys kbd {
   position: absolute;
   inset: auto 5px 3px auto;

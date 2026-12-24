@@ -365,6 +365,16 @@ export function editDoc(doc: Doc, lines: readonly string[]): Doc {
  */
 export const clearDoc = (doc: Doc): Doc => editDoc({ lines: [], ids: doc.ids }, [""]);
 
+/** `lines` without line `i`, and without a blank one that is then doubled or at an end. */
+export function withoutLine(lines: readonly string[], i: number): string[] {
+  const left = lines.filter((_, k) => k !== i);
+  const blank = (k: number): boolean => (left[k] ?? "").trim() === "";
+  // Outside the lines counts as blank, so a space at either end goes too.
+  if (i >= 0 && i < lines.length && blank(i - 1) && blank(i))
+    left.splice(i < left.length ? i : i - 1, 1);
+  return left.length === 0 ? [""] : left;
+}
+
 /** What Undo goes back to: `doc` and when it was left. */
 export interface Past<T extends Doc = Doc> {
   readonly doc: T;

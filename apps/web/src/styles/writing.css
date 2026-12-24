@@ -310,12 +310,34 @@ main {
   font-size: 0.8rem;
   color: var(--soft);
 }
+/* Beside the other end of the misra. */
+.del {
+  display: none;
+  position: absolute;
+  inset-inline-start: calc(100% + 4px);
+  inset-block-start: calc(var(--verse) * 1.075 - 16px);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--soft);
+}
+.del:hover {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+@media (hover: hover) and (min-width: 721px) {
+  .del {
+    display: grid;
+    place-items: center;
+  }
+}
 @media (hover: hover) {
-  .nth {
+  .nth,
+  .del {
     opacity: 0;
     transition: opacity 0.15s;
   }
-  .misra:is(:hover, :focus-within) .nth {
+  .misra:is(:hover, :focus-within) :is(.nth, .del) {
     opacity: 1;
   }
 }

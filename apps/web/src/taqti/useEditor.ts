@@ -21,6 +21,7 @@ import {
   type Past,
   remember,
   setFix,
+  withoutLine,
 } from "./model.ts";
 
 export interface Verse extends Doc {
@@ -353,6 +354,18 @@ export function useEditor(phoneticOn: boolean) {
       start === end ? start - (Array.from(text.slice(0, start)).at(-1) ?? "").length : start;
     write(id, text.slice(0, from) + text.slice(end), from);
   }
+  /** Takes a misra out; the one in its place is next, if `focus` puts the caret there. */
+  function remove(id: number, focus: boolean): void {
+    const i = verse.ids.indexOf(id);
+    if (i < 0) return;
+    const lines = withoutLine(verse.lines, i);
+    let line = Math.min(i, lines.length - 1);
+    if (line > 0 && (lines[line] ?? "") === "") line--;
+    if (focus) return edit(lines, { line, caret: (lines[line] ?? "").length });
+    const doc = editDoc(verse, lines);
+    setHere(doc.ids[line] ?? 0);
+    return become({ ...verse, ...doc }, null);
+  }
   /** An empty misra at the end, or the one that is there. */
   function addLine(): void {
     const last = verse.lines.length - 1;
@@ -406,6 +419,7 @@ export function useEditor(phoneticOn: boolean) {
     enter,
     erase,
     addLine,
+    remove,
     recent,
     /** `draft` is a text not yet checked, kept beside the verse. */
     putAway: (draft: string | null) => swap(null, draft),

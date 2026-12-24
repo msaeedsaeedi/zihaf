@@ -166,6 +166,25 @@
     padding-inline: 2px;
   }
 }
+/* No keys to match the Latin letters to, so the Urdu ones have the room. */
+@media (hover: none) and (pointer: coarse) {
+  .keys kbd,
+  .dock .switch-row {
+    display: none;
+  }
+  .for-touch {
+    display: inline;
+  }
+  .keys button span {
+    display: block;
+    font-size: 1.2rem;
+    line-height: 32px;
+    margin-block-start: -4px;
+  }
+  .keys .wide span {
+    font-size: 0.56rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

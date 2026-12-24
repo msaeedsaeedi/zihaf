@@ -210,9 +210,15 @@ export function Writing() {
     if (key === spotKey({ id, spot }) && Date.now() - at < 350) return;
     setPanel({ id, spot });
   };
-  const acts = useRef<Acts>({ editor, open });
+  function remove(id: number): void {
+    setPanel(null);
+    // On a touch screen the focus would bring the phone's keyboard up.
+    editor.remove(id, !keys && matchMedia("(hover: hover)").matches);
+    sayGone("misra.deleted", () => latest.current.undo());
+  }
+  const acts = useRef<Acts>({ editor, open, remove });
   useLayoutEffect(() => {
-    acts.current = { editor, open };
+    acts.current = { editor, open, remove };
   });
 
   const toMode = (next: Mode): void => {
@@ -226,7 +232,7 @@ export function Writing() {
     if (next === "live" && draft !== null && !unchanged(draft))
       if (draft.trim() === "") {
         editor.clear();
-        sayCleared(() => latest.current.undo());
+        sayGone("tools.cleared", () => latest.current.undo());
       } else editor.setText(draft);
     setDraft(next === "check" ? verse.lines.join("\n") : null);
     setMode(next);
@@ -270,24 +276,39 @@ export function Writing() {
     if (draft === null || draft.trim() === "") return;
     toMode("live");
   };
-  const sayCleared = (undo: () => void): void => {
-    toast(t("tools.cleared"), { action: { label: t("tools.undo"), onClick: undo } });
+  /** Says what went, and offers it back until the verse is changed again. */
+  const said = useRef(false);
+  const sayGone = (what: MessageKey, undo: () => void): void => {
+    said.current = true;
+    // One notice, for the last change: Undo takes back no other.
+    toast(t(what), {
+      id: "gone",
+      action: { label: t("tools.undo"), onClick: undo },
+    });
   };
   const wipe = (): void => {
     setPanel(null);
     const before = draft;
     if (!empty) editor.clear();
     setDraft(mode === "check" ? "" : null);
-    sayCleared(() => {
+    sayGone("tools.cleared", () => {
       if (!empty) latest.current.undo();
       setDraft(before);
     });
+    // Only the box was cleared: the next change of the verse is a later one.
+    if (empty) said.current = false;
   };
   // The toast outlives the render it was made in.
   const latest = useRef(editor);
   useLayoutEffect(() => {
     latest.current = editor;
   });
+
+  useEffect(() => {
+    // The change just told of, or a later one: Undo would then take back that one.
+    if (said.current) said.current = false;
+    else toast.dismiss();
+  }, [verse]);
 
   const known = ready && !drafting && !lone;
   const mixed = known && poem.metreId === null && !poem.free && views.size > 2;
@@ -330,7 +351,7 @@ export function Writing() {
   };
   const inAll = sumText();
   /** Only what stands in the way is said in the bar. */
-  const said = (): ReactNode => {
+  const inTheWay = (): ReactNode => {
     if (failed)
       return (
         <>
@@ -466,7 +487,7 @@ export function Writing() {
             />
           </Toolbar>
           <p className="sum" role="status">
-            {said()}
+            {inTheWay()}
             {!online && ready && <span>{t("home.offline")}</span>}
           </p>
           {!drafting &&
@@ -557,6 +578,7 @@ export function Writing() {
                   placeholder={
                     i === 0 && verse.lines.length === 1 ? t("misra.placeholder") : undefined
                   }
+                  removable={!blank || verse.lines.length > 1}
                   typing={here}
                   typed={here ? filled : null}
                   blankBahr={blankBahr}
@@ -638,6 +660,8 @@ export function Writing() {
       )}
       <Toaster
         position="bottom-center"
+        // Above the keyboard, not on its keys.
+        {...(keys && { offset: { bottom: 340 }, mobileOffset: { bottom: 340 } })}
         dir={DIRECTION[lang]}
         toastOptions={{ unstyled: true, className: "toast" }}
       />

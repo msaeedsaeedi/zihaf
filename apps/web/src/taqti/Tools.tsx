@@ -72,6 +72,7 @@ export function Keys(p: KeysProps) {
     <section className="dock" aria-label={t("tools.keyboard")}>
       <div className="dock-in">
         <header>
+          <span className="for-touch">{t("tools.keyboard")}</span>
           <label className="switch-row">
             <Switch.Root className="switch" checked={p.phonetic} onCheckedChange={p.onPhonetic}>
               <Switch.Thumb />

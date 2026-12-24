@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // One misra: its text, its taqti under it and what is said of it. The rows
 // keep their place from the first letter on, so a result moves nothing.
+import { X } from "@phosphor-icons/react";
 import { memo, type RefObject, useLayoutEffect, useRef } from "react";
 import { formatNumber } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
+import { Tip } from "../ui/controls.tsx";
 import { LoneWord } from "./Panels.tsx";
 import { Rack } from "./Rack.tsx";
 import type { Editor } from "./useEditor.ts";
@@ -17,6 +19,7 @@ export type Spot = "report" | number;
 export interface Acts {
   readonly editor: Editor;
   open(id: number, spot: Spot): void;
+  remove(id: number): void;
 }
 
 const NOTHING: ReadonlyMap<number, string> = new Map();
@@ -29,6 +32,8 @@ interface Props {
   readonly first: boolean;
   readonly text: string;
   readonly placeholder: string | undefined;
+  /** There is something to delete: a word, or another misra beside an empty one. */
+  readonly removable: boolean;
   readonly typing: boolean;
   /** Its finished words, while it is typed. */
   readonly typed: Taqti | null;
@@ -91,6 +96,7 @@ export const Misra = memo(function Misra(p: Props) {
       onPin={(metre) => acts.current.editor.setPin(metre)}
       onText={(to) => acts.current.editor.write(id, to, to.length)}
       onAccept={() => acts.current.editor.accept(text)}
+      onDelete={() => acts.current.remove(id)}
     />
   );
   return (
@@ -122,6 +128,20 @@ export const Misra = memo(function Misra(p: Props) {
           if (p.typing) acts.current.editor.rest();
         }}
       />
+      {p.removable && (
+        // For the mouse. A finger or the keyboard has it under the sign.
+        <Tip label={t("misra.delete")}>
+          <button
+            type="button"
+            className="del"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => acts.current.remove(id)}
+          >
+            <X />
+          </button>
+        </Tip>
+      )}
       {lone ? (
         <LoneWord word={lone} />
       ) : (

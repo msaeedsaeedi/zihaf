@@ -146,6 +146,7 @@ interface StatusProps extends BahrProps {
   readonly onReport: () => void;
   readonly onText: (text: string) => void;
   readonly onAccept: () => void;
+  readonly onDelete: () => void;
 }
 export function Status(p: StatusProps) {
   const { t } = useTexts();
@@ -193,6 +194,10 @@ export function Status(p: StatusProps) {
         <Popover.Close
           render={<Btn label={t("do.report")} className="report-btn" />}
           onClick={p.onReport}
+        />
+        <Popover.Close
+          render={<Btn kind="bad" label={t("misra.delete")} className="delete" />}
+          onClick={p.onDelete}
         />
       </footer>
     </Opens>
