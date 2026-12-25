@@ -33,9 +33,9 @@ No error was common to both Opus copies, so on this sample a second blind copy w
 
 Scanned once, after the check (`golden-pilot-scan.md`, with the scoring fix of #223). The improved profile gives 15 of the 20 lines every word's weight in the book's metre, the parity profile 14. Of the five lines the improved profile does not fit, four have an izafat written without a zer (فکرِ جور, دامنِ یار, قابلِ تعزیر, دلِ مضطر), which is #97; typed with the zer, three of them fit with the book's weights. The fifth reads the plural گھنگروؤں with a syllable more than the book (#224). The lines stay as the book has them: the engine is measured against them, never the other way round.
 
-## For golden v0 (400 lines)
+## For golden v0
 
-What the pilot suggests; the plan for golden v0 is decided under #116.
+What the pilot suggested. Golden v0's target was set afterwards (Chapter 7, "Corpora"; #116).
 
 - Copy with Opus, never with Haiku.
 - Two blind copies, and the maintainer checks every line where they differ. Whether the other lines also need a full check is the maintainer's decision; the pilot found no line wrong in both copies.
