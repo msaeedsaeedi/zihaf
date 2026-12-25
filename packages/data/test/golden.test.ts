@@ -33,6 +33,7 @@ const GOOD = {
   metre: "mujtass-musamman-makhbun",
   split: "موافقت=مفاعلن | م عناصر=فعلاتن | ک گر نفا=مفاعلن | ق نہوتا=فعلاتن",
   weights: "-=-= - -== - = -=- - ==",
+  rules: "",
   book: "bahr-ul-fasahat-1927",
   page: "249",
   note: "",
@@ -73,6 +74,14 @@ describe("golden lines (#116)", () => {
   test("a word without a weight, or a weight without a word", () => {
     expect(check({ weights: "-=-= - -== - = -=- -==" })).toEqual(["g:1a: 8 words, 7 weights"]);
     expect(check({ weights: "-=-= - -== - = -=- - = =" })).toEqual(["g:1a: 8 words, 9 weights"]);
+  });
+
+  test("rules are rule IDs joined by ;, or none", () => {
+    expect(check({ rules: "R-WGT-050;R-CRW-010" })).toEqual([]);
+    expect(check({ rules: "R-WGT-050; R-CRW-010" })).toEqual([
+      "g:1a: rule  R-CRW-010 is not a rule ID",
+    ]);
+    expect(check({ rules: "noon ghunna" })).toEqual(["g:1a: rule noon ghunna is not a rule ID"]);
   });
 
   test("a weight that is not written in = and -", () => {

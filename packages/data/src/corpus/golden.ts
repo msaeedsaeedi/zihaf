@@ -18,6 +18,8 @@ export const GOLDEN_HEADER = [
   "split",
   /** One weight per word of the text; `?` where the split does not settle it. */
   "weights",
+  /** The rules the printed split shows (`docs/prosody/rules.md`), joined by `;`; may be empty. */
+  "rules",
   "book",
   "page",
   "note",
@@ -26,7 +28,7 @@ export const GOLDEN_HEADER = [
 export type GoldenLine = { readonly [K in (typeof GOLDEN_HEADER)[number]]: string };
 
 // `checked` is required: a line counts only after the maintainer's check (ADR-040).
-const OPTIONAL: readonly string[] = ["note"];
+const OPTIONAL: readonly string[] = ["rules", "note"];
 
 /** Parses a golden table; fails on a wrong header, column count or empty required cell. */
 export function readGolden(text: string, name: string): GoldenLine[] {
@@ -132,6 +134,8 @@ export function checkGolden(rows: readonly GoldenLine[], context: GoldenContext)
     for (const w of wrong) err(`weight ${w}`);
     if (wrong.length > 0) continue;
     if (given.includes("?") && r.note === "") err("an open word needs a note");
+    for (const id of r.rules === "" ? [] : r.rules.split(";"))
+      if (!/^R-[A-Z0-9]+-\d{3}$/u.test(id)) err(`rule ${id} is not a rule ID`);
     const line = patterns.join("");
     if (!new RegExp(`^${given.join("").replaceAll("?", "[=-]+")}$`, "u").test(line))
       err(`the weights ${given.join("")} are not those of the feet ${line}`);
