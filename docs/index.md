@@ -137,6 +137,7 @@
 | 1.0.121 | 25 Dec 2026 | A misra off the poem's bahr is laid against the nearest form of its family, not the form the bahr is named by, and counts as unfinished by the shortest form, so a longer or farther form that is pinned adds no faults (R-RNK-060, #270). |
 | 1.0.122 | 25 Dec 2026 | The page says beside the poem's bahr how many forms it has, and lists them on a press (ADR-047, #271). FR-MTR-01 says so. The taqti stands a little apart from its misra. |
 | 1.0.123 | 25 Dec 2026 | 42 words weighed from published sources (R-LEX-001, rows `n:97`–`n:139`), improved profile: the handbook, Platts and Rekhta Dictionary, cited in each row. The 2015 rows gave them other weights (ذہن `=`, for `=-`), only a look-alike's (بلاتے from بِلّا), or none (تأمل). بہہ is long as other unlisted words of one syllable are (R-LEX-050). Of the 19,264 lines of other poets 18,459 fit, from 18,403; of Ghalib's 2,371 development lines as many as before (2,319); broken lines accepted fall to 29.9%, from 30.1%. The parity profile is unchanged. The older readings of these words are still read beside the new ones: #239. |
+| 1.0.125 | 25 Dec 2026 | Explanations and repair suggestions come after v1, as a feature to be researched first (ADR-048, #35, #37, #50). v1 keeps the diagnosis: the misra, the word and its foot. FR-ISL-05 is *Later*, and QR-12 leaves the launch gate. |
 
 ## Status {.unnumbered}
 

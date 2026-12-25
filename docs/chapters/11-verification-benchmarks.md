@@ -110,4 +110,4 @@ After v1 (ADR-023), the golden lines, labelled divans, corruption generator and 
 
 ## Release readiness
 
-A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog (WP-OPS-06), and benchmark results are attached. The first public release also needs an outcome for every open prosody question (#183), no disputed rule, *provisional* and the question's ID on each rule that rests on an unanswered default, golden v0 at its target ([Ch. @sec-data]), and the maintainer's check of the explanation sample (QR-12, ADR-036).
+A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog (WP-OPS-06), and benchmark results are attached. The first public release also needs an outcome for every open prosody question (#183), no disputed rule, *provisional* and the question's ID on each rule that rests on an unanswered default, and golden v0 at its target ([Ch. @sec-data]) (ADR-036). The first release with explanations also needs the maintainer's check of their sample (QR-12, ADR-048).
