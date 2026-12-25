@@ -8,7 +8,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 |-----------------|-------------------------------------------------------------------------|----------------|--------------------------------------------------|
 | **Taqti (scansion)** |  |  |  |
 | FR-TAQ-01 | Scan one line and return the matching metres ranked by cost (the metre prior included), with per-word syllables and weights and a result level: *fits*, *not sure*, *does not fit* or *not checked* ([§@sec-ranking]). | [Must]{.badge} | Golden-corpus accuracy meets QR-01; a line fitting only a rare metre is *not sure*. |
-| FR-TAQ-02 | Scan a poem (2–200 lines), choose one metre for it and list lines that do not fit. | [Must]{.badge} | Ghazal-level accuracy on labelled divans meets QR-01. |
+| FR-TAQ-02 | Scan a poem (2–1,000 lines), choose one metre for it and list lines that do not fit. Of a longer poem the site judges the first 1,000 lines and says so. | [Must]{.badge} | Ghazal-level accuracy on labelled divans meets QR-01. |
 | FR-TAQ-03 | Show the feet of the chosen metre aligned to the syllables. | [Must]{.badge} | Every golden match has an alignment covering all syllables. |
 | FR-TAQ-04 | Rescan as the user writes: a word when it is finished, a misra on Enter or a pause (ADR-042), recomputing only edited lines. | [Must]{.badge} | Latency meets QR-03. |
 | FR-TAQ-05 | Treat diacritics typed by the user as constraints that remove incompatible readings. | [Must]{.badge} | Adding a diacritic never adds a reading (property test). |

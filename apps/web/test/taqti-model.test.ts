@@ -11,6 +11,7 @@ import {
   type LineResult,
   type MetreEntry,
   type MetreMatchResult,
+  OPERATIONS,
 } from "@zihaf/engine";
 import { lineLetters } from "../src/taqti/letters.ts";
 import { loadArtefacts } from "../src/engine/loader.ts";
@@ -29,6 +30,8 @@ import {
   type Past,
   plainGrid,
   poemFirst,
+  judgedLines,
+  MAX_JUDGED,
   poemLines,
   remember,
   showWeight,
@@ -161,6 +164,24 @@ describe("WP-WEB-03: small parts", () => {
       { at: 1, text: "دل" },
       { at: 3, text: "ہے" },
     ]);
+  });
+
+  test("FR-TAQ-02: as many misras are judged as the worker takes", () => {
+    expect(OPERATIONS.scanPoem.limits.worker.lines).toBe(MAX_JUDGED);
+    expect(OPERATIONS.islah.limits.worker.lines).toBe(MAX_JUDGED);
+  });
+
+  test("FR-TAQ-02: past the limit the first misras are still judged; blank lines do not count", () => {
+    // A blank line after each sher, so places in the editor run ahead of the misras.
+    const poem = (n: number) =>
+      Array.from({ length: n }, (_, i) => (i % 2 === 1 ? [`م${i}`, ""] : [`م${i}`])).flat();
+    const full = judgedLines(poem(1000));
+    expect([full.lines.length, full.over]).toEqual([1000, false]);
+    const over = judgedLines(poem(1001));
+    expect(over.over).toBe(true);
+    expect(over.lines).toEqual(full.lines);
+    expect(over.lines.at(-1)).toEqual({ at: 1498, text: "م999" });
+    expect(judgedLines(["", " "])).toEqual({ lines: [], over: false });
   });
 
   test("the notation switch shows = - or 2 1", () => {

@@ -79,10 +79,10 @@ export interface Operation<I, O> {
   run(engine: Engine, input: I): O;
 }
 
-// Web worker and CLI: ≤200 lines, budget ≤3. HTTP and remote MCP: ≤24
+// Web worker and CLI: ≤1,000 lines, budget ≤3. HTTP and remote MCP: ≤24
 // lines, 4,000 characters, budget ≤2, sized to the Worker CPU limit (§8
 // "Bounded work"; adjusted by WP-API-02).
-const LOCAL: Limits = { lines: 200, islahBudget: 3 };
+const LOCAL: Limits = { lines: 1000, islahBudget: 3 };
 const REMOTE: Limits = { lines: 24, chars: 4000, islahBudget: 2 };
 const POEM_LIMITS = { worker: LOCAL, cli: LOCAL, http: REMOTE, mcp: REMOTE } as const;
 const NO_LIMITS = { worker: {}, cli: {}, http: {}, mcp: {} } as const;

@@ -36,6 +36,7 @@ import { type Mode, MODES, Start } from "./Start.tsx";
 import { Rail, type RailLine } from "./Rail.tsx";
 import { Key, Keys, WritingTools } from "./Tools.tsx";
 import { draftOf, isBlank, misras, useEditor } from "./useEditor.ts";
+import { judgedLines, MAX_JUDGED } from "./model.ts";
 import { useTaqti } from "./useTaqti.ts";
 import { kindOf } from "./Verdict.tsx";
 import { verseSize } from "./verse-size.ts";
@@ -202,6 +203,7 @@ export function Writing() {
   const ready = status.state === "ready";
   const failed = status.state === "failed";
   const drafting = mode === "check" && draft !== null;
+  const { over } = useMemo(() => judgedLines(verse.lines), [verse.lines]);
   const words = verse.lines.filter((l) => l.trim() !== "");
   // With a bahr chosen, one word is the start of a misra in it.
   const chosenBahr = poem.basis === "pin";
@@ -381,7 +383,8 @@ export function Writing() {
     if (!sum) return "";
     const n = (x: number): string => formatNumber(x, lang);
     const parts = [
-      sum.fit === sum.total
+      // Of a poem too long to judge whole, "every misra" would say too much.
+      sum.fit === sum.total && !over
         ? t("sum.all")
         : t("sum.fit").replace("N", n(sum.total)).replace("M", n(sum.fit)),
     ];
@@ -390,6 +393,7 @@ export function Writing() {
     return parts.join(lang === "ur" ? "، " : ", ");
   };
   const inAll = sumText();
+  const tooLong = t("home.long").replace("N", formatNumber(MAX_JUDGED, lang));
   /** Only what stands in the way is said in the bar. */
   const inTheWay = (): ReactNode => {
     if (failed)
@@ -407,6 +411,7 @@ export function Writing() {
           </span>
         </>
       );
+    if (over && !drafting) return tooLong;
     return null;
   };
 
