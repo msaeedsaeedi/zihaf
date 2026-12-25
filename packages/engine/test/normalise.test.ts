@@ -108,6 +108,37 @@ describe("normalise: properties (§6, stage 1)", () => {
 });
 
 // Added after the MS-1 test review: exact values from the rule text.
+describe("normalise: every character of the BMP", () => {
+  const chars = Array.from({ length: 0x10000 }, (_, c) => String.fromCharCode(c));
+  // App. C again: removed characters, letter forms.
+  const REMOVED = new Set(
+    "\u0640\u200b\u200d\ufeff\u200e\u200f\u061c\u0610\u0611\u0612\u0613\u0614\ufdfa\ufdfd".split(
+      "",
+    ),
+  );
+  const FORMS: Record<string, string> = { ي: "ی", ى: "ی", ك: "ک", ه: "ہ", ۀ: "ۂ", ة: "ۃ" };
+
+  test("R-NRM-010..020: alone it becomes its NFC in the letter forms, or is removed", () => {
+    const wrong = chars.filter((ch) => {
+      const expected = REMOVED.has(ch)
+        ? ""
+        : Array.from(ch.normalize("NFC"), (x) =>
+            x >= "٠" && x <= "٩" ? String.fromCharCode(x.charCodeAt(0) + 0x90) : (FORMS[x] ?? x),
+          ).join("");
+      return n(ch) !== expected;
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  test("after a letter, a mark joins it and nothing else does", () => {
+    const wrong = chars.filter((ch) => {
+      if (REMOVED.has(ch)) return false;
+      return normalise(`ا${ch}`).to[0] !== (/\p{M}/u.test(ch) ? 2 : 1);
+    });
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe("normalise: exact values (MS-1 review)", () => {
   // The 15 consonants that form an aspirate with ھ in Urdu (R-NRM-013).
   const ASPIRABLE = Array.from("بپتٹجچدڈرڑکگلمن");

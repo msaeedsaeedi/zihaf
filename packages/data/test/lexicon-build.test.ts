@@ -243,7 +243,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
   });
   test("WP-ENG-02: prefixes, extensions and unknown letters are not found", () => {
     const lex = openLexicon(encodeLexicon(sample).bytes);
-    for (const k of ["", "د", "دلو", "دلوںں", "جا", "کہہ", "x", "دل "]) {
+    for (const k of ["", "د", "دلو", "دلوںں", "جا", "کہہ", "x", "دل ", "دل😀"]) {
       expect(lex.find(k)).toBe(-1);
       expect(lex.readings(k)).toEqual([]);
     }
