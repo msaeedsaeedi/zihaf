@@ -15,6 +15,7 @@
     "dev": "vite",
     "perf": "bun scripts/perf.ts",
     "ui": "bun scripts/ui.ts",
+    "csp": "bun scripts/csp.ts",
     "keep-previous": "bun scripts/keep-previous.ts"
   },
   "dependencies": {

@@ -8,11 +8,24 @@ There are no accounts, no user secrets and no personal data. What remains to pro
 |----------------------------------|----------------------------------|----------------------------------------------------------------------------------------|
 | Report spam, quota exhaustion | Daily limit reached; triage flooded | Turnstile; rate limiting; 4 KB body limit; cached API responses |
 | Injection into D1 | Data loss or leak | Parameterised statements only, enforced by a test on every `prepare` call (`apps/worker/test/sql.test.ts`) |
-| Cross-site scripting | Script in the user's page | No raw HTML from data or reports; strict CSP (not built yet, WP-OPS-07); text rendered as text |
+| Cross-site scripting | Script in the user's page | No raw HTML from data or reports; strict CSP, checked in every build and in Chrome (WP-OPS-07); text rendered as text |
 | Poisoned data PR | Wrong verdicts | Lint; behaviour diff shows every changed result; code owners on `data/` |
-| Supply chain | Compromised build | Lockfile; reviewed updates; npm provenance; no runtime dependencies in the engine |
+| Supply chain | Compromised build | Lockfile; reviewed updates; dependency audit in CI ([§@sec-verification]); npm provenance; no runtime dependencies in the engine |
 | Leaked triage token | Spam issues | Token limited to issues on one private repository; Worker secret; yearly rotation |
 | Prompt injection via MCP | Agent misled by data text | Structured outputs only; free-text reviewer notes never returned |
+
+**The Content-Security-Policy (WP-OPS-07).** Every path of the site is sent one policy, which the build writes into `_headers` (`apps/web/integrations/csp.ts`):
+
+```
+default-src 'none';
+script-src 'self' <hashes> https://challenges.cloudflare.com/turnstile/v0/api.js;
+style-src 'self'; style-src-attr 'unsafe-hashes' <hash>;
+img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self';
+frame-src https://challenges.cloudflare.com;
+base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+```
+
+The pages are built ahead of time, so no server makes a nonce. The two inline things they need are allowed by their SHA-256, taken from the built pages: the script that sets the language and the theme before the first paint, and the writing view's first size, a `style` attribute. No other inline script, style, event handler or `javascript:` URL runs. Turnstile is the one other origin: its script at that exact URL and its frame. The data: sources are one small font that the build inlines in the stylesheet and the page's empty icon (`data:,`); a data: URL is not another origin. Three libraries write CSS into `<style>` elements at run time, which `style-src 'self'` refuses: sonner and vaul, and react-remove-scroll-bar under vaul's drawer, whose CSS holds the scrollbar's width and so cannot be hashed. The build makes them adopt a constructed stylesheet instead (`adoptedStyles`, `apps/web/src/ui/style-singleton.ts`): that is the site's own script at work, which the policy already trusts, and a policy governs styles in markup and the stylesheets a page loads, not stylesheets built by script. `/api/*` responses come from the Worker's script, not from `_headers`, and are JSON. The checks are in [§@sec-verification].
 
 ## Privacy {#sec-privacy}
 
