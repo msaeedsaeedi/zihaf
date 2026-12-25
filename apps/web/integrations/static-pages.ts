@@ -3,11 +3,12 @@
 // scripts and a copy of the pages that runs in Node, writes one file per page,
 // then builds the service worker over them and adds and checks the data. The
 // dev server renders a page when it is asked for.
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin, Rolldown } from "vite";
 import type { Entry, Page } from "../src/render.tsx";
+import { policyFor, withPolicy } from "./csp.ts";
 import { shipArtefacts } from "./data-artefacts.ts";
 import { buildServiceWorker } from "./service-worker.ts";
 
@@ -95,11 +96,17 @@ export function staticPages(): Plugin {
             pages: () => Page[];
           };
           const out = join(root, "dist");
+          const html: string[] = [];
           for (const page of pages()) {
             const to = join(out, page.file);
+            const text = documentOf(page, assetsOf(output, page.entry));
             await mkdir(dirname(to), { recursive: true });
-            await writeFile(to, documentOf(page, assetsOf(output, page.entry)));
+            await writeFile(to, text);
+            html.push(text);
           }
+          // The policy names the pages' inline parts by hash (§10, csp.ts).
+          const headers = join(out, "_headers");
+          await writeFile(headers, withPolicy(await readFile(headers, "utf8"), policyFor(html)));
           await rm(join(root, ".ssr"), { recursive: true });
           // The service worker is built first, so the site check sees it too.
           await buildServiceWorker(out);

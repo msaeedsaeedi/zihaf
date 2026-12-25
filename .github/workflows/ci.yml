@@ -9,7 +9,7 @@ name: ci
 # Steps run only when their area changed (docs/ builds the PDF; packages/,
 # data/, apps/, tools/ and workspace config run every package's checks and
 # the site build), so a pull request that touches nothing relevant finishes
-# quickly. The secret scan runs on every pull
+# quickly. The secret scan and the dependency audit run on every pull
 # request. The PR title is checked here on every push;
 # pr-title.yml re-checks it only when the title is edited.
 on:
@@ -92,6 +92,14 @@ jobs:
           LEFTHOOK: "0"
         run: bun install --frozen-lockfile
 
+      # Known vulnerabilities in any installed package (WP-OPS-07, §11): an
+      # advisory of any severity fails, in development packages too, since
+      # they build the site. `bun audit` asks the npm registry; an advisory
+      # with no fix yet is let through only by `--ignore=<GHSA id>` here,
+      # with its reason, in a reviewed pull request.
+      - name: Audit dependencies
+        run: bun audit
+
       - name: Check PR title
         if: github.event_name == 'pull_request'
         env:
@@ -117,6 +125,14 @@ jobs:
       - name: Build
         if: steps.changes.outputs.code == 'true'
         run: bun run build
+
+      # The Content-Security-Policy in the runner's Chrome (WP-OPS-07, §11):
+      # first on a site made to break it, which must be caught, then on the
+      # build served with its own _headers, doing what the policy could
+      # refuse. The report form loads Turnstile from challenges.cloudflare.com.
+      - name: Check the CSP in Chrome
+        if: steps.changes.outputs.code == 'true'
+        run: bun run --cwd apps/web csp
 
       # Same image and script as a local build (docs/Dockerfile,
       # docs/scripts/pdf.ts), which fails on Typst errors and unresolved

@@ -60,7 +60,7 @@ async function siteFiles(dir: string, root: string = dir): Promise<SiteFile[]> {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) out.push(...(await siteFiles(full, root)));
     else {
-      const textual = /\.(html|css|js)$/.test(entry.name);
+      const textual = /\.(html|css|js)$/.test(entry.name) || entry.name === "_headers";
       out.push({
         path: relative(root, full).split(sep).join("/"),
         text: textual ? await readFile(full, "utf8") : "",

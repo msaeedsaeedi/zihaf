@@ -3,9 +3,12 @@
 // pages open in Urdu, right to left (FR-UI-01); every UI string is present
 // in both languages with the matching direction; nothing loads from another
 // origin (fonts and scripts are self-hosted, §10); the fonts fit QR-06's
-// 350 KB (BM-SIZ-03). WOFF2 is brotli inside, so file size is download size.
+// 350 KB (BM-SIZ-03); every page is sent the Content-Security-Policy its
+// inline parts need, and nothing weaker (§10, csp.ts). WOFF2 is brotli
+// inside, so file size is download size.
 
 import { TURNSTILE_SCRIPT } from "../src/report/turnstile.ts";
+import { policyProblems } from "./csp.ts";
 
 export const FONT_BUDGET = 350 * 1024;
 /** QR-15, ADR-020: Workers static assets allow this many files in a deploy... */
@@ -17,7 +20,7 @@ const REQUIRED_PAGES = ["index.html", "404.html"];
 
 export interface SiteFile {
   path: string;
-  /** Text for .html, .css and .js; empty for other files. */
+  /** Text for .html, .css, .js and _headers; empty for other files. */
   text: string;
   bytes: number;
 }
@@ -100,6 +103,7 @@ export function checkSite(files: readonly SiteFile[]): string[] {
     if (f.bytes > FILE_LIMIT)
       problems.push(`${f.path}: ${f.bytes} bytes, over Workers' 25 MiB limit`);
   if (!files.some((f) => f.path.endsWith(".woff2"))) problems.push("no .woff2 fonts in the build");
+  problems.push(...policyProblems(files));
   if (fontBytes > FONT_BUDGET)
     problems.push(`fonts are ${fontBytes} bytes, over QR-06's ${FONT_BUDGET}`);
   return problems;
