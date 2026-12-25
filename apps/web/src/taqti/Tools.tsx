@@ -280,6 +280,7 @@ export function Key(p: { readonly open: boolean; readonly onClose: () => void })
             </li>
           </ul>
           <p className="hint">{t("key.feet")}</p>
+          <p className="hint">{t("key.forms")}</p>
           <RadioGroup
             className="signs"
             value={notation}

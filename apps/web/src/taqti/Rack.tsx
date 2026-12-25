@@ -2,7 +2,7 @@
 // The taqti of a misra: the bahr on top, foot by foot, and the misra's own
 // sounds under it, cell for cell.
 import { User } from "@phosphor-icons/react";
-import { memo, type CSSProperties, type ReactNode } from "react";
+import { Fragment, memo, type CSSProperties, type ReactNode } from "react";
 import type { LineResult } from "@zihaf/engine";
 import { useNotation, useTexts } from "../prefs.ts";
 import { glyph, Tip } from "../ui/controls.tsx";
@@ -56,7 +56,10 @@ interface Props {
   /** The names of the two rows: the bahr's, and the misra's own. */
   readonly bahr: ReactNode;
   readonly status: ReactNode;
+  /** The feet that may take another form, marked while there is something left to write. */
+  readonly changing: ReadonlySet<number>;
   readonly onWord: (id: number, word: number) => void;
+  readonly onForms: (id: number, foot: number) => void;
 }
 
 export const Rack = memo(function Rack(p: Props) {
@@ -71,6 +74,7 @@ export const Rack = memo(function Rack(p: Props) {
   const widest = Math.max(...bands.map(units));
   const bare = cols.every((c) => c.need === null);
   const colours = footColours(feet);
+  const toWrite = cols.some((c) => c.word < 0);
   const colour = (c: Col): string => (bare ? "" : ` foot${colours[c.foot] ?? 0}`);
 
   /** The first sound of each foot: a gap before it shows where a foot begins inside a word. */
@@ -167,14 +171,33 @@ export const Rack = memo(function Rack(p: Props) {
                 const [first] = band.slice(from);
                 const bad = !p.ok && band.some((c) => c.foot === f && c.edit !== null);
                 const n = band.filter((c) => c.foot === f).length;
+                const at = { gridColumn: `${from + 2} / span ${n}` };
+                const foot = <b lang={lang}>{feet[f]?.[lang]}</b>;
+                const marked = toWrite && p.changing.has(f);
                 return (
-                  <span
-                    key={`f${f}`}
-                    className={`tray${first ? colour(first) : ""}${bad ? " bad" : ""}`}
-                    style={{ gridColumn: `${from + 2} / span ${n}` }}
-                  >
-                    <b lang={lang}>{feet[f]?.[lang]}</b>
-                  </span>
+                  <Fragment key={`f${f}`}>
+                    <span
+                      className={`tray${first ? colour(first) : ""}${bad ? " bad" : ""}`}
+                      style={at}
+                    >
+                      {!marked && foot}
+                    </span>
+                    {marked && (
+                      <Tip label={t("row.forms")}>
+                        <button
+                          type="button"
+                          className="may"
+                          style={at}
+                          data-forms={`${p.id}-${f}`}
+                          aria-haspopup="dialog"
+                          onClick={() => p.onForms(p.id, f)}
+                        >
+                          {foot}
+                          <span className="vh">{t("row.forms")}</span>
+                        </button>
+                      </Tip>
+                    )}
+                  </Fragment>
                 );
               })}
             {!bare &&

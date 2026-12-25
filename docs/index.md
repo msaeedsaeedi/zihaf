@@ -135,6 +135,7 @@
 | 1.0.119 | 25 Dec 2026 | Three catalogue metres whose name and feet disagreed are corrected from published sources (R-MTR-040, #262): طویل مثمن سالم has its four feet in the improved profile, and two Hindi metres have the right size in their name and ID. The lint compares the two from now on, and the site gives a count of rukans for every metre. |
 | 1.0.120 | 25 Dec 2026 | An izafat with no mark is read in more places: a plural, a variant or a derived word has the origin of the word it is made from, and بے may follow a noun (R-CRW-012, ADR-041). Evidence. |
 | 1.0.121 | 25 Dec 2026 | A misra off the poem's bahr is laid against the nearest form of its family, not the form the bahr is named by, and counts as unfinished by the shortest form, so a longer or farther form that is pinned adds no faults (R-RNK-060, #270). |
+| 1.0.122 | 25 Dec 2026 | The bahr row marks, on an empty misra or one being written, the feet that another form of the bahr changes, and lists the forms on a press (ADR-047, #271). FR-MTR-01 says so. |
 
 ## Status {.unnumbered}
 

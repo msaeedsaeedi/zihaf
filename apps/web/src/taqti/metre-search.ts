@@ -161,3 +161,7 @@ export function otherForms(
     differs: (cat.feet[x] ?? []).map((f, i) => f !== feet[i]),
   }));
 }
+
+/** The feet of a metre, by place, that another form of its family changes (#271). */
+export const changingFeet = (cat: Catalogue, id: string): ReadonlySet<number> =>
+  new Set(otherForms(cat, id).flatMap((x) => x.differs.flatMap((d, i) => (d ? [i] : []))));

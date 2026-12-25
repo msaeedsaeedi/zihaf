@@ -1242,6 +1242,22 @@
   font-size: min(0.84rem, 3vw);
   line-height: 1.7;
 }
+.info-forms small svg {
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
+.forms {
+  padding: 12px 20px 14px;
+}
+.forms h3,
+.forms dt {
+  color: var(--soft);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+.forms dl {
+  margin-block-start: 8px;
+}
 .info-forms button:hover {
   background: var(--hover);
 }

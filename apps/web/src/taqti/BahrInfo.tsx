@@ -6,7 +6,8 @@ import { useId } from "react";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { Btn, Digits, IconBtn } from "../ui/controls.tsx";
-import { changedFeet, coupletFeet, footWeights, otherForms } from "./metre-search.ts";
+import { FormRows, formsTitle } from "./Forms.tsx";
+import { changedFeet, coupletFeet, familyOf, footWeights } from "./metre-search.ts";
 import { type Catalogue, footColours } from "./view.ts";
 
 /** The name of the bahr on top, which has the focus when it is shown, to be read out. */
@@ -40,7 +41,6 @@ export function BahrInfo(p: Props) {
   const footName = (f: string): string => cat.names[f]?.[lang === "ur" ? 0 : 1] ?? f;
   const weights = footWeights(cat, id);
   const changed = changedFeet(cat, id);
-  const forms = otherForms(cat, id);
   const count = coupletFeet(cat, id);
   const others = cat.aliases[id] ?? [];
   const colours = footColours(weights.map((f) => ({ ur: f.id, en: f.id })));
@@ -104,24 +104,10 @@ export function BahrInfo(p: Props) {
             </>
           )}
         </dl>
-        {forms.length > 0 && (
+        {familyOf(cat, id).length > 0 && (
           <>
-            <h4>{t(cat.mixing.includes(id) ? "metre.mixing" : "metre.forms")}</h4>
-            <ul className="info-forms">
-              {forms.map((x) => (
-                <li key={x.id}>
-                  <button type="button" onClick={() => p.onOther(x.id)}>
-                    <small>{nameOf(cat.metres.get(x.id) ?? m)}</small>
-                    {footWeights(cat, x.id).map((f, i) => (
-                      <span key={i} className={x.differs[i] ? "other" : undefined}>
-                        <b>{footName(f.id)}</b>
-                        <Digits pattern={f.pattern} />
-                      </span>
-                    ))}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <h4>{t(formsTitle(cat, id))}</h4>
+            <FormRows cat={cat} id={id} onForm={p.onOther} />
           </>
         )}
       </div>
