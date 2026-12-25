@@ -12,7 +12,9 @@ import {
   type Edge,
   FREE_EVIDENCE,
   FREE_LEAD,
+  type FreeChoice,
   type FreeFoot,
+  type FreeInput,
   freeFeet,
   type Lattice,
   type MetreGroup,
@@ -363,5 +365,112 @@ describe("R-POEM-030: when a poem is free verse", () => {
     expect(choose(feet, [I, I, I, I, I, W])?.foot.foot.id).toBe("I");
     expect(choose(feet, Array(4).fill("-==-==:3|--==--==:1") as string[])?.foot.foot.id).toBe("I");
     expect(choose(feet, Array(4).fill("-==-==|--==--==") as string[])?.foot.foot.id).toBe("A");
+  });
+
+  test("one foot of many is chosen as if each were laid out alone", () => {
+    const feet = freeFeet(
+      catalogue(
+        metre("salim", "AAAA"),
+        metre("mahzuf", "AAAa"),
+        metre("r1", "FIIL"),
+        metre("r4", "IIIl"),
+        metre("hindi", "HHHh", { group: "hindi" }),
+        metre("bare", "FFFF", { variants: [] }),
+      ),
+      GROUPS,
+    );
+    expect(feet).toHaveLength(4);
+    let seed = 202;
+    const pick = (n: number): number => {
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+      return (seed >>> 8) % n;
+    };
+    const of = <T>(xs: readonly T[]): T => xs[pick(xs.length)] as T;
+    const words = ["-==", "--==", "=-==", "==", "-=", "=", "-", "x=", "-=x", "--="];
+    // The end of a word may be handed on (`to` 1) or be an open vowel, as in a scan.
+    const edge = (from: 0 | 1, to: 0 | 1, openFinal: boolean) => ({
+      from,
+      to,
+      weights: Array.from(of(words)) as Weight[],
+      cost: pick(4),
+      ...(openFinal && { openFinal }),
+    });
+    const line = (own: string): FreeInput["lattice"] => {
+      const n = 2 + pick(3);
+      return Array.from({ length: n }, (_, i) => {
+        const last = i === n - 1;
+        const plain = Array.from({ length: 1 + pick(2) }, () => edge(0, 0, last && pick(3) === 0));
+        if (pick(4)) plain.push({ ...edge(0, 0, false), weights: Array.from(own) as Weight[] });
+        if (!last && pick(4) === 0) plain.push(edge(0, 1, false));
+        if (i > 0 && pick(3) === 0) plain.push(edge(1, 0, false));
+        return plain;
+      });
+    };
+    const score = (inputs: readonly FreeInput[], c: FreeChoice): number[] => {
+      const missed = (counts: boolean) =>
+        inputs.filter((l, i) => l.lattice && l.counts === counts && !c.lines[i]).length;
+      // A foot over a line break costs one more (BROKEN_FOOT).
+      const cost = c.lines.reduce((n, l) => n + (l ? l.cost + (l.endsInFoot ? 1 : 0) : 0), 0);
+      return [missed(true), missed(false), cost];
+    };
+    const seen = { none: 0, broken: 0, chosen: new Set<string>() };
+    for (let n = 0; n < 1500; n++) {
+      const own = of(["-==", "--==", "=-==", "=="]);
+      const inputs = Array.from({ length: 3 + pick(7) }, () => ({
+        lattice: pick(12) ? line(own) : null,
+        counts: pick(5) > 0,
+      }));
+      let best: { score: number[]; choice: FreeChoice } | undefined;
+      for (const f of feet) {
+        const alone = chooseFree(inputs, [f], COSTS, Number.NEGATIVE_INFINITY);
+        if (!alone) throw new Error("a foot alone is always laid out");
+        const s = score(inputs, alone);
+        const first = best && s.map((x, i) => x - (best?.score[i] ?? 0)).find((d) => d !== 0);
+        if (!best || (first ?? 0) < 0) best = { score: s, choice: alone };
+      }
+      if (!best) throw new Error("no foot");
+      const lead = of([Number.NEGATIVE_INFINITY, -3, 0, 1, 2, 4]);
+      const enough =
+        best.choice.fits - (best.score[0] ?? 0) >= lead &&
+        inputs.filter((l) => l.lattice && l.counts).length >= lead;
+      const got = chooseFree(inputs, feet, COSTS, lead);
+      expect(got).toEqual(enough ? best.choice : null);
+      if (!got) seen.none++;
+      else {
+        seen.chosen.add(got.foot.foot.id);
+        if (got.lines.some((l) => l?.startsInFoot)) seen.broken++;
+      }
+    }
+    expect(seen.none).toBeGreaterThan(100);
+    expect(seen.broken).toBeGreaterThan(100);
+    expect(seen.chosen.size).toBe(4);
+  });
+
+  test("a foot is given up at the line where it can no longer be chosen", () => {
+    const feet = freeFeet(catalogue(metre("salim", "AAAA"), metre("r", "IIII")), GROUPS);
+    /** How many of the lines the choice looked at. */
+    const looked = (lines: readonly string[]): number => {
+      const seen = new Set<number>();
+      const inputs = lines.map((l, i) => {
+        const columns = lattice(l);
+        return {
+          get lattice() {
+            return new Proxy(columns, {
+              get(t, k) {
+                if (k === "0" || k === Symbol.iterator) seen.add(i);
+                return Reflect.get(t, k);
+              },
+            });
+          },
+          counts: true,
+        };
+      });
+      chooseFree(inputs, feet, COSTS);
+      return seen.size;
+    };
+    const no = "---";
+    // Of ten lines, at least seven must fit: the fourth miss ends it.
+    expect(looked([no, W, no, no, no, W, W, W, W, W])).toBe(5);
+    expect(looked([no, W, no, no, W, W, W, W, W, W])).toBe(10);
   });
 });
