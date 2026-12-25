@@ -23,7 +23,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-ISL-02 | Align the line with a chosen metre syllable by syllable: match, substitute, insert, delete. | [Must]{.badge} | Alignment covers all syllables; operation costs sum to the reported cost. |
 | FR-ISL-03 | Attribute every deviation to a word and to the rules behind its weight. | [Must]{.badge} | Every deviation has a word index and ≥1 rule ID. |
 | FR-ISL-04 | Diagnose a broken line against the poem's dominant metre when the other lines agree, or against a metre the user pinned; a single line without context gets a hedged diagnosis. | [Must]{.badge} | Corrupted word among the words named in ≥90% of cases when the metre is given; with the metre from the poem: reported. In both, with the mean number of words named reported (BM-ACC-05). |
-| FR-ISL-05 | Suggest repairs: words with the weight pattern needed at a broken position, closed-class swaps (اک/ایک, پہ/پر, نہ/نہیں) and reordering within a small window. | [Should]{.badge} | Every suggestion fits on rescan; nothing is applied without the user. |
+| FR-ISL-05 | Suggest repairs: words with the weight pattern needed at a broken position, closed-class swaps (اک/ایک, پہ/پر, نہ/نہیں) and reordering within a small window (WP-ENG-13, ADR-048). | [Later]{.badge} | Every suggestion fits on rescan; nothing is applied without the user. |
 | FR-ISL-06 | Check qafiya and radif across a ghazal (WP-ENG-17). | [Later]{.badge} | Every rhyme rule cites its source (ADR-036); golden ghazals pass. |
 | FR-ISL-07 | Help tell a typo from a metre error: for a word the lexicon lacks, give the close words with which the line fits. The word is not called a typo, and nothing is corrected. | [Should]{.badge} | Planted slips and lines as written measured (BM-ACC-11); no automatic replacement. |
 | **Data and curation** |  |  |  |
@@ -64,7 +64,7 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review |
 | QR-10 | Privacy of poems | No poem text leaves the device except in a consented report; no IP addresses stored | Review, network test |
 | QR-11 | Accessibility | WCAG 2.2 AA; full keyboard operation | axe, manual audit |
-| QR-12 | Correct explanations | Every template cites the source of its rule; ≥90% of 50 sampled explanations agree with it (ADR-036) | Maintainer's check against the cited sources |
+| QR-12 | Correct explanations | Every template cites the source of its rule; ≥90% of 50 sampled explanations agree with it (ADR-036) | Maintainer's check against the cited sources, before the release that brings explanations (ADR-048) |
 | QR-13 | Partial outage | Scanning works when the API or database is down | Fault injection |
 | QR-14 | Contributor experience | Clone to green tests in ≤3 commands; CI ≤10 min | CI timing |
 | QR-15 | Static output | ≤400 deployed files; fixed pages only: no page per metre, word, example, poet or language | BM-SIZ-04, CI |

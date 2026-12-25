@@ -284,11 +284,15 @@ The parity profile has no islah: legacy's unit-cost Levenshtein and thresholds (
 
 ## Repair suggestions {#sec-repair}
 
+After v1 (ADR-048): what follows is a first design, to be researched and agreed again before it is built.
+
 The build also writes an index from weight strings to lexicon words, ordered by corpus frequency. When a diagnosis says a word should weigh `=-=`{.wt}, candidates come from one index lookup, and each candidate line is rescanned to confirm it fits in context. Suggestions are part of the islah result only; there is no separate word-search feature. Published rules for correcting a pupil (C3, `docs/evidence/prosody-answers.md`) say to change the words and not the thought, to give the reason for each change, and not to write the line for the pupil. Marks for each kind of fix are proposed there (#37).
 
 Beyond one-word swaps: closed-class swaps (اک/ایک, پہ/پر, نہ/نہیں, مجھ/مجھے) and reordering of words within a small window, each rescanned, returned as a deterministic k-best list. Synonym swaps are not planned: they would need a synonym list Zihaf does not have.
 
 ## Explanations {#sec-explanations}
+
+After v1 (WP-ENG-11, ADR-048).
 
 Explanations are generated from rule IDs, never written per case. Each rule has a message template in Urdu and English with parameters for the word and the weights before and after. A diagnosis combines the edit ("a long syllable where the metre needs a short"), the word, and the messages of the rules on the edges involved. Templates are data files; each cites the source of its rule (QR-12, ADR-036).
 
