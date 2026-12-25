@@ -121,10 +121,11 @@ describe("R-LEX-020: suffix derivation in the improved profile, at lex.derived",
       else if (codes.every((c) => weights.includes(c))) more++;
       else other.push(`${word} ${codes.join(",")} → ${weights.join(",")}`);
     }
-    expect([derivedByParity.length, nouns.length, same, more]).toEqual([3236, 2701, 2678, 21]);
+    expect([derivedByParity.length, nouns.length, same, more]).toEqual([3236, 2701, 2677, 21]);
     // The row of جھنجھلا from a published source (sourced-weights.test.ts): its ن is
-    // nasal (Platts p. 407), where legacy counted it.
-    expect(other).toEqual(["جھنجھلااں =-=- → =-x", "جھنجھلاا ==x → =x"]);
+    // nasal (Platts p. 407), where legacy counted it. جہدوں's 2015 row is
+    // superseded by its sourced one (n:144, ADR-049), whose weight the stem gives.
+    expect(other).toEqual(["جھنجھلااں =-=- → =-x", "جہدوںتی -==x → ==x", "جھنجھلاا ==x → =x"]);
   });
 
   test("off, the same words are unknown", () => {
