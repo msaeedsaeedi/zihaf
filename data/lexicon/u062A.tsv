@@ -1,5 +1,7 @@
 id	key	sense	muarrab	syllables	language	kind	parent	codes	freq	prior	rime	note
 m:10402	ت	0	ت	تے	unknown	base				0		
+n:109	تأسف	0	تَأَسُّف	تَ+أَس+سُف	arabic	base				0		Pritchett & Khaliq handbook §4.4 and glossary, ta'assuf -==
+n:110	تأمل	0	تَأَمُّل	تَ+أَم+مُل	arabic	base				0		Pritchett & Khaliq handbook glossary, ta'ammul -==
 e:86	تئیں	0				exception		-=|=|==		0		
 m:10403	تا	0	تا	تا	hindi	base				0		
 e:74	تا	0				exception		=		0		
@@ -1660,6 +1662,7 @@ m:11798	تربھنگ	0	تَرْبھَنْگ	تَر+بھَنْگ	sanskrit	base			
 m:11799	تربھنگی	0	تَرْبھَنْگی	تَر+بھَن+گی	sanskrit	base				0		
 m:11800	تربھون	0	تِرْبھُون	تِر+بھُون	sanskrit	base				0		
 m:11801	تربیت	0	تَرْبِیَّت	تَر+بیْ+یَت	arabic	base				0		
+n:111	تربیت	1	تَربِیَت	تَر+بِ+یَت	arabic	base				0		Platts p. 316, tarbiyat, with a long i only vulgarly
 m:11802	تربیت پذیر	0	تَرْبِیَّت پَذِیر	تَر+بیْ+یَت+پَذِیر	unknown	base				0		
 m:11803	تربیت گاہ	0	تَرْبِیَّت گاہ	تَر+بیْ+یَت+گاہ	unknown	base				0		
 p:2169	تربیت گاہوں	0	تَرْبِیَّت گاہوں	تَر+بْی+یَت+گا+ہوں		plural	m:11803			0		

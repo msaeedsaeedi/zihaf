@@ -1595,6 +1595,7 @@ e:703	بتلاؤ	0				exception		==x		0
 m:7353	بتلاب	0	بِتْلاب	بِت+لاب	english	base				0		
 v:470	بتلانا	0	بَتْلانا	بَت+لا+نا		variation	m:7344			0		
 m:7354	بتنگ	0	بَتَنْگ	بَتَنگ	persian	base				0		
+n:102	بتنگ	1	بَتَنگ	بَ+تَنگ	persian	base				0		Platts p. 131, ba-tang
 m:7355	بتنگڑ	0	بَتَنْگَڑ	بَتَن+گَڑ	sanskrit	base				0		
 v:471	بتنگڑا	0	بَتَنْگْڑا	بَتَنْگ+ڑا		variation	m:7355			0		
 p:1443	بتنگڑوں	0	بَتَنْگْڑوں	بَتَنْگ+ڑوں		plural	m:7355			0		
@@ -3457,6 +3458,7 @@ m:9047	بسم اللہ	0	بِسْمِ اللہ	بِس+مِل+لاہ	arabic	base	
 m:9048	بسم اللہ کا گنبد	0	بِسْمِ اللہ کا گُنْبَد	بِس+مِل+لاہ+کا+گُن+بَد	unknown	base				0		
 m:9049	بسم اللہ کر کے	0	بِسْمِ اللہ کَر کے	بِس+مِل+لاہ+کَر+کے	unknown	base				0		
 m:9050	بسم اللہ کی شادی	0	بِسْمِ اللہ کی شادی	بِس+مِل+لاہ+کی+شا+دی	unknown	base				0		
+n:103	بسمل	0	بِسمِل	بِس+مِل	persian	base				0		Rekhta Dictionary, bismil, vazn 22
 m:9052	بسنا	0	بَسْنا	بَس+نا	sanskrit	base				0		
 m:9053	بسنت	0	بَسَنْت	بَسَنْت	sanskrit	base				0		
 p:1563	بسنتوں	0	بَسَنْتوں	بَسَن+توں		plural	m:9053			0		
@@ -3596,8 +3598,10 @@ m:9149	بل دار	0	بَل دار	بَل+دار	unknown	base				0
 m:9150	بلا	0	بِلّا	بِل+لا	sanskrit	base				0		
 m:9151	بلاؤز	0	بِلاؤُز	بِلا+اُوز	english	base				0		
 p:1601	بلاؤزوں	0	بِلاؤُزوں	بِلا+اوُ+زوں		plural	m:9151			0		
+n:104	بلائیں	0	بُلائیں	بُ+لا+ئیں	sanskrit	base				0		Platts p. 164, bulana, root bula-; Rekhta Dictionary, bulaanaa, vazn 122
 m:9152	بلاتکار	0	بَلاتْکار	بَلات+کار	sanskrit	base				0		
 p:1602	بلاتکاروں	0	بَلاتْکاروں	بَلات+کا+روں		plural	m:9152			0		
+n:105	بلاتے	0	بُلاتے	بُ+لا+تے	sanskrit	base				0		Platts p. 164, bulana, root bula-; Rekhta Dictionary, bulaanaa, vazn 122
 m:9153	بلاغ	0	بَلاغ	بَلاغ	arabic	base				0		
 m:9154	بلاغت	0	بَلاغَت	بَلا+غَت	arabic	base				0		
 p:1604	بلاغتوں	0	بَلاغَتوں	بَلا+غَتوں		plural	m:9154			0		
@@ -3841,6 +3845,7 @@ p:1653	بندھنوں	0	بَنْدھَنوں	بَن+دھَنوں		plural	m:9319	
 m:9321	بندھوانا	0	بَنْدھْوانا	بَنْدھ+وا+نا	sanskrit	base				0		
 m:9322	بندھوانا	1	بِنْدھْوانا	بِنْدھ+وا+نا	hindi	base				0		
 p:1652	بندھوں	0	بَنْدھوں	بَن+دھوں		plural	m:9313			0		
+n:106	بندھی	0	بَندھی	بَں+دھی	hindi	base				0		Pritchett & Khaliq handbook §1.2, the n of bandhnaa is nasal only
 m:9323	بندھی آواز	0	بَنْدھی آواز	بَن+دھی+آ+واز	unknown	base				0		
 m:9324	بندھی مٹھی	0	بَنْدھی مُٹھّی	بَن+دھی+مُٹھ+ٹھی	hindi	base				0		
 m:9325	بندھی ٹکی	0	بَنْدھی ٹَکی	بَن+دھی+ٹَکی	hindi	base				0		
@@ -4159,6 +4164,7 @@ p:1728	بچھونوں	0	بِچھَونوں	بَچھَو+نوں		plural	m:9540			
 p:1727	بچھونے	0	بِچھَونے	بِچھَو+نے		plural	m:9540			0		
 m:9541	بچھوڑے	0	بِچھوڑے	بِچھو+ڑے	sanskrit	base				0		
 m:9542	بچھپت	0	بِچھِپْت	بِچھِپْت	sanskrit	base				0		
+n:107	بچھڑ	0	بِچھَڑ	بِ+چھَڑ	hindi	base				0		Platts p. 137, bicharna; Rekhta Dictionary, bichhadnaa, vazn 122
 m:9543	بچھڑا	0	بَچھْڑا	بَچھ+ڑا	sanskrit	base				0		
 m:9544	بچھڑا	1	بِچھْڑا	بِچھ+ڑا	sanskrit	base				0		
 e:405	بچھڑنا	0				exception		==x		0		
@@ -5064,6 +5070,7 @@ p:1876	بہوویں	0	بَہُوویں	بَہُو+ویں		plural	m:10228			0
 m:10229	بہک	0	بَہَک	بَہَک	hindi	base				0		
 m:10230	بہکانا	0	بَہْکانا	بَہہ+کا+نا	hindi	base				0		
 m:10231	بہکنا	0	بَہَکْنا	بَہَک+نا	hindi	base				0		
+n:108	بہہ	0	بَہہ	بَہ	sanskrit	base				0		Rekhta Dictionary, bah, vazn 2, the root of bahnaa, to flow
 m:10232	بہی	0	بِہی	بِہی	persian	base				0		
 m:10233	بہی خواہ	0	بِہی خواہ	بِہی+خاہ	persian	base				0		
 v:641	بہین	0	بِہِین	بِہِین		variation	m:10185			0		
