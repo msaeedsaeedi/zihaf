@@ -13,6 +13,10 @@ status: accepted
 - The details show the family's forms whole, one under another, and tint the feet that differ. They do not offer a choice under each foot: in several families the changes depend on each other, and a free choice would make metres that do not exist.
 - They say that a poem may mix the forms only where a published source is recorded for it (C-08). One family has none, `rajaz-musamman-matvi`.
 - Rukans are counted by the couplet, as the names مثمن and مسدس count them.
+- A row opens the details, and the pin at its end keeps the bahr. The maintainer found an info icon beside a row that keeps the bahr at once hard to foresee.
+- Back goes through the details that were opened, one by one, to the list.
+- The details lead to the builder with the bahr's feet set out. The catalogue's bahr is not changed by it.
+- The site does not use the middle dot (·). Facts have a label each, and names of feet are set apart by room.
 
 **Consequences.** Nothing changes without a pin. With one, a mistake that moves a line to another form of the bahr is no longer seen, as was already so for a poem's own bahr. Measured on the same broken lines, islah with the true metre pinned names the broken word on 1353 of 1540 generated lines (1409 before) and on 1519 of 1706 of Ghalib's (1562 before). Ghalib's lines there were broken so as to fit no more under the old pin; `docs/evidence/generated-corpora.md` breaks them under the new one, so its lines and its figure differ. The API, the CLI and the MCP server take the same pin, so `metre` there means the family too. A poet who wants every line in one exact form cannot ask for that by the pin; feet of one's own (R-RNK-061) are exact, unless they are those of a catalogue metre, which the site pins by its name. Islah with a pin lists the nearest forms of the family, so the first may be another form than the pinned one.
 

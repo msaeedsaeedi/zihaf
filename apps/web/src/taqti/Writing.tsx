@@ -18,12 +18,12 @@ import {
 import { toast, Toaster } from "sonner";
 import { engine } from "../engine/index.ts";
 import { DIRECTION, formatNumber, type MessageKey } from "../i18n/messages.ts";
-import { Both, T } from "../i18n/T.tsx";
+import { T } from "../i18n/T.tsx";
 import { Header } from "../pages/frame.tsx";
 import { OPEN_KEY, usePhone, useTexts } from "../prefs.ts";
 import { ReportDialog } from "../report/ReportDialog.tsx";
 import { load, save, session } from "../storage.ts";
-import { Btn, IconBtn, Tip } from "../ui/controls.tsx";
+import { Btn, FootNames, IconBtn, Tip } from "../ui/controls.tsx";
 import { Pop } from "../ui/Pop.tsx";
 import { phonetic } from "./keyboard.ts";
 import { same } from "./keep.ts";
@@ -480,14 +480,7 @@ export function Writing() {
             <small>
               {poem.metreId === OWN ? (
                 // Its name says nothing of it, so its feet stand here.
-                <Both
-                  ur={feetOf(cat, OWN)
-                    .map(([ur]) => ur)
-                    .join(" · ")}
-                  en={feetOf(cat, OWN)
-                    .map(([, en]) => en)
-                    .join(" · ")}
-                />
+                <FootNames feet={feetOf(cat, OWN)} />
               ) : (
                 <T k={why} />
               )}

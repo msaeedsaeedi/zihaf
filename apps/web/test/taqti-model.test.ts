@@ -166,9 +166,10 @@ describe("WP-WEB-03: small parts", () => {
   test("the notation switch shows = - or 2 1", () => {
     expect([
       showWeight("=", "marks"),
+      showWeight("-", "marks"),
+      showWeight("=", "digits"),
       showWeight("-", "digits"),
-      showWeight(null, "marks"),
-    ]).toEqual(["=", "1", "x"]);
+    ]).toEqual(["=", "-", "2", "1"]);
   });
 
   describe("R-POEM-010: a line in its poem (#173)", () => {

@@ -21,7 +21,7 @@ export interface Page {
   readonly body: string;
 }
 
-const SITE = "زحاف · Zihaf";
+const SITE = "زحاف | Zihaf";
 
 function plain(file: string, title: string, main: ReactNode): Page {
   const body = [
@@ -39,7 +39,7 @@ function plain(file: string, title: string, main: ReactNode): Page {
     renderToString(<Footer />),
     '<div id="notice"></div>',
   ].join("");
-  return { file, entry: "page", title: `${title} · زحاف`, before: BEFORE, body };
+  return { file, entry: "page", title: `${title} | زحاف`, before: BEFORE, body };
 }
 
 export function pages(): Page[] {
@@ -51,6 +51,6 @@ export function pages(): Page[] {
       before: `${BEFORE}${BEFORE_HOME}`,
       body: `<div id="root">${renderToString(<Home />)}</div>`,
     },
-    plain("404.html", "صفحہ نہیں ملا · Not found", <NotFound />),
+    plain("404.html", "صفحہ نہیں ملا | Not found", <NotFound />),
   ];
 }
