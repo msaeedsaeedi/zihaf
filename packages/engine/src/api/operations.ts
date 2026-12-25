@@ -42,7 +42,7 @@ export interface IslahInput {
   readonly focus?: number;
   readonly islahBudget?: number;
   readonly profile?: Profile;
-  /** A pinned metre's ID: the line is diagnosed against it alone (R-ISL-020). */
+  /** A pinned metre's ID: the line is diagnosed against its family (R-ISL-020). */
   readonly metre?: string;
   /** Readings the user chose (FR-TAQ-06), as in a scan. */
   readonly fixed?: PoemFixedReading[];

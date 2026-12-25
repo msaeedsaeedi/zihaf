@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Finding a metre among the catalogue's (FR-TAQ-05).
+// Finding a metre among the catalogue's (FR-MTR-01, FR-ISL-04).
 import { OWN, toDigits } from "./own.ts";
 import type { Catalogue } from "./view.ts";
 

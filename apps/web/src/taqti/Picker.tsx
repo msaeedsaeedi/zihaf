@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Choosing a bahr (FR-TAQ-05): by name, by its feet or by its weights, with the
+// Choosing a bahr (FR-ISL-04): by name, by its feet or by its weights, with the
 // ones near the poem first and the rest by bahr, one row for its forms (#261).
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
@@ -11,7 +11,7 @@ import { useTexts } from "../prefs.ts";
 import { Btn, Digits, IconBtn } from "../ui/controls.tsx";
 import { BahrInfo, INFO_NAME } from "./BahrInfo.tsx";
 import { feetOf, findMetres, type Row, rowsOf, sectionsOf } from "./metre-search.ts";
-import { feetOfWeights, OWN, ownFeet, startFeet } from "./own.ts";
+import { feetOfWeights, ownFeet, startFeet } from "./own.ts";
 import { OwnBahr } from "./OwnBahr.tsx";
 import type { Catalogue, PoemView } from "./view.ts";
 
@@ -89,8 +89,7 @@ function Choosing(p: InsideProps) {
   const ownTab = useRef<HTMLButtonElement>(null);
   /** What had the focus when the details were opened. */
   const from = useRef<Element | null>(null);
-  const { info } = p;
-  const { input } = p;
+  const { info, input } = p;
   const wasInfo = useRef(info);
   useLayoutEffect(() => {
     if (wasInfo.current === info) return;
@@ -180,7 +179,10 @@ function Search({ cat, poem, onPin, input, onBuild, onInfo }: SearchProps) {
     .filter((x) => query === "" && x.at >= 0)
     .toSorted((a, b) => a.at - b.at)
     .map((x) => x.row);
-  const sections = useMemo(() => sectionsOf(cat, rows), [cat, rows]);
+  const sections = sectionsOf(
+    cat,
+    rows.filter((row) => !near.includes(row)),
+  );
   const item = ({ id, forms }: Row) => {
     const m = cat.metres.get(id);
     if (!m) return null;
@@ -206,21 +208,19 @@ function Search({ cat, poem, onPin, input, onBuild, onInfo }: SearchProps) {
         {note !== "" && <span className="note">{note}</span>}
         {/* For a finger or the mouse. A row of a list is one thing to press, so
             the keyboard and a screen reader have the button after the search. */}
-        {id !== OWN && (
-          <span
-            className="about"
-            title={t("bahr.info")}
-            aria-hidden="true"
-            // The focus stays in the search, to be there again after Back.
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onInfo(id);
-            }}
-          >
-            <Info />
-          </span>
-        )}
+        <span
+          className="about"
+          title={t("bahr.info")}
+          aria-hidden="true"
+          // The focus stays in the search, to be there again after Back.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInfo(id);
+          }}
+        >
+          <Info />
+        </span>
       </Command.Item>
     );
   };
@@ -234,7 +234,7 @@ function Search({ cat, poem, onPin, input, onBuild, onInfo }: SearchProps) {
           onValueChange={setQuery}
           placeholder={t("picker.search")}
         />
-        {atMetre && at !== OWN && (
+        {atMetre && (
           <button
             type="button"
             className="btn about-this"
@@ -261,7 +261,7 @@ function Search({ cat, poem, onPin, input, onBuild, onInfo }: SearchProps) {
         )}
         {sections.map((s) => (
           <Command.Group key={s.ur} heading={lang === "ur" ? s.ur : s.en}>
-            {s.rows.filter((r) => !near.includes(r)).map(item)}
+            {s.rows.map(item)}
           </Command.Group>
         ))}
       </Command.List>

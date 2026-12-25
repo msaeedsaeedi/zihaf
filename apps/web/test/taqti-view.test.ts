@@ -307,7 +307,7 @@ describe("#142: what the bar says of the poem", () => {
     }, 60_000);
 });
 
-describe("FR-TAQ-05: finding a bahr", () => {
+describe("FR-MTR-01: finding a bahr", () => {
   test("by weights in any notation, from the start of the pattern", () => {
     const want = [...cat.metres.values()]
       .filter((m) => m.pattern.replace(/[^=-]/g, "").startsWith("=-=="))

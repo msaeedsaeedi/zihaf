@@ -34,8 +34,8 @@ export interface EngineConfig {
   readonly maxReadingsPerWord: number;
   readonly metreGroups: readonly MetreGroup[];
   /**
-   * A pinned metre's ID (R-RNK-060, FR-ISL-04): the scan checks each line against it
-   * alone and lists no other match. It overrides `metreGroups`. The engine
+   * A pinned metre's ID (R-RNK-060, FR-ISL-04): the scan checks each line against its
+   * family, in the parity profile against it alone, and lists no other match. It overrides `metreGroups`. The engine
    * checks the ID against its catalogue.
    */
   readonly metre: string | null;
