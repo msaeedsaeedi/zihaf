@@ -193,6 +193,24 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     expect(lookupParity(built, "غریبوں").readings.map((r) => r.code)).toEqual(["--=x"]);
   });
 
+  // #242: plurals in -on (Platts, Grammar §41, p. 40: ghar, gharon), the
+  // singular's last consonant opening the last syllable. Platts prints a nasal
+  // long ā (ṅ), and a nasal long vowel is long, not overlong (Thiesen §296,
+  // p. 195: mā̃ long, mān overlong). The weights are those sources', not the rows'.
+  test.each([
+    ["ڈانٹوں", "=x", "=-x"], // Platts p. 562, ḍāṅṭ
+    ["گانٹھوں", "=x", "=-x"], // Platts p. 893, gāṅṭh
+    ["کانجیوں", "=-x", "=--x"], // Platts p. 807, kāṅjī; motī, motiyon
+    ["کانچوں", "=x", "=-x"], // Platts p. 807, kāṅć
+    ["جہدوں", "=x", "-=x"], // Platts p. 378, jahd
+  ])(
+    "R-LEX-001 R-WGT-050: the plural %s reads %s only; parity keeps %s",
+    (key, sourced, legacy) => {
+      expect(weights(key)).toEqual([sourced]);
+      expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual([legacy]);
+    },
+  );
+
   test("every listed row is read by the parity profile and by no improved lookup", () => {
     const listed = rows.filter((r) => r.parityOnly === true);
     expect(listed.length).toBeGreaterThanOrEqual(3);
