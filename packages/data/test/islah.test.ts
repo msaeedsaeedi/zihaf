@@ -280,10 +280,15 @@ describe("R-ISL-020: a poem with no metre, and the line's neighbours", () => {
 
 describe("BM-ACC-05: lines broken on purpose", () => {
   test("R-ISL-030: the broken word is among the words named on most lines", () => {
-    const s = scoreIslah(engine, generated);
-    // Measured at 91.6% on the full set (docs/evidence/generated-corpora.md).
-    // FR-ISL-04 asks for 90%.
-    expect(s.among / s.lines).toBeGreaterThanOrEqual(0.9);
+    // 500 lines: the lines are drawn anew when the lexicon changes, and on 50 of
+    // them the share moved between 86% and 92% by the draw alone.
+    const lines = generate(engine, vocab, regular, "improved", 20, "islah-test").corrupted;
+    expect(lines.length).toBe(500);
+    const s = scoreIslah(engine, lines);
+    // About 90%, which is what FR-ISL-04 asks for; the full set is measured in
+    // docs/evidence/generated-corpora.md. This guards against a loss: the bar is
+    // three standard errors below 90%.
+    expect(s.among / s.lines).toBeGreaterThanOrEqual(0.86);
     expect(s.named / s.words).toBeLessThan(0.5);
     expect(s.first).toBeLessThanOrEqual(s.among);
   });

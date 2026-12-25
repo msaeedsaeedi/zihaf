@@ -1,6 +1,6 @@
 # Generated corpora
 
-Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at f446c0d; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
+Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at f8bdf49; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
 
 - **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.
 - **Metamorphic:** an in-metre line (tiled, or a development line in its poem's metre) with its words given extra or doubled spaces, a ZWNJ at the end of each word, or diacritics from the reading the engine chose, keeps its verdict (level and set of metres), or the intended metre among its matches for diacritics (R-TOK-010, R-NRM-040).
@@ -9,7 +9,7 @@ Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, arch
 | Profile | Vocabulary | Tiled lines with their metre | Forms not tiled | Corruptions still in their metre | Corruptions given *fits* (any metre) |
 |---|--:|--:|--:|--:|--:|
 | parity | 1534 | 2990 of 2990 (100.0%) | 0 | 0 of 1410 (0.0%) | 267 (18.9%) |
-| improved | 1792 | 3270 of 3270 (100.0%) | 0 | 68 of 1540 (4.4%) | 507 (32.9%) |
+| improved | 1790 | 3270 of 3270 (100.0%) | 0 | 59 of 1540 (3.8%) | 488 (31.7%) |
 
 ## Islah (BM-ACC-05)
 
@@ -17,15 +17,15 @@ The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broke
 
 | Lines | Count | Word first | Word named | Words named | Metre first | Metre in top 3 | Metre in top 3, lines that fit no metre |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| Generated | 1540 | 67.5% | 88.0% | 1.7 of 6.7 | 25.9% | 54.5% | 66.2% (1033) |
-| Ghalib | 1706 | 64.8% | 89.8% | 1.9 of 8.2 | 23.9% | 55.0% | 71.3% (1007) |
-| Ghalib, with the guesser | 1706 | 64.7% | 89.6% | 1.9 of 8.2 | 23.6% | 54.9% | 71.3% (968) |
+| Generated | 1540 | 67.1% | 89.6% | 1.7 of 6.7 | 25.4% | 55.5% | 67.6% (1052) |
+| Ghalib | 1707 | 64.4% | 88.6% | 1.9 of 8.2 | 24.7% | 51.7% | 69.2% (1022) |
+| Ghalib, with the guesser | 1707 | 64.3% | 88.6% | 1.9 of 8.2 | 24.4% | 51.6% | 69.3% (978) |
 
-**In the poem.** The same 1706 Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for 97.4% of them, clear and of another for 9, and not settled for 36, where the result is hedged. The true metre is in the first three listed on 97.5% of all 1706 (FR-ISL-01 asks for 95%). Over all 1706, a hedged line counting as a miss, the broken word is among the words named on 87.2% and first on 63.1%; 1.9 words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.
+**In the poem.** The same 1707 Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for 97.6% of them, clear and of another for 4, and not settled for 37, where the result is hedged. The true metre is in the first three listed on 97.7% of all 1707 (FR-ISL-01 asks for 95%). Over all 1707, a hedged line counting as a miss, the broken word is among the words named on 86.7% and first on 62.9%; 1.9 words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.
 
-**In a sher.** 1704 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 91.8% of them. The first metre listed is of the true family on 85.7%, and the words its fixes name include the broken one on 82.6%. Without the other misra the figures are 25.1% and 34.0%.
+**In a sher.** 1705 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 91.7% of them. The first metre listed is of the true family on 86.3%, and the words its fixes name include the broken one on 80.6%. Without the other misra the figures are 25.9% and 35.1%.
 
-**What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain 46.8% of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about 85.7% of them (`wordBound`, `packages/data/src/generated/islah.ts`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.
+**What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain 47.9% of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about 86.0% of them (`wordBound`, `packages/data/src/generated/islah.ts`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.
 
 ## Words the lexicon lacks (R-ISL-040, BM-ACC-11)
 
@@ -33,12 +33,12 @@ Islah gives, for a word the lexicon lacks, the close words with which the line f
 
 | Slip | Wrong dots | Same sound |
 |---|--:|--:|
-| It makes a word of the lexicon or one derived from it, not questioned | 519 of 2083 (24.9%) | 209 of 2084 (10.0%) |
-| It makes an unknown word: the line still fits | 1531 of 1564 (97.9%) | 1717 of 1875 (91.6%) |
-| It makes an unknown word: the right word is given | 1449 of 1564 (92.6%) | 1710 of 1875 (91.2%) |
-| It makes an unknown word: it is the only word given | 1097 of 1564 (70.1%) | 1438 of 1875 (76.7%) |
+| It makes a word of the lexicon or one derived from it, not questioned | 521 of 2084 (25.0%) | 205 of 2085 (9.8%) |
+| It makes an unknown word: the line still fits | 1523 of 1563 (97.4%) | 1730 of 1880 (92.0%) |
+| It makes an unknown word: the right word is given | 1421 of 1563 (90.9%) | 1735 of 1880 (92.3%) |
+| It makes an unknown word: it is the only word given | 1069 of 1563 (68.4%) | 1473 of 1880 (78.4%) |
 
-Of the 2092 lines as written, 203 of 2092 (9.7%) have a word the lexicon lacks, and a close word is given on 59 of 2092 (2.8%), though nothing is wrong. So the note says only that the word is not in the lexicon, and never that it is a typo.
+Of the 2093 lines as written, 201 of 2093 (9.6%) have a word the lexicon lacks, and a close word is given on 59 of 2093 (2.8%), though nothing is wrong. So the note says only that the word is not in the lexicon, and never that it is a typo.
 
 ## Words that can be cut in two (R-LEX-030)
 
@@ -47,8 +47,8 @@ Ghalib's labelled development lines, each changed in one place so that a word ou
 | Change | Lines | Right metre among the matches | Right metre first |
 |---|--:|--:|--:|
 | Two words typed as one | 2094 | 94.3% | 89.8% |
-| A letter with the wrong dots | 1365 | 94.9% | 89.1% |
-| A letter of the same sound | 908 | 86.2% | 78.2% |
+| A letter with the wrong dots | 1366 | 94.9% | 89.1% |
+| A letter of the same sound | 908 | 86.9% | 78.7% |
 
 ## Izafat with no mark typed (R-CRW-012)
 
@@ -56,16 +56,16 @@ Ghalib's 168 labelled development ghazals, as typed and with every typed izafat 
 
 | Case | Without the rule | With it |
 |---|--:|--:|
-| Marks off: a line's first metre is right | 1351 of 2160 (62.5%) | 1887 of 2160 (87.4%) |
+| Marks off: a line's first metre is right | 1351 of 2160 (62.5%) | 1888 of 2160 (87.4%) |
 | Marks off: a ghazal's metre is right | 105 of 168 (62.5%) | 163 of 168 (97.0%) |
 | Marks off: a ghazal is given a wrong metre | 3 of 168 (1.8%) | 0 of 168 (0.0%) |
-| As typed: a line's first metre is right | 2001 of 2160 (92.6%) | 2024 of 2160 (93.7%) |
+| As typed: a line's first metre is right | 2002 of 2160 (92.7%) | 2025 of 2160 (93.8%) |
 | As typed: a ghazal's metre is right | 166 of 168 (98.8%) | 167 of 168 (99.4%) |
-| A line with a broken word, marks as typed, still in its metre | 6 of 1706 (0.4%) | 6 of 1706 (0.4%) |
+| A line with a broken word, marks as typed, still in its metre | 0 of 1707 (0.0%) | 0 of 1707 (0.0%) |
 
-Of the 813 izafats supplied in the right metre with the marks off, 766 of 813 (94.2%) stand where a mark had been. Some of the others are izafats the text does not mark.
+Of the 816 izafats supplied in the right metre with the marks off, 769 of 816 (94.2%) stand where a mark had been. Some of the others are izafats the text does not mark.
 
-The rule could give one metre to lines that share none. Of 400 groups of 2 lines from different places, 38 are given a metre with the marks off and the rule on, and 42 with the marks typed and no rule. Of 400 groups of 4 lines from different places, 44 are given a metre with the marks off and the rule on, and 50 with the marks typed and no rule. Of 400 groups of 8 lines from different places, 8 are given a metre with the marks off and the rule on, and 8 with the marks typed and no rule.
+The rule could give one metre to lines that share none. Of 400 groups of 2 lines from different places, 38 are given a metre with the marks off and the rule on, and 42 with the marks typed and no rule. Of 400 groups of 4 lines from different places, 44 are given a metre with the marks off and the rule on, and 50 with the marks typed and no rule. Of 400 groups of 8 lines from different places, 7 are given a metre with the marks off and the rule on, and 8 with the marks typed and no rule.
 
 ## Metamorphic checks (BM-ACC-08)
 
@@ -74,7 +74,7 @@ Lines the engine places in their metre are changed in ways that should not chang
 | Profile | Lines in their metre | Whitespace kept | ZWNJ kept | Metre kept with diacritics | Words given diacritics |
 |---|--:|--:|--:|--:|--:|
 | parity | 4660 of 5150 | 4660 of 4660 (100.0%) | 4660 of 4660 (100.0%) | 4451 of 4451 (100.0%) | 14863 of 35274 |
-| improved | 4976 of 5430 | 4976 of 4976 (100.0%) | 4976 of 4976 (100.0%) | 4794 of 4794 (100.0%) | 17311 of 37350 |
+| improved | 4977 of 5430 | 4977 of 4977 (100.0%) | 4977 of 4977 (100.0%) | 4798 of 4798 (100.0%) | 17493 of 37396 |
 
 A line that is not in its metre to begin with is left out, since it has no verdict to keep. A word gets no diacritics when its reading has none that spell the word's own letters, or when it is in izafat; a line where no word gets any has no diacritic variant.
 
@@ -88,74 +88,65 @@ None.
 
 | Profile | Line | Text |
 |---|---|---|
-| improved | hazaj-musamman-akhrab-salim:base:7:drop | جتنا سپہ قد گُل تُجھ زانو تجلّی مَیں |
-| improved | hazaj-musamman-akhrab-makfuf-mahzuf:base:4:drop | پڑھ تو نظر گردوں مِرا گیری کہن بر |
-| improved | hazaj-musamman-akhrab-makfuf-mahzuf-2:base:3:drop | کے ظلمت نے کشتہ کُجا سن رگ سا |
-| improved | hazaj-musamman-akhrab-makfuf-mahzuf-3:base:3:replace | بھائی کریں چیز سرمایہ لہنا تھے تحفہ |
-| improved | hazaj-musaddas-akhrab-maqbuz-mahzuf:base:6:replace | خوابی نیام گزرے باہر |
-| improved | rajaz-musamman-salim:base:8:replace | کردہ عیادت کھیت گریہ کس تم جلتی قدح |
-| improved | rajaz-musamman-matvi:base:6:replace | نام فن دو گنہ خار دنوں سنج کسے |
-| improved | rajaz-musamman-matvi-makhbun:base:2:replace | ڈر حَسد رقیب گھر ہاتھوں ذرا دگر چڑھی |
-| improved | rajaz-musaddas-salim:base:6:replace | مرد صنم مونس بقا کوزہ ہمیں |
-| improved | rajaz-musaddas-matvi:base:6:replace | خامُشی سال سروپا گلا رکھ |
-| improved | ramal-musamman-salim:base:1:drop | فیض محمل بالی جاری غلط خالی ہماری |
-| improved | ramal-musamman-salim:base:4:replace | حال دشنہ قیل حالانکہ گُریزاں لشکر شق |
-| improved | ramal-musamman-mahzuf:base:2:drop | کوہکن بز حیا عرصہ تلف نخشب حرم |
-| improved | ramal-musamman-salim-makhbun-mahzuf-2:base:6:drop | کہا گیسو ہَے بس شوخ بہائی کے قدح |
-| improved | ramal-musamman-makhbun-mahzuf-maqtu-2:base:9:replace | تہی ظلم جدائی چُھری کرتا سُن ہُوں |
-| improved | ramal-musamman-mashkul:base:7:replace | پڑی کش حوصلہ بت ہی پیام تھے درازی |
-| improved | ramal-musaddas-mahzuf:base:6:drop | رک تَن قاتِل حنائی تنکا ور |
-| improved | ramal-musaddas-makhbun-mahzuf-musakkan:base:5:drop | شرم یاس تلف پروانہ |
-| improved | ramal-musaddas-makhbun-mahzuf-2:base:3:replace | ز گُل بادہ بقا مُجھ پئے بد |
-| improved | ramal-musaddas-makhbun:base:9:replace | گُل طاعت کہا ٹپکا گیا یہ سن |
-| improved | mutaqarib-musamman-salim:base:2:drop | مقابِل تپِش تکیہ نخشب خوش |
-| improved | mutaqarib-musamman-asram-maqbuz:base:8:drop | ماندگی گلو ہے گزر گِر |
-| improved | mutaqarib-musaddas-salim:base:3:replace | تھا بَر نافہ نقشہ سب خود |
-| improved | mutaqarib-murabba-aslam-salim-muzaaf:base:1:replace | تازہ تُنک فن وش سیاہی |
-| improved | mutaqarib-murabba-aslam-salim-muzaaf:base:2:drop | سی غنیمت بُت فتنہ عرصہ |
-| improved | mutadarik-musaddas-salim:base:3:replace | تر پُرکار ذرّے فِدا |
-| improved | mutadarik-musaddas-salim:base:10:drop | جستہ وابستہ صبح دکھ |
-| improved | mutadarik-murabba-mukhalla-muzaaf:base:4:replace | تحفہ خُود پُر داب سرمہ ذہن |
-| improved | kamil-musamman-salim:base:9:drop | ہوس ثواب گزارا دھمکی درست چاہو گرانی پل |
-| improved | vafir-musaddas-maqtuf:base:9:drop | ستانا طلب فلک طرب تصّوف |
-| improved | muzare-musamman-akhrab:base:4:replace | نایاب نکتہ کھِل جو سعی فلک ہمیشہ |
-| improved | muzare-musamman-akhrab-mahzuf:base:5:drop | گیسو شبانہ سُن پنبہ رحم تو |
-| improved | mujtass-musamman-makhbun-2:base:2:drop | شگفتہ حقِّ مُجھ حجرہ جگر رہو مزہ شق |
-| improved | mujtass-musamman-makhbun-3:base:3:drop | سیاہی شغل تیوری زیادہ جلوہ مُجھ |
-| improved | mujtass-musamman-makhbun-3:base:10:drop | رسول حمزہ شفا جَیب جاتا پُر خنجر |
-| improved | mujtass-musamman-makhbun-mahzuf-musakkan:base:9:replace | شکیب کاٹ کم وقت جزو پچ کس ہُوں |
-| improved | mujtass-musamman-makhbun-mahzuf-musakkan-2:base:2:drop | گداختہ حاصل لالہ کاغذی یک |
-| improved | mujtass-musamman-makhbun-mahzuf-musakkan-2:base:4:drop | دیئے گزرنا تر شوق ورنہ مسجد |
-| improved | mujtass-musamman-makhbun-mahzuf-musakkan-2:base:10:drop | رہے دو غفلت باقی گناہوں تَن فن |
-| improved | munsareh-musaddas-matvi-maksuf:base:9:drop | لہنا زدہ بلبل طرفہ مگر |
-| improved | sari-musaddas-makhbun-maksuf:base:10:drop | غم مُحبِّ قد بد ہنسی فراہم |
-| improved | khafif-musaddas-salim:base:9:drop | نامہ زاری نکتہ عالم نفَس بر |
-| improved | khafif-musaddas-makhbun-mahzuf-maqtu-2:base:6:drop | ہی دیا شعر طرفہ نوکر |
-| improved | khafif-musaddas-makhbun-mahjuf:base:5:drop | جہت عرصہ پشت شیریں |
-| improved | madid-musamman-makhbun:base:2:replace | پُر صَیقل مزہ مرتے تکلف لئے رکھ |
-| improved | madid-musamman-salim-makhbun:base:7:drop | لوگ پیری وفا کہتا برہم د ولی |
-| improved | jadid-musaddas-makhbun:base:3:replace | عدو تن خواہ غرور رہائی خس |
-| improved | mushakil-musaddas-salim:base:1:replace | بازو دربانی فکر کان حائل کُچھ |
-| improved | hazaj-murabba-ashtar:base:1:drop | ناشگفتہ تنہا |
-| improved | hazaj-murabba-ashtar-maqbuz:base:2:replace | سنگ سیم وش خود |
-| improved | hazaj-murabba-salim:base:2:drop | رہائی زبوں ہیں کھل |
-| improved | hazaj-murabba-salim:base:5:replace | تعجّب وش قبلہ جل |
-| improved | hazaj-murabba-mahzuf-2:base:7:drop | فتنہ زاری بن |
-| improved | tavil-murabba-salim:base:8:drop | زلیخا سی پُر بھر |
-| improved | madid-murabba-salim:base:4:replace | شوق گُل دِل صلے |
-| improved | hazaj-musamman-salim-muzaaf:base:3:drop | رعونت پیروی تشنہ حقِّ بھولا بُرائی دُشمنی گِل خاک گل راضی غضب دِل خامشی پوچھا |
-| improved | rubai-hazaj-musamman-akhram-ashtar-makfuf-majbub:base:1:replace | قبلہ دھمکی فگار مال تہی کس |
-| improved | rubai-hazaj-musamman-akhram-ashtar-abtar:base:1:drop | برپا بالیں وُہ بار مل تشنہ |
-| improved | rubai-hazaj-musamman-akhram-ashtar-abtar:base:5:drop | دینی حمزہ طلسم پستی بھی |
-| improved | rubai-hazaj-musamman-akhram-ashtar-abtar:base:6:replace | لت بس خواستہ نصیحت فُرقت |
-| improved | rubai-hazaj-musamman-akhrab-akhram-abtar:base:10:drop | حقِّ سمجھیں بدی دعویٰ طاعت تَن |
-| improved | rubai-hazaj-musamman-akhram-akhrab-majbub:base:2:drop | لہنا نغمہ گر مِنّت ہی بھلا کن |
-| improved | rubai-hazaj-musamman-akhram-akhrab-majbub:base:6:drop | گِر منظر پل کھل داراب نُمو |
-| improved | rubai-hazaj-musamman-akhram-abtar:base:10:replace | دھمکی دکھ مطرب مستی شایاں |
-| improved | rubai-hazaj-musamman-akhram-akhrab-abtar:base:4:drop | سوتا دو بک خطِّ مزہ خطِّ یُوں دِن |
-| improved | rubai-hazaj-musamman-akhram-akhrab-makfuf-majbub:base:3:drop | سن محفل دب دو وُہی قیس قفس |
-| improved | mutadarik-musamman-maqtu-mahzuf:base:2:drop | غم پستی حجّت عدم لگ |
-| improved | mutadarik-musamman-maqtu-mahzuf:base:4:drop | کاش لاچار کشتی پیدا |
+| improved | hazaj-musamman-mahzuf:base:5:replace | مَلخ بُردہ سِوا خاموشی چھٹ زر جہاں دم |
+| improved | hazaj-musamman-maqbuz:base:5:drop | سلیماں جزو شادمانی چل لیے قدح |
+| improved | hazaj-musamman-akhrab-makfuf-salim:base:4:drop | قامت لگی موجود بخود بُت گرہ سوتا |
+| improved | hazaj-musamman-akhrab-salim:base:5:drop | گوشت بدی بندہ مشرب دیئے گِہ چاہا |
+| improved | hazaj-musamman-akhrab-salim:base:8:drop | حسرت خوشی سی قد توَام لئے بَن مانا |
+| improved | hazaj-musamman-akhrab-makfuf-mahzuf-4:base:5:drop | غائب دبی باطن سحری جو ہستی |
+| improved | hazaj-musaddas-salim:base:10:replace | وفا فریادی خیز فن تماشائی |
+| improved | hazaj-musaddas-akhram-ashtar-mahzuf:base:7:replace | کہتے تب رہی چُھپانا |
+| improved | rajaz-musamman-salim:base:10:replace | عشوہ نکلتے صبح جاناں ود تم مانا سبو |
+| improved | rajaz-musamman-makhbun-matvi:base:8:replace | فگار واجب کل مِل ہَے باد مانگے ز طلب |
+| improved | ramal-musamman-salim:base:4:replace | بات جانیں گھور باندھا لگ فضا لیک زُمرّد |
+| improved | ramal-musamman-salim:base:8:replace | کف رم زانو معاصی مَیں کدھر خرمن جسے کا |
+| improved | ramal-musamman-salim-makhbun-mahzuf-2:base:4:drop | کشی خطِّ جانا خطر غالیہ غالب جو |
+| improved | ramal-musamman-makhbun:base:2:drop | بھلا محمل سا حیا فارسی کعبہ زمرد |
+| improved | ramal-musaddas-mahzuf:base:6:drop | صد وابستہ عَدم یک لحظہ جب |
+| improved | mutaqarib-musamman-asram-maqbuz-mahzuf-muzaaf:base:4:drop | دن بدی نَے بہشت ربا کشی من خفقانی کشی م تھی میں خطِّ |
+| improved | mutaqarib-musaddas-salim:base:9:drop | تری تماشا درازی |
+| improved | mutaqarib-musaddas-mahzuf:base:9:replace | ظہور قضا نغمہ خس |
+| improved | mutadarik-musamman-salim:base:7:drop | لفظ گم بس مدّعا پیچ گم |
+| improved | kamil-musamman-salim:base:1:replace | ہوئے خواہ گریہ پَر بشر مرا ٹیڑھا فصل جدا جگر |
+| improved | vafir-musamman-salim:base:6:replace | نشاط بہائی غش نے حال حُور سرا زبان تہی |
+| improved | mujtass-musamman-salim:base:6:drop | دُردی مکوکب جہت رُک رک ہجراں فنا یہ |
+| improved | mujtass-musamman-makhbun-2:base:3:replace | جلال ہونا فرہاد رشتہ زندہ پُرگل |
+| improved | mujtass-musamman-makhbun-2:base:5:replace | د جوش طرحی باری لب حُور سزا دل |
+| improved | mujtass-musamman-makhbun-2:base:6:drop | حَذر بدی نسرین خونچکاں یُوں نگاہیں |
+| improved | mujtass-musamman-makhbun-mahzuf-musakkan:base:5:replace | بدی حظِّ غلطی ناگہاں غزل پستی |
+| improved | mujtass-musaddas-makhbun:base:1:replace | حریم عرصہ ہزار حرم حَسد |
+| improved | munsareh-musaddas-matvi-maksuf:base:9:replace | بودا قلم باغ مستی جُدا |
+| improved | sari-musaddas-makhbun-maksuf:base:7:drop | مطلق ہی جلتی بن سپہ سا |
+| improved | khafif-musaddas-makhbun-mahzuf-maqtu:base:2:replace | بالی مت بن خُود طبیعت دم |
+| improved | khafif-musaddas-makhbun-mahzuf-maqtu-2:base:6:drop | ہی دیئے شعلہ طرفہ نوکر |
+| improved | tavil-musamman-salim-maqbuz:base:6:drop | گرانی کرتی عبادت کفن روش |
+| improved | madid-musamman-makhbun-2:base:9:replace | پَر گم رونق لطف ہماری مرا حقِّ |
+| improved | madid-musamman-makhbun-5:base:5:replace | پڑی گُزرے تہی کاش کریں سنگ رگ |
+| improved | madid-musamman-salim-makhbun:base:3:drop | فاقہ گلخن در رہنے روزن دو نظر |
+| improved | qarib-musaddas-salim:base:4:replace | نکلتے کھل بسر حج خم مُجھی گھر |
+| improved | qarib-musaddas-salim:base:7:replace | ترستا چپ صبا بس سخت توَام |
+| improved | mushakil-musaddas-salim:base:5:drop | ہستی تحصیل غنچہ خستگی خس |
+| improved | hazaj-murabba-ashtar:base:6:drop | سات چل رہی من |
+| improved | hazaj-murabba-ashtar-maqbuz:base:10:replace | گھور مدح پر پائے |
+| improved | hazaj-murabba-salim:base:6:replace | لگی کاری دشنہ تنکا |
+| improved | ramal-musaddas-makhbun-2:base:10:drop | ذرّہ کیسی کِسے شاید کشی یک |
+| improved | hazaj-murabba-salim-2:base:10:drop | تُو گستاخی کنعاں گر |
+| improved | kamil-murabba-salim:base:4:drop | لیا تشنہ ستد وطن |
+| improved | tavil-murabba-salim:base:9:replace | پیو دشنہ تاب بَن |
+| improved | hazaj-musamman-salim-muzaaf:base:7:replace | نَے عارف جلوہ ہَے کاسہ بیاباں بام دِلبر خوابی حقِّ جاتا چھپنا سایہ نَے گیرائی پیمائی |
+| improved | hazaj-musamman-salim-muzaaf:base:10:replace | تمھاری غش پشیماں فرد خانہ بِن نوکر نشو پیغارہ مبارک ذات یعنی زیست سکتا پچ |
+| improved | rubai-hazaj-musamman-akhrab-makfuf-abtar:base:1:drop | چاہا ہے گُریزاں تہی بِن گل |
+| improved | rubai-hazaj-musamman-akhrab-makfuf-abtar:base:7:drop | سن کشی خودبیں خوشا تھا جنگل تھا |
+| improved | rubai-hazaj-musamman-akhrab-maqbuz-makfuf-majbub:base:7:replace | قیس زبوں شرم گنج شامل رہا بر |
+| improved | rubai-hazaj-musamman-akhram-ashtar-makfuf-majbub:base:4:drop | ویرانہ تب تب شرر پڑھ گرہ شق |
+| improved | rubai-hazaj-musamman-akhram-ashtar-abtar:base:9:replace | سوتا خانہ وَش رُبا سائل کھل |
+| improved | rubai-hazaj-musamman-akhrab-akhram-abtar:base:2:replace | جوئے رہا معلوم شاید وش بجلی |
+| improved | rubai-hazaj-musamman-akhrab-akhram-abtar:base:4:drop | کمتر جو نکوہش ہوں جاری خس |
+| improved | rubai-hazaj-musamman-akhram-akhrab-majbub:base:1:drop | تن بالیں بادہ تلوار ولی |
+| improved | rubai-hazaj-musamman-akhram-akhrab-majbub:base:10:drop | غنچہ لب شب بندہ قدرت دب |
+| improved | rubai-hazaj-musamman-akhram-abtar:base:1:replace | مخمور کوشش بانی ظلمت بیٹھا |
+| improved | rubai-hazaj-musamman-akhram-abtar:base:5:replace | نامے دِن شرط مضطر مستانہ |
+| improved | rubai-hazaj-musamman-akhram-abtar:base:7:replace | کہنے پیغارہ زر تنہائی |
 
 ## Forms not tiled
 
