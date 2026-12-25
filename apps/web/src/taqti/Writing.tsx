@@ -29,6 +29,7 @@ import { Pop } from "../ui/Pop.tsx";
 import { phonetic } from "./keyboard.ts";
 import { same } from "./keep.ts";
 import { type Acts, Misra, type Spot } from "./Misra.tsx";
+import { FormsLink } from "./Forms.tsx";
 import { feetOf } from "./metre-search.ts";
 import { OWN, pinForFeet, validPin } from "./own.ts";
 import { WordPanel } from "./Panels.tsx";
@@ -562,14 +563,17 @@ export function Writing() {
           style={{ "--fit": tally.total === 0 ? 0 : tally.fit / tally.total } as CSSProperties}
         >
           <section className="bahr" aria-label={t("bahr.label")}>
-            <small>
-              {poem.metreId === OWN ? (
-                // Its name says nothing of it, so its feet stand here.
-                <FootNames feet={feetOf(cat, OWN)} />
-              ) : (
-                <T k={why} />
-              )}
-            </small>
+            <div className="why">
+              <small>
+                {poem.metreId === OWN ? (
+                  // Its name says nothing of it, so its feet stand here.
+                  <FootNames feet={feetOf(cat, OWN)} />
+                ) : (
+                  <T k={why} />
+                )}
+              </small>
+              {settledBahr && poem.metreId !== null && <FormsLink cat={cat} id={poem.metreId} />}
+            </div>
             <div>
               <h1>
                 <Tip label={t(settledBahr ? "bahr.change" : "bahr.choose")} side="bottom">

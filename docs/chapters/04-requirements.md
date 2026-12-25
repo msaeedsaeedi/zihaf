@@ -31,7 +31,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-LEX-02 | Keep all prosody data as reviewed text files in git; every change goes through a pull request with lint and behaviour diff. | [Must]{.badge} | CI blocks merges with lint errors or unacknowledged behaviour changes. |
 | FR-LEX-03 | With user opt-in, collect unknown words and open a weekly pull request of candidate entries. Deferred after v1 (ADR-023, WP-DAT-08). | [Later]{.badge} | Job opens a PR; nothing auto-merged; no line context stored. |
 | **Metre reference** |  |  |  |
-| FR-MTR-01 | Show each metre's details in the bahr dialog: names, feet with their weights and what each was in the basic form, rukans in a couplet, use, allowed variants, the forms of its family; examples once published sources give them (ADR-045, ADR-046, #148). | [Must]{.badge} | Every catalogue entry has its details; a missing field fails the build; they work offline. |
+| FR-MTR-01 | Show each metre's details in the bahr dialog: names, feet with their weights and what each was in the basic form, rukans in a couplet, use, allowed variants, the forms of its family; examples once published sources give them. The page says how many forms the poem's bahr has and lists them (ADR-045, ADR-046, ADR-047, #148). | [Must]{.badge} | Every catalogue entry has its details; a missing field fails the build; they work offline. |
 | FR-MTR-02 | Play the rhythm of a metre. Deferred after v1 (ADR-023, WP-WEB-09). | [Later]{.badge} | Generated schedule matches the pattern. |
 | **Reporting** |  |  |  |
 | FR-REP-01 | Report a wrong result without an account, protected against bots. | [Must]{.badge} | Report stored and mirrored to the triage repository. |
