@@ -139,6 +139,12 @@ export function misras(text: string): string[] {
   return kept.slice(kept[0] === "" ? 1 : 0, kept.at(-1) === "" ? -1 : undefined);
 }
 
+/** The row of a misra's field, unless it is folded away. */
+export function rowOf(field: HTMLElement | undefined): HTMLElement | null {
+  const row = field?.closest("li") ?? null;
+  return row?.hidden ? null : row;
+}
+
 export function useEditor(phoneticOn: boolean) {
   // The page is built empty; what was stored comes in once it runs.
   const [verse, setVerse] = useState(EMPTY);
@@ -323,10 +329,10 @@ export function useEditor(phoneticOn: boolean) {
         caret: text.length,
       });
     } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey) {
-      // Past the gaps, which have no field.
+      // Past the gaps, which have no field, and what is folded away.
       const step = e.key === "ArrowUp" ? -1 : 1;
       let to = i + step;
-      while (ids[to] !== undefined && !fields.current.has(ids[to] ?? -1)) to += step;
+      while (ids[to] !== undefined && !rowOf(fields.current.get(ids[to] ?? -1))) to += step;
       if (ids[to] === undefined) return;
       e.preventDefault();
       const next = fields.current.get(ids[to] ?? -1);
@@ -481,7 +487,16 @@ export function useEditor(phoneticOn: boolean) {
       if (focus) el?.focus({ preventScroll: true });
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const misra = el?.closest("li");
-      misra?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      // A long way is not worth watching. There the heights on the way are
+      // guesses (content-visibility), so it is set right once the misra is drawn.
+      const far = Math.abs(misra?.getBoundingClientRect().top ?? 0) > 3 * innerHeight;
+      misra?.scrollIntoView({ block: "center", behavior: calm || far ? "instant" : "smooth" });
+      if (far)
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            misra?.scrollIntoView({ block: "center", behavior: "instant" }),
+          ),
+        );
       // It comes forward for a moment, so the eye finds it.
       if (!calm)
         misra?.animate([{ scale: 1 }, { scale: 1.025 }, { scale: 1 }], {

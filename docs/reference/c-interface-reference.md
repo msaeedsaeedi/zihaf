@@ -45,12 +45,12 @@
 
 **Operation table.** `OPERATIONS` in `packages/engine/src/api/operations.ts` lists `scanPoem`, `islah`, `listMetres`, `getMetre` and `version`, each with its handler, result type and ceilings per channel (`worker`, `cli`, `http`, `mcp`); `checkLimits` reports a request over a ceiling; the channels call it before they run an operation, and the operations themselves enforce nothing (the HTTP API comes with WP-API-02 and MCP with WP-AGT-02). `OPERATION_SCHEMAS` in `apps/worker/src/schemas.ts` gives each operation's input and result as Zod schemas.
 
-**Defaults and channel ceilings.** The engine default applies wherever a caller does not set a value. Each channel's ceiling is part of the operation's limits in the registry (ADR-021) and is checked before the engine runs; a request above it is rejected with a problem-details error, never silently lowered.
+**Defaults and channel ceilings.** The engine default applies wherever a caller does not set a value. Each channel's ceiling is part of the operation's limits in the registry (ADR-021) and is checked before the engine runs; a request above it is rejected with a problem-details error, never silently lowered. The page sends the worker the first 1,000 lines of a longer poem and tells the user (FR-TAQ-02).
 
 | Setting | Engine default | Web worker, CLI | HTTP API, remote MCP |
 |------------------------------|----------------|------------------|----------------------------|
 | `islahBudget` | 3 | ≤3 | ≤2 (Worker CPU limit) |
-| Lines per request | – | ≤200 | ≤24 |
+| Lines per request | – | ≤1,000 | ≤24 |
 | Characters per request | – | – | ≤4,000 |
 
 ## Worker messages (INT-03)
@@ -66,7 +66,7 @@ The engine worker is one more channel over the operation table (ADR-021). The ty
 | `result` | worker to UI | Request ID, operation, result, and how many lines were computed; the rest came from the line cache. |
 | `error` | worker to UI | Request ID (none for a load failure) and a code: `superseded`, `cancelled`, `input` (over a ceiling or malformed), `load` (artefacts could not be loaded; every later request gets it too), `internal`. |
 
-`scanPoem` goes through the line cache: a line's result is kept by its text and the hash of the resolved configuration (2,000 lines, least recently used first), so an edit rescans only the edited lines (FR-TAQ-04); the poem's metre is chosen again from the kept lines (R-POEM-010). A long scan pauses every 8 ms to let a newer request in; islah runs to the end (about 50 ms for 200 lines) and its result is then dropped if it was superseded. On the page side, a newer `run` rejects the older promise at once with code `superseded`, so a view never shows a stale answer.
+`scanPoem` goes through the line cache: a line's result is kept by its text and the hash of the resolved configuration (2,000 lines, least recently used first), so an edit rescans only the edited lines (FR-TAQ-04); the poem's metre is chosen again from the kept lines (R-POEM-010). A long scan pauses every 8 ms to let a newer request in; islah uses the kept scan and runs to the end (5 to 7 ms for one line of a poem of 200 or 1,000 lines), and its result is then dropped if it was superseded. On the page side, a newer `run` rejects the older promise at once with code `superseded`, so a view never shows a stale answer.
 
 ## HTTP API (INT-04)
 

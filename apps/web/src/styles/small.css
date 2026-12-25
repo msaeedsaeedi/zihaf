@@ -23,7 +23,7 @@
     padding-block: 4px 0;
   }
   .nth {
-    inset-inline-end: calc(100% - 1px);
+    inset-inline-end: calc(50% + var(--wide) / 2 - 1px);
     font-size: 0.66rem;
   }
   .start {
@@ -45,16 +45,37 @@
     height: 44px;
   }
   /* The poem at a glance lies along the foot of the bar, a part for each misra. */
-  .rail {
+  .glance {
     position: static;
     transform: none;
     grid-column: 1/3;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  /* As tall as a finger needs, in a row no taller for it. */
+  .only {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    margin-block: -8px;
+    padding: 0 8px;
+    margin-inline-end: -8px;
+    border-block: 7px solid transparent;
+    background-clip: padding-box;
+  }
+  .rail {
+    flex: 1;
+    min-width: 0;
     flex-direction: row;
     gap: 3px;
     min-height: 28px;
     touch-action: pan-y;
     padding: 0;
     align-items: center;
+    --red-way: to bottom;
   }
   .rail i,
   .rail i:is(.broken, .unknown) {
@@ -122,6 +143,7 @@
     font-size: 0.84rem;
   }
   main {
+    --tall: 255px;
     padding-block: 0 90px;
   }
   .misra.first:not(:first-child) {
@@ -179,8 +201,14 @@
 }
 /* Little margin beside the verse: the rail keeps to it. */
 @media (min-width: 641px) and (max-width: 760px) {
-  .rail {
+  .glance {
     right: 0;
+  }
+  .only {
+    min-width: 26px;
+    padding-inline: 0;
+  }
+  .rail {
     min-width: 26px;
     padding-inline: 2px;
   }
