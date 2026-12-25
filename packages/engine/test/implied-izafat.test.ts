@@ -45,6 +45,53 @@ describe("R-CRW-012: which words may lack a mark", () => {
   });
 });
 
+describe("R-CRW-012: forms and derived words", () => {
+  type Row = { source: string; languages: string[] };
+  /** Whether دل, Persian, may be in izafat before a word of these rows, or with none, of these bases. */
+  const before = (word: string, rows: Row[], bases?: string[][]): boolean | undefined => {
+    const lex = {
+      readings: (k: string) => (k === "دل" ? [{ source: "base", languages: ["persian"] }] : rows),
+    } as unknown as Parameters<typeof mayBeInIzafat>[0];
+    const words = [
+      { surface: "دل", key: "دل", span: { start: 0, end: 2 } },
+      { surface: word, key: word, span: { start: 3, end: 3 + word.length } },
+    ] as unknown as LineResult["words"];
+    return mayBeInIzafat(lex, { input: `دل ${word}`, words }, [undefined, bases])[0];
+  };
+  const plural = (...languages: string[]): Row[] => [{ source: "plural", languages }];
+
+  test("R-CRW-012: a plural by its origin, unless it is made the Urdu way", () => {
+    expect(before("رموز", plural("arabic"))).toBe(true);
+    expect(before("آنگن", plural("sanskrit"))).toBe(false);
+    // As for a word of its own, an origin no source gives may be Persian.
+    expect(before("رموز", plural("unknown"))).toBe(true);
+    expect(before("رموز", plural())).toBe(false);
+    for (const w of ["علموں", "راہیں", "کرسیاں", "دعاؤں", "دعائیں", "افسانے"])
+      expect([w, before(w, plural("arabic"))]).toEqual([w, false]);
+    // A word of its own that ends so is no plural: شے.
+    expect(before("شے", [{ source: "base", languages: ["arabic"] }])).toBe(true);
+    expect(before("شے", [...plural("hindi"), { source: "base", languages: ["arabic"] }])).toBe(
+      true,
+    );
+  });
+
+  test("R-CRW-012: a derived word when every word it comes from passes", () => {
+    expect(before("رسوائی", [], [["persian"]])).toBe(true);
+    expect(before("رسوائی", [], [["persian"], ["arabic", "hindi"]])).toBe(true);
+    expect(before("رسوائی", [], [["persian"], ["unknown"]])).toBe(true);
+    expect(before("رسوائی", [], [["unknown", "hindi"]])).toBe(false);
+    expect(before("رسوائی", [], [["persian"], ["hindi"]])).toBe(false);
+    expect(before("رسوائی", [], [["persian"], []])).toBe(false);
+    expect(before("رسوائی", [], [])).toBe(false);
+    expect(before("رسوائی", [])).toBe(false);
+    expect(before("رسوائیوں", [], [["persian"]])).toBe(false);
+  });
+
+  test("R-CRW-012: بے follows a noun whatever origin the lexicon gives it", () => {
+    expect(before("بے", [{ source: "base", languages: ["sanskrit"] }])).toBe(true);
+  });
+});
+
 describe("R-CRW-012: function words", () => {
   const may = (first: string, second: string): boolean | undefined =>
     mayBeInIzafat(

@@ -48,7 +48,7 @@ import { alignFeet } from "./feet.ts";
 import { respellings } from "./close-words.ts";
 import { MAX_CANDIDATES, nearestMetres, othersFirst } from "./islah.ts";
 import { familiesOfMost, mostInOneFamily, poemResult } from "./poem.ts";
-import { asTyped, impliedOn, MAX_IMPLIED, mayBeInIzafat } from "./implied-izafat.ts";
+import { asTyped, type Bases, impliedOn, MAX_IMPLIED, mayBeInIzafat } from "./implied-izafat.ts";
 import type {
   CloseWord,
   ImpliedIzafat,
@@ -746,6 +746,8 @@ export function createEngine(
       spelling: c.spellingVariants,
       hehAspirate: c.hehAspirate,
     };
+    // What each derived word is made from (R-CRW-012).
+    const bases: Bases[] = [];
     for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];
       const codes: PricedCode[] = [];
@@ -766,6 +768,8 @@ export function createEngine(
           c.costs.lookup,
           model,
         );
+        if (found.readings.length > 0 && found.readings.every((r) => r.bases !== undefined))
+          bases[words.length] = found.readings.flatMap((r) => r.bases ?? []);
         // For the cross-word rules the hamza is a mark of its own, as legacy
         // rewrites it (R-NRM-900), unless another vowel mark was typed there:
         // a zabar before ال is the article (R-CRW-040), not izafat.
@@ -850,7 +854,7 @@ export function createEngine(
     if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
     const typed = { input: text, words };
-    const implied = c.impliedIzafat ? mayBeInIzafat(lex, typed) : [];
+    const implied = c.impliedIzafat ? mayBeInIzafat(lex, typed, bases) : [];
     const built = improvedLattice(
       spelt.map((word, i) => ({ word, readings: priced[i] ?? [] })),
       c.costs.licence,

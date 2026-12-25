@@ -5,7 +5,7 @@
 // checked against a plain sorted list of keys, the independent reference.
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { HEADER_WORDS, layout, openLexicon, type Section, SPLIT_FLAG } from "@zihaf/engine";
@@ -548,4 +548,34 @@ describe("WP-ENG-02: the committed lexicon (QR-06)", async () => {
     expect(diffs.length).toBeLessThan(legacy.length / 100);
     // About 6 s on a laptop, over bun's 5 s default under load.
   }, 60_000);
+});
+
+describe("R-CRW-012, L-06: a plural or a variant has its base's languages", async () => {
+  const readings = keyReadings(await readLexicon(join(ROOT, "data", "lexicon")));
+  test("every row with a parent, against the TSV; every other row has its own", () => {
+    const table = new Map<string, { language: string; kind: string; parent: string }>();
+    const dir = join(ROOT, "data", "lexicon");
+    for (const f of readdirSync(dir).filter((x) => /^u.*\.tsv$/.test(x))) {
+      const [head = "", ...lines] = readFileSync(join(dir, f), "utf8").trimEnd().split("\n");
+      const cols = head.split("\t");
+      const cell = (l: string[], c: string): string => l[cols.indexOf(c)] ?? "";
+      for (const l of lines.map((x) => x.split("\t")))
+        table.set(cell(l, "id"), {
+          language: cell(l, "language"),
+          kind: cell(l, "kind"),
+          parent: cell(l, "parent"),
+        });
+    }
+    let forms = 0;
+    for (const [key, rs] of readings)
+      for (const r of rs) {
+        const row = table.get(r.id);
+        if (!row) continue;
+        const form = row.kind === "plural" || row.kind === "variation";
+        const want = form ? (table.get(row.parent)?.language ?? "") : row.language;
+        if (form && want !== "") forms++;
+        if (r.language !== want) expect([key, r.id, r.language]).toEqual([key, r.id, want]);
+      }
+    expect(forms).toBeGreaterThan(10_000);
+  });
 });

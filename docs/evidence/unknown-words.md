@@ -47,10 +47,10 @@ Development lines in the improved profile with at least one word only the model 
 | Corpus | Lines | ≤ 0 | ≤ 1 | ≤ 2 | ≤ 3 | any |
 |---|--:|--:|--:|--:|--:|--:|
 | spot-check | 1 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| ghalib | 260 | 73.8% | 86.9% | 91.5% | 93.5% | 96.5% |
-| differential | 2,666 | 69.9% | 85.2% | 88.8% | 90.7% | 95.1% |
+| ghalib | 260 | 75.0% | 88.1% | 93.1% | 95.0% | 96.9% |
+| differential | 2,667 | 70.2% | 85.6% | 89.2% | 90.9% | 95.4% |
 | broken | 82 | 25.6% | 30.5% | 32.9% | 35.4% | 52.4% |
 
-Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 229. Her metre is among the fits for 61.1% (≤ 0), 70.7% (≤ 1), 74.7% (≤ 2), 77.3% (≤ 3), 81.2% (any).
+Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 229. Her metre is among the fits for 62.4% (≤ 0), 72.1% (≤ 1), 76.4% (≤ 2), 79.0% (≤ 3), 83.0% (any).
 
 A line is *fits* when some metre needs no guess above 2 bits, *not sure* when every fit does, and *not checked* when nothing fits: the guesses may all be wrong (R-RNK-040). The limit was chosen on this table, so the shares are not a held-out result.
