@@ -39,6 +39,10 @@ export interface Catalogue {
   readonly feet: Readonly<Record<string, readonly string[]>>;
   /** Each foot's names, Urdu and English. */
   readonly names: Readonly<Record<string, readonly [string, string]>>;
+  /** The families of more than one metre. */
+  readonly families: readonly (readonly string[])[];
+  /** Other names, of the metres that have them. */
+  readonly aliases: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface FootName {

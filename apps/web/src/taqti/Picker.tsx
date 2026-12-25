@@ -3,13 +3,14 @@
 // ones near the poem first. A list of 150 is searched, not read.
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
-import { Check, MagnifyingGlass, X } from "@phosphor-icons/react";
+import { Check, Info, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { Command } from "cmdk";
-import { type RefObject, useMemo, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTexts } from "../prefs.ts";
 import { Btn, Digits, IconBtn } from "../ui/controls.tsx";
+import { BahrInfo } from "./BahrInfo.tsx";
 import { feetOf, findMetres } from "./metre-search.ts";
-import { feetOfWeights, ownFeet, startFeet } from "./own.ts";
+import { feetOfWeights, OWN, ownFeet, startFeet } from "./own.ts";
 import { OwnBahr } from "./OwnBahr.tsx";
 import type { Catalogue, PoemView } from "./view.ts";
 
@@ -29,11 +30,19 @@ const isTouch = (): boolean => matchMedia("(pointer: coarse)").matches;
 export function Picker(p: Props) {
   const { t } = useTexts();
   const input = useRef<HTMLInputElement>(null);
+  /** The bahr whose details lie over the list. */
+  const [info, setInfo] = useState<string | null>(null);
   return (
     <Dialog.Root
       open={p.open}
-      onOpenChange={(open) => {
-        if (!open) p.onClose();
+      onOpenChange={(open, why) => {
+        if (open) return;
+        // Escape goes one step back at a time.
+        if (info !== null && why.reason === "escape-key") setInfo(null);
+        else p.onClose();
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) setInfo(null);
       }}
     >
       <Dialog.Portal>
@@ -45,7 +54,7 @@ export function Picker(p: Props) {
           initialFocus={() => (isTouch() || !input.current?.offsetParent ? true : input.current)}
         >
           <Dialog.Title className="vh">{t("bahr.choose")}</Dialog.Title>
-          <Choosing {...p} input={input} />
+          <Choosing {...p} input={input} info={info} onInfo={setInfo} />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -54,14 +63,33 @@ export function Picker(p: Props) {
 
 interface InsideProps extends Props {
   readonly input: RefObject<HTMLInputElement | null>;
+  readonly info: string | null;
+  readonly onInfo: (id: string | null) => void;
 }
 /** Two ways to a bahr: one of ours, or one of the user's own. */
 function Choosing(p: InsideProps) {
   const { t } = useTexts();
   const [tab, setTab] = useState<Tab>(ownFeet(p.pin) ? "own" : "choose");
   const [feet, setFeet] = useState(() => startFeet(p.cat, p.pin, p.poem.metreId));
-  return (
-    <Tabs.Root value={tab} onValueChange={(v: Tab) => setTab(v)} className="two-ways">
+  /** What had the focus when the details were opened. */
+  const from = useRef<Element | null>(null);
+  const { info } = p;
+  useLayoutEffect(() => {
+    if (info !== null) return;
+    if (from.current instanceof HTMLElement) from.current.focus({ preventScroll: true });
+    from.current = null;
+  }, [info]);
+  const onInfo = (id: string | null): void => {
+    from.current = document.activeElement;
+    p.onInfo(id);
+  };
+  const ways = (
+    <Tabs.Root
+      value={tab}
+      onValueChange={(v: Tab) => setTab(v)}
+      className="two-ways"
+      inert={info !== null}
+    >
       <header>
         <Tabs.List className="way-tabs">
           <Tabs.Tab value="choose">{t("bahr.choose")}</Tabs.Tab>
@@ -74,6 +102,7 @@ function Choosing(p: InsideProps) {
       <Tabs.Panel value="choose" className="way" keepMounted tabIndex={-1}>
         <Search
           {...p}
+          onInfo={onInfo}
           onBuild={(query) => {
             const typed = feetOfWeights(p.cat, query);
             if (typed) setFeet(typed);
@@ -86,14 +115,32 @@ function Choosing(p: InsideProps) {
       </Tabs.Panel>
     </Tabs.Root>
   );
+  return (
+    <>
+      {ways}
+      {info !== null && (
+        <BahrInfo
+          cat={p.cat}
+          id={info}
+          onOther={p.onInfo}
+          onPin={p.onPin}
+          onBack={() => p.onInfo(null)}
+          onClose={p.onClose}
+        />
+      )}
+    </>
+  );
 }
 
 interface SearchProps extends InsideProps {
   readonly onBuild: (query: string) => void;
 }
-function Search({ cat, poem, onPin, input, onBuild }: SearchProps) {
+function Search({ cat, poem, onPin, input, onBuild, onInfo }: SearchProps) {
   const { t, lang } = useTexts();
   const [query, setQuery] = useState("");
+  /** The bahr the keys are at. */
+  const [at, setAt] = useState("");
+  const atMetre = cat.metres.get(at);
   const found = useMemo(() => findMetres(cat, query), [cat, query]);
   const near = query === "" ? poem.near : [];
   const item = (id: string) => {
@@ -112,11 +159,28 @@ function Search({ cat, poem, onPin, input, onBuild }: SearchProps) {
             .join(" · ")}
         </small>
         <Digits pattern={m.pattern} />
+        {/* For a finger or the mouse. A row of a list is one thing to press, so
+            the keyboard and a screen reader have the button after the search. */}
+        {id !== OWN && (
+          <span
+            className="about"
+            title={t("bahr.info")}
+            aria-hidden="true"
+            // The focus stays in the search, to be there again after Back.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onInfo(id);
+            }}
+          >
+            <Info />
+          </span>
+        )}
       </Command.Item>
     );
   };
   return (
-    <Command shouldFilter={false} loop label={t("bahr.choose")}>
+    <Command shouldFilter={false} loop label={t("bahr.choose")} value={at} onValueChange={setAt}>
       <div className="search">
         <MagnifyingGlass aria-hidden="true" />
         <Command.Input
@@ -125,6 +189,19 @@ function Search({ cat, poem, onPin, input, onBuild }: SearchProps) {
           onValueChange={setQuery}
           placeholder={t("picker.search")}
         />
+        {atMetre && at !== OWN && (
+          <button
+            type="button"
+            className="btn about-this"
+            // The list takes every Enter for the bahr the keys are at.
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.stopPropagation();
+            }}
+            onClick={() => onInfo(at)}
+          >
+            {t("bahr.infoOf").replace("N", lang === "ur" ? atMetre.nameUr : atMetre.nameEn)}
+          </button>
+        )}
       </div>
       <Command.List>
         <Command.Empty>

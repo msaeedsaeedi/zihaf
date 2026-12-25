@@ -129,6 +129,7 @@
 | 1.0.113 | 25 Dec 2026 | The test for free verse uses the lattices of the lines' own scans instead of scanning them again, with the same results (§6, #202). |
 | 1.0.114 | 25 Dec 2026 | The test for free verse costs each foot first, drops one that can no longer be chosen, and works out the lines for the chosen foot alone, with the same results (§6, #202). |
 | 1.0.115 | 25 Dec 2026 | One line is scanned within 200 µs again (QR-04, #226): less work for each letter and path, with the same results. Evidence. |
+| 1.0.116 | 25 Dec 2026 | The metre pages are gone: a metre's details are in the bahr dialog of the writing page (ADR-045, #254). FR-MTR-01, QR-08 and QR-15 say so. |
 
 ## Status {.unnumbered}
 

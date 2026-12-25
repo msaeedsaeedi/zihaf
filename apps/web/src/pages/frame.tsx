@@ -77,9 +77,6 @@ export const PageHeader = () => (
 
 export const Footer = () => (
   <footer className="foot">
-    <a href="/metres/">
-      <T k="nav.metres" />
-    </a>
     <a href="https://github.com/msaeedsaeedi/zihaf">
       <T k="footer.source" />
     </a>

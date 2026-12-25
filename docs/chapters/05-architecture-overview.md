@@ -30,7 +30,7 @@ Containers. Scanning runs entirely on the user's device. One Worker serves the s
 
 | Container | Responsibility | Technology |
 |------------------------------|----------------------------------------------------------------------------------------------|--------------------------------|
-| Site UI | Taqti, islah and metre pages; editor and keyboard; report form. Pre-rendered; the writing page is one React application. | React 19, Vite 8 |
+| Site UI | Taqti, islah and the metres' details; editor and keyboard; report form. Pre-rendered; the writing page is one React application. | React 19, Vite 8 |
 | Engine worker | Runs the engine off the main thread; loads artefacts; caches line results. | Web Worker |
 | `@zihaf/engine` | Pure scansion library: normalise, build lattice, match, rank, islah, explain. No I/O; web-standard APIs only, so it runs unchanged in browsers, Workers, Bun and Node. | TypeScript, no dependencies |
 | Artefacts | Lexicon, catalogue and model files built from `data/`; content-hashed. | `@zihaf/data` |

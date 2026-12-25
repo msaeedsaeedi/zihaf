@@ -45,6 +45,14 @@ describe("WP-WEB-01 site check", () => {
     expect(checkSite(site({ "404.html": undefined }))).toEqual(["404.html: missing"]);
   });
 
+  test("#254: a link to a page the site does not have is reported; a query is no part of it", () => {
+    const at = (href: string) =>
+      checkSite(site({ "index.html": { text: page(`<a href="${href}">${pair("a", "b")}</a>`) } }));
+    for (const good of ["/", "/?mode=live", "/404.html#x", "https://example.org/metres/"])
+      expect(at(good)).toEqual([]);
+    expect(at("/metres/")).toEqual(["index.html: links to /metres/, which is not in the site"]);
+  });
+
   test("FR-UI-01: a page not opening in Urdu, right to left, is reported", () => {
     const p = checkSite(
       site({ "index.html": { text: page(pair("a", "b"), '<html lang="en" dir="ltr">') } }),

@@ -23,6 +23,8 @@ export interface SiteFile {
 }
 
 const STRING = /<span class="t" lang="([a-z]+)" dir="([a-z]+)">([^<]*)<\/span>/g;
+/** A link to follow within the site, without its query or fragment. */
+const LINK = /<a\b[^>]*\shref="\/(?!\/)([^"?#]*)/g;
 // A URL with a scheme or a protocol-relative one: another origin.
 const OTHER = String.raw`(?:[a-z][a-z0-9+.-]*:)?//`;
 /** Attributes that make the browser fetch something (links to follow are not loads). */
@@ -76,6 +78,9 @@ export function checkSite(files: readonly SiteFile[]): string[] {
     const html = /<html\b([^>]*)>/i.exec(f.text)?.[1] ?? "";
     if (!/\slang="ur"/.test(html) || !/\sdir="rtl"/.test(html))
       problems.push(`${f.path}: <html> is not lang="ur" dir="rtl"`);
+    for (const [, to = ""] of f.text.matchAll(LINK))
+      if (!paths.has(to) && !paths.has(to === "" ? "index.html" : `${to}index.html`))
+        problems.push(`${f.path}: links to /${to}, which is not in the site`);
     const strings = [...f.text.matchAll(STRING)];
     if (strings.length === 0) problems.push(`${f.path}: no UI strings`);
     if (strings.length % 2 !== 0) problems.push(`${f.path}: UI strings are not in pairs`);

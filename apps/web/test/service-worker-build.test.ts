@@ -8,7 +8,6 @@ const file = (path: string, text = path) => ({ path, bytes: new TextEncoder().en
 const SITE = [
   file("index.html"),
   file("404.html"),
-  file("metres/index.html"),
   file("assets/index.abc.js"),
   file("assets/Noto.def.woff2"),
   file("version.json"),
@@ -18,9 +17,7 @@ const SITE = [
 ];
 
 describe("WP-WEB-07 FR-UI-03: the shell", () => {
-  test("the writing page and every hashed file; not the metre pages, the data, the worker or the 404 page", () => {
-    // 155 metre pages were fetched for every visitor, and again after every
-    // deploy; one is saved when it is opened.
+  test("the writing page and every hashed file; not the data, the worker or the 404 page", () => {
     // The 404 page is served for missing paths, not at a path of its own
     // (the host may redirect /404.html); offline, a missing page gets the home page.
     expect(shellBuild(SITE).precache).toEqual([

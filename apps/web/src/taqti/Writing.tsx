@@ -29,7 +29,6 @@ import { phonetic } from "./keyboard.ts";
 import { same } from "./keep.ts";
 import { type Acts, Misra, type Spot } from "./Misra.tsx";
 import { feetOf } from "./metre-search.ts";
-import { pinAfterLink } from "./model.ts";
 import { OWN, pinForFeet, validPin } from "./own.ts";
 import { WordPanel } from "./Panels.tsx";
 import { Picker } from "./Picker.tsx";
@@ -101,7 +100,6 @@ export function Writing() {
   const [keys, setKeys] = useState(false);
   const [panel, setPanel] = useState<{ id: number; spot: Spot; word?: number } | null>(null);
   const shut = useRef({ key: "", at: 0 });
-  const linked = useRef<string | null>(null);
 
   const typed =
     typing === null ? null : { id: typing, text: verse.lines[verse.ids.indexOf(typing)] ?? "" };
@@ -119,11 +117,7 @@ export function Writing() {
   useEffect(() => {
     engine.start();
     const params = new URLSearchParams(location.search);
-    // A metre page's "scan in this metre": applied once the catalogue is
-    // known, so a bad link leaves the bahr be.
-    linked.current = params.get("metre");
-    const asked = params.get("mode") ?? (linked.current === null ? null : "live");
-    asks.current = asked ?? session.load(OPEN_KEY);
+    asks.current = params.get("mode") ?? session.load(OPEN_KEY);
     if (location.search !== "") history.replaceState(null, "", location.pathname);
     setPhoneticOn(load(KEYBOARD) !== "off");
   }, []);
@@ -159,10 +153,7 @@ export function Writing() {
   const { setPin } = editor;
   useEffect(() => {
     if (!restored || cat.metres.size === 0) return;
-    const link = linked.current;
-    linked.current = null;
-    const known = validPin(verse.pin, cat);
-    const pin = link === null ? known : pinAfterLink(link, known, cat.metres);
+    const pin = validPin(verse.pin, cat);
     if (pin !== verse.pin) setPin(pin);
   }, [restored, cat]);
 

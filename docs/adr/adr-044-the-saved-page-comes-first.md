@@ -28,3 +28,5 @@ status: accepted
 | The worker knows its files | 1,257 | 1,063 | 582 | 198 |
 | The files are loaded and checked | 3,784 | 1,827 | 616 | 247 |
 | The first result is on screen | 3,909 | 1,950 | 685 | 321 |
+
+**Changed since.** The metre pages are gone: a metre's details are in the bahr dialog (ADR-045).

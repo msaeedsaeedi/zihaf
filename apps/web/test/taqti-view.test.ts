@@ -21,9 +21,9 @@ import {
   type Taqti,
   type View,
 } from "../src/taqti/view.ts";
-import { catalogueDir, loadMetrePages } from "../src/metres/catalogue.ts";
+import { catalogueDir, loadMetres } from "../src/metres/catalogue.ts";
 import { findMetres } from "../src/taqti/metre-search.ts";
-import { footNames } from "../integrations/metre-feet.ts";
+import { metreModule } from "../integrations/metre-feet.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
 
 let engine: Engine;
@@ -31,8 +31,10 @@ let cat: Catalogue;
 beforeAll(async () => {
   const site = await fakeSite();
   engine = createEngine((await loadArtefacts(BASE, { fetch: site.fetch })).artefacts);
-  const { feet, metres } = footNames(loadMetrePages(catalogueDir()));
-  cat = { metres: new Map(engine.metres().map((m) => [m.id, m])), feet: metres, names: feet };
+  cat = {
+    metres: new Map(engine.metres().map((m) => [m.id, m])),
+    ...metreModule(loadMetres(catalogueDir())),
+  };
 });
 
 const [C02 = "", C03 = "", PROSE = "", UNKNOWN = ""] = LINES;

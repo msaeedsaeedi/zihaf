@@ -15,3 +15,5 @@ Vite 8 builds the pages, with a plugin of ours (`apps/web/integrations/static-pa
 **Rejected.** React Router's static build: it writes a data file beside every page, about 308 files before the assets against the budget of 400 (QR-15), and runs React over every page. Keeping Astro with React islands: with one application on the page, Astro would only add a second build to look after. Staying on Preact through `preact/compat`: each library would have to be proven on it.
 
 **Supersedes.** ADR-018.
+
+**Changed since.** The metre pages are gone: a metre's details are in the bahr dialog (ADR-045).
