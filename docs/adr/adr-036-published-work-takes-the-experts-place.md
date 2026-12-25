@@ -25,3 +25,5 @@ status: accepted
 **Rejected.** Keeping the expert as a gate: no date, no name. Asking poets or teachers informally: their standing cannot be shown and their answers cannot be cited. Letting the engine or a language model settle a question (C-08).
 
 **Amends.** ADR-026: no expert is approached, and the launch gate and the held-out scoring no longer need one. ADR-029: labels and golden lines come from published sources, not from review sheets. ADR-033: the review batches it kept are not sent; its labels stand. ADR-008: its acceptance no longer waits for an expert's review of a sample.
+
+**Amended 25 December 2026.** The maintainer decided on 23 December 2026 that golden v0 aims at about 100 lines first, not 400, mostly in metres and rules that the Ghalib labels do not cover (#116). Its target in Chapter 7 is now at least 100 lines; the launch gate is that target, and 400 lines is the target after v1 (#274). The rest of the gate stands.
