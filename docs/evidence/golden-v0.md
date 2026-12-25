@@ -37,12 +37,43 @@ Of the 154 current metres, 128 have no label from Pritchett's Ghalib or the pilo
 
 Rules the printed splits show, as copied (each line may show several): R-WGT-020 on 15 lines, R-WGT-050 on 10, R-WGT-060 on 10, R-CRW-030 on 4, R-CRW-010 on 3, R-CRW-020 on 2, R-MTR-002 on 2. Not yet shown: R-WGT-030, R-WGT-040, R-WGT-070, R-WGT-080, R-CRW-011, R-CRW-012, R-CRW-040, R-MTR-003.
 
+## Second batch
+
+25 lines in 9 units, pp. 250–278, in `data/corpus/review/golden-v0-2.tsv` (a sheet of its own, so the first stays as the maintainer is checking it). Death dates from the opened Rekhta profiles: Qalaq 1879 (the page is titled Asad Ali Khan Qalaq), Goya 1850, Ameer Minai 1900, Ismail Merathi 1917; Rind 1857 as for the pilot.
+
+| Metre | Lines | Ghalib label | Class |
+|---|--:|---|---|
+| `khafif-musaddas-makhbun-mahzuf-2` | 2 | none | common |
+| `khafif-musaddas-makhbun-mahzuf-maqtu-2` | 2 | none | common |
+| `mujtass-musamman-makhbun-mahzuf` | 1 | none | common |
+| `rubai-hazaj-musamman-akhrab-maqbuz-abtar` | 10 | none | common |
+| `rubai-hazaj-musamman-akhrab-maqbuz-makfuf-majbub` | 4 | none | common |
+| `rubai-hazaj-musamman-akhrab-makfuf-abtar` | 1 | none | common |
+| `jadid-musaddas-salim` | 2 | none | rare |
+| `jadid-musaddas-makhbun` | 2 | none | rare |
+| `basit-musamman-makhbun` | 2 | none | rare |
+
+With both batches, 16 of the 128 unlabelled metres have a line (7 common regular, 6 rare, 3 rubai forms). The second batch adds R-WGT-070 (2 lines) and R-WGT-080 (1); with it R-CRW-010 is on 16 lines, R-WGT-020 on 33, R-WGT-050 on 24, R-WGT-060 on 18. Still not shown: R-WGT-030, R-WGT-040, R-CRW-011, R-CRW-012, R-CRW-040, R-MTR-003. The rule tags are the copies' reading of the split and are checked with the rest.
+
+The two copies gave the same weights on 25 of the 27 misras copied; the settling took the page's reading for the other two (bf:30b, bf:34a).
+
 ## Not taken
 
 - **Metres the book splits that the catalogue lacks** (for WP-DAT-06): wafir (p. 217); kamil with مستفعلن mixed in (مضمر, p. 216); رجز مثمن مطوی مرفل (p. 213); ہزج مثمن مکفوف محذوف (p. 186), اخرب مقبوض ازل and اخرب اہتم (p. 188); ہزج مسدس مقبوض (p. 189) and اخرب مقبوض مسبغ (p. 190); متقارب مثمن مقبوض اثلم (p. 227) and the اثرم forms of pp. 222–226, which the catalogue has only as Hindi metres; متدارک مسدس مخلع (p. 234).
+- **Rubai misras whose printed feet are no catalogue form:** bf:33a (مفعول مفاعیل مفاعیلن فعول, Ismail Merathi, p. 278) and bf:34a (مفعول مفاعیل مفاعلن فع, Nasikh, p. 278). Either a misprint or a form the catalogue lacks; left for the catalogue's owner.
 - **No usable split:** examples whose feet are printed under the whole misra without dividing the words (Jur'at, p. 207; Kishan Prashad Shad, pp. 206–207); lines whose second misra is not split (p. 189).
-- **No published death date found:** Muhammad Raza Barq (متقارب مسدس سالم, p. 229) and Rafiq (کامل مثمن سالم, p. 215). Many other examples are anonymous or by poets not yet looked up.
+- **No published death date found:** Muhammad Raza Barq (متقارب مسدس سالم, p. 229), Rafiq (کامل مثمن سالم, p. 215), Aziz Barelvi (three rubais, p. 277), Qadeer (مدید, p. 255) and Safi Amrohvi (طویل, p. 253). Many other examples are anonymous or by poets not yet looked up.
 - **Already in the pilot:** three couplets first chosen (pp. 211, 218, 229) were the pilot's and were dropped.
+
+## What the book still holds
+
+From the index of pp. 165–290: the metre sections (pp. 180–282) hold 177 Urdu examples, not by Ghalib, whose words are split foot by foot, about 350 misras. The pilot and the two batches take 66 of them. Of the rest:
+
+- **By a named poet, about 240 misras less those taken.** Most of what is left is in metres the catalogue lacks, by poets with no date found, or in labelled metres. An estimate of 30–50 more usable lines, mostly in labelled metres, which serve the rules more than the metres.
+- **Unattributed, 56 examples, about 110 misras,** many in rare metres no label covers (muzare, qarib, mushakil, sari, khafif murabba). The book names no poet for them; whether C-05 admits them is not settled here.
+- **pp. 165–178,** the chapter on letters dropped in taqti: 37 split couplets by named poets, under no metre heading. They show the rules still missing more than any metre section, but their metre would be read from the printed feet alone.
+
+So the book alone gives golden v0 about 76–96 lines from named poets beyond the pilot, or about 96–116 with the pilot's 20; with the unattributed examples, well over 100.
 
 ## Copying accuracy
 
@@ -58,4 +89,4 @@ Both copies misread one word (گھنگروؤں), each differently; the settling 
 
 ## Cost
 
-Index: five agent runs over 166 pages, about 650,000 tokens. Copies: two per couplet and one settling run, about 850,000 tokens for 27 lines copied (21 kept). Page photos: about 10 MB, one request every few seconds, with a generic user agent; archive.org often cut a response short.
+Index: five agent runs over 166 pages, about 650,000 tokens. First batch: two copies and the settling, about 850,000 tokens for 27 lines copied (21 kept). Second batch: about 470,000 tokens for 27 misras copied (25 kept). Page photos: about 10 MB, one request every few seconds, with a generic user agent; archive.org often cut a response short.

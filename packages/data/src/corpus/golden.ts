@@ -51,11 +51,12 @@ const footKey = (name: string): string => name.normalize("NFD").replace(/[\p{M}\
 
 /**
  * Feet the catalogue has only as a foot and its extra short, as Bahr-ul-Fasahat
- * names them in its splits: فعلان (p. 199), فاعلان and فاعلیان (p. 203), فاع (p. 278,
- * the rubai's فع with its short). Name, foot.
+ * names them in its splits: فعلان with a still ع (p. 199) and with a moving ع (p. 250),
+ * فاعلان and فاعلیان (p. 203), فاع (p. 278, the rubai's فع with its short). Name, foot.
  */
 const WITH_SHORT: readonly (readonly [string, string])[] = [
   ["فعلان", "=="],
+  ["فعلان", "--="],
   ["فاعلان", "=-="],
   ["فاعلیان", "=-=="],
   ["فاع", "="],

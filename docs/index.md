@@ -140,7 +140,7 @@
 | 1.0.124 | 25 Dec 2026 | Golden v0 is now at least 100 lines, not 400, mostly in metres and rules the Ghalib labels do not cover (decided by the maintainer on 23 December 2026, #116); the launch gate of ADR-036 is that target, and 400 lines is the target after v1 (#274). |
 | 1.0.125 | 25 Dec 2026 | Explanations and repair suggestions come after v1, as a feature to be researched first (ADR-048, #35, #37, #50). v1 keeps the diagnosis: the misra, the word and its foot. FR-ISL-05 is *Later*, and QR-12 leaves the launch gate. The engine's messages stay English until then. |
 | 1.0.126 | 25 Dec 2026 | The improved profile leaves out a 2015 row that a published source contradicts (ADR-049, R-LEX-001, #239): `data/lexicon/superseded.tsv`, lint L-13, lexicon artefact format 4 with a parity-only bit. First rows: پیوند, تربیت, غریبوں. The parity profile is unchanged. §7, App. B, rules. |
-| 1.0.127 | 25 Dec 2026 | Golden v0, first batch: 21 lines copied from *Bahr-ul-Fasahat* in a review sheet for the maintainer, mostly in metres without a label (#116, ADR-040). The golden tables gain a `rules` column; a tested script imports a checked sheet. Evidence. |
+| 1.0.127 | 25 Dec 2026 | Golden v0, first two batches: 46 lines copied from *Bahr-ul-Fasahat* in two review sheets for the maintainer, mostly in metres without a label (#116, ADR-040). The golden tables gain a `rules` column; a tested script imports a checked sheet. Evidence. |
 
 ## Status {.unnumbered}
 

@@ -4,7 +4,7 @@
 // p. 249 (Rind); each test breaks the sheet in one way.
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readFeet, readMetres } from "../src/catalogue/index.ts";
 import {
@@ -118,16 +118,16 @@ describe("golden review sheet (#116, ADR-040)", () => {
     expect(existsSync(join(CAT, "..", "corpus", "golden.tsv"))).toBe(false);
   });
 
-  test("the committed sheet's copies agree with the catalogue and the corpora, before any verdict", () => {
+  test("the committed sheets' copies agree with the catalogue and the corpora, before any verdict", () => {
     const corpus = join(CAT, "..", "corpus");
-    const path = join(corpus, "review", "golden-v0.tsv");
-    if (!existsSync(path)) return;
+    const sheets = readdirSync(join(corpus, "review")).filter((f) => /^golden-v0.*\.tsv$/u.test(f));
+    if (sheets.length === 0) return;
     const read = (f: string): string => readFileSync(join(corpus, f), "utf8");
-    // As if every row were marked ok: the copy itself must already pass L-37.
-    const rows = readReview(readFileSync(path, "utf8"), "golden-v0.tsv").map((r) => ({
-      ...r,
-      verdict: "ok",
-    }));
+    // As if every row were marked ok: each copy must already pass L-37, and the
+    // sheets together with the pilot, so that no ID is used twice.
+    const rows = sheets.flatMap((f) =>
+      readReview(read(join("review", f)), f).map((r) => ({ ...r, verdict: "ok" })),
+    );
     expect(rows.length).toBeGreaterThan(0);
     expect(
       rows.every((r) => r.image.startsWith("https://archive.org/download/bahrulfasaahat/")),

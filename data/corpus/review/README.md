@@ -20,9 +20,9 @@ Fill in `verdict` with one of:
 
 The verdicts go into `../broken.tsv`'s `checked` column as `<verdict> (maintainer, <date>)`. A row marked `scans` stays in the file with that mark, so a rebuild (which keeps the column) does not bring it back unmarked; benchmarks skip it.
 
-## `golden-v0.tsv`: golden lines copied from *Bahr-ul-Fasahat*
+## `golden-v0.tsv`, `golden-v0-2.tsv`: golden lines copied from *Bahr-ul-Fasahat*
 
-**Status:** first batch written 25 December 2026 (#116, ADR-040); not yet checked. More batches are added to the same sheet until golden v0 has at least 100 lines.
+**Status:** written 25 December 2026 (#116, ADR-040), one sheet per batch: `golden-v0.tsv` (21 lines) and `golden-v0-2.tsv` (25 lines); neither checked yet. Each sheet is imported and removed on its own.
 
 Each row is one misra copied from Najm-ul-Ghani, *Bahr-ul-Fasahat* (1927, archive.org item `bahrulfasaahat`): the verse in modern spelling, the book's foot-by-foot split as printed, the metre, a weight per word and the rules the split shows. Two agents (Claude Opus 5.5) copied each line from the page photo without seeing each other's copy or any engine output; a third settled every cell where they differed by looking at the page. `copies` says what was settled and how; `note` says what was hard to read. No engine has scanned these lines.
 
@@ -42,7 +42,7 @@ Then fill in `verdict`:
 | `ok` | The row is right as it now stands. Correct a wrong cell in place first, and say so in `note`. |
 | `drop` | The line is not taken (unreadable, wrong poet, not split, or doubtful). |
 
-Leave no row empty: the import refuses a sheet with a row unmarked. `bun run --cwd packages/data import:golden data/corpus/review/golden-v0.tsv --checked "maintainer, <date>"` then writes the `ok` rows to `../golden.tsv`, and the sheet is removed in the same pull request.
+Leave no row empty: the import refuses a sheet with a row unmarked. `bun run --cwd packages/data import:golden data/corpus/review/<sheet> --checked "maintainer, <date>"` then writes the `ok` rows to `../golden.tsv`, and the sheet is removed in the same pull request.
 
 ## `pritchett-text.tsv`: lines that differ from Pritchett's text
 

@@ -161,6 +161,15 @@ describe("golden lines (#116)", () => {
         weights: "==- -==- -=== =-",
       }),
     ).toEqual([]);
+    // فعلان is فعلن with its short, with the ع still (==-) or moving (--=-).
+    expect(
+      check({
+        text: "یک دو تین چار",
+        metre: "mujtass-musamman-makhbun-mahzuf",
+        split: "ی=مفاعلن | د=فعلاتن | ت=مفاعلن | چ=فعلان",
+        weights: "-=-= --== -=-= --=-",
+      }),
+    ).toEqual([]);
     // Not at the first foot, where the metre allows no extra short.
     expect(
       row("ramal-musaddas-salim", "ی=فاعلیان | د=فاعلاتن | ت=فاعلاتن", "=-==- =-== =-=="),
