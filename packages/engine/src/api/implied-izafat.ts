@@ -41,13 +41,29 @@ const TAKES_NONE: ReadonlySet<string> = new Set([...PARTICLES, "بے", "من", "
 /** Words no izafat goes before. */
 const FOLLOWS_NONE: ReadonlySet<string> = new Set(PARTICLES);
 
+/** The languages of the rows a word is derived from; undefined when it is not derived. */
+export type Bases = readonly (readonly string[])[] | undefined;
+
+/** Endings of the plurals and oblique forms Urdu makes, of any word: علموں, راہیں, افسانے. */
+const URDU_FORM = /(?:وں|یں|یاں|ؤں|ے)$/u;
+
+/** An origin that takes izafat (handbook §3.2), or none but *unknown*, which may be one. */
+const takesIzafat = (languages: readonly string[]): boolean =>
+  languages.some((l) => PERSO_ARABIC.has(l)) ||
+  (languages.length > 0 && languages.every((l) => l === "unknown"));
+
 /**
- * A word of an origin that takes izafat (handbook §3.2). One of an origin the
- * lexicon does not know may be such a word; a word it does not have may not.
+ * A word of an origin that takes izafat; one the lexicon does not have may
+ * not. A plural or a variant has its base's origin (رموز, of رمز), and a word
+ * made by an ending passes when all it may be made from do (رسوائی, of رسوا);
+ * but a plural or a derived word made the Urdu way is an Urdu word, whatever
+ * its base. A variant is another spelling, so its ending says nothing (فزوں).
  */
-function joinsIzafat(lex: Lexicon, key: string): boolean {
-  const of = new Set(lex.readings(key).flatMap((r) => r.languages));
-  return [...of].some((l) => PERSO_ARABIC.has(l)) || (of.size === 1 && of.has("unknown"));
+function joinsIzafat(lex: Lexicon, key: string, bases: Bases): boolean {
+  const urdu = URDU_FORM.test(key);
+  const rows = lex.readings(key).filter((r) => !(urdu && r.source === "plural"));
+  if (takesIzafat(rows.flatMap((r) => r.languages))) return true;
+  return !urdu && bases !== undefined && bases.length > 0 && bases.every(takesIzafat);
 }
 
 /**
@@ -62,9 +78,15 @@ const unjoined = (w: WordAnalysis): string => w.surface.replace(/\p{Cf}+$/u, "")
  * of its own, and ں would be a ن), this word and the next are of an origin
  * that takes izafat, neither is a function word that takes no part in one,
  * and nothing but space stands between them. The و that joins two words is
- * neither: شوق و ذوق has no izafat.
+ * neither: شوق و ذوق has no izafat. بے, which the lexicon has as Sanskrit
+ * alone, follows one as the prefix of a Persian adjective (جذبۂ بے اختیار).
+ * `bases` has, by word, what a derived one is made from.
  */
-export function mayBeInIzafat(lex: Lexicon, line: Pick<LineResult, "input" | "words">): boolean[] {
+export function mayBeInIzafat(
+  lex: Lexicon,
+  line: Pick<LineResult, "input" | "words">,
+  bases: readonly Bases[] = [],
+): boolean[] {
   const { input, words } = line;
   return words.map((w, i) => {
     const next = words[i + 1];
@@ -77,8 +99,8 @@ export function mayBeInIzafat(lex: Lexicon, line: Pick<LineResult, "input" | "wo
       // \p{Cf}: direction marks and the like, which no reader sees.
       /^[\s\p{Cf}]*$/u.test(input.slice(w.span.end, next.span.start)) &&
       // Last, as it reads the lexicon.
-      joinsIzafat(lex, w.key) &&
-      joinsIzafat(lex, next.key)
+      joinsIzafat(lex, w.key, bases[i]) &&
+      (next.key === "بے" || joinsIzafat(lex, next.key, bases[i + 1]))
     );
   });
 }

@@ -39,7 +39,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-03 | `key` is unchanged by normalisation. | error |
 | L-04 | `syllables` spell `key` as pronounced: letters align one to one, or under the closed list of pronunciation conventions in `packages/data/src/lexicon/pronunciation.ts` (izafat ے, a doubled letter for tashdid, ئ written ا, silent و, ن as ں or م, the Arabic article ال before a letter of its own word, its ل written as ل or as that letter but never dropped, Arabic consonants by their Urdu sound). A base, plural or variation has syllables; an exception has none. | error |
 | L-05 | Among base rows, (`key`, `sense`) unique and senses numbered from 0 without gaps; plurals, variations and exceptions have sense 0. | error |
-| L-06 | `kind` within its enumeration; `language` a list of distinct enumeration values (or `unknown` alone) on base rows, empty on the others; `sense`, `freq` and `prior` are integers, `prior` set, `rime` empty. | error |
+| L-06 | `kind` within its enumeration; `language` a list of distinct enumeration values (or `unknown` alone) on base rows, empty on the others, where the build gives a plural or a variant its base's; `sense`, `freq` and `prior` are integers, `prior` set, `rime` empty. | error |
 | L-07 | `codes` present exactly for exceptions, over `-`{.wt} `=`{.wt} `x`{.wt}. | error |
 | L-08 | `parent` exists and is a base entry exactly for plurals and variations. | error |
 | L-09 | Every syllable has a shape the weight rules classify: 1–5 letters once diacritics, ھ and ں are removed (legacy `assignCode` silently drops any other syllable, R-WGT-010). Words of one or two letters are weighed whole (R-LEX-050) and skip this check. | error |

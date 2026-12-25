@@ -115,6 +115,8 @@ export interface LookupReading {
   readonly cost: number;
   /** The letters under each weight (R-WGT-090); null for a reading no row gives. */
   readonly syllables: readonly string[] | null;
+  /** The languages of each row a word is derived from by its ending (R-LEX-020), for R-CRW-012. */
+  readonly bases?: readonly (readonly string[])[];
   /** The key this reading spells, where it is not the word's own (R-NRM-013). */
   readonly spelling?: string;
 }
@@ -257,16 +259,21 @@ function fromDerivation(view: Lexicon, key: string, costs: LookupCosts): LookupR
   if (!d) return [];
   // One reading per weight, as for the lexicon's rows: a stem with several
   // rows of one weight derives that weight once.
-  const out: (LookupReading & { readonly ids: string[] })[] = [];
+  const out: (LookupReading & { readonly ids: string[]; readonly bases: (readonly string[])[] })[] =
+    [];
   d.codes.forEach((weight, k) => {
     const ids = (d.from[k] ?? []).map((e) => e.id);
+    const bases = (d.from[k] ?? []).map((e) => e.languages);
     const same = out.find((x) => x.weight === weight);
-    if (same) same.ids.push(...ids);
-    else
+    if (same) {
+      same.ids.push(...ids);
+      same.bases.push(...bases);
+    } else
       out.push({
         weight,
         source: "derived",
         ids,
+        bases,
         rules: ["R-LEX-020"],
         cost: costs.derived,
         syllables: null,

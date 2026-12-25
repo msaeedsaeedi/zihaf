@@ -49,6 +49,8 @@ export interface LookedUp {
 export interface Entry {
   readonly id: string;
   readonly source: Source;
+  /** The row's languages. */
+  readonly languages: readonly string[];
   /** The row's letters under each weight (R-WGT-090), or null. */
   readonly syllables: readonly string[] | null;
 }
@@ -92,6 +94,7 @@ function findWord(lex: Lexicon, word: string, withAlif = false): Words {
       {
         id: r.id,
         source: r.source,
+        languages: r.languages,
         get syllables() {
           return r.syllables;
         },
