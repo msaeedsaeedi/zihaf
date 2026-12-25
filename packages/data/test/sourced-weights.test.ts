@@ -150,8 +150,8 @@ describe("R-LEX-001: words weighed from published sources", () => {
 
   test("every row added cites a source with a place in it", () => {
     const added = rows.filter((r) => r.id.startsWith("n:") && Number(r.id.slice(2)) >= 97);
-    // 43 rows from #240, five plurals from #242.
-    expect(added.length).toBe(48);
+    // 43 rows from #240, five plurals from #242, eight rows from #246.
+    expect(added.length).toBe(56);
     for (const r of added)
       expect([
         r.key,
