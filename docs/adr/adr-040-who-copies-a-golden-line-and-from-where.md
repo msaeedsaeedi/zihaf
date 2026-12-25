@@ -20,3 +20,5 @@ status: accepted
 **Amends.** ADR-036, "Golden lines".
 
 **Amended 25 December 2026.** Golden v0 is at least 100 lines, not 400 (ADR-036 as amended on this date). The copying, the blind second copy and the maintainer's check of every line stay as decided here.
+
+**Amended 25 December 2026** (decided by the maintainer). The pilot's 20 lines count toward golden v0's 100 (Chapter 7, "Corpora"). A verse the book prints without a poet's name is a last resort: its poet is first looked for in an opened source, and such a verse is taken only if golden v0 would fall short of 100 without it, and then only after the maintainer is asked again (C-05).
