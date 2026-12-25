@@ -117,7 +117,7 @@
      Their row is there without them, so the poem does not move when they come. */
   .bahr {
     display: grid;
-    grid-template: 36px auto / auto auto 1fr;
+    grid-template: 36px auto / auto auto auto 1fr;
     align-items: center;
   }
   .bahr div {
@@ -136,6 +136,14 @@
     font-size: 0.74rem;
     line-height: 1.5;
   }
+  .forms-link {
+    grid-row: 1;
+    height: 36px;
+    margin: 0;
+    padding: 0 4px 0;
+    margin-inline-start: 8px;
+    font-size: 0.74rem;
+  }
   .tools .ib {
     width: 36px;
   }
@@ -143,7 +151,7 @@
     font-size: 0.84rem;
   }
   main {
-    --tall: 255px;
+    --tall: 263px;
     padding-block: 0 90px;
   }
   .misra.first:not(:first-child) {

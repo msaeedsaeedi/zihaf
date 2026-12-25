@@ -29,8 +29,8 @@ import { Pop } from "../ui/Pop.tsx";
 import { phonetic } from "./keyboard.ts";
 import { same } from "./keep.ts";
 import { type Acts, Misra, type Spot } from "./Misra.tsx";
-import { Forms } from "./Forms.tsx";
-import { changingFeet, feetOf } from "./metre-search.ts";
+import { FormsLink } from "./Forms.tsx";
+import { feetOf } from "./metre-search.ts";
 import { OWN, pinForFeet, validPin } from "./own.ts";
 import { WordPanel } from "./Panels.tsx";
 import { Picker } from "./Picker.tsx";
@@ -120,8 +120,6 @@ export function Writing() {
   /** The keyboard on screen. */
   const [keys, setKeys] = useState(false);
   const [panel, setPanel] = useState<{ id: number; spot: Spot; word?: number } | null>(null);
-  /** The foot of a bahr row whose bahr's forms are listed. */
-  const [forms, setForms] = useState<string | null>(null);
   const shut = useRef({ key: "", at: 0 });
   /** The misras folded away while only the shers with a miss are shown; null when all are. */
   const [folded, setFolded] = useState<Folded | null>(null);
@@ -237,10 +235,6 @@ export function Writing() {
     () => (chosenBahr ? filling(null, undefined, poem.bahr) : null),
     [chosenBahr, poem.bahr],
   );
-  const changing = useMemo(
-    () => (poem.metreId === null ? new Set<number>() : changingFeet(cat, poem.metreId)),
-    [cat, poem.metreId],
-  );
   const nameOf = (id: string): string => {
     const m = cat.metres.get(id);
     return m ? (lang === "ur" ? m.nameUr : m.nameEn) : id;
@@ -251,34 +245,21 @@ export function Writing() {
     if (panel) shut.current = { key: spotKey(panel), at: Date.now() };
     setPanel(null);
   };
-  /** The press that closed a panel is on what opened it: it must not open it again. */
-  const justShut = (key: string): boolean =>
-    key === shut.current.key && Date.now() - shut.current.at < 350;
   const open = (id: number, spot: Spot): void => {
-    if (!justShut(spotKey({ id, spot }))) setPanel({ id, spot });
+    // The press that closed a word's panel is on the word: it must not open it again.
+    const { key, at } = shut.current;
+    if (key === spotKey({ id, spot }) && Date.now() - at < 350) return;
+    setPanel({ id, spot });
   };
-  const formsKey = (at: string): string => `forms-${at}`;
-  const openForms = (id: number, foot: number): void => {
-    const at = `${id}-${foot}`;
-    if (!justShut(formsKey(at))) setForms(at);
-  };
-  const closeForms = (): void => {
-    if (forms !== null) shut.current = { key: formsKey(forms), at: Date.now() };
-    setForms(null);
-  };
-  // The list is of the bahr it was opened from. A misra that is finished under
-  // it leaves it open: it was asked for.
-  useEffect(() => setForms(null), [poem.metreId, mode]);
   function remove(id: number): void {
     setPanel(null);
-    setForms(null);
     // On a touch screen the focus would bring the phone's keyboard up.
     editor.remove(id, !keys && matchMedia("(hover: hover)").matches);
     sayGone("misra.deleted", () => latest.current.undo());
   }
-  const acts = useRef<Acts>({ editor, hear, open, forms: openForms, remove });
+  const acts = useRef<Acts>({ editor, hear, open, remove });
   useLayoutEffect(() => {
-    acts.current = { editor, hear, open, forms: openForms, remove };
+    acts.current = { editor, hear, open, remove };
   });
 
   const toMode = (next: Mode): void => {
@@ -582,14 +563,19 @@ export function Writing() {
           style={{ "--fit": tally.total === 0 ? 0 : tally.fit / tally.total } as CSSProperties}
         >
           <section className="bahr" aria-label={t("bahr.label")}>
-            <small>
-              {poem.metreId === OWN ? (
-                // Its name says nothing of it, so its feet stand here.
-                <FootNames feet={feetOf(cat, OWN)} />
-              ) : (
-                <T k={why} />
+            <div className="why">
+              <small>
+                {poem.metreId === OWN ? (
+                  // Its name says nothing of it, so its feet stand here.
+                  <FootNames feet={feetOf(cat, OWN)} />
+                ) : (
+                  <T k={why} />
+                )}
+              </small>
+              {settledBahr && poem.metreId !== null && (
+                <FormsLink cat={cat} id={poem.metreId} onPin={editor.setPin} />
               )}
-            </small>
+            </div>
             <div>
               <h1>
                 <Tip label={t(settledBahr ? "bahr.change" : "bahr.choose")} side="bottom">
@@ -762,7 +748,6 @@ export function Writing() {
                   typing={here}
                   typed={here ? filled : null}
                   blankBahr={blankBahr}
-                  changing={changing}
                   heard={here ? heard : null}
                   view={views.get(id)}
                   cat={cat}
@@ -825,23 +810,6 @@ export function Writing() {
             onEverywhere={(key, on) => editor.setEverywhere(view.text, word, key, on)}
             onReport={() => panel && setPanel({ id: panel.id, spot: "report", word })}
             onClose={close}
-          />
-        )}
-      </Pop>
-      <Pop
-        open={forms !== null && poem.metreId !== null}
-        onClose={closeForms}
-        title={t("row.forms")}
-        anchor={() => document.querySelector<HTMLElement>(`[data-forms="${forms}"]`)}
-      >
-        {poem.metreId !== null && (
-          <Forms
-            cat={cat}
-            id={poem.metreId}
-            onPin={(id) => {
-              closeForms();
-              editor.setPin(id);
-            }}
           />
         )}
       </Pop>

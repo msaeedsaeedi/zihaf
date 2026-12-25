@@ -2,9 +2,12 @@
 // The forms of a bahr, whole and one under another: in some families a change of
 // one foot needs a change of another, so none is offered foot by foot (ADR-046).
 import { Check } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { formatNumber } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
-import { Digits } from "../ui/controls.tsx";
-import { footWeights, otherForms } from "./metre-search.ts";
+import { Digits, Tip } from "../ui/controls.tsx";
+import { Pop } from "../ui/Pop.tsx";
+import { familyOf, footWeights, otherForms } from "./metre-search.ts";
 import type { Catalogue } from "./view.ts";
 
 interface RowsProps {
@@ -55,11 +58,11 @@ export const formsTitle = (cat: Catalogue, id: string): "metre.mixing" | "metre.
 
 interface Props {
   readonly cat: Catalogue;
-  /** The form the bahr row shows. */
+  /** The form the poem's bahr is named by. */
   readonly id: string;
   readonly onPin: (id: string) => void;
 }
-/** What opens from a marked foot of the bahr row (ADR-047). */
+/** The list that opens from the number of forms (ADR-047). */
 export function Forms({ cat, id, onPin }: Props) {
   const { t } = useTexts();
   const variants = cat.metres.get(id)?.variants ?? [];
@@ -76,5 +79,54 @@ export function Forms({ cat, id, onPin }: Props) {
         </dl>
       )}
     </section>
+  );
+}
+
+/** How many forms the poem's bahr has, beside its name; a press lists them. None for a bahr with one. */
+export function FormsLink({ cat, id, onPin }: Props) {
+  const { t, lang } = useTexts();
+  const [open, setOpen] = useState(false);
+  const link = useRef<HTMLButtonElement>(null);
+  const shut = useRef(0);
+  // The list is of the bahr it was opened from.
+  useEffect(() => setOpen(false), [id]);
+  const count = familyOf(cat, id).length + 1;
+  if (count === 1) return null;
+  return (
+    <>
+      <Tip label={t("bahr.forms")} side="bottom">
+        <button
+          ref={link}
+          type="button"
+          className="forms-link"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => {
+            // The press that closed the list is on the link: it must not open it again.
+            if (Date.now() - shut.current > 350) setOpen(true);
+          }}
+        >
+          {t("picker.forms").replace("N", formatNumber(count, lang))}
+        </button>
+      </Tip>
+      <Pop
+        open={open}
+        onClose={() => {
+          shut.current = Date.now();
+          setOpen(false);
+        }}
+        title={t("bahr.forms")}
+        anchor={() => link.current}
+      >
+        <Forms
+          cat={cat}
+          id={id}
+          onPin={(form) => {
+            setOpen(false);
+            onPin(form);
+          }}
+        />
+      </Pop>
+    </>
   );
 }

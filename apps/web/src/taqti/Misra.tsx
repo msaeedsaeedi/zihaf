@@ -22,8 +22,6 @@ export interface Acts {
   /** Has the engine start on a misra's finished words. */
   hear(text: string): void;
   open(id: number, spot: Spot): void;
-  /** The forms of the bahr, beside a foot of its row. */
-  forms(id: number, foot: number): void;
   remove(id: number): void;
 }
 
@@ -46,8 +44,6 @@ interface Props {
   readonly typed: Taqti | null;
   /** A bahr the user chose, with nothing in it yet; null for none. */
   readonly blankBahr: Taqti | null;
-  /** The feet of the poem's bahr that may take another form. */
-  readonly changing: ReadonlySet<number>;
   /** The finished words `typed` is of, for the speed harness (BM-INT-01). */
   readonly heard: string | null;
   readonly view: View | undefined;
@@ -180,17 +176,13 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
         cat={p.cat}
         width={p.width}
         open={p.open}
-        changing={p.changing}
         acts={acts}
       />
     </>
   );
 });
 
-interface UnderProps extends Pick<
-  Props,
-  "id" | "inFree" | "cat" | "width" | "open" | "changing" | "acts"
-> {
+interface UnderProps extends Pick<Props, "id" | "inFree" | "cat" | "width" | "open" | "acts"> {
   /** What is known of the misra as it stands. */
   readonly view: View | undefined;
   readonly taqti: Taqti | null;
@@ -247,9 +239,7 @@ const Under = memo(function Under(p: UnderProps) {
             )
           }
           status={status}
-          changing={p.changing}
           onWord={(x, word) => acts.current.open(x, word)}
-          onForms={(x, foot) => acts.current.forms(x, foot)}
         />
       ) : current && current.level !== "pending" ? (
         // Nothing to lay out: the verdict alone, in words.
