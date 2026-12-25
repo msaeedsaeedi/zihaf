@@ -10,7 +10,7 @@ import { renderToString } from "react-dom/server";
 import type { Rolldown } from "vite";
 import { fontLicences, licencesOf, licencesText } from "../integrations/static-pages.ts";
 import { messages } from "../src/i18n/messages.ts";
-import { Credits } from "../src/pages/Credits.tsx";
+import { Credits, groupPackages } from "../src/pages/Credits.tsx";
 import { Footer } from "../src/pages/frame.tsx";
 import { PRIVACY, PRIVACY_ROWS } from "../src/pages/Privacy.tsx";
 import { MAX_RECENT } from "../src/taqti/useEditor.ts";
@@ -113,14 +113,66 @@ describe("WP-OPS-03 credits page", () => {
     { name: "odd", version: "1.0.0" },
   ];
 
-  test("it names every package the build carries, with its licence", () => {
+  test("it names every package the build carries, once, under its licence", () => {
     const credits = renderToString(<Credits bundled={list} />);
-    expect(credits).toContain("react 19.3.1, MIT");
-    expect(credits).toContain("odd 1.0.0, licence not stated");
-    // In Urdu each name and version is isolated left to right (a scoped name's @ stays in front).
-    expect(credits).toContain("\u2066react 19.3.1\u2069، \u2066MIT\u2069");
+    expect(credits).toMatch(/<h3><span dir="ltr" translate="no">MIT<\/span>/);
+    expect(credits).toContain(">Licence not stated<");
+    // Name, then version, set left to right, with no licence on the row.
+    expect(credits).toContain(
+      '<li><span class="pkg-name">react</span> <span class="pkg-version">19.3.1</span></li>',
+    );
+    expect(credits).toContain('<span class="pkg-name">odd</span>');
+    expect(credits).not.toContain("react 19.3.1, MIT");
     expect(credits).toContain('href="/licences.txt"');
     expect(credits).not.toContain("·");
+  });
+
+  test("groups by licence, largest first, unstated last, a scope of two or more as a family", () => {
+    const groups = groupPackages([
+      { name: "tslib", version: "2.9.1", identifier: "0BSD" },
+      { name: "odd", version: "1.0.0" },
+      { name: "@radix-ui/react-slot", version: "1.5.4", identifier: "MIT" },
+      { name: "react", version: "19.3.1", identifier: "MIT" },
+      { name: "@radix-ui/react-dialog", version: "1.3.6", identifier: "MIT" },
+      { name: "@phosphor-icons/react", version: "2.1.10", identifier: "MIT" },
+      { name: "@radix-ui/utils", version: "0.0.6", identifier: "0BSD" },
+    ]);
+    expect(groups.map((g) => [g.identifier, g.count])).toEqual([
+      ["MIT", 4],
+      ["0BSD", 2],
+      [undefined, 1],
+    ]);
+    const mit = groups[0];
+    // A scope with one package keeps its full name among the rest.
+    expect(mit?.single.map((b) => b.name)).toEqual(["@phosphor-icons/react", "react"]);
+    expect(mit?.families).toEqual([
+      {
+        scope: "@radix-ui",
+        members: [
+          { name: "@radix-ui/react-dialog", version: "1.3.6", identifier: "MIT" },
+          { name: "@radix-ui/react-slot", version: "1.5.4", identifier: "MIT" },
+        ],
+      },
+    ]);
+    // One package of a scope under another licence is not a family there.
+    expect(groups[1]?.families).toEqual([]);
+    expect(groups[1]?.single.map((b) => b.name)).toEqual(["@radix-ui/utils", "tslib"]);
+  });
+
+  test("a family names its scope once, and the count is in the page's digits", () => {
+    const html = renderToString(
+      <Credits
+        bundled={Array.from({ length: 12 }, (_, i) => ({
+          name: `@radix-ui/react-p${i}`,
+          version: "1.0.0",
+          identifier: "MIT",
+        }))}
+      />,
+    );
+    expect(html.match(/@radix-ui/g)).toHaveLength(1);
+    expect(html).toContain('<span class="pkg-name">react-p0</span>');
+    expect(html).toContain("۱۲ پیکج");
+    expect(html).toContain("12 packages");
   });
 
   test("the licence file carries each text, and says where one is missing", () => {

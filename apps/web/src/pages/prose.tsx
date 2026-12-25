@@ -3,6 +3,7 @@
 // time only: none of it is in the browser's scripts. A link is a part of its
 // own, around both languages, so each language's text stays one plain span
 // that the site check can pair.
+import type { ReactNode } from "react";
 import { Both } from "../i18n/T.tsx";
 
 /** A run of text in both languages; with `href`, a link. */
@@ -20,6 +21,8 @@ export interface Section {
   readonly paras: readonly Para[];
   /** Its paragraphs are a list. */
   readonly list?: boolean;
+  /** Markup of its own, after the paragraphs (the credits page's packages). */
+  readonly body?: ReactNode;
 }
 
 const Run = ({ w }: { readonly w: Words }) =>
@@ -60,6 +63,7 @@ export const Prose = (p: { readonly title: Words; readonly sections: readonly Se
             </p>
           ))
         )}
+        {s.body}
       </section>
     ))}
   </article>

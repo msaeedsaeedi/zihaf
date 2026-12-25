@@ -5,6 +5,8 @@
 // bundled (Vite's `build.license`, integrations/static-pages.ts), so it
 // cannot fall behind the dependencies. The Urdu is provisional until the
 // maintainer reads it (#190).
+import { formatNumber } from "../i18n/messages.ts";
+import { Both } from "../i18n/T.tsx";
 import { Prose, type Section, type Words } from "./prose.tsx";
 
 export const CREDITS_TITLE: Words = { ur: "اعتراف", en: "Credits" };
@@ -21,8 +23,104 @@ export interface Bundled {
   readonly identifier?: string;
 }
 
-/** Text set left to right inside right-to-left text (Unicode LRI ... PDI). */
-const LTR = (text: string): string => `\u2066${text}\u2069`;
+/** Packages of one scope (`@radix-ui/...`), named once on the page. */
+export interface Family {
+  readonly scope: string;
+  readonly members: readonly Bundled[];
+}
+
+/** The packages under one licence: those of a scope with more than one are a family. */
+export interface LicenceGroup {
+  /** Undefined where the packages state none. */
+  readonly identifier?: string;
+  readonly count: number;
+  readonly single: readonly Bundled[];
+  readonly families: readonly Family[];
+}
+
+const byName = (a: Bundled, b: Bundled) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+const scopeOf = (name: string): string | undefined =>
+  name.startsWith("@") && name.includes("/") ? name.slice(0, name.indexOf("/")) : undefined;
+
+/**
+ * The packages grouped by licence, the largest group first and those that
+ * state no licence last, so a licence is named once and not on every row.
+ */
+export function groupPackages(bundled: readonly Bundled[]): LicenceGroup[] {
+  const byLicence = new Map<string | undefined, Bundled[]>();
+  for (const b of bundled) byLicence.set(b.identifier, [...(byLicence.get(b.identifier) ?? []), b]);
+  const groups = [...byLicence].map(([identifier, list]): LicenceGroup => {
+    const scopes = new Map<string, Bundled[]>();
+    for (const b of list) {
+      const scope = scopeOf(b.name);
+      if (scope !== undefined) scopes.set(scope, [...(scopes.get(scope) ?? []), b]);
+    }
+    const families = [...scopes]
+      .filter(([, members]) => members.length > 1)
+      .map(([scope, members]) => ({ scope, members: members.toSorted(byName) }))
+      .toSorted((a, b) => (a.scope < b.scope ? -1 : 1));
+    const inFamily = new Set(families.flatMap((f) => f.members));
+    return {
+      ...(identifier === undefined ? {} : { identifier }),
+      count: list.length,
+      single: list.filter((b) => !inFamily.has(b)).toSorted(byName),
+      families,
+    };
+  });
+  return groups.toSorted(
+    (a, b) =>
+      Number(a.identifier === undefined) - Number(b.identifier === undefined) ||
+      b.count - a.count ||
+      ((a.identifier ?? "") < (b.identifier ?? "") ? -1 : 1),
+  );
+}
+
+// Names and versions are not words of either language: they are set left to
+// right, so in Urdu too a scoped name keeps its @ in front and every name
+// starts at the same edge.
+const Grid = (p: { readonly list: readonly Bundled[]; readonly prefix?: string }) => (
+  <ul className="pkg-grid" dir="ltr" translate="no">
+    {p.list.map((b) => (
+      <li key={b.name}>
+        <span className="pkg-name">{p.prefix ? b.name.slice(p.prefix.length) : b.name}</span>{" "}
+        <span className="pkg-version">{b.version}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+const Packages = (p: { readonly bundled: readonly Bundled[] }) => (
+  <div className="pkgs">
+    {groupPackages(p.bundled).map((g) => (
+      <section key={g.identifier ?? ""} className="pkg-group">
+        <h3>
+          {g.identifier === undefined ? (
+            <Both ur="لائسنس درج نہیں" en="Licence not stated" />
+          ) : (
+            <span dir="ltr" translate="no">
+              {g.identifier}
+            </span>
+          )}{" "}
+          <span className="pkg-count">
+            <Both
+              ur={`${formatNumber(g.count, "ur")} پیکج`}
+              en={`${g.count} ${g.count === 1 ? "package" : "packages"}`}
+            />
+          </span>
+        </h3>
+        {g.single.length > 0 && <Grid list={g.single} />}
+        {g.families.map((f) => (
+          <div key={f.scope} className="pkg-family">
+            <h4 dir="ltr" translate="no">
+              {f.scope}
+            </h4>
+            <Grid list={f.members} prefix={`${f.scope}/`} />
+          </div>
+        ))}
+      </section>
+    ))}
+  </div>
+);
 
 function sections(bundled: readonly Bundled[]): Section[] {
   return [
@@ -124,17 +222,7 @@ function sections(bundled: readonly Bundled[]): Section[] {
           { ur: " میں ہے۔", en: "." },
         ],
       ],
-    },
-    {
-      id: "packages",
-      list: true,
-      paras: bundled.map((b) => [
-        {
-          // Isolated left to right, or a scoped name shows its @ at the far end in Urdu.
-          ur: `${LTR(`${b.name} ${b.version}`)}، ${b.identifier ? LTR(b.identifier) : "لائسنس درج نہیں"}`,
-          en: `${b.name} ${b.version}, ${b.identifier ?? "licence not stated"}`,
-        },
-      ]),
+      body: <Packages bundled={bundled} />,
     },
     {
       id: "contributors",
