@@ -23,7 +23,7 @@
     padding-block: 4px 0;
   }
   .nth {
-    inset-inline-end: calc(100% - 1px);
+    inset-inline-end: calc(50% + var(--wide) / 2 - 1px);
     font-size: 0.66rem;
   }
   .start {
@@ -55,6 +55,7 @@
     touch-action: pan-y;
     padding: 0;
     align-items: center;
+    --red-way: to bottom;
   }
   .rail i,
   .rail i:is(.broken, .unknown) {
@@ -103,6 +104,7 @@
     font-size: 0.84rem;
   }
   main {
+    --tall: 255px;
     padding-block: 0 90px;
   }
   .misra.first:not(:first-child) {

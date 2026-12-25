@@ -481,7 +481,16 @@ export function useEditor(phoneticOn: boolean) {
       if (focus) el?.focus({ preventScroll: true });
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const misra = el?.closest("li");
-      misra?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      // A long way is not worth watching. There the heights on the way are
+      // guesses (content-visibility), so it is set right once the misra is drawn.
+      const far = Math.abs(misra?.getBoundingClientRect().top ?? 0) > 3 * innerHeight;
+      misra?.scrollIntoView({ block: "center", behavior: calm || far ? "instant" : "smooth" });
+      if (far)
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            misra?.scrollIntoView({ block: "center", behavior: "instant" }),
+          ),
+        );
       // It comes forward for a moment, so the eye finds it.
       if (!calm)
         misra?.animate([{ scale: 1 }, { scale: 1.025 }, { scale: 1 }], {
