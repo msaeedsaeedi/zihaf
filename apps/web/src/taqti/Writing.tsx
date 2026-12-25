@@ -572,9 +572,7 @@ export function Writing() {
                   <T k={why} />
                 )}
               </small>
-              {settledBahr && poem.metreId !== null && (
-                <FormsLink cat={cat} id={poem.metreId} onPin={editor.setPin} />
-              )}
+              {settledBahr && poem.metreId !== null && <FormsLink cat={cat} id={poem.metreId} />}
             </div>
             <div>
               <h1>

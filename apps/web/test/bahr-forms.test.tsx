@@ -28,7 +28,7 @@ const html = (node: ReactNode): string =>
 const count = (text: string, part: string): number => text.split(part).length - 1;
 
 describe("#271: the number of forms beside the bahr's name", () => {
-  const link = (id: string): string => html(<FormsLink cat={cat} id={id} onPin={() => {}} />);
+  const link = (id: string): string => html(<FormsLink cat={cat} id={id} />);
   test("counts the whole family, the same whichever form the bahr is named by", () => {
     // The first foot and the last have two kinds each; the rubai has twelve metres.
     expect(link(KHAFIF)).toContain(">۴ صورتیں<");
@@ -41,15 +41,32 @@ describe("#271: the number of forms beside the bahr's name", () => {
 });
 
 describe("#271: the list of forms", () => {
-  const list = (id: string): string => html(<Forms cat={cat} id={id} onPin={() => {}} />);
-  test("has every form of the family once, the bahr's own first and marked", () => {
+  const list = (id: string): string => html(<Forms cat={cat} id={id} />);
+  test("has every form of the family once, the bahr's own first and whole", () => {
     for (const family of cat.families)
       for (const id of family) {
-        const row = list(id);
-        expect([id, count(row, "<li")]).toEqual([id, family.length]);
-        expect(count(row, "aria-current")).toBe(1);
-        expect(row.indexOf("aria-current")).toBeLessThan(row.indexOf("</li>"));
+        const rows = list(id).split("<li>").slice(1);
+        expect([id, rows.length]).toEqual([id, family.length]);
+        expect(rows.map((row) => row.includes('class="own"'))).toEqual(
+          family.map((_, i) => i === 0),
+        );
+        const names = rows.map((row) => row.match(/class="vh">([^<]*)</)?.[1]);
+        expect(names[0]).toBe(cat.metres.get(id)?.nameUr);
+        expect(new Set(names)).toEqual(new Set(family.map((x) => cat.metres.get(x)?.nameUr)));
       }
+  });
+  test("weights stand at the bahr's own feet and at those another form changes, no others", () => {
+    const rows = list(KHAFIF).split("<li>").slice(1);
+    // فاعلاتن مفاعلن فَعِلن, then its first foot, its last, and both changed.
+    expect(rows.map((row) => [...row.matchAll(/dir="ltr">([12]+)</g)].map((m) => m[1]))).toEqual([
+      ["2122", "1212", "112"],
+      ["1122"],
+      ["22"],
+      ["1122", "22"],
+    ]);
+  });
+  test("is to read: nothing in it can be pressed", () => {
+    for (const [id = ""] of cat.families) expect(list(id)).not.toMatch(/<(button|a|input)\b/);
   });
   test("C-08: forms are said to mix only where a source is recorded", () => {
     const mix = "ایک کلام میں یہ صورتیں مل سکتی ہیں";
