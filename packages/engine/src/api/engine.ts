@@ -311,6 +311,13 @@ function checkFixes(
   return { keep, diagnostics };
 }
 
+/** What a line's scan is read by besides its text and configuration. */
+const fixesKey = (fixed: readonly FixedReading[]): string =>
+  JSON.stringify(fixed.map((f) => [f.word, "weights" in f ? f.weights : f.reading]));
+
+/** A scan's lattice and the word each of its columns is; null where none was built. */
+type Scanned = Pick<ImprovedTrace, "lattice" | "words"> | null;
+
 /**
  * The words whose reading is the user's: fixed in the line, or given weights
  * for the whole poem. None of them is a guess (R-RNK-040).
@@ -890,6 +897,10 @@ export function createEngine(
     return { level, words, matches, diagnostics };
   }
 
+  // What each result was read from, for `freeVerse`. Kept beside the results,
+  // which stay plain data, and gone with them.
+  const scans = new WeakMap<LineResult, { readonly fixes: string; readonly scanned: Scanned }>();
+
   function scanLine(
     text: string,
     overrides?: Partial<EngineConfig>,
@@ -897,12 +908,16 @@ export function createEngine(
   ): LineResult {
     const c = resolve(base, overrides);
     const counters: Counters = { states: 0, edges: 0, ops: 0 };
+    let scanned: Scanned = null;
+    const keep = ({ lattice, words }: ImprovedTrace): void => {
+      scanned = { lattice, words };
+    };
     const r =
       c.profile === "parity"
         ? scanParity(text, c, counters, fixed)
-        : scanImproved(text, c, counters, fixed);
+        : scanImproved(text, c, counters, fixed, keep);
     const level: Level = r.level ?? "notChecked";
-    return {
+    const result: LineResult = {
       input: text,
       level,
       margin: null,
@@ -912,6 +927,27 @@ export function createEngine(
       versions: versionsFor(c),
       work: { ...counters },
     };
+    scans.set(result, { fixes: fixesKey(fixed), scanned });
+    return result;
+  }
+
+  /**
+   * A line's lattice as the text is typed, without the izafats a scan supplies
+   * (R-CRW-012). Taken from the line's own scan (#202), which may leave edges
+   * that only a supplied izafat led to: no path reaches them now. A result that
+   * is a copy, or was scanned under another configuration or with other fixes,
+   * is scanned again.
+   */
+  function typedScan(
+    line: LineResult,
+    c: EngineConfig,
+    config: string,
+    fixed: readonly FixedReading[],
+  ): Scanned {
+    const own = scans.get(line);
+    if (own && line.versions.config === config && own.fixes === fixesKey(fixed))
+      return own.scanned && { ...own.scanned, lattice: asTyped(own.scanned.lattice).lattice };
+    return traceLine(line.input, { ...c, impliedIzafat: false }, undefined, fixed) ?? null;
   }
 
   function traceLine(
@@ -964,10 +1000,9 @@ export function createEngine(
   }
 
   /**
-   * The poem as free verse (R-POEM-030), or null. The lines' lattices are
-   * built again, as results do not carry them, so it is tried only where
-   * enough lines are outside every one metre. The rival is the metre the most
-   * lines fit even without a majority: the sound lines of a faulty ghazal.
+   * The poem as free verse (R-POEM-030), or null. It is tried only where enough
+   * lines are outside every one metre. The rival is the metre the most lines
+   * fit even without a majority: the sound lines of a faulty ghazal.
    */
   function freeVerse(
     poem: PoemResult,
@@ -979,12 +1014,12 @@ export function createEngine(
     if (lines.length - inMetre < FREE_LEAD) return null;
     // As typed: with izafats supplied (R-CRW-012) the lines of a poem that has
     // a metre can fall into feet by chance.
-    const typed = { ...c, impliedIzafat: false };
+    const config = configHash(c);
     const traces = lines.map((l, i) =>
-      traceLine(
-        l.input,
-        typed,
-        undefined,
+      typedScan(
+        l,
+        c,
+        config,
         fixed.filter((f) => f.line === i),
       ),
     );
