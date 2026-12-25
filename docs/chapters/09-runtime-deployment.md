@@ -64,18 +64,17 @@ The script bundles the engine and its artefacts as data modules, so a cold start
 
 ### Static output budget {#sec-page-budget}
 
-Static sites grow by multiplication: pages × languages × formats. One page per word would mean about 80,000 files, four times the free plan's 20,000 files per version [Verified]{.badge}, and minutes of build and upload for every data fix. The site therefore has a fixed, small shape (ADR-020):
+Static sites grow by multiplication: pages × languages × formats. One page per word would mean about 80,000 files, four times the free plan's 20,000 files per version [Verified]{.badge}, and minutes of build and upload for every data fix. The site therefore has a fixed, small shape (ADR-020, ADR-045):
 
 | Output | Rule | Files |
 |----------------------------------------|--------------------------------------------------------------------------------------------------|------------------|
-| Application pages | Taqti, islah, metre index, about, privacy, attribution, offline, 404 | 8 |
-| Metre pages | One per catalogue entry; Urdu and English on the same page | ≈150 |
+| Application pages | Taqti, islah, about, privacy, attribution, offline, 404 | 7 |
 | Agent and API files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest | 5 |
 | Artefacts | Lexicon, vowelled forms, catalogue, model, messages; content-hashed | ≈5 |
 | Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
-| Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈210 |
+| Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈60 |
 
-Not generated: pages per word, example, poet, rule or language, and Markdown copies of pages. Anything that needs a view per word or per line is computed in the browser by the engine, which already has the data.
+Not generated: pages per metre, word, example, poet, rule or language, and Markdown copies of pages. Anything that needs a view per word or per line is computed in the browser by the engine, which already has the data.
 
 ## Hosting decision {#sec-cost}
 

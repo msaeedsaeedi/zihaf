@@ -24,7 +24,7 @@ Each functional requirement maps to the work packages that implement it and the 
 | FR-ISL-07 | Typo or metre error | ENG-08, ENG-11 | BM-ACC-11 |
 | FR-LEX-02 | Data via reviewed PRs | DAT-01, DAT-02, QA-01 | CI gates |
 | FR-LEX-03 | Unknown-word pipeline | DAT-08 (after v1) | job test |
-| FR-MTR-01 | Metre pages | DAT-03, WEB-05 | build check |
+| FR-MTR-01 | Metre details in the bahr dialog | DAT-03, WEB-05 | build check |
 | FR-MTR-02 | Rhythm playback | WEB-09 (after v1) | unit test |
 | FR-REP-01 | Report flow | API-01, WEB-08 | integration test |
 | FR-REP-02 | Report payload | API-01, WEB-08 | contract test |
