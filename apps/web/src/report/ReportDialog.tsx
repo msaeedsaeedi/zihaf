@@ -284,7 +284,12 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
           </div>
           <div>
             <div className="turnstile" ref={box} />
-            <p className="hint">{t("report.botCheck")}</p>
+            <p className="hint">
+              {t("report.botCheck")}{" "}
+              <a href="/privacy/" target="_blank" rel="noopener">
+                {t("report.privacy")}
+              </a>
+            </p>
           </div>
         </div>
         <footer>

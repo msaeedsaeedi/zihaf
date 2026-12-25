@@ -35,7 +35,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-MTR-02 | Play the rhythm of a metre. Deferred after v1 (ADR-023, WP-WEB-09). | [Later]{.badge} | Generated schedule matches the pattern. |
 | **Reporting** |  |  |  |
 | FR-REP-01 | Report a wrong result without an account, protected against bots. | [Must]{.badge} | Report stored and mirrored to the triage repository. |
-| FR-REP-02 | Attach versions and engine output to every report; include the input text only with explicit consent. | [Must]{.badge} | Contract test on the payload; consent required. |
+| FR-REP-02 | Attach versions and engine output to every report; include the input text only with explicit consent, which covers sending only: the text is deleted when the report is closed (ADR-050). | [Must]{.badge} | Contract test on the payload; consent required. |
 | **Agents and developers** |  |  |  |
 | FR-AGT-01 | Publish `llms.txt`, `llms-full.txt` (all metres in one Markdown file), the catalogue as JSON and the OpenAPI document. | [Should]{.badge} | Generated on every build; schema-validated; no per-metre copies. |
 | FR-AGT-02 | Provide a remote MCP server with scan, islah and metre tools. | [Should]{.badge} | Contract tests; responses carry versions and rule IDs. |

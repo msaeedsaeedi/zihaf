@@ -44,6 +44,10 @@ describe("WP-QA-04 BM-SIZ-01..04: sizes", () => {
     expect(s.firstVisit).toBe(expected);
     const headers = siteSizes([...site, file("_headers", "x".repeat(900))]);
     expect(typeof headers !== "string" && headers.firstVisit).toBe(expected);
+    const licences = siteSizes([...site, file("licences.txt", "MIT License ".repeat(90))]);
+    expect(typeof licences !== "string" && licences.firstVisit).toBe(expected);
+    const page = siteSizes([...site, file("privacy/index.html", "<p>".repeat(90))]);
+    expect(typeof page !== "string" && page.firstVisit).toBeGreaterThan(expected);
     expect(siteSizes(site.filter((f) => !f.path.includes("worker")))).toMatch(/engine worker/);
     expect(siteSizes([...site, file("assets/worker-Cd2.js")])).toMatch(/found 2/);
     expect(siteSizes(site.filter((f) => !f.path.includes("lexicon")))).toMatch(/lexicon/);

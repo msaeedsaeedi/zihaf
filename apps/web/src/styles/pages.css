@@ -21,3 +21,82 @@
   align-items: center;
   min-height: 32px;
 }
+/* The privacy and credits pages: plain reading text (WP-OPS-03). */
+.prose section {
+  margin-block-start: 22px;
+}
+.prose h2 {
+  font-size: 1.1rem;
+  font-weight: 400;
+  margin-block-end: 4px;
+}
+.prose h2:lang(en) {
+  font-weight: 600;
+}
+.prose p + p {
+  margin-block-start: 10px;
+}
+.prose p > a {
+  display: inline;
+}
+/* A list of the policy is a run of short paragraphs, each set apart by a
+   hairline rather than a bullet. */
+.prose > section > ul > li + li {
+  margin-block-start: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.prose a {
+  text-underline-offset: 3px;
+}
+
+/* The credits page's packages: one group per licence, a compact grid of
+   names in each, and a scope's packages under its name. */
+.pkg-group {
+  margin-block-start: 18px;
+}
+.pkg-group h3 {
+  font-size: 0.95rem;
+  font-weight: 400;
+  margin-block-end: 6px;
+  padding-block-end: 4px;
+  border-block-end: 1px solid var(--line);
+}
+.pkg-group h3:lang(en),
+.pkg-group h3 [dir="ltr"] {
+  font-weight: 600;
+}
+.pkg-count {
+  color: var(--soft);
+  font-weight: 400;
+  margin-inline-start: 6px;
+}
+.pkg-family {
+  margin-block-start: 14px;
+}
+.pkg-family h4 {
+  font-family: var(--en);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: start;
+  margin-block-end: 2px;
+}
+/* Columns, not a grid, so an alphabetical list reads down. */
+.pkg-grid {
+  columns: 16rem;
+  column-gap: 32px;
+  font-family: var(--en);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+.pkg-grid li {
+  break-inside: avoid;
+}
+.pkg-name {
+  overflow-wrap: break-word;
+}
+.pkg-version {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -83,5 +83,11 @@ export const Footer = () => (
     <a href="/version.json">
       <T k="footer.version" />
     </a>
+    <a href="/privacy/">
+      <T k="footer.privacy" />
+    </a>
+    <a href="/credits/">
+      <T k="footer.credits" />
+    </a>
   </footer>
 );
