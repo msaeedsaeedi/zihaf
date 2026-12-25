@@ -49,7 +49,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR; built with the first matcher so each later improvement is measured on and off | ENG-05 | QR-03..06, QR-16 |
 | WP-QA-03 | Generated corpora | Tiling and corruption generators | ENG-05 | FR-ISL-01/04 |
 | WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
-| WP-QA-06 | Golden lines from published scansions | Golden v0: ≥400 lines, 2–3 per metre, every rule twice (§7), copied from published worked scansions with their pages and checked a second time, after a 20-line pilot; a sample of the broken set checked by the maintainer (ADR-036). The review sheets of ADR-029 are built and not sent | ENG-12 | QR-01, QR-16 |
+| WP-QA-06 | Golden lines from published scansions | Golden v0: at least 100 lines, mostly in metres and rules the Ghalib labels do not cover ([§@sec-corpora]), copied from published worked scansions with their pages and checked a second time, after a 20-line pilot; a sample of the broken set checked by the maintainer (ADR-036). The review sheets of ADR-029 are built and not sent | ENG-12 | QR-01, QR-16 |
 | WP-QA-07 | Prosody questions answered from sources | Each question of `docs/evidence/expert-questions.md` answered, disputed or without a published answer, with citations (ADR-036, #183) | – | QR-02, QR-12 |
 | WP-QA-08 | Regression corpus | The file for lines from confirmed reports and fixed bugs ([§@sec-corpora]), its lint, and the test that reads it (#199) | API-01 | QR-02 |
 | WP-QA-09 | QR-16 measurement | The three rates of QR-16 on the scale benchmark's inputs ([§@sec-ev-scale]), prose included, in one run (#200) | ENG-09 | QR-16 |

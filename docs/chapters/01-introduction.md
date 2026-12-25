@@ -7,13 +7,13 @@ This document is the reference for building Zihaf, an open-source rebuild of the
 ## Product vision
 
 ::: {.keybox title="Vision"}
-A poet types a line of Urdu verse and, while typing, sees its metre, its feet and the weight of every syllable. When a line breaks the metre, Zihaf points to the word that breaks it, explains why in Urdu or English, and suggests what would fit. It runs in the browser, works offline, costs nothing to operate, and every verdict can be traced to a written, tested rule.
+A poet types a line of Urdu verse and, while typing, sees its metre, its feet and the weight of every syllable. When a line breaks the metre, Zihaf points to the word that breaks it, explains why in Urdu or English, and suggests what would fit. It runs in the browser, works offline, costs nothing to operate, and every verdict can be traced to a written, tested rule. The explanations and suggestions come after v1 (ADR-048).
 :::
 
 Zihaf aims at four properties. Some are not unique: taqti.org says it also scans on the device, offline, with repair suggestions, and arooz.org and urdubahr.com also say when they are unsure (their own claims, [§@sec-landscape]). The survey found none of the four documented as a whole in one tool, as far as public pages show on 16 December 2026; it does not rank tools.
 
 Explainable
-: Every syllable weight and every deviation carries the IDs of the rules that produced it; explanations are generated from those IDs.
+: Every syllable weight and every deviation carries the IDs of the rules that produced it; explanations, after v1, are generated from those IDs.
 
 Live
 : Scanning runs on the user's device, fast enough to update on every keystroke (QR-03). Running on the device and offline is not new; the measured speed is what Zihaf adds.
@@ -53,7 +53,7 @@ Ranked; when two conflict, the higher one wins. [Chapter @sec-requirements] make
 | \# | Goal | Meaning here | Measured by |
 |:----:|--------------------------------|----------------------------------------------------------------------------------------------|------------------------|
 | 1 | Correctness | Every behaviour is a numbered rule with tests; no result changes silently. | QR-01, QR-02, QR-07 |
-| 2 | Explainability | Every deviation names a word and a rule. | QR-12 |
+| 2 | Explainability | Every deviation names a word and a rule. | FR-ISL-03; QR-12 once there are explanations (ADR-048) |
 | 3 | Interactive speed | Results while typing on a mid-range phone. | QR-03–QR-06 |
 | 4 | Frugality | Free hosting tiers; no servers to patch. | QR-09 |
 | 5 | Contributability | A volunteer can make a correct change safely. | QR-14 |

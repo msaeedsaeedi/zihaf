@@ -40,7 +40,7 @@ The published privacy policy states exactly this table; any new data flow change
 
 ## Internationalisation
 
-The UI ships in Urdu and English; engine explanations come from the message files in both languages. Numbers appear in the UI language's digits; weights and IDs always in ASCII.
+The UI ships in Urdu and English; engine explanations, after v1, come from the message files in both languages (ADR-048). Numbers appear in the UI language's digits; weights and IDs always in ASCII.
 
 The switch works in place (FR-UI-01). Every page carries each UI string in both languages, each in a span with its own `lang` and `dir`, and CSS shows the one matching `<html lang>`; so static text switches without a reload and without script. Pages open in Urdu, right to left. The switch sets `lang` and `dir` on the page, remembers the choice in local storage, and tells the React components that read it. A short inline script applies the stored language and theme before the first paint. Without JavaScript the page stays in Urdu. The strings are in `apps/web/src/i18n/messages.ts`, typed so that a key missing in either language fails the type check.
 

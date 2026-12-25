@@ -7,7 +7,7 @@ An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagno
 ## What it will do
 
 - **Taqti'**: split each line into syllables and weights, and find the metres it fits, with feet aligned to syllables.
-- **Islah**: for a line that fits no metre, find the nearest metre, point to the word that breaks it, explain why, and suggest what would fit.
+- **Islah**: for a line that fits no metre, find the nearest metre, and point to the word that breaks it. Explaining why and suggesting what would fit come after v1.
 - **Metre reference**: every metre with its feet, weights and family, in the bahr dialog.
 - Runs in the browser and works offline. Also available as an npm package, a CLI, an HTTP API and an MCP server for AI agents.
 
