@@ -126,6 +126,7 @@
 | 1.0.110 | 24 Dec 2026 | A returning visitor gets the saved page first, and the engine starts by the data files its script was built with, which the host now compresses (ADR-044): a repeat visit and a first visit meet QR-05 (#145, #146). |
 | 1.0.111 | 25 Dec 2026 | How the scans of the writing view are scheduled (§8): the finished words are asked for at the key, and only what changed is drawn again (#144). |
 | 1.0.112 | 25 Dec 2026 | Islah ranks the nearest metres by cost alone and aligns only those it lists, about three times faster for a line with no poem, with the same results (§6, #202). |
+| 1.0.113 | 25 Dec 2026 | The test for free verse uses the lattices of the lines' own scans instead of scanning them again, with the same results (§6, #202). |
 
 ## Status {.unnumbered}
 
