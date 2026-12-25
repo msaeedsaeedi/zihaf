@@ -27,7 +27,8 @@ export interface MetreDetails {
 /**
  * Whether published rules let the metres of a family stand in one poem
  * (`docs/evidence/prosody-answers.md`, B3): the rubai's do; others where each
- * comes from another by two shorts said as one long (Faruqi 6.16.3.3), or in رمل
+ * comes from another by two shorts said as one long, wherever a syllable follows
+ * them: its first letter is the third moving one (Faruqi 6.16.3.3); or in رمل
  * and خفیف by a first syllable long or short (handbook §6.1; Deo and Kiparsky,
  * p. 157). The engine's families come from legacy, so one may have no source.
  */
@@ -37,7 +38,9 @@ export function mayMix(family: readonly Metre[]): boolean {
   const opens = family.every((m) => /^(رمل|خفیف) /.test(m.nameUr));
   const joined = (a: string, b: string): boolean =>
     (opens && a.slice(1) === b.slice(1)) ||
-    [...a.matchAll(/(?=--)/g)].some(({ index: i }) => `${a.slice(0, i)}=${a.slice(i + 2)}` === b);
+    [...a.matchAll(/(?=--[=-])/g)].some(
+      ({ index: i }) => `${a.slice(0, i)}=${a.slice(i + 2)}` === b,
+    );
   const seen = new Set([0]);
   for (const i of seen)
     for (const [j, b] of weights.entries()) {

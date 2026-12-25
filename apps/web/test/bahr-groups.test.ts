@@ -48,9 +48,9 @@ const all = lines.map((l) => l.id);
 const line = (id: string): Line => lines.find((l) => l.id === id) as Line;
 const TWIN = "hazaj-murabba-salim-2";
 
-describe("#261: one row for the forms of a bahr", () => {
+describe("FR-MTR-01, #261: one row for the forms of a bahr", () => {
   const rows = rowsOf(cat, all, null);
-  test("every metre is in exactly one row, with its family", () => {
+  test("every metre but the repeated entry is in exactly one row, with its family", () => {
     const listed = rows.flatMap((r) => r.forms);
     // The one entry that repeats another's name and weights is not shown twice.
     expect(listed.toSorted()).toEqual(all.filter((id) => id !== TWIN).toSorted());
@@ -152,6 +152,15 @@ describe("C-08: forms are called mixable only by a published rule", () => {
     expect(cat.mixing).toContain("khafif-musaddas-makhbun-mahzuf-maqtu");
     // A bahr with one form has nothing to mix.
     expect(cat.mixing).not.toContain("hazaj-musamman-salim");
+  });
+  test("two shorts may be one long where a syllable follows them, not at the end", () => {
+    const [one] = of("hazaj-musamman-salim");
+    const two = (...patterns: string[]) =>
+      patterns.flatMap((pattern) => (one ? [{ ...one, pattern }] : []));
+    expect(mayMix(two("=--=", "==="))).toBe(true);
+    expect(mayMix(two("--==", "==="))).toBe(true);
+    expect(mayMix(two("==--", "==="))).toBe(false);
+    expect(mayMix(two("=-=-", "==="))).toBe(false);
   });
   test("a first syllable may be long or short in رمل and خفیف only", () => {
     const two = of("ramal-musaddas-makhbun");

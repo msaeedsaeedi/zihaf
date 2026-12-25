@@ -36,7 +36,7 @@ const lines = readTable(
 
 describe("R-RNK-060 FR-ISL-04: a pinned metre", () => {
   for (const profile of ["improved", "parity"] as const)
-    test(`${profile}: a line fits the pin exactly when the unpinned scan matches it`, () => {
+    test(`${profile}: a line fits the pin if and only if the unpinned scan matches what the pin takes`, () => {
       let fits = 0;
       let noFit = 0;
       for (const line of lines) {
