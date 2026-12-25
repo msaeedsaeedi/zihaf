@@ -129,6 +129,30 @@ describe("golden lines (#116)", () => {
     ).toEqual(["g:1a: the feet are not those of munsareh-musamman-matvi-maksuf"]);
   });
 
+  test("فاعلان, فاعلیان and فاع are فاعلن, فاعلاتن and فع with the extra short, only at the end", () => {
+    // Made-up words: only the printed feet and the weights are under test here.
+    const row = (metre: string, split: string, weights: string) =>
+      check({ text: "یک دو تین", metre, split, weights });
+    expect(row("ramal-musaddas-mahzuf", "ی=فاعلاتن | د=فاعلاتن | ت=فاعلان", "=-== =-== =-=-")).toEqual(
+      [],
+    );
+    expect(
+      row("ramal-musaddas-salim", "ی=فاعلاتن | د=فاعلاتن | ت=فاعلیان", "=-== =-== =-==-"),
+    ).toEqual([]);
+    expect(
+      check({
+        text: "یک دو تین چار",
+        metre: "rubai-hazaj-musamman-akhrab-makfuf-abtar",
+        split: "ی=مفعول | د=مفاعیل | ت=مفاعیلن | چ=فاع",
+        weights: "==- -==- -=== =-",
+      }),
+    ).toEqual([]);
+    // Not at the first foot, where the metre allows no extra short.
+    expect(
+      row("ramal-musaddas-salim", "ی=فاعلیان | د=فاعلاتن | ت=فاعلاتن", "=-==- =-== =-=="),
+    ).toEqual(["g:1a: the feet are not those of ramal-musaddas-salim"]);
+  });
+
   test("فعلان is a foot with its extra short, only where the metre allows that short", () => {
     const line = {
       text: "یہی دل ہے کہ ہوا تھا نہ کبھی بھی غمناک",

@@ -4,14 +4,16 @@
 // p. 249 (Rind); each test breaks the sheet in one way.
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readFeet, readMetres } from "../src/catalogue/index.ts";
 import {
   checkGolden,
   importReview,
+  lineKey,
   readGolden,
   readReview,
+  readTable,
   REVIEW_HEADER,
   writeGolden,
 } from "../src/corpus/index.ts";
@@ -89,5 +91,37 @@ describe("golden review sheet (#116, ADR-040)", () => {
       "g:1a: Ghalib is not taken from a book",
     ]);
     expect(checkGolden(imported({ weights: "-=-= - -== = = -=- - ==" }), context)).toHaveLength(1);
+  });
+
+  test("the committed sheet's copies agree with the catalogue and the corpora, before any verdict", () => {
+    const corpus = join(CAT, "..", "corpus");
+    const path = join(corpus, "review", "golden-v0.tsv");
+    if (!existsSync(path)) return;
+    const read = (f: string): string => readFileSync(join(corpus, f), "utf8");
+    // As if every row were marked ok: the copy itself must already pass L-37.
+    const rows = readReview(readFileSync(path, "utf8"), "golden-v0.tsv").map((r) => ({
+      ...r,
+      verdict: "ok",
+    }));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(
+      rows.every((r) => r.image.startsWith("https://archive.org/download/bahrulfasaahat/")),
+    ).toBe(true);
+    const pilot = readGolden(read("golden-pilot.tsv"), "golden-pilot.tsv");
+    expect(
+      checkGolden([...pilot, ...importReview(rows, "sheet")], {
+        ...context,
+        corpus: new Map(
+          readTable("differential", read("differential.tsv"), "differential.tsv").map((r) => [
+            `${r.poem}:${r.n}`,
+            { poet: r.poet, text: r.text },
+          ]),
+        ),
+        // The held-out list is the data lint's to read (L-37, §7), not a test's.
+        ghalib: new Set(
+          readTable("ghalib", read("ghalib.tsv"), "ghalib.tsv").map((r) => lineKey(r.text)),
+        ),
+      }),
+    ).toEqual([]);
   });
 });

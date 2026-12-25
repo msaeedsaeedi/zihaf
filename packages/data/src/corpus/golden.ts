@@ -49,8 +49,17 @@ export function readGolden(text: string, name: string): GoldenLine[] {
 /** Foot names without marks or spaces: the books write فاع لن for فاعلن. */
 const footKey = (name: string): string => name.normalize("NFD").replace(/[\p{M}\s]/gu, "");
 
-/** Feet the catalogue has only as a foot and its extra short (Bahr-ul-Fasahat p. 199): name, foot. */
-const WITH_SHORT: readonly (readonly [string, string])[] = [["فعلان", "=="]];
+/**
+ * Feet the catalogue has only as a foot and its extra short, as Bahr-ul-Fasahat
+ * names them in its splits: فعلان (p. 199), فاعلان and فاعلیان (p. 203), فاع (p. 278,
+ * the rubai's فع with its short). Name, foot.
+ */
+const WITH_SHORT: readonly (readonly [string, string])[] = [
+  ["فعلان", "=="],
+  ["فاعلان", "=-="],
+  ["فاعلیان", "=-=="],
+  ["فاع", "="],
+];
 
 /** Ghalib's names as a book or a sheet may give them; his lines also are caught by their text. */
 const GHALIB = /gh?aa?lib|غالب|اسد|asad|naushah|نوشہ/iu;

@@ -21,6 +21,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `island-size.md` | React against Preact for one small island (ADR-043): the code and the sizes |
 | `lexicon-artefact.md` | Lexicon artefact (WP-ENG-02): its size (the minimal automaton against a plain trie, raw, gzip and brotli, against QR-06) and its lookups against the oracle, each difference with its cause. Regenerate with `bun run --cwd packages/data report:lexicon`. |
 | `golden-pilot.md` | The golden pilot (WP-QA-06, #116, ADR-040): 20 lines copied from *Bahr-ul-Fasahat*, how accurately, at what cost, and what follows for golden v0 |
+| `golden-v0.md` | Golden v0 (WP-QA-06, #116, ADR-040): how its lines are chosen and copied from *Bahr-ul-Fasahat*, which metres and rules they cover, what is not taken and why, and the copying accuracy |
 | `golden-pilot-scan.md` | The engine on those 20 lines, both profiles (BM-ACC-01, -09, -10) |
 | `typed-heh.md` | Text from an Arabic keyboard (R-NRM-013, #110): the development lines retyped with ه for ہ and ھ, with the rule on and off |
 | `unknown-words.md` | Unknown-word model (WP-ENG-10, ADR-009): accuracy on words it has not seen against legacy's guesswork (BM-ACC-04), its size, and what its guesses do to development lines. Regenerate with `bun run --cwd packages/data report:g2p`. |
