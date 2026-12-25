@@ -8,9 +8,21 @@ const flat = (x: string): string => x.toLowerCase().replace(/[\u064B-\u065F]/g, 
 export const feetOf = (cat: Catalogue, id: string): (readonly [string, string])[] =>
   (cat.feet[id] ?? []).map((f) => cat.names[f] ?? [f, f]);
 
+/** A metre's feet with the weights each has, in order. */
+export function footWeights(
+  cat: Catalogue,
+  id: string,
+): { readonly id: string; readonly pattern: string }[] {
+  const patterns = cat.metres.get(id)?.pattern.split(/[/+]+/) ?? [];
+  return (cat.feet[id] ?? []).map((f, i) => ({ id: f, pattern: patterns[i] ?? "" }));
+}
+/** The other metres of a metre's family. */
+export const familyOf = (cat: Catalogue, id: string): string[] =>
+  (cat.families.find((f) => f.includes(id)) ?? []).filter((x) => x !== id);
+
 /**
  * The metres a query finds, in catalogue order: weights (2122, ۲۱۲۲ or =-==)
- * match the start of a pattern, and words match names and feet in either
+ * match the start of a pattern, and words match names, other names and feet in either
  * language, in any order.
  */
 export function findMetres(cat: Catalogue, query: string): string[] {
@@ -26,7 +38,9 @@ export function findMetres(cat: Catalogue, query: string): string[] {
           .replaceAll("=", "2")
           .replaceAll("-", "1")
           .startsWith(weights);
-      const text = flat([m.nameUr, m.nameEn, ...feetOf(cat, m.id).flat()].join(" "));
+      const text = flat(
+        [m.nameUr, m.nameEn, ...(cat.aliases[m.id] ?? []), ...feetOf(cat, m.id).flat()].join(" "),
+      );
       return words.every((w) => text.includes(w));
     })
     .map((m) => m.id);

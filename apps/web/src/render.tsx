@@ -3,10 +3,9 @@
 // server, never in the browser.
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
-import { loadMetrePages } from "./metres/catalogue.ts";
 import { Footer, PageHeader, Skip } from "./pages/frame.tsx";
 import { Home } from "./pages/Home.tsx";
-import { Metre, MetreIndex, NotFound } from "./pages/metres.tsx";
+import { NotFound } from "./pages/NotFound.tsx";
 import { BEFORE, BEFORE_HOME } from "./prefs.ts";
 import { Providers } from "./ui/Providers.tsx";
 
@@ -44,7 +43,6 @@ function plain(file: string, title: string, main: ReactNode): Page {
 }
 
 export function pages(): Page[] {
-  const metres = loadMetrePages();
   return [
     {
       file: "index.html",
@@ -54,9 +52,5 @@ export function pages(): Page[] {
       body: `<div id="root">${renderToString(<Home />)}</div>`,
     },
     plain("404.html", "صفحہ نہیں ملا · Not found", <NotFound />),
-    plain("metres/index.html", "بحریں · Metres", <MetreIndex pages={metres} />),
-    ...metres.map((m) =>
-      plain(`metres/${m.id}/index.html`, `${m.nameUr} · ${m.nameEn}`, <Metre page={m} />),
-    ),
   ];
 }

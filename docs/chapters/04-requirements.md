@@ -31,7 +31,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-LEX-02 | Keep all prosody data as reviewed text files in git; every change goes through a pull request with lint and behaviour diff. | [Must]{.badge} | CI blocks merges with lint errors or unacknowledged behaviour changes. |
 | FR-LEX-03 | With user opt-in, collect unknown words and open a weekly pull request of candidate entries. Deferred after v1 (ADR-023, WP-DAT-08). | [Later]{.badge} | Job opens a PR; nothing auto-merged; no line context stored. |
 | **Metre reference** |  |  |  |
-| FR-MTR-01 | Generate one reference page per metre: names, family, zihafat, feet, pattern, examples, in both languages on the same page. | [Must]{.badge} | Every catalogue entry has exactly one page; a missing field fails the build; QR-15 holds. |
+| FR-MTR-01 | Show each metre's details in the bahr dialog: names, feet with their weights, use, allowed variants, family; examples once published sources give them (ADR-045, #148). | [Must]{.badge} | Every catalogue entry has its details; a missing field fails the build; they work offline. |
 | FR-MTR-02 | Play the rhythm of a metre. Deferred after v1 (ADR-023, WP-WEB-09). | [Later]{.badge} | Generated schedule matches the pattern. |
 | **Reporting** |  |  |  |
 | FR-REP-01 | Report a wrong result without an account, protected against bots. | [Must]{.badge} | Report stored and mirrored to the triage repository. |
@@ -60,14 +60,14 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-05 | First and repeat visit | First scan ≤2.5 s (first visit), ≤0.5 s (repeat) | BM-INT-02/03 |
 | QR-06 | Download size (brotli) | Engine ≤60 KB; lexicon ≤1.2 MB; Urdu fonts ≤350 KB | BM-SIZ-01..03 |
 | QR-07 | Same input and versions, any runtime | Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers | Cross-runtime run |
-| QR-08 | Network lost after first visit | Taqti and islah work, and each metre page that was opened | Offline test |
+| QR-08 | Network lost after first visit | Taqti and islah work, and each metre's details | Offline test |
 | QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review |
 | QR-10 | Privacy of poems | No poem text leaves the device except in a consented report; no IP addresses stored | Review, network test |
 | QR-11 | Accessibility | WCAG 2.2 AA; full keyboard operation | axe, manual audit |
 | QR-12 | Correct explanations | Every template cites the source of its rule; ≥90% of 50 sampled explanations agree with it (ADR-036) | Maintainer's check against the cited sources |
 | QR-13 | Partial outage | Scanning works when the API or database is down | Fault injection |
 | QR-14 | Contributor experience | Clone to green tests in ≤3 commands; CI ≤10 min | CI timing |
-| QR-15 | Static output | ≤400 deployed files; one HTML page per metre plus fixed pages; no page per word, example, poet or language | BM-SIZ-04, CI |
+| QR-15 | Static output | ≤400 deployed files; fixed pages only: no page per metre, word, example, poet or language | BM-SIZ-04, CI |
 | QR-16 | Refusing what is broken | On the scale benchmark's inputs ([§@sec-ev-scale]), all at once: more than 88% of Ghalib's lines given *fits*, under 27.5% of broken lines and under 10.7% of prose (urdubahr.com's engine at cost ≤ 2) | BM-ACC-07 |
 
 ## Constraints

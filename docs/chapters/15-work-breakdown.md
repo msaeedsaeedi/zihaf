@@ -64,11 +64,11 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
 | WP-WEB-03 | Taqti view | Result levels, syllable grid with per-cell explanations, feet, reading picker, diacritics bar ([§@sec-web-views]) | WEB-02 | FR-TAQ-01..07 |
 | WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |
-| WP-WEB-05 | Metre pages | Generated pages; examples from published sources (#148) | DAT-03, WEB-01 | FR-MTR-01 |
+| WP-WEB-05 | Bahr details | Each metre's details in the bahr dialog (ADR-045); examples from published sources (#148) | DAT-03, WEB-01 | FR-MTR-01 |
 | WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
 | WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
 | WP-WEB-08 | Report flow | Form, consent, bot check | API-01 | FR-REP-01/02 |
-| WP-WEB-09 | Rhythm playback | After v1 (ADR-023): plays a metre's pattern on its page; no milestone yet (#201) | WEB-05, MS-4 | FR-MTR-02 |
+| WP-WEB-09 | Rhythm playback | After v1 (ADR-023): plays a metre's pattern from its details; no milestone yet (#201) | WEB-05, MS-4 | FR-MTR-02 |
 | **API and agents** |  |  |  |  |
 | WP-API-01 | Worker and reports | Static assets routing, router, migrations, bot check, limits, hourly triage job | ENG-12 | FR-REP-01/02 |
 | WP-API-02 | Public API | Endpoints, OpenAPI, CPU measurements | API-01 | FR-DEV-02, FR-AGT-01 |
@@ -111,4 +111,4 @@ The `@zihaf` scope is reserved through the npm organisation (#64), so the names 
 
 ## Parallel streams
 
-MS-0 needs no code beyond the spike and the reference matcher, and runs alongside WP-ORC-01, WP-ORC-02 and WP-DAT-01 (local only). After MS-1, four streams run with little coordination: engine (the WP-ENG packages); data and rules (WP-DAT-04/05, WP-QA-06/07); web skeleton and metre pages (WP-WEB-01, WP-WEB-05, WP-AGT-01); research (WP-RES-01..04). Good first issues come mostly from the second stream.
+MS-0 needs no code beyond the spike and the reference matcher, and runs alongside WP-ORC-01, WP-ORC-02 and WP-DAT-01 (local only). After MS-1, four streams run with little coordination: engine (the WP-ENG packages); data and rules (WP-DAT-04/05, WP-QA-06/07); web skeleton and metre details (WP-WEB-01, WP-WEB-05, WP-AGT-01); research (WP-RES-01..04). Good first issues come mostly from the second stream.

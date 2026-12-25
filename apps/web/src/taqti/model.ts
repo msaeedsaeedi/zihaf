@@ -25,17 +25,6 @@ export function poemLines(lines: readonly string[]): PoemLine[] {
   return lines.flatMap((text, at) => (text.trim() === "" ? [] : [{ at, text }]));
 }
 
-/**
- * The pin after a metre page's link (WP-WEB-05): the linked metre when the
- * catalogue has it; otherwise the pin the user had, untouched. The bahr of the
- * user's own stands among the metres as `own` (R-RNK-061), and no page links to it.
- */
-export const pinAfterLink = (
-  linked: string,
-  current: string | null,
-  known: ReadonlySet<string> | ReadonlyMap<string, unknown>,
-): string | null => (linked !== "own" && known.has(linked) ? linked : current);
-
 export type Weight = "=" | "-";
 
 /** One syllable cell: its weight in the metre and whether the word left it open. */

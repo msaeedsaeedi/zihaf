@@ -10,7 +10,6 @@ import { join, relative, sep } from "node:path";
 import { DIST, readManifest } from "@zihaf/data/version";
 import type { Plugin } from "vite";
 import { overBudget, siteSizes } from "../perf/sizes.ts";
-import { builtPageProblems, loadMetrePages } from "../src/metres/catalogue.ts";
 import { checkSite, type SiteFile } from "./check-site.ts";
 
 /**
@@ -74,21 +73,11 @@ async function siteFiles(dir: string, root: string = dir): Promise<SiteFile[]> {
 
 /**
  * Every check on a built site, in one place so the tests run what the build
- * runs: the site check, one page per metre (FR-MTR-01) and the size budgets
- * (QR-06, QR-15).
+ * runs: the site check and the size budgets (QR-06, QR-15).
  */
-export async function siteProblems(
-  out: string,
-  metreIds: readonly string[],
-): Promise<{ files: number; problems: string[] }> {
+export async function siteProblems(out: string): Promise<{ files: number; problems: string[] }> {
   const files = await siteFiles(out);
   const problems = checkSite(files);
-  problems.push(
-    ...builtPageProblems(
-      files.map((f) => f.path),
-      metreIds,
-    ),
-  );
   const sizes = siteSizes(
     await Promise.all(
       files.map(async (f) => ({ path: f.path, bytes: await readFile(join(out, f.path)) })),
@@ -132,10 +121,7 @@ export async function shipArtefacts(out: string): Promise<void> {
     await copyFile(join(DIST, file), join(out, "artefacts", file));
   await writeFile(join(out, "version.json"), await siteManifest());
   await writeFile(join(out, "files.json"), `${JSON.stringify(await hashedFiles(out), null, 2)}\n`);
-  const { files, problems } = await siteProblems(
-    out,
-    loadMetrePages().map((p) => p.id),
-  );
+  const { files, problems } = await siteProblems(out);
   if (problems.length > 0) throw new Error(`site check failed:\n  ${problems.join("\n  ")}`);
   console.log(`${files} files, site check passed`);
 }

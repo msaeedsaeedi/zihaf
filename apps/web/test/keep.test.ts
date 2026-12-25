@@ -3,9 +3,9 @@
 // on real scans, copied as the worker's messages copy them.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { createEngine, type Engine } from "@zihaf/engine";
-import { footNames } from "../integrations/metre-feet.ts";
+import { metreModule } from "../integrations/metre-feet.ts";
 import { loadArtefacts } from "../src/engine/loader.ts";
-import { catalogueDir, loadMetrePages } from "../src/metres/catalogue.ts";
+import { catalogueDir, loadMetres } from "../src/metres/catalogue.ts";
 import { keepSame, same, type Shown } from "../src/taqti/keep.ts";
 import { type Catalogue, lineView, needsIslah, poemView } from "../src/taqti/view.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
@@ -15,8 +15,10 @@ let cat: Catalogue;
 beforeAll(async () => {
   const site = await fakeSite();
   engine = createEngine((await loadArtefacts(BASE, { fetch: site.fetch })).artefacts);
-  const { feet, metres } = footNames(loadMetrePages(catalogueDir()));
-  cat = { metres: new Map(engine.metres().map((m) => [m.id, m])), feet: metres, names: feet };
+  cat = {
+    metres: new Map(engine.metres().map((m) => [m.id, m])),
+    ...metreModule(loadMetres(catalogueDir())),
+  };
 });
 
 function shown(
