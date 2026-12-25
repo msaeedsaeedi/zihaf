@@ -128,6 +128,7 @@
 | 1.0.112 | 25 Dec 2026 | Islah ranks the nearest metres by cost alone and aligns only those it lists, about three times faster for a line with no poem, with the same results (§6, #202). |
 | 1.0.113 | 25 Dec 2026 | The test for free verse uses the lattices of the lines' own scans instead of scanning them again, with the same results (§6, #202). |
 | 1.0.114 | 25 Dec 2026 | The test for free verse costs each foot first, drops one that can no longer be chosen, and works out the lines for the chosen foot alone, with the same results (§6, #202). |
+| 1.0.115 | 25 Dec 2026 | One line is scanned within 200 µs again (QR-04, #226): less work for each letter and path, with the same results. Evidence. |
 
 ## Status {.unnumbered}
 
