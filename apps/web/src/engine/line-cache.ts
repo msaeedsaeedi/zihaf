@@ -5,7 +5,7 @@
 // with one engine, so a new engine (new artefacts) starts a new cache.
 import type { LineResult } from "@zihaf/engine";
 
-/** Ten full poems at the worker's 200-line ceiling. */
+/** Two full poems at the worker's 1,000-line ceiling. */
 export const LINE_CACHE_SIZE = 2000;
 
 export interface LineCache {

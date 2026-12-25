@@ -25,6 +25,21 @@ export function poemLines(lines: readonly string[]): PoemLine[] {
   return lines.flatMap((text, at) => (text.trim() === "" ? [] : [{ at, text }]));
 }
 
+/** The worker refuses a poem of more lines (its ceiling in the operation table; a test keeps them equal). */
+export const MAX_JUDGED = 1000;
+
+/**
+ * The lines that are judged (FR-TAQ-02): of a longer poem the first ones, as
+ * the worker would refuse the whole of it. `over` says that some are left out.
+ */
+export function judgedLines(lines: readonly string[]): {
+  readonly lines: readonly PoemLine[];
+  readonly over: boolean;
+} {
+  const all = poemLines(lines);
+  return { lines: all.slice(0, MAX_JUDGED), over: all.length > MAX_JUDGED };
+}
+
 export type Weight = "=" | "-";
 
 /** One syllable cell: its weight in the metre and whether the word left it open. */

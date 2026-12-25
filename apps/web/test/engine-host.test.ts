@@ -177,7 +177,7 @@ describe("engine host", () => {
   });
 
   test.each([
-    ["too many lines", { lines: Array(201).fill("ا") }, /lines 201 is over 200/],
+    ["too many lines", { lines: Array(1001).fill("ا") }, /lines 1001 is over 1000/],
     ["lines that are not strings", { lines: [1, 2] }, /list of strings/],
     ["no lines", {}, /list of strings/],
     ["an unknown profile", { lines: ["ا"], profile: "loose" }, /profile/],

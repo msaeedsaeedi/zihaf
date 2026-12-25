@@ -10,7 +10,7 @@ import { engine, type Status } from "../engine/index.ts";
 import { createQueue } from "../engine/queue.ts";
 import { useStore } from "../store.ts";
 import { messages } from "../i18n/messages.ts";
-import { poemLines } from "./model.ts";
+import { judgedLines } from "./model.ts";
 import { chosenIn, everywhereInput, fixedFor, OWN, ownFeet, validPin, withOwnBahr } from "./own.ts";
 import { keepSame, type Shown } from "./keep.ts";
 import type { Verse } from "./useEditor.ts";
@@ -74,7 +74,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
 
   useEffect(() => {
     if (cat.metres.size === 0) return undefined;
-    const scanned = poemLines(lines).map((l) => ({ ...l, text: l.text.trim() }));
+    const scanned = judgedLines(lines).lines.map((l) => ({ ...l, text: l.text.trim() }));
     if (scanned.length === 0) {
       setShown(() => ({ poem: poemView(null, pin, cat), views: new Map(), problem: null }));
       return undefined;

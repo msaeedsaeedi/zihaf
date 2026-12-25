@@ -104,6 +104,9 @@
     background 0.18s,
     box-shadow 0.18s;
 }
+.overview .miss button {
+  color: var(--ink);
+}
 .overview .at button {
   color: var(--ink);
   background: var(--hover);

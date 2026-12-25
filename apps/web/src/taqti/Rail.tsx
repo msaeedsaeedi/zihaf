@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The poem at a glance (#142): a dash for each misra, longer and red where it
-// is not in the bahr. The dashes and the list that opens beside them are one
-// thing: the dash under the pointer grows, and the list scrolls to its misra
-// and brings it forward. A press goes to the misra. On a phone the dashes lie
-// along the foot of the bar, and a finger drawn along them does the same.
+// is not in the bahr; in a long poem a dash for several, red if one of them is
+// not. The dashes and the list that opens beside them are one thing: the dash
+// under the pointer grows, and the list scrolls to its misra and brings it
+// forward, a miss near the pointer before the misra under it. A press goes to
+// the misra. On a phone the dashes lie along the foot of the bar, and a finger
+// drawn along them does the same.
 import { Popover } from "@base-ui/react/popover";
 import {
   type CSSProperties,
@@ -14,12 +16,16 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { formatNumber } from "../i18n/messages.ts";
 import { usePhone, useTexts } from "../prefs.ts";
 import { byKeyboard } from "../ui/controls.tsx";
+import { aimed, dashes, isMiss } from "./misses.ts";
+import { rowOf } from "./useEditor.ts";
 import { type Kind, Sign } from "./Verdict.tsx";
 
 export interface RailLine {
@@ -56,6 +62,24 @@ export function rowAfter(key: string, at: number, n: number): number | null {
   if (key === "ArrowUp") return Math.max(0, at - 1);
   return key === "Home" ? 0 : key === "End" ? n - 1 : null;
 }
+/** The rail's share of the window's height, its padding above and below, and the page's beside it on a phone, as in the styles. */
+const [TALL, PAD, SIDE] = [0.62, 10, 16];
+/** The room the filter takes beside it on a phone. */
+const FILTER = 56;
+/** Least room for a dash and the gap after it: down the page, and along a phone's bar. */
+const [PITCH, PHONE_PITCH] = [4, 6];
+/** A miss this near to the pointer is what it means, in pixels. */
+const SNAP = 7;
+/** The room for the rail, in pixels. */
+const useRoom = (phone: boolean): number =>
+  useSyncExternalStore(
+    (fn) => {
+      addEventListener("resize", fn);
+      return () => removeEventListener("resize", fn);
+    },
+    () => (phone ? innerWidth - 2 * SIDE - FILTER : Math.floor(innerHeight * TALL) - 2 * PAD),
+    () => 400,
+  );
 /** How much a dash grows, by its distance from the one pointed at. */
 const NEAR = [1, 0.55, 0.2];
 /** A finger that moves less than this has pressed, not drawn. */
@@ -63,13 +87,21 @@ const DRAWN = 8;
 
 /** Drawn again only for new props: not at every key (#144). */
 export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) {
-  const { t, lang } = useTexts();
+  const { t } = useTexts();
   const phone = usePhone();
   const [open, setOpen] = useState(false);
   /** The misra pointed at, and the one the page is at. */
   const [at, setAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const centre = Math.min(at ?? now, lines.length - 1);
+  const room = useRoom(phone);
+  const kinds = useMemo(() => lines.map((l) => l.kind), [lines]);
+  const marks = useMemo(
+    () => dashes(kinds, room / (phone ? PHONE_PITCH : PITCH)),
+    [kinds, room, phone],
+  );
+  const markOf = (i: number): number => marks.findIndex((d) => i >= d.from && i < d.to);
+  const [atMark, nowMark] = [at === null ? null : markOf(centre), markOf(now)];
   const list = useRef<HTMLOListElement>(null);
   const finger = useRef<{ x: number; drawn: boolean } | null>(null);
   const pointer = useRef("mouse");
@@ -91,7 +123,7 @@ export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) 
       if (scrollY + innerHeight > document.documentElement.scrollHeight - 8)
         return setNow(lines.length - 1);
       const middles = lines.map((l) => {
-        const r = fields.current.get(l.id)?.closest("li")?.getBoundingClientRect();
+        const r = rowOf(fields.current.get(l.id))?.getBoundingClientRect();
         return r ? r.top + r.height / 2 : Infinity;
       });
       // The middle of what the bar and the keyboard leave, where a misra is taken to.
@@ -126,10 +158,10 @@ export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) 
     const el = row(i)?.parentElement;
     if (!box || !el) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.scrollTo({
-      top: el.offsetTop - (box.clientHeight - el.offsetHeight) / 2,
-      behavior: smooth && !calm ? "smooth" : "auto",
-    });
+    const top = el.offsetTop - (box.clientHeight - el.offsetHeight) / 2;
+    // A long way would still be scrolling when the pointer is elsewhere.
+    const near = Math.abs(top - box.scrollTop) < box.clientHeight;
+    box.scrollTo({ top, behavior: smooth && near && !calm ? "smooth" : "instant" });
   };
   const point = (i: number): void => {
     if (i < 0 || i === at) return;
@@ -148,16 +180,15 @@ export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) 
   }, [shown]);
 
   const dashAt = (e: PointerEvent<HTMLElement>): number => {
-    const dashes = [...e.currentTarget.querySelectorAll("i")].map((d) => d.getBoundingClientRect());
-    return phone
-      ? nearest(
-          dashes.map((r) => r.left + r.width / 2),
-          e.clientX,
-        )
-      : nearest(
-          dashes.map((r) => r.top + r.height / 2),
-          e.clientY,
-        );
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    if (!phone) {
+      const long = r.height - 2 * PAD;
+      return aimed((e.clientY - r.top - PAD) / long, kinds, (SNAP * kinds.length) / long);
+    }
+    // Along the bar, the way the page reads.
+    const far = getComputedStyle(el).direction === "rtl" ? r.right - e.clientX : e.clientX - r.left;
+    return aimed(far / r.width, kinds, (SNAP * kinds.length) / r.width);
   };
   const go = (i: number, focus: boolean): void => {
     const line = lines[i];
@@ -165,6 +196,13 @@ export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) 
     gone.current = true;
     acts.current.onGo(line.id, focus);
   };
+  // The same for every row and render, so a row is drawn again only when it changes.
+  const aim = useCallback((i: number): void => setAt(i), []);
+  const latest = useRef(go);
+  useLayoutEffect(() => {
+    latest.current = go;
+  });
+  const pick = useCallback((i: number): void => latest.current(i, pointer.current === "mouse"), []);
   const change = (next: boolean): void => {
     setOpen(next);
     if (next) gone.current = false;
@@ -227,12 +265,15 @@ export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) 
           if (!drawn) go(centre, true);
         }}
       >
-        {lines.map((l, i) => (
+        {marks.map((d, k) => (
           <i
-            key={l.id}
-            className={`${l.kind}${i === now ? " now" : ""}`}
+            key={d.from}
+            className={`${d.kind}${d.to - d.from > 1 ? " many" : ""}${k === nowMark ? " now" : ""}`}
             style={
-              { "--near": at === null ? 0 : (NEAR[Math.abs(i - centre)] ?? 0) } as CSSProperties
+              {
+                "--near": atMark === null ? 0 : (NEAR[Math.abs(k - atMark)] ?? 0),
+                "--missing": d.missing,
+              } as CSSProperties
             }
           />
         ))}
@@ -253,31 +294,56 @@ export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) 
             {/* The keys move between its buttons, as in a toolbar. */}
             <ol ref={place} onKeyDown={onKeyDown}>
               {lines.map((l, i) => (
-                <li
+                <Row
                   key={l.id}
-                  className={i === centre ? "at" : undefined}
-                  style={{ "--off": Math.min(4, Math.abs(i - centre)) } as CSSProperties}
-                >
-                  <Popover.Close
-                    tabIndex={i === centre ? 0 : -1}
-                    aria-current={i === now ? "location" : undefined}
-                    onPointerMove={(e) => {
-                      if (e.pointerType === "mouse" && i !== at) setAt(i);
-                    }}
-                    onClick={() => go(i, pointer.current === "mouse")}
-                  >
-                    <Sign kind={l.kind} />
-                    <span className="num">{formatNumber(l.n, lang)}</span>
-                    <span className="words" lang="ur" dir="rtl">
-                      {acts.current.textOf(l.id)}
-                    </span>
-                  </Popover.Close>
-                </li>
+                  line={l}
+                  text={acts.current.textOf(l.id)}
+                  i={i}
+                  off={Math.min(4, Math.abs(i - centre))}
+                  now={i === now}
+                  onAim={aim}
+                  onPick={pick}
+                />
               ))}
             </ol>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  );
+});
+
+interface RowProps {
+  readonly line: RailLine;
+  readonly text: string;
+  readonly i: number;
+  /** How far it is from the misra pointed at, 4 at most. */
+  readonly off: number;
+  /** The misra the page is at. */
+  readonly now: boolean;
+  readonly onAim: (i: number) => void;
+  readonly onPick: (i: number) => void;
+}
+/** A misra of the list: a thousand of them are not drawn again as the pointer moves. */
+const Row = memo(function Row({ line, text, i, off, now, onAim, onPick }: RowProps) {
+  const { lang } = useTexts();
+  const className = `${off === 0 ? "at" : ""}${isMiss(line.kind) ? " miss" : ""}`.trim();
+  return (
+    <li className={className || undefined} style={{ "--off": off } as CSSProperties}>
+      <Popover.Close
+        tabIndex={off === 0 ? 0 : -1}
+        aria-current={now ? "location" : undefined}
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse" && off !== 0) onAim(i);
+        }}
+        onClick={() => onPick(i)}
+      >
+        <Sign kind={line.kind} />
+        <span className="num">{formatNumber(line.n, lang)}</span>
+        <span className="words" lang="ur" dir="rtl">
+          {text}
+        </span>
+      </Popover.Close>
+    </li>
   );
 });
