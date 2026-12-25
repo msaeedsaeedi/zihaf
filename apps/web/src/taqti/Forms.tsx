@@ -16,10 +16,12 @@ interface RowsProps {
   readonly id: string;
   /** Lists that metre too, first. */
   readonly withOwn?: boolean;
+  /** What only some of the forms allow, by metre. */
+  readonly noted?: (id: string) => readonly string[];
   readonly onForm: (id: string) => void;
 }
 /** The forms of a metre's family, foot under foot. */
-export function FormRows({ cat, id, withOwn = false, onForm }: RowsProps) {
+export function FormRows({ cat, id, withOwn = false, noted, onForm }: RowsProps) {
   const { lang } = useTexts();
   const own = { id, differs: [] as readonly boolean[] };
   return (
@@ -44,6 +46,9 @@ export function FormRows({ cat, id, withOwn = false, onForm }: RowsProps) {
                   <Digits pattern={f.pattern} />
                 </span>
               ))}
+              {noted?.(x.id).map((note) => (
+                <small key={note}>{note}</small>
+              ))}
             </button>
           </li>
         );
@@ -65,15 +70,28 @@ interface Props {
 /** The list that opens from the number of forms (ADR-047). */
 export function Forms({ cat, id, onPin }: Props) {
   const { t } = useTexts();
-  const variants = cat.metres.get(id)?.variants ?? [];
+  const variantsOf = (x: string) => cat.metres.get(x)?.variants ?? [];
+  // What every form allows is said once under them, the rest at its own form.
+  const others = familyOf(cat, id);
+  const shared = variantsOf(id).filter((v) => others.every((x) => variantsOf(x).includes(v)));
   return (
     <section className="forms">
       <h3>{t(formsTitle(cat, id))}</h3>
-      <FormRows cat={cat} id={id} withOwn onForm={onPin} />
-      {variants.length > 0 && (
+      <FormRows
+        cat={cat}
+        id={id}
+        withOwn
+        noted={(x) =>
+          variantsOf(x)
+            .filter((v) => !shared.includes(v))
+            .map((v) => t(`variant.${v}`))
+        }
+        onForm={onPin}
+      />
+      {shared.length > 0 && (
         <dl>
           <dt>{t("metre.variants")}</dt>
-          {variants.map((v) => (
+          {shared.map((v) => (
             <dd key={v}>{t(`variant.${v}`)}</dd>
           ))}
         </dl>

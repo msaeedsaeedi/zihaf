@@ -57,10 +57,16 @@ describe("#271: the list of forms", () => {
     expect(list("rajaz-musamman-matvi")).not.toContain(mix);
     expect(list("rajaz-musamman-matvi")).toContain("قریب کی صورتیں");
   });
-  test("the extra short is told where the metre allows it", () => {
+  test("the extra short is told once if every form allows it, else at the forms that do", () => {
     const end = "آخر میں ایک زائد ہجائے کوتاہ";
     const middle = "وقفے سے پہلے ایک زائد ہجائے کوتاہ";
-    expect([list(KHAFIF).includes(end), list(KHAFIF).includes(middle)]).toEqual([true, false]);
-    expect(list("rajaz-musamman-matvi-makhbun")).toContain(middle);
+    expect([count(list(KHAFIF), end), count(list(KHAFIF), middle)]).toEqual([1, 0]);
+    // Of the three orders of رجز مطوی, the two with a caesura allow it there.
+    for (const id of ["rajaz-musamman-matvi", "rajaz-musamman-matvi-makhbun"]) {
+      const rows = list(id).split("<li>").slice(1);
+      const at = rows.map((row) => row.split("</li>")[0]?.includes(middle));
+      expect([rows.length, count(list(id), end), count(list(id), middle)]).toEqual([3, 1, 2]);
+      expect(at[0]).toBe(id !== "rajaz-musamman-matvi");
+    }
   });
 });

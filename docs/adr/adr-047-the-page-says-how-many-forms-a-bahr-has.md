@@ -8,8 +8,8 @@ status: accepted
 
 **Decision.** The maintainer decided, on 25 December 2026:
 
-- The number of forms stands once, beside the words that say where the bahr comes from, over its name. A bahr with one form, or of the user's own, has none.
-- A press on it lists the forms whole, the one the bahr is named by first, with the feet that differ tinted and the extra short syllable the metre allows. The list says that one poem may mix them only where a published source is recorded (C-08).
+- The number of forms stands once, beside the words that say where the bahr comes from, over its name. On a phone too narrow for both, the number stands alone and only a screen reader has the words. A bahr with one form, or of the user's own, has none.
+- A press on it lists the forms whole, the one the bahr is named by first, with the feet that differ tinted and the extra short syllable, said at a form where not all allow it. The list says that one poem may mix them only where a published source is recorded (C-08).
 - A press on a form in the list keeps the bahr in that form. The other forms stay allowed.
 - The bahr row stays on the form the bahr is named by. It does not change form as the misra is written, and has no marks.
 
