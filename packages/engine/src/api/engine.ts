@@ -523,15 +523,18 @@ export function createEngine(
   /** The metre every line is held to, or null. */
   const pinOf = (c: EngineConfig): CatalogueMetre | null =>
     c.ownFeet ? ownMetre(c.ownFeet) : (byMetreId.get(pinned(c) ?? "") ?? null);
-  // A pin selects its metre alone, whatever the groups (R-RNK-060, FR-ISL-04).
-  const only = (c: EngineConfig): CatalogueArtefact => ({
-    ...artefact,
-    metres: c.ownFeet
-      ? [ownMetre(c.ownFeet)]
-      : artefact.metres.filter((m) =>
-          c.metre === null ? c.metreGroups.includes(m.group) : m.id === pinned(c),
-        ),
-  });
+  // A pin selects its metre's family, whatever the groups, since the lines of one
+  // poem may be in any form of its metre; legacy knows only the metre itself
+  // (R-RNK-060, FR-ISL-04).
+  const only = (c: EngineConfig): CatalogueArtefact => {
+    if (c.ownFeet) return { ...artefact, metres: [ownMetre(c.ownFeet)] };
+    const pin = pinOf(c);
+    const held = (m: CatalogueMetre): boolean => {
+      if (c.metre === null) return c.metreGroups.includes(m.group);
+      return c.profile === "parity" ? m.id === pin?.id : m.family === pin?.family;
+    };
+    return { ...artefact, metres: artefact.metres.filter(held) };
+  };
   const selection = (c: EngineConfig): string => c.metre ?? c.metreGroups.join();
   const parityCat = (c: EngineConfig): ParityCatalogue => {
     const k = selection(c);

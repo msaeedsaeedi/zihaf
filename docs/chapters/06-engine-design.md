@@ -276,7 +276,7 @@ The parity profile has no islah: legacy's unit-cost Levenshtein and thresholds (
 
 1. For each metre family (the rubai metres are one), count the checked lines that fit it, and add up their costs.
 2. The dominant metre is the family that the most lines fit, then the one with the lowest total cost. It must fit at least two lines and more than half of them, and two lines alone must not be strained to fit it. Its margin over the runner-up is reported as clear or close (R-POEM-010, ADR-034).
-3. Lines that do not match it are diagnosed against it alone. "Nearest metres: A, B, C" becomes "line 7, word 3: one short syllable too many" (FR-ISL-04).
+3. Lines that do not match it are diagnosed against its family alone. "Nearest metres: A, B, C" becomes "line 7, word 3: one short syllable too many" (FR-ISL-04).
 4. If four lines or more are outside every one metre, test for free verse: lines of one foot, each any number of times (R-POEM-030, ADR-035). It must fit four more lines than it misses, and four more than any one metre fits.
 5. With the metre chosen, each flexible syllable is settled by its column: long if the other lines have long there, short if short. A two-line poem may stay ambiguous; eight lines are usually enough [@R1]. Confidence says so.
 

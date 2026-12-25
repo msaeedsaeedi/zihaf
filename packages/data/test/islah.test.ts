@@ -64,22 +64,26 @@ describe("R-ISL-010: the nearest metres", () => {
     expect(fits).toBeGreaterThan(50);
   });
 
-  // The cascade stops early; pinning each metre in turn does not.
-  test("the list is the cheapest of all metres, each diagnosed alone", () => {
+  // The cascade stops early; pinning each family in turn (R-RNK-060) does not.
+  test("the list is the cheapest of all metres, each family diagnosed alone", () => {
     // Equal costs go in the matcher's search order (R-MTR-050), not the catalogue's.
     const ids = engine.traceImproved("دل")?.catalogue.metres.map((m) => m.id) ?? [];
     expect(ids.length).toBe(engine.metres().length);
+    const family = new Map(metres.map((m) => [m.id, m.family]));
+    const leads = ids.filter(
+      (id, i) => ids.findIndex((x) => family.get(x) === family.get(id)) === i,
+    );
     let tied = 0;
     for (const l of generated.slice(0, 6)) {
-      const all = ids
+      const all = leads
         .flatMap((id) => engine.islah([l.text], 0, { metre: id }).candidates)
-        .map((c, i) => ({ id: c.metreId, cost: c.cost, i }))
+        .map((c) => ({ id: c.metreId, cost: c.cost, i: ids.indexOf(c.metreId) }))
         .sort((a, b) => a.cost - b.cost || a.i - b.i);
       if (all[9] !== undefined && all[9].cost === all[10]?.cost) tied++;
       const got = engine.islah([l.text], 0).candidates;
       expect(got.map((c) => c.metreId)).toEqual(all.slice(0, 10).map((c) => c.id));
       for (const c of got)
-        expect(engine.islah([l.text], 0, { metre: c.metreId }).candidates).toEqual([c]);
+        expect(engine.islah([l.text], 0, { metre: c.metreId }).candidates).toContainEqual(c);
     }
     // A tie for the last place is where stopping early could go wrong.
     expect(tied).toBeGreaterThan(0);
@@ -121,10 +125,12 @@ describe("R-ISL-010: the nearest metres", () => {
 describe("R-ISL-020: the metre a line is held to", () => {
   const l = generated[0];
   if (!l) throw new Error("nothing generated");
-  test("a pin is the only candidate and is not hedged; without one the result is", () => {
+  test("with a pin only its forms are candidates and nothing is hedged; without one it is", () => {
     const pinned = OPERATIONS.islah.run(engine, { lines: [l.text], metre: l.metre });
     expect([pinned.poemMetre, pinned.hedged]).toEqual([l.metre, false]);
-    expect(pinned.candidates.map((c) => c.metreId)).toEqual([l.metre]);
+    const familyOf = (id: string) => metres.find((m) => m.id === id)?.family;
+    expect(pinned.candidates.map((c) => c.metreId)).toContain(l.metre);
+    for (const c of pinned.candidates) expect(familyOf(c.metreId)).toBe(familyOf(l.metre));
     const free = OPERATIONS.islah.run(engine, { lines: [l.text] });
     expect([free.poemMetre, free.hedged]).toEqual([null, true]);
     expect(free.candidates.length).toBeGreaterThan(1);
@@ -147,7 +153,7 @@ describe("FR-ISL-02: the line as a fix reads it", () => {
     for (const l of generated) {
       const r = engine.islah([l.text], 0, { metre: l.metre });
       const c = r.candidates[0];
-      const m = metres.find((x) => x.id === l.metre);
+      const m = metres.find((x) => x.id === c?.metreId);
       if (!c || !m) throw new Error(`no fix: ${l.id}`);
       expect(c.path.length).toBe(r.line.words.length);
       expect(c.spans.length).toBe(r.line.words.length);

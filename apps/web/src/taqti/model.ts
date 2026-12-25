@@ -395,8 +395,7 @@ export function remember<T extends Doc>(
 export type Notation = "marks" | "digits";
 
 /** A weight as the notation switch shows it (§8): `=`/`-` or 2/1. */
-export function showWeight(w: Weight | null, notation: Notation): string {
-  if (w === null) return notation === "marks" ? "x" : "·";
+export function showWeight(w: Weight, notation: Notation): string {
   if (notation === "digits") return w === "=" ? "2" : "1";
   return w;
 }

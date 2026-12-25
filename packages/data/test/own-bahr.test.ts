@@ -51,9 +51,12 @@ describe("R-RNK-061: a bahr the user gives, as feet", () => {
         if (i % 25 !== 0 && !free[i]?.has(m.id)) continue;
         const pinned = engine.scanLine(line, { metre: m.id });
         const own = engine.scanLine(line, { ownFeet: m.feet });
-        expect(own.level).toBe(pinned.level);
-        const of = (r: typeof own): unknown =>
-          r.matches.map(({ variant, path, weights, spans, feet, impliedIzafat }) => ({
+        // The pin takes the metre's other forms too (R-RNK-060); own feet are one form.
+        const twin = pinned.matches.filter((x) => x.metreId === m.id);
+        const level = pinned.level === "fits" && twin.length === 0 ? "noFit" : pinned.level;
+        expect(own.level).toBe(level);
+        const of = (r: typeof own.matches): unknown =>
+          r.map(({ variant, path, weights, spans, feet, impliedIzafat }) => ({
             variant,
             path,
             weights,
@@ -61,7 +64,7 @@ describe("R-RNK-061: a bahr the user gives, as feet", () => {
             feet,
             impliedIzafat,
           }));
-        expect(of(own)).toEqual(of(pinned));
+        expect(of(own.matches)).toEqual(of(twin));
         for (const x of own.matches) expect([x.metreId, x.family]).toEqual(["own", "own"]);
         if (own.matches.length > 0) fits++;
         else not++;

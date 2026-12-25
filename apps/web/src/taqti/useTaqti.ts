@@ -5,7 +5,7 @@
 // is typed, only its finished words are looked up.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LineResult } from "@zihaf/engine";
-import { aliases, families, feet, names } from "virtual:zihaf-metre-feet";
+import { aliases, families, feet, mixing, names, salim } from "virtual:zihaf-metre-feet";
 import { engine, type Status } from "../engine/index.ts";
 import { createQueue } from "../engine/queue.ts";
 import { useStore } from "../store.ts";
@@ -50,6 +50,8 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
       names,
       families,
       aliases,
+      salim,
+      mixing,
     }),
     [status],
   );

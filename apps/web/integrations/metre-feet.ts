@@ -17,6 +17,10 @@ export interface MetreModule {
   readonly families: readonly (readonly string[])[];
   /** Other names, of the metres that have them. */
   readonly aliases: Readonly<Record<string, readonly string[]>>;
+  /** The basic forms: no zihaf changes them. */
+  readonly salim: readonly string[];
+  /** The metres of families whose forms a published rule lets one poem mix. */
+  readonly mixing: readonly string[];
 }
 
 export function metreModule(metres: readonly MetreDetails[]): MetreModule {
@@ -31,6 +35,10 @@ export function metreModule(metres: readonly MetreDetails[]): MetreModule {
     aliases: Object.fromEntries(
       metres.filter((m) => m.aliases.length > 0).map((m) => [m.id, m.aliases]),
     ),
+    salim: metres.filter((m) => m.salim).map((m) => m.id),
+    mixing: metres
+      .filter((m, _, all) => m.mixes && all.some((o) => o !== m && o.family === m.family))
+      .map((m) => m.id),
   };
 }
 

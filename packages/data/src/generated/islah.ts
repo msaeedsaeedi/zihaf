@@ -194,8 +194,9 @@ export function breakVerse(
   for (const l of lines) {
     const m = byId.get(l.metre);
     const r = engine.scanLine(l.text, { profile: "improved", metre: l.metre });
-    const match = r.matches[0];
-    if (!m || r.level !== "fits" || !match?.weights || !match.spans) continue;
+    // A pin takes the metre's other forms too (R-RNK-060); the label is one of them.
+    const match = r.matches.find((x) => x.metreId === l.metre);
+    if (!m || !match?.weights || !match.spans) continue;
     const { weights, spans } = match;
     const words = r.words.map((w, i): Word => ({
       text: w.surface,
@@ -297,7 +298,7 @@ export function islahReport(
   return [
     "## Islah (BM-ACC-05)",
     "",
-    "The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre, as when the user pins it; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given. The guesser weighs words the lexicon lacks (R-G2P-001), as on the site; the rest of this section is without it.",
+    "The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre's family, as when the user pins it (R-RNK-060), so a break that moves a line to another form of it is not seen; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given. The guesser weighs words the lexicon lacks (R-G2P-001), as on the site; the rest of this section is without it.",
     "",
     "| Lines | Count | Word first | Word named | Words named | Metre first | Metre in top 3 | Metre in top 3, lines that fit no metre |",
     "|---|--:|--:|--:|--:|--:|--:|--:|",

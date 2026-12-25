@@ -43,6 +43,10 @@ export interface Catalogue {
   readonly families: readonly (readonly string[])[];
   /** Other names, of the metres that have them. */
   readonly aliases: Readonly<Record<string, readonly string[]>>;
+  /** The basic forms: no zihaf changes them. */
+  readonly salim: readonly string[];
+  /** The metres of families whose forms a published rule lets one poem mix. */
+  readonly mixing: readonly string[];
 }
 
 export interface FootName {
@@ -156,7 +160,7 @@ export interface PoemView {
   readonly free: FootName | null;
   /** Where the bahr comes from: the user, the poem, or a first misra or two. */
   readonly basis: "pin" | "poem" | "line" | null;
-  /** The family a line may be in to be in the bahr; null with a pin, which is exact. */
+  /** The family a line may be in to be in the bahr. */
   readonly family: string | null;
   /** Another bahr fits nearly as well. */
   readonly close: boolean;
@@ -177,7 +181,7 @@ export function poemView(poem: PoemResult | null, pin: string | null, cat: Catal
     metreId,
     free: poem?.free && pin === null ? { ur: poem.free.nameUr, en: poem.free.nameEn } : null,
     basis: pin !== null ? "pin" : poem?.dominant ? "poem" : first ? "line" : null,
-    family: pin !== null ? null : (poem?.dominant?.family ?? first?.family ?? null),
+    family: poem?.dominant?.family ?? first?.family ?? null,
     close: pin === null && poem?.dominant?.margin === "close",
     near: [
       ...new Set(poem?.lines.flatMap((l) => l.matches.slice(0, 2).map((m) => m.metreId)) ?? []),
