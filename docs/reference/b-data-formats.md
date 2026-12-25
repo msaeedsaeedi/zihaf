@@ -29,6 +29,8 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 
 : Example rows (abbreviated; IDs illustrative).
 
+**Superseded rows.** `data/lexicon/superseded.tsv` (UTF-8 TSV, header `id`, `by`, `source`) lists the 2015 rows that a published source contradicts (ADR-049). `id` is the row; `by` the `n:` row that gives the source's reading, or empty where the row has no right form; `source` the page. The parity profile reads such a row as legacy does; the improved profile leaves it out. The artefact marks its readings in bit 26 of the info word (format 4).
+
 ## Lint rules
 
 | Rule | Check | Level |
@@ -46,6 +48,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-10 | No placeholder values (`NF`, `?`, `TODO`) in shipped columns. | error |
 | L-11 | Row in the file of its initial letter; rows sorted. | error |
 | L-12 | A reading's weight, computed by the port of legacy `assignCode` from the row as it is now, differs from the weight the legacy oracle gave it in the pinned dump (`data/lexicon/migration/legacy-weights.tsv`, one line per reading and lookup context). | warning |
+| L-13 | `superseded.tsv` has its header and three cells a line; each `id` is a row and not an `n:` row, listed once; `by` is empty or an `n:` row of the same key; `source` is set (ADR-049). | error |
 | **Catalogue** |  |  |
 | L-20 | Patterns use only `-`{.wt} `=`{.wt} `/`{.wt} `+`{.wt}; `(=)` only in Hindi and zamzama metres and feet. | error |
 | L-21 | Feet exist, belong to the metre's group, and joined with the caesuras equal the pattern. | error |

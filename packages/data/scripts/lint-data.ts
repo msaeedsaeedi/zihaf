@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Data lint for CI (WP-DAT-02, WP-DAT-03, WP-DAT-05, WP-ENG-03; FR-LEX-02):
-// the lexicon (L-01–L-12), the metre catalogue (L-20–L-27, R-MTR-040) and the
+// the lexicon (L-01–L-13), the metre catalogue (L-20–L-27, R-MTR-040) and the
 // corpora (L-30–L-37). Exits non-zero on any error; L-12 only warns.
 //
 //   bun run --cwd packages/data lint:data                    check
@@ -26,6 +26,7 @@ import {
   lintLexicon,
   readBaseline,
   readLegacyWeights,
+  SUPERSEDED_FILE,
 } from "../src/lexicon/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
@@ -37,7 +38,7 @@ const WEIGHTS = join(LEX, "migration", "legacy-weights.tsv");
 
 const files: LexFile[] = [];
 for (const name of (await readdir(LEX))
-  .filter((f) => f.endsWith(".tsv") && f !== "lint-baseline.tsv")
+  .filter((f) => f.endsWith(".tsv") && f !== "lint-baseline.tsv" && f !== SUPERSEDED_FILE)
   .sort())
   files.push({ name, bytes: new Uint8Array(await Bun.file(join(LEX, name)).arrayBuffer()) });
 
@@ -50,6 +51,10 @@ const lex = lintLexicon(
   files,
   readBaseline(await Bun.file(BASELINE).text()),
   readLegacyWeights(await Bun.file(WEIGHTS).text()),
+  // A missing table is an empty one, as readLexicon reads it (ADR-049).
+  (await Bun.file(join(LEX, SUPERSEDED_FILE)).exists())
+    ? await Bun.file(join(LEX, SUPERSEDED_FILE)).text()
+    : undefined,
 );
 // Decoded strictly and with any byte-order mark kept, for the readers to reject.
 const text = async (path: string): Promise<string> =>

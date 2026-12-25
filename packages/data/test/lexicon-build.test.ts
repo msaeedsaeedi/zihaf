@@ -232,6 +232,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
           sense: r.sense,
           viaParent: r.viaParent,
           shadowed: r.shadowed,
+          parityOnly: r.parityOnly,
           syllables: r.syllables === null ? null : [...r.syllables],
         })),
       );
@@ -263,9 +264,10 @@ describe("WP-ENG-02: automaton and artefact", () => {
     };
     expect(() => openLexicon(b.subarray(0, 16))).toThrow("truncated header");
     expect(() => openLexicon(edit((c) => (c[0] = 0)))).toThrow("not a lexicon");
-    expect(() => openLexicon(edit((c) => (c[4] = 4)))).toThrow("format 4");
-    // Format 2 had no syllables (R-WGT-090).
-    expect(() => openLexicon(edit((c) => (c[4] = 2)))).toThrow("format 2, expected 3");
+    expect(() => openLexicon(edit((c) => (c[4] = 5)))).toThrow("format 5");
+    // Format 2 had no syllables (R-WGT-090); format 3 no parity-only rows (ADR-049).
+    expect(() => openLexicon(edit((c) => (c[4] = 2)))).toThrow("format 2, expected 4");
+    expect(() => openLexicon(edit((c) => (c[4] = 3)))).toThrow("format 3, expected 4");
     expect(() => openLexicon(b.subarray(0, b.length - 4))).toThrow("expected");
     const longer = new Uint8Array(b.length + 4);
     longer.set(b);
@@ -328,6 +330,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
       ["record 0 weight", put(l.records, 0, 1 | (3 << 4))],
       ["record 0 id", put(l.records, 1, (6 << 29) >>> 0)],
       ["record 0 info", put(l.records, 2, 7 << 16)],
+      // Bits 27–31 are reserved; bit 26 is parity-only (ADR-049).
+      ["record 0 info", put(l.records, 2, get(b, l.records, 2) | (1 << 27))],
       ["record 0 language set", put(l.records, 2, 0xffff)],
       // R-WGT-090: a record that says it has no syllables after all.
       ["syllable count", put(l.records, split, get(b, l.records, split) & ~SPLIT_FLAG)],
@@ -336,6 +340,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
     ];
     for (const [what, x] of cases)
       expect(() => openLexicon(x)).toThrow(`corrupt artefact (${what})`);
+    const marked = openLexicon(put(l.records, 2, get(b, l.records, 2) | (1 << 26)));
+    expect(marked.readings(marked.keyList()[0] ?? "")[0]?.parityOnly).toBe(true);
   });
 
   test("WP-ENG-02 INT-01: after any one byte changes, opening throws or lookups end", () => {
@@ -401,6 +407,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
                   sense: 0,
                   viaParent: false,
                   shadowed: false,
+                  parityOnly: false,
                   syllables: null,
                 },
               ],
