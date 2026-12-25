@@ -72,6 +72,13 @@ export interface GoldenContext {
   readonly heldOut: ReadonlySet<string>;
   /** Ghalib's development lines, as `lineKey`s; a held-out one is caught by `heldOut`. */
   readonly ghalib: ReadonlySet<string>;
+  /** The rule IDs of `docs/prosody/rules.md`; without it, `rules` is checked for its form only. */
+  readonly ruleIds?: ReadonlySet<string>;
+}
+
+/** The rule IDs a rule specification defines, one per `#### R-…` heading. */
+export function ruleIdsOf(spec: string): Set<string> {
+  return new Set([...spec.matchAll(/^#### (R-[A-Z0-9]+-\d{3}) /gmu)].map((m) => m[1] ?? ""));
 }
 
 /** What is wrong with the rows, each finding after its row's ID; empty when nothing is. */
@@ -143,8 +150,12 @@ export function checkGolden(rows: readonly GoldenLine[], context: GoldenContext)
     for (const w of wrong) err(`weight ${w}`);
     if (wrong.length > 0) continue;
     if (given.includes("?") && r.note === "") err("an open word needs a note");
-    for (const id of r.rules === "" ? [] : r.rules.split(";"))
+    const ids = r.rules === "" ? [] : r.rules.split(";");
+    for (const id of ids)
       if (!/^R-[A-Z0-9]+-\d{3}$/u.test(id)) err(`rule ${id} is not a rule ID`);
+      else if (context.ruleIds !== undefined && !context.ruleIds.has(id))
+        err(`rule ${id} is not in the rule specification`);
+    if (new Set(ids).size < ids.length) err("a rule is listed twice");
     const line = patterns.join("");
     if (!new RegExp(`^${given.join("").replaceAll("?", "[=-]+")}$`, "u").test(line))
       err(`the weights ${given.join("")} are not those of the feet ${line}`);

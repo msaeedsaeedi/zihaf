@@ -14,6 +14,7 @@ import {
   lineKey,
   readGolden,
   readTable,
+  ruleIdsOf,
 } from "../src/corpus/index.ts";
 
 const CAT = join(import.meta.dir, "..", "..", "..", "data", "catalogue");
@@ -74,6 +75,19 @@ describe("golden lines (#116)", () => {
   test("a word without a weight, or a weight without a word", () => {
     expect(check({ weights: "-=-= - -== - = -=- -==" })).toEqual(["g:1a: 8 words, 7 weights"]);
     expect(check({ weights: "-=-= - -== - = -=- - = =" })).toEqual(["g:1a: 8 words, 9 weights"]);
+  });
+
+  test("rules must be in the rule specification, each once", () => {
+    const spec = "#### R-WGT-050 Noon ghunna adds no weight\n\n#### R-CRW-010 Izafat\n";
+    const ruleIds = ruleIdsOf(spec);
+    expect([...ruleIds]).toEqual(["R-WGT-050", "R-CRW-010"]);
+    const withSpec = (rules: string): string[] =>
+      checkGolden(readGolden(file({ rules }), "golden.tsv"), { ...context, ruleIds });
+    expect(withSpec("R-WGT-050;R-CRW-010")).toEqual([]);
+    expect(withSpec("R-ZZZ-999")).toEqual([
+      "g:1a: rule R-ZZZ-999 is not in the rule specification",
+    ]);
+    expect(withSpec("R-WGT-050;R-WGT-050")).toEqual(["g:1a: a rule is listed twice"]);
   });
 
   test("rules are rule IDs joined by ;, or none", () => {

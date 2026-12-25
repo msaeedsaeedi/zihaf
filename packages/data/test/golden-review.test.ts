@@ -15,6 +15,7 @@ import {
   readReview,
   readTable,
   REVIEW_HEADER,
+  ruleIdsOf,
   writeGolden,
 } from "../src/corpus/index.ts";
 
@@ -72,6 +73,16 @@ describe("golden review sheet (#116, ADR-040)", () => {
     expect(() => imported({ verdict: "yes" })).toThrow("no verdict");
   });
 
+  test("a sheet with no row marked ok imports nothing and says so", () => {
+    expect(() => imported({ verdict: "drop" })).toThrow("nothing to import");
+  });
+
+  test("an ok row with an empty required cell is refused, so the lint never meets it", () => {
+    expect(() => imported({ book: "" })).toThrow("empty book");
+    expect(() => imported({ poet: "" })).toThrow("empty poet");
+    expect(() => imported({ page: "" })).toThrow("empty page");
+  });
+
   test("nobody named as the checker: refused", () => {
     expect(() => importReview(readReview(sheet({}), "s"), " ")).toThrow("who checked");
   });
@@ -91,6 +102,20 @@ describe("golden review sheet (#116, ADR-040)", () => {
       "g:1a: Ghalib is not taken from a book",
     ]);
     expect(checkGolden(imported({ weights: "-=-= - -== = = -=- - ==" }), context)).toHaveLength(1);
+  });
+
+  test("the import script reads a relative sheet path from the repository root and writes nothing for an unmarked sheet", () => {
+    const sheetPath = join(CAT, "..", "corpus", "review", "golden-v0.tsv");
+    if (!existsSync(sheetPath)) return;
+    const pkg = join(import.meta.dir, "..");
+    const run = Bun.spawnSync(
+      ["bun", "scripts/import-golden.ts", "data/corpus/review/golden-v0.tsv", "--checked", WHO],
+      { cwd: pkg, stderr: "pipe", stdout: "pipe" },
+    );
+    expect(run.exitCode).not.toBe(0);
+    // It found the sheet (no ENOENT) and refused it for its missing verdicts.
+    expect(run.stderr.toString()).toContain("have no verdict ok or drop");
+    expect(existsSync(join(CAT, "..", "corpus", "golden.tsv"))).toBe(false);
   });
 
   test("the committed sheet's copies agree with the catalogue and the corpora, before any verdict", () => {
@@ -116,6 +141,9 @@ describe("golden review sheet (#116, ADR-040)", () => {
             `${r.poem}:${r.n}`,
             { poet: r.poet, text: r.text },
           ]),
+        ),
+        ruleIds: ruleIdsOf(
+          readFileSync(join(CAT, "..", "..", "docs", "prosody", "rules.md"), "utf8"),
         ),
         // The held-out list is the data lint's to read (L-37, §7), not a test's.
         ghalib: new Set(

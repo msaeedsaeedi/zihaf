@@ -4,7 +4,7 @@
 // against the page photo. A row becomes a golden line only with the
 // maintainer's verdict `ok`; the sheet is read here and never by the engine.
 
-import { GOLDEN_HEADER, type GoldenLine } from "./golden.ts";
+import { GOLDEN_HEADER, type GoldenLine, readGolden } from "./golden.ts";
 
 /** The golden columns but `checked`, then the page photo, the two copies' differences and the verdict. */
 export const REVIEW_HEADER = [
@@ -35,7 +35,9 @@ export function readReview(text: string, name: string): ReviewRow[] {
 /**
  * The golden lines a checked sheet gives: every row marked `ok`, with `checked`
  * set to who checked it and when. Refuses the whole sheet while any row is
- * unmarked or marked otherwise, so a half-checked sheet is never imported.
+ * unmarked or marked otherwise, so a half-checked sheet is never imported; also
+ * a sheet with no row marked ok, and one whose ok rows a golden table would
+ * not read back (an empty required cell), so nothing the lint refuses is written.
  */
 export function importReview(rows: readonly ReviewRow[], checked: string): GoldenLine[] {
   if (checked.trim() === "") throw new Error("say who checked the sheet, and when");
@@ -44,7 +46,7 @@ export function importReview(rows: readonly ReviewRow[], checked: string): Golde
     throw new Error(
       `${bad.length} rows have no verdict ok or drop: ${bad.map((r) => r.id).join(", ")}`,
     );
-  return rows
+  const lines = rows
     .filter((r) => r.verdict === "ok")
     .map(
       (r) =>
@@ -52,6 +54,8 @@ export function importReview(rows: readonly ReviewRow[], checked: string): Golde
           GOLDEN_HEADER.map((h) => [h, h === "checked" ? checked : r[h]]),
         ) as GoldenLine,
     );
+  if (lines.length === 0) throw new Error("no row is marked ok: nothing to import");
+  return readGolden(writeGolden(lines), "the imported rows");
 }
 
 /** The rows as a golden table, header first. */

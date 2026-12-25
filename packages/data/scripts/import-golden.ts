@@ -7,10 +7,12 @@
 // it writes nothing then. Remove the sheet in the same pull request
 // (data/corpus/review/README.md).
 //
-//   bun run --cwd packages/data import:golden <sheet.tsv> --checked "maintainer, 27 Dec 2026"
+//   bun run --cwd packages/data import:golden data/corpus/review/golden-v0.tsv --checked "maintainer, 27 Dec 2026"
+//
+// A relative sheet path is read from the repository root.
 
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import {
   checkGolden,
   importReview,
@@ -18,7 +20,7 @@ import {
   readReview,
   writeGolden,
 } from "../src/corpus/index.ts";
-import { CORPUS, committedGolden, goldenContext, text } from "./golden-context.ts";
+import { CORPUS, committedGolden, goldenContext, ROOT, text } from "./golden-context.ts";
 
 const args = process.argv.slice(2);
 const at = args.indexOf("--checked");
@@ -30,7 +32,9 @@ if (sheet === undefined || checked === "") {
 }
 
 const target = join(CORPUS, "golden.tsv");
-const imported = importReview(readReview(await text(sheet), sheet), checked);
+// `bun run --cwd packages/data` runs from the package, so a relative path is the repository's.
+const path = isAbsolute(sheet) ? sheet : join(ROOT, sheet);
+const imported = importReview(readReview(await text(path), sheet), checked);
 const findings = checkGolden([...(await committedGolden()), ...imported], await goldenContext());
 if (findings.length > 0) {
   for (const f of findings) console.error(f);

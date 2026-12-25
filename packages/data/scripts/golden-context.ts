@@ -11,6 +11,7 @@ import {
   type GoldenLine,
   lineKey,
   readGolden,
+  ruleIdsOf,
   readTable,
 } from "../src/corpus/index.ts";
 
@@ -38,6 +39,7 @@ export async function goldenContext(): Promise<GoldenContext> {
       ).map((r) => [`${r.poem}:${r.n}`, { poet: r.poet, text: r.text }]),
     ),
     heldOut: new Set((await text(join(CORPUS, "test", "hashes.txt"))).split("\n")),
+    ruleIds: ruleIdsOf(await text(join(ROOT, "docs", "prosody", "rules.md"))),
     ghalib: new Set(
       readTable("ghalib", await text(join(CORPUS, "ghalib.tsv")), "ghalib.tsv").map((r) =>
         lineKey(r.text),
