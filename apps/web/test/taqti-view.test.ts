@@ -138,6 +138,69 @@ describe("R-POEM-010 R-RNK-060: which bahr the poem is held to", () => {
     }
     expect(id(poem[0] ?? "")).not.toBe(id(poem[1] ?? ""));
   });
+  // One word changed in the misra above: دن to رات, one short too many.
+  const ONE_OFF = "موت کا ایک رات معین ہے";
+  const familyOf = (metre: string): readonly string[] =>
+    cat.families.find((f) => f.includes(metre)) ?? [];
+  const faults = (v: View | undefined): string[] =>
+    v?.taqti?.cols.flatMap((c) => (c.edit === null ? [] : [`${c.word} ${c.edit}`])) ?? [];
+  test("R-RNK-060: a broken misra is laid against the nearest form, whichever is kept (#270)", () => {
+    const poem = ["درد مِنّت کشِ دوا نہ ہوا", "موت کا ایک دن معین ہے", ONE_OFF];
+    const [open = "", shut = ""] = poem.map(id);
+    expect(familyOf(open)).toContain(shut);
+    expect(familyOf(open)).toHaveLength(4);
+    for (const pin of familyOf(open)) {
+      const v = show(poem, pin).views[2];
+      expect([pin, v?.level, v?.metreId, faults(v)]).toEqual([pin, "broken", shut, ["3 del"]]);
+      expect(v?.breaks).toHaveLength(1);
+    }
+  });
+  test("R-RNK-060: so it is with no bahr kept, in a sher and in a poem (#270)", () => {
+    const open = "درد مِنّت کشِ دوا نہ ہوا";
+    for (const [lines, basis] of [
+      [[open, ONE_OFF], "line"],
+      [[open, open, open, ONE_OFF], "poem"],
+    ] as const) {
+      const { poem, views } = show(lines);
+      expect([poem.basis, poem.metreId]).toEqual([basis, id(open)]);
+      expect(faults(views.at(-1))).toEqual(["3 del"]);
+    }
+  });
+  test("R-RNK-060: at the same cost it is laid against the kept form (#270)", () => {
+    const poem = [C03, C03, ONE_OFF];
+    const pin = id("درد مِنّت کشِ دوا نہ ہوا");
+    const r = engine.scanPoem(poem, { metre: pin });
+    const islah = engine.islah(poem, 2, { metre: pin });
+    const level = {
+      ...islah,
+      candidates: islah.candidates.map((c) => ({ ...c, cost: 16 })),
+    };
+    expect(islah.candidates[0]?.metreId).not.toBe(pin);
+    expect(lineView(r, 2, poemView(r, pin, cat), cat, NONE, level).metreId).toBe(pin);
+  });
+  test("R-RNK-060: a bahr outside the family is never the nearest while one in it is there (#270)", () => {
+    const poem = [C03, C03, ONE_OFF];
+    const r = engine.scanPoem(poem);
+    const islah = engine.islah(poem, 2);
+    const [near] = islah.candidates;
+    if (!near) throw new Error("no candidate");
+    const other = { ...near, metreId: id(C02), cost: 0 };
+    const v = (candidates: (typeof near)[]) =>
+      lineView(r, 2, poemView(r, null, cat), cat, NONE, { ...islah, candidates });
+    expect(v([other, near]).metreId).toBe(near.metreId);
+    expect(v([other]).metreId).toBe(id(C02));
+  });
+  // The rubai's forms have 10 to 13 sounds. Ten here, in none of them, then eight.
+  test("R-RNK-060: unfinished is counted from the shortest form, whichever is kept (#270)", () => {
+    const rubai = [...cat.metres.values()].filter((m) => m.group === "rubai").map((m) => m.id);
+    expect(rubai).toHaveLength(12);
+    const whole = "محبت آسماں دنیا نظر";
+    const cut = "محبت آسماں دنیا";
+    for (const pin of rubai) {
+      const level = (line: string) => show([line], pin).views[0]?.level;
+      expect([pin, level(whole), level(cut)]).toEqual([pin, "broken", "unfinished"]);
+    }
+  });
   test("a close choice says so, but not when pinned", () => {
     const r = engine.scanPoem([C02, C02, C02]);
     if (!r.dominant) throw new Error("no metre for the poem");

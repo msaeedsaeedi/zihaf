@@ -134,6 +134,7 @@
 | 1.0.118 | 25 Dec 2026 | A poem may have 1,000 lines in the site and the CLI, from 200. Of a longer one the site judges the first 1,000 and says so; before, it refused the whole poem. FR-TAQ-02 and the interface reference say so. On a long poem the rail stays on the screen, misras that miss are found first, a filter shows only their shers, the line under the bar shows how much fits, and misras far from the screen are not drawn (ADR-042). |
 | 1.0.119 | 25 Dec 2026 | Three catalogue metres whose name and feet disagreed are corrected from published sources (R-MTR-040, #262): طویل مثمن سالم has its four feet in the improved profile, and two Hindi metres have the right size in their name and ID. The lint compares the two from now on, and the site gives a count of rukans for every metre. |
 | 1.0.120 | 25 Dec 2026 | An izafat with no mark is read in more places: a plural, a variant or a derived word has the origin of the word it is made from, and بے may follow a noun (R-CRW-012, ADR-041). Evidence. |
+| 1.0.121 | 25 Dec 2026 | A misra off the poem's bahr is laid against the nearest form of its family, not the form the bahr is named by, and counts as unfinished by the shortest form, so a longer or farther form that is pinned adds no faults (R-RNK-060, #270). |
 
 ## Status {.unnumbered}
 
