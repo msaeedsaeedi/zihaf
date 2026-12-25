@@ -29,7 +29,7 @@ import { lookupImproved } from "../lexicon/improved-lookup.ts";
 import { SPELT_FULL } from "../lexicon/reading-rules.ts";
 import { type Entry, lookupParity } from "../lexicon/legacy-lookup.ts";
 import type { Source } from "../lexicon/format.ts";
-import { type Lexicon, openLexicon } from "../lexicon/read.ts";
+import { improvedLexicon, type Lexicon, openLexicon } from "../lexicon/read.ts";
 import type { Diagnostic } from "../text/diagnostic.ts";
 import { tokeniseParity } from "../text/parity.ts";
 import { tokenise } from "../text/tokenise.ts";
@@ -446,7 +446,10 @@ export function createEngine(
   artefacts: EngineArtefacts,
   config: Partial<EngineConfig> = {},
 ): Engine {
-  const lex: Lexicon = openLexicon(artefacts.lexicon);
+  // The parity profile reads every row as legacy did; the improved profile
+  // leaves out the rows a published source contradicts (ADR-049).
+  const legacyLex: Lexicon = openLexicon(artefacts.lexicon);
+  const lex: Lexicon = improvedLexicon(legacyLex);
   const model: G2pModel | null = artefacts.g2p ? openG2p(artefacts.g2p) : null;
   const artefact: CatalogueArtefact = decodeCatalogue(artefacts.catalogue);
   const feetById = new Map(artefact.feet.map((f) => [f.id, f]));
@@ -583,7 +586,7 @@ export function createEngine(
     if (tokens.length === 0)
       return { level: "notChecked", diagnostics: [diagnostic("tok.nothing_to_scan", null)] };
     try {
-      const looked = tokens.map((t) => lookupParity(lex, t.text));
+      const looked = tokens.map((t) => lookupParity(legacyLex, t.text));
       const crossed = crossWordParity(
         looked.map((l) => ({
           word: l.word,

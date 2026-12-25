@@ -65,6 +65,7 @@ describe("lexicon records", () => {
       shadowed: true,
       sense: 15,
       split: true,
+      parityOnly: true,
     };
     expect(unpackInfo(packInfo(i))).toEqual(i);
     const plain = {
@@ -74,8 +75,12 @@ describe("lexicon records", () => {
       shadowed: false,
       sense: 0,
       split: false,
+      parityOnly: false,
     };
     expect(packInfo(plain)).toBe(3);
+    // ADR-049: a row a source contradicts is marked in bit 26, read by the parity profile only.
+    expect(packInfo({ ...plain, parityOnly: true })).toBe((1 << 26) | 3);
+    expect(unpackInfo((1 << 26) | 3).parityOnly).toBe(true);
     expect(unpackInfo(packInfo(plain))).toEqual(plain);
     expect(() => packInfo({ ...plain, sense: 16 })).toThrow("4 bits");
     expect(() => packInfo({ ...plain, languageSet: 0x10000 })).toThrow("language set");

@@ -32,6 +32,11 @@ export interface Reading {
   readonly sense: number;
   readonly viaParent: boolean;
   readonly shadowed: boolean;
+  /**
+   * A published source contradicts the row (ADR-049): the parity profile
+   * reads it as legacy does; `improvedLexicon` leaves it out.
+   */
+  readonly parityOnly: boolean;
   /** The letters under each weight (R-WGT-090); null where the lexicon does not settle them. */
   readonly syllables: readonly string[] | null;
 }
@@ -181,6 +186,7 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
         sense: info.sense,
         viaParent: info.viaParent,
         shadowed: info.shadowed,
+        parityOnly: info.parityOnly,
         // Decoded when read: most rows a lookup touches never reach a result.
         get syllables() {
           if (!info.split) return null;
@@ -285,7 +291,7 @@ function checkStructure(c: Counts, a: Arrays): Uint32Array {
     if (origin === 7 ? (id & (2 ** 29 - 1)) !== 0 : origin >= 5 || (id & (2 ** 29 - 1)) === 0)
       bad(`record ${r} id`);
     const info = a.records[3 * r + 2] ?? 0;
-    if (((info >>> 16) & 7) >= SOURCES.length || info >>> 26 !== 0) bad(`record ${r} info`);
+    if (((info >>> 16) & 7) >= SOURCES.length || info >>> 27 !== 0) bad(`record ${r} info`);
     if ((info & 0xffff) >= a.languageSets) bad(`record ${r} language set`);
     if ((info & SPLIT_FLAG) !== 0) {
       if (len === 0) bad(`record ${r} syllables`);
@@ -297,4 +303,32 @@ function checkStructure(c: Counts, a: Arrays): Uint32Array {
   for (let i = 0; i < c.nSyllables; i++)
     if ((a.syllables[i] ?? 0) >= a.pieces) bad(`syllable ${i} piece`);
   return syllableFirst;
+}
+
+const views = new WeakMap<Lexicon, Lexicon>();
+const isView = new WeakSet<Lexicon>();
+
+/**
+ * The lexicon as the improved profile reads it (ADR-049, R-LEX-001): without
+ * the readings of rows a published source contradicts. A key keeps its place
+ * in `find`; with no reading left it reads as a word with no rows, which the
+ * lookups treat as not found. One view per lexicon, and a view is its own.
+ */
+export function improvedLexicon(lex: Lexicon): Lexicon {
+  if (isView.has(lex)) return lex;
+  const known = views.get(lex);
+  if (known !== undefined) return known;
+  const view: Lexicon = {
+    keys: lex.keys,
+    records: lex.records,
+    find: (key) => lex.find(key),
+    readings: (key) => {
+      const rs = lex.readings(key);
+      return rs.some((r) => r.parityOnly) ? rs.filter((r) => !r.parityOnly) : rs;
+    },
+    keyList: () => lex.keyList(),
+  };
+  views.set(lex, view);
+  isView.add(view);
+  return view;
 }

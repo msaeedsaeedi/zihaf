@@ -5,7 +5,7 @@
 
 import { IMPLIED_RULE, type ImprovedEdge } from "../lattice/improved.ts";
 import { PERSO_ARABIC } from "../lexicon/origins.ts";
-import type { Lexicon } from "../lexicon/read.ts";
+import { improvedLexicon, type Lexicon } from "../lexicon/read.ts";
 import type { ImpliedIzafat, LineResult, WordAnalysis } from "./result.ts";
 
 /** Most izafats a line may be given. */
@@ -83,10 +83,12 @@ const unjoined = (w: WordAnalysis): string => w.surface.replace(/\p{Cf}+$/u, "")
  * `bases` has, by word, what a derived one is made from.
  */
 export function mayBeInIzafat(
-  lex: Lexicon,
+  lexicon: Lexicon,
   line: Pick<LineResult, "input" | "words">,
   bases: readonly Bases[] = [],
 ): boolean[] {
+  // An improved-profile rule: the rows a source contradicts say nothing (ADR-049).
+  const lex = improvedLexicon(lexicon);
   const { input, words } = line;
   return words.map((w, i) => {
     const next = words[i + 1];

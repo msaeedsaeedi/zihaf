@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Lexicon lint L-01–L-12 (architecture document App. B, "Lint rules";
+// Lexicon lint L-01–L-13 (architecture document App. B, "Lint rules";
 // WP-DAT-02). L-12, computed weights against legacy, is in weights.ts
-// (WP-ENG-03) and only warns.
+// (WP-ENG-03) and only warns. L-13 checks superseded.tsv (ADR-049).
 
 import { lexiconKey } from "@zihaf/engine";
 import { LANGUAGES } from "./languages.ts";
 import { COLUMNS, compareRows, fileFor, type Kind, type LexRow } from "./model.ts";
 import { spells } from "./pronunciation.ts";
+import { parseSuperseded, SUPERSEDED_FILE } from "./read.ts";
 import { type LegacyWeight, lintWeights } from "./weights.ts";
 
 export interface LexIssue {
@@ -58,6 +59,8 @@ export function lintLexicon(
   files: readonly LexFile[],
   baseline: readonly BaselineEntry[] = [],
   legacyWeights?: readonly LegacyWeight[],
+  /** The text of superseded.tsv, if there is one (L-13). */
+  superseded?: string,
 ): LexIssue[] {
   const out: LexIssue[] = [];
   const known = new Set(baseline.map((b) => `${b.rule} ${b.id}`));
@@ -262,6 +265,32 @@ export function lintLexicon(
         message: f.message,
       });
     }
+
+  // L-13: a superseded 2015 row exists, names its source, and its
+  // replacement is an n: row of the same word (ADR-049).
+  if (superseded !== undefined) {
+    const at = (line: number, id = "") => ({ id, file: SUPERSEDED_FILE, line });
+    try {
+      const seen = new Set<string>();
+      for (const s of parseSuperseded(superseded, SUPERSEDED_FILE)) {
+        const r = byId.get(s.id);
+        const by = s.by === "" ? undefined : byId.get(s.by);
+        if (seen.has(s.id)) add("L-13", at(s.line, s.id), "listed twice");
+        else if (r === undefined) add("L-13", at(s.line, s.id), "no such row");
+        else if (s.id.startsWith("n:")) add("L-13", at(s.line, s.id), "an n: row is not a 2015 row");
+        else if (s.by !== "" && by === undefined)
+          add("L-13", at(s.line, s.id), `by ${s.by} is not a row`);
+        else if (by !== undefined && !by.id.startsWith("n:"))
+          add("L-13", at(s.line, s.id), `by ${s.by} is not an n: row`);
+        else if (by !== undefined && by.key !== r.key)
+          add("L-13", at(s.line, s.id), `by ${s.by} is another word`);
+        else if (s.source.trim() === "") add("L-13", at(s.line, s.id), "no source");
+        seen.add(s.id);
+      }
+    } catch (e) {
+      add("L-13", at(0), e instanceof Error ? e.message : String(e));
+    }
+  }
 
   // Baseline: every entry must still be needed.
   for (const b of baseline) {

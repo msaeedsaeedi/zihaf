@@ -43,6 +43,7 @@ describe("R-G2P-900 R-G2P-910 R-LEX-030: lookupParity's length", () => {
       sense: 0,
       viaParent: false,
       shadowed: false,
+      parityOnly: false,
       syllables: null,
     });
     const words = new Map([
@@ -87,6 +88,7 @@ describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
     sense: 0,
     viaParent: false,
     shadowed,
+    parityOnly: false,
     syllables: null,
   });
   const lexicon = (words: Map<string, Reading[]>): Lexicon => {
