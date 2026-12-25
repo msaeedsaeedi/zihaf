@@ -241,6 +241,8 @@ The same question arises once more in the catalogue, unasked: `==-/=-==//==-/=-=
 
 Behind the first row is a general licence. Faruqi 6.16.3.3 (p. 97, scan 50): wherever three moving letters meet, the middle one may be made still. That is why #1 and #9 mix.
 
+**Which families this covers (25 December 2026, #261).** The families come from the 2015 engine, so each was tested by calculation: its metres must follow from one another by the rows above. Two shorts and the first letter of the syllable after them are three moving letters, so by 6.16.3.3 the two may become one long wherever a syllable follows them; or in رمل and خفیف the first syllable changes its length. Of the 14 families with more than one metre, 12 do. The rubai's mix by its own rule (A8). For `rajaz-musamman-matvi` (مفتعلن and مفاعلن in three orders) no source was found; the site shows its metres as close forms and does not say that a poem may mix them. The engine still takes it as one family (ADR-034). The test is `mayMix` in `apps/web/src/metres/catalogue.ts`.
+
 So the note for such a line names the variant, never a fault. R-POEM-010 already works by family.
 
 ## B4. Common and rare metres

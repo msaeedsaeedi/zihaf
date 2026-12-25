@@ -164,7 +164,9 @@ describe("R-RNK-040: a line with a word cut in two", () => {
       const r = engine.islah([`ہم ہیں ${w} اور بیزار`], 0, { metre: KHAFIF });
       expect(r.line.level).toBe("notChecked");
       expect(r.line.words[2]?.confidence).toBe("model");
-      expect(r.candidates.map((c) => c.metreId)).toEqual([KHAFIF]);
+      // Its family's forms (R-RNK-060).
+      expect(r.candidates.map((c) => c.metreId)).toContain(KHAFIF);
+      for (const c of r.candidates) expect(c.metreId).toStartWith("khafif-musaddas-makhbun-mahzuf");
       expect(r.candidates[0]?.edits).toBeGreaterThan(0);
       expect(r.candidates[0]?.deviations.length).toBeGreaterThan(0);
     }

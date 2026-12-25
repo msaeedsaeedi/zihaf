@@ -2,21 +2,25 @@
 // The buttons of the site (ADR-042): an icon with its name in a tooltip, or a
 // word alone; never the two side by side.
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from "react";
+import { useTexts } from "../prefs.ts";
 import { type Notation, showWeight, type Weight } from "../taqti/model.ts";
 
 export function Tip({
   label,
+  side = "top",
   children,
 }: {
   readonly label: string;
+  /** Where it opens, so that it covers no button beside its own. */
+  readonly side?: "top" | "bottom";
   readonly children: ReactElement;
 }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
-        <Tooltip.Positioner className="tip-at" sideOffset={6}>
+        <Tooltip.Positioner className="tip-at" side={side} sideOffset={6}>
           <Tooltip.Popup className="tip">{label}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
@@ -60,3 +64,14 @@ export const digits = (pattern: string): string =>
 
 export const glyph = (w: Weight | "x" | null, notation: Notation): string =>
   w === null ? "" : w === "x" ? "×" : showWeight(w, notation);
+
+/** The names of feet in a row, set apart by room alone. */
+export function FootNames({ feet }: { readonly feet: readonly (readonly [string, string])[] }) {
+  const { lang } = useTexts();
+  return feet.map(([ur, en], i) => (
+    // By place: the same foot may come again. The space is for a screen reader.
+    <Fragment key={i}>
+      <span className="foot-name">{lang === "ur" ? ur : en}</span>{" "}
+    </Fragment>
+  ));
+}
