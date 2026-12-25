@@ -103,6 +103,37 @@ export function foldAway(lines: readonly Fold[]): Folded {
   );
 }
 
+/** Which end of a fold is opened: on from the sher above it, or up to the one below. */
+export type End = "start" | "end";
+/**
+ * The ends the fold of lines `from` up to `to` opens from. Nothing goes on from
+ * above the first misra, nor leads up to what is after the last, and when one
+ * press opens all of it, one end is enough. There is always one.
+ */
+export function endsOf(lines: readonly Fold[], from: number, to: number): End[] {
+  if (from === 0) return [to < lines.length ? "end" : "start"];
+  const all = lines.slice(from, to).filter((l) => !blank(l)).length;
+  const whole = few(lines, from, to, "start").length === all;
+  return to < lines.length && !whole ? ["start", "end"] : ["start"];
+}
+/** Misras opened at a time: two shers. */
+const FEW = 4;
+/**
+ * The misras to open at one end of the fold of lines `from` up to `to`: two
+ * shers, each whole, or all of them when hardly more are there.
+ */
+export function few(lines: readonly Fold[], from: number, to: number, end: End): number[] {
+  const of = shers(lines);
+  const all = lines.flatMap((l, i) => (i >= from && i < to && !blank(l) ? [i] : []));
+  const near = end === "start" ? all : all.toReversed();
+  const last = near[FEW - 1];
+  const some =
+    last === undefined || near.length <= FEW + 1
+      ? all
+      : all.filter((i) => near.indexOf(i) < FEW || of[i] === of[last]);
+  return some.flatMap((i) => lines[i]?.id ?? []);
+}
+
 /** What stays folded once the misras `ids` are opened. */
 export const reopened = (folded: Folded, ids: readonly number[]): Folded =>
   new Map([...folded].filter(([id]) => !ids.includes(id)));

@@ -5,6 +5,8 @@ import { describe, expect, test } from "bun:test";
 import {
   aimed,
   dashes,
+  endsOf,
+  few,
   type Fold,
   foldAway,
   outOfSight,
@@ -110,6 +112,30 @@ describe("ADR-042: only the shers with a miss", () => {
     const lines = poem("x.....");
     const folded = reopened(foldAway(lines), sherOf(lines, 3));
     expect(seen(lines, outOfSight(lines, folded, -1))).toEqual([0, 1, 2, 3]);
+  });
+  test("a fold opens two shers from either end, each whole", () => {
+    const lines = poem("x............x");
+    expect(few(lines, 2, 12, "start")).toEqual([2, 3, 4, 5]);
+    expect(few(lines, 2, 12, "end")).toEqual([8, 9, 10, 11]);
+    // A lone misra before a blank line: the sher that the fourth begins comes whole.
+    const uneven = poem("... ....... ");
+    expect(few(uneven, 0, 11, "start")).toEqual([0, 1, 2, 4, 5]);
+    expect(few(uneven, 0, 11, "end")).toEqual([6, 7, 8, 9, 10]);
+  });
+  test("a fold opens from the ends that have a sher beside them, and always from one", () => {
+    const lines = poem("..............");
+    expect(endsOf(lines, 2, 12)).toEqual(["start", "end"]);
+    expect(endsOf(lines, 0, 12)).toEqual(["end"]);
+    expect(endsOf(lines, 2, 14)).toEqual(["start"]);
+    // All of it opens with one press.
+    expect(endsOf(lines, 2, 6)).toEqual(["start"]);
+    expect(endsOf(lines, 0, 14)).toEqual(["start"]);
+  });
+  test("a fold of five misras or fewer opens at once", () => {
+    const lines = poem("x.. ...x");
+    expect(few(lines, 2, 6, "start")).toEqual([2, 4, 5]);
+    expect(few(poem("....."), 0, 5, "end")).toEqual([0, 1, 2, 3, 4]);
+    expect(few(poem("......"), 0, 6, "end")).toEqual([2, 3, 4, 5]);
   });
   test("nothing is folded: all is in sight", () => {
     const lines = poem("x. ..");

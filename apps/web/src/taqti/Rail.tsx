@@ -25,6 +25,7 @@ import { formatNumber } from "../i18n/messages.ts";
 import { usePhone, useTexts } from "../prefs.ts";
 import { byKeyboard } from "../ui/controls.tsx";
 import { aimed, dashes, isMiss } from "./misses.ts";
+import { rowOf } from "./useEditor.ts";
 import { type Kind, Sign } from "./Verdict.tsx";
 
 export interface RailLine {
@@ -63,6 +64,8 @@ export function rowAfter(key: string, at: number, n: number): number | null {
 }
 /** The rail's share of the window's height, its padding above and below, and the page's beside it on a phone, as in the styles. */
 const [TALL, PAD, SIDE] = [0.62, 10, 16];
+/** The room the filter takes beside it on a phone. */
+const FILTER = 56;
 /** Least room for a dash and the gap after it: down the page, and along a phone's bar. */
 const [PITCH, PHONE_PITCH] = [4, 6];
 /** A miss this near to the pointer is what it means, in pixels. */
@@ -74,7 +77,7 @@ const useRoom = (phone: boolean): number =>
       addEventListener("resize", fn);
       return () => removeEventListener("resize", fn);
     },
-    () => (phone ? innerWidth - 2 * SIDE : Math.floor(innerHeight * TALL) - 2 * PAD),
+    () => (phone ? innerWidth - 2 * SIDE - FILTER : Math.floor(innerHeight * TALL) - 2 * PAD),
     () => 400,
   );
 /** How much a dash grows, by its distance from the one pointed at. */
@@ -120,7 +123,7 @@ export const Rail = memo(function Rail({ lines, summary, acts, fields }: Props) 
       if (scrollY + innerHeight > document.documentElement.scrollHeight - 8)
         return setNow(lines.length - 1);
       const middles = lines.map((l) => {
-        const r = fields.current.get(l.id)?.closest("li")?.getBoundingClientRect();
+        const r = rowOf(fields.current.get(l.id))?.getBoundingClientRect();
         return r ? r.top + r.height / 2 : Infinity;
       });
       // The middle of what the bar and the keyboard leave, where a misra is taken to.

@@ -84,38 +84,41 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0 14px;
+  gap: 0 6px;
   color: var(--soft);
   font-size: 0.88rem;
 }
-/* Its place is kept, so the verse does not move when there is something to say. */
-.sum.kept {
-  min-height: 32px;
-}
-.sum p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 6px;
-}
-.only {
-  min-height: 32px;
-  margin-inline: -10px;
-  padding-inline: 10px;
-  border-radius: 9px;
-  color: var(--bad);
-}
-.only:hover {
-  background: var(--hover);
-}
-.only[aria-pressed="true"] {
-  background: var(--bad-soft);
-}
 /* The poem at a glance: on the right of the page in both languages. */
-.rail {
+.glance {
   position: fixed;
   right: 6px;
   top: 50%;
   transform: translateY(-50%);
+}
+/* The filter, at the foot of the rail, which does not move when it comes. */
+.only {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  min-width: 36px;
+  padding: 7px 4px 5px;
+  border-radius: 10px;
+  color: var(--bad);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.only svg {
+  font-size: 1.15rem;
+}
+.only:hover {
+  background-color: var(--hover);
+}
+.only.in {
+  background-color: var(--bad-soft);
+}
+.rail {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -326,27 +329,65 @@ main {
 .between {
   height: 0;
 }
+/* Folded away: no height, and nothing in it is seen, focused or read out. Not
+   `display: none`: the browser then drops the styles of hundreds of misras, which took seconds. */
+.poem > .misra[hidden] {
+  display: block;
+  content-visibility: hidden !important;
+  contain-intrinsic-block-size: 0 !important;
+  margin-block: 0 !important;
+}
 /* Misras out of sight, while only the shers with a miss are shown. */
 .folded {
-  margin-block: 14px 22px;
-}
-.folded button {
   display: flex;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 44px;
+  position: relative;
+  margin-block: 18px 40px;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--hover);
   color: var(--soft);
-  font-size: 0.86rem;
+  font-size: 0.88rem;
 }
-.folded button::before,
-.folded button::after {
+/* The edges of the misras under it. */
+.folded::before,
+.folded::after {
   content: "";
+  position: absolute;
+  inset: auto 8px -5px;
+  height: 5px;
+  border: 1px solid var(--control);
+  border-block-start: 0;
+  border-radius: 0 0 8px 8px;
+  opacity: 0.55;
+}
+.folded::after {
+  inset: auto 18px -10px;
+  opacity: 0.35;
+}
+.folded span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+/* Each half of the band is a button, its arrow at the end. */
+.folded button {
   flex: 1;
-  border-block-start: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  color: var(--act);
+  font-size: 1.1rem;
+}
+.folded button:last-child:not(:first-child) {
+  justify-content: flex-end;
 }
 .folded button:hover {
-  color: var(--act);
+  background: var(--long);
 }
 .add {
   display: block;

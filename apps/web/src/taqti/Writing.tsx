@@ -2,7 +2,7 @@
 // The writing page (#142): one verse and two ways to work on it. In "Write" the
 // taqti fills in under each misra as it is typed; "Taqti" has the whole text
 // in one box, and checking it leads back to the misras. The bahr and the tools stay in reach in one bar.
-import { Info, PushPin } from "@phosphor-icons/react";
+import { Funnel, Info, PushPin } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import {
   type CSSProperties,
@@ -36,7 +36,7 @@ import { Picker } from "./Picker.tsx";
 import { type Mode, MODES, Start } from "./Start.tsx";
 import { Rail, type RailLine } from "./Rail.tsx";
 import { Key, Keys, WritingTools } from "./Tools.tsx";
-import { draftOf, isBlank, misras, useEditor } from "./useEditor.ts";
+import { draftOf, isBlank, misras, rowOf, useEditor } from "./useEditor.ts";
 import {
   type Fold,
   foldAway,
@@ -46,6 +46,7 @@ import {
   reopened,
   sherOf,
 } from "./misses.ts";
+import { FoldBand } from "./FoldBand.tsx";
 import { judgedLines, MAX_JUDGED } from "./model.ts";
 import { useTaqti } from "./useTaqti.ts";
 import { kindOf } from "./Verdict.tsx";
@@ -532,7 +533,7 @@ export function Writing() {
     const after = outOfSight(folds, next, editor.here);
     const bar = document.querySelector(".bar")?.getBoundingClientRect().bottom ?? 0;
     const topOf = (id: number): DOMRect | undefined =>
-      editor.fields.current.get(id)?.closest("li")?.getBoundingClientRect();
+      rowOf(editor.fields.current.get(id))?.getBoundingClientRect();
     const stay = folds.flatMap((l, i) => (after[i] || !topOf(l.id) ? [] : [l.id]));
     const id = stay.find((x) => (topOf(x)?.bottom ?? 0) > bar) ?? stay.at(-1);
     const before = id === undefined ? undefined : topOf(id)?.top;
@@ -602,41 +603,43 @@ export function Writing() {
             canClear={drafting ? draft !== "" : !empty}
             acts={nav}
           />
-          <div className={`sum${drafting ? "" : " kept"}`}>
-            {!drafting && tally.total > 0 && (
-              // Said to a screen reader below, once a misra is finished.
-              <span className="tally" aria-hidden="true">
-                {tally.fit === tally.total && !over
-                  ? t("sum.all")
-                  : t("sum.fit")
-                      .replace("N", formatNumber(tally.total, lang))
-                      .replace("M", formatNumber(tally.fit, lang))}
-              </span>
-            )}
-            {!drafting && rail.length > 2 && ((tally.misses > 0 && tally.folds) || folded) && (
-              <button
-                type="button"
-                className="only"
-                aria-pressed={folded !== null}
-                onClick={() => refold(folded ? null : foldAway(folds))}
-              >
-                {tally.misses === 0
-                  ? t("miss.all")
-                  : t("miss.only").replace("N", formatNumber(tally.misses, lang))}
-              </button>
-            )}
-            <p role="status">
-              {inTheWay()}
-              {!online && ready && <span>{t("home.offline")}</span>}
-            </p>
-          </div>
-          {!drafting &&
-            (rail.length > 1 ? (
-              <Rail lines={rail} summary={inAll} acts={nav} fields={editor.fields} />
-            ) : (
-              // Its place in the bar of a phone, so nothing moves when it comes.
-              <span className="rail" />
-            ))}
+          <p className="sum" role="status">
+            {inTheWay()}
+            {!online && ready && <span>{t("home.offline")}</span>}
+          </p>
+          {!drafting && (
+            <div className="glance">
+              {rail.length > 1 ? (
+                <Rail lines={rail} summary={inAll} acts={nav} fields={editor.fields} />
+              ) : (
+                // Its place in the bar of a phone, so nothing moves when it comes.
+                <span className="rail" />
+              )}
+              {rail.length > 2 && ((tally.misses > 0 && tally.folds) || folded) && (
+                <Tip
+                  label={
+                    folded
+                      ? t("miss.all")
+                      : t("miss.only").replace("N", formatNumber(tally.misses, lang))
+                  }
+                >
+                  <button
+                    type="button"
+                    className={`only${folded ? " in" : ""}`}
+                    aria-label={
+                      folded
+                        ? t("miss.all")
+                        : t("miss.only").replace("N", formatNumber(tally.misses, lang))
+                    }
+                    onClick={() => refold(folded ? null : foldAway(folds))}
+                  >
+                    <Funnel weight={folded ? "fill" : "regular"} />
+                    {tally.misses > 0 && formatNumber(tally.misses, lang)}
+                  </button>
+                </Tip>
+              )}
+            </div>
+          )}
           <p className="vh" role="status">
             {inAll}
           </p>
@@ -699,38 +702,35 @@ export function Writing() {
           </form>
         ) : (
           <ol className={`poem${rail.length > LONG ? " long" : ""}`} aria-label={t("mode.live")}>
-            {verse.lines.map((text, i) => {
+            {verse.lines.flatMap((text, i) => {
               const id = verse.ids[i] ?? i;
               const blank = text.trim() === "";
               nth = blank ? -1 : nth + 1;
-              if (away[i]) {
-                if (away[i - 1]) return null;
-                const end = away.indexOf(false, i);
-                const run = folds.slice(i, end < 0 ? undefined : end);
-                const misrasIn = run.filter((l) => l.text.trim() !== "");
-                return (
-                  <li key={`fold-${id}`} className="folded">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        unfold(misrasIn.map((l) => l.id));
-                        // From the keyboard: the button is gone, so on to what it opened.
-                        if (e.detail === 0)
-                          editor.fields.current.get(misrasIn[0]?.id ?? -1)?.focus();
-                      }}
-                    >
-                      {t("miss.folded").replace("N", formatNumber(misrasIn.length, lang))}
-                    </button>
-                  </li>
-                );
-              }
+              // The band stands before the first of what is folded. All are rows of
+              // one list, so a misra is the same row folded or not.
+              const end = away[i] && !away[i - 1] ? away.indexOf(false, i) : 0;
+              const band = end !== 0 && (
+                <FoldBand
+                  key={`fold-${id}`}
+                  lines={folds}
+                  from={i}
+                  to={end < 0 ? folds.length : end}
+                  onOpen={(ids, byKeys) => {
+                    unfold(ids);
+                    // The button may be gone, so on to what it opened.
+                    if (byKeys) editor.fields.current.get(ids[0] ?? -1)?.focus();
+                  }}
+                />
+              );
               // A blank line is the space between two shers, unless it is being written.
               if (blank && i < verse.lines.length - 1 && id !== editor.here)
-                return <li key={id} className="between" aria-hidden="true" />;
+                return [band, !away[i] && <li key={id} className="between" aria-hidden="true" />];
               const here = typing === id;
-              return (
+              return [
+                band,
                 <Misra
                   key={id}
+                  away={away[i] ?? false}
                   id={id}
                   n={nths[i] ?? 0}
                   first={nth % 2 === 0}
@@ -753,8 +753,8 @@ export function Writing() {
                   size={size}
                   keys={keys}
                   acts={acts}
-                />
-              );
+                />,
+              ];
             })}
           </ol>
         )}

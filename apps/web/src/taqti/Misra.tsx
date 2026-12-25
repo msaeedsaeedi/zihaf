@@ -31,6 +31,8 @@ interface Props {
   readonly id: number;
   /** Its number among the misras, for its name and beside it. */
   readonly n: number;
+  /** Folded away: it stays in the page unseen, so it is there at once when it is opened. */
+  readonly away: boolean;
   /** The first misra of a sher. */
   readonly first: boolean;
   readonly text: string;
@@ -59,7 +61,39 @@ interface Props {
   readonly acts: RefObject<Acts>;
 }
 
-export const Misra = memo(function Misra(p: Props) {
+/** A field as tall as its text. One that is not on show cannot be measured, and is marked. */
+function fit(el: HTMLTextAreaElement): void {
+  if (el.closest("[hidden]")) {
+    el.dataset["unfit"] = "";
+    return;
+  }
+  delete el.dataset["unfit"];
+  // Not `field-sizing`: it leaves out the letters that reach past their line.
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+
+/** Its row, apart from what is in it, so folding a poem away draws no misra again. */
+export const Misra = memo(function Misra({ away, ...p }: Props) {
+  const row = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    const el = away ? null : row.current?.querySelector<HTMLTextAreaElement>("[data-unfit]");
+    if (el) fit(el);
+  }, [away]);
+  return (
+    <li
+      ref={row}
+      className={`misra${p.first ? " first" : ""}`}
+      data-heard={p.heard ?? undefined}
+      hidden={away}
+      aria-hidden={away || undefined}
+    >
+      <Inside {...p} />
+    </li>
+  );
+});
+
+const Inside = memo(function Inside(p: Omit<Props, "away">) {
   const { t, lang } = useTexts();
   const { id, acts } = p;
   const field = useRef<HTMLTextAreaElement>(null);
@@ -82,14 +116,10 @@ export const Misra = memo(function Misra(p: Props) {
   const lone = p.lone && !p.typing ? current?.result.words[0] : undefined;
   const line = `line${/\s/.test(text) ? "" : " one"}${lone ? " lone-line" : ""}`;
   useLayoutEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    // Not `field-sizing`: it leaves out the letters that reach past their line.
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+    if (field.current) fit(field.current);
   }, [p.text, p.width, p.size, line]);
   return (
-    <li className={`misra${p.first ? " first" : ""}`} data-heard={p.heard ?? undefined}>
+    <>
       <span className="nth" aria-hidden="true">
         {formatNumber(p.n, lang)}
       </span>
@@ -148,7 +178,7 @@ export const Misra = memo(function Misra(p: Props) {
         open={p.open}
         acts={acts}
       />
-    </li>
+    </>
   );
 });
 
