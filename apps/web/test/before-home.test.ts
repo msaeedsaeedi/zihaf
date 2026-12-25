@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import { expect, test } from "bun:test";
+import { runInNewContext } from "node:vm";
 import { BEFORE_HOME, OPEN_KEY } from "../src/prefs.ts";
 
 /** Whether the script hides the start screen, for an address and what the tab has kept. */
 function hides(search: string, kept: string | null = null): boolean {
   const dataset: { begun?: string } = {};
-  const run = new Function("sessionStorage", "location", "document", BEFORE_HOME);
-  run(
-    { getItem: (key: string) => (key === OPEN_KEY ? kept : null) },
-    { search },
-    { documentElement: { dataset } },
-  );
+  runInNewContext(BEFORE_HOME, {
+    sessionStorage: { getItem: (key: string) => (key === OPEN_KEY ? kept : null) },
+    location: { search },
+    document: { documentElement: { dataset } },
+  });
   return dataset.begun !== undefined;
 }
 
