@@ -4,10 +4,11 @@
 // bandwidth with every other response in flight. Shaping at the server
 // covers every request alike, the page's, the engine worker's and the
 // service worker's. Text and artefacts are sent brotli-compressed, as the
-// host serves them.
+// host serves them, with the headers the site's `_headers` gives them.
 import { readdir, readFile } from "node:fs/promises";
 import { join, normalize } from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
+import { headersFor, parseHeaders } from "../integrations/headers.ts";
 
 export interface Link {
   /** Bytes per second, both directions summed into one budget here. */
@@ -73,6 +74,7 @@ export async function serve(dist: string, port = 0): Promise<Served> {
   let freeAt = 0;
   const log: string[] = [];
   const compressed = await precompress(dist);
+  const rules = parseHeaders(await readFile(join(dist, "_headers"), "utf8").catch(() => ""));
 
   const server = Bun.serve({
     port,
@@ -86,16 +88,18 @@ export async function serve(dist: string, port = 0): Promise<Served> {
       try {
         body = await readFile(file);
       } catch {
-        return new Response("not found", { status: 404 });
+        // As the host's not_found_handling "404-page" (apps/worker/wrangler.jsonc).
+        const page = await readFile(join(dist, "404.html")).catch(() => "not found");
+        return new Response(page as BodyInit, {
+          status: 404,
+          headers: headersFor(rules, url.pathname, { "content-type": TYPES["html"] ?? "" }),
+        });
       }
       log.push(url.pathname);
       const ext = path.slice(path.lastIndexOf(".") + 1);
-      const headers = new Headers({ "content-type": TYPES[ext] ?? "application/octet-stream" });
-      if (path === "/version.json" || path === "/sw.js") headers.set("cache-control", "no-cache");
-      // As public/_headers has them.
-      else if (path.startsWith("/assets/")) headers.set("cache-control", "public, max-age=300");
-      else if (path.startsWith("/artefacts/"))
-        headers.set("cache-control", "public, max-age=31536000, immutable");
+      const headers = headersFor(rules, url.pathname, {
+        "content-type": TYPES[ext] ?? "application/octet-stream",
+      });
       if (COMPRESS.test(path) && (req.headers.get("accept-encoding") ?? "").includes("br")) {
         let br = compressed.get(file);
         if (!br) {
