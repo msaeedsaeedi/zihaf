@@ -190,6 +190,9 @@ export const Rack = memo(function Rack(p: Props) {
                           style={at}
                           data-forms={`${p.id}-${f}`}
                           aria-haspopup="dialog"
+                          // The focus stays in the misra: leaving it may finish the
+                          // misra, and the mark would go before the press is over.
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={() => p.onForms(p.id, f)}
                         >
                           {foot}

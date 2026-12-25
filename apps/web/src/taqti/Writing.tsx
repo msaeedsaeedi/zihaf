@@ -266,8 +266,12 @@ export function Writing() {
     if (forms !== null) shut.current = { key: formsKey(forms), at: Date.now() };
     setForms(null);
   };
+  // The list is of the bahr it was opened from. A misra that is finished under
+  // it leaves it open: it was asked for.
+  useEffect(() => setForms(null), [poem.metreId, mode]);
   function remove(id: number): void {
     setPanel(null);
+    setForms(null);
     // On a touch screen the focus would bring the phone's keyboard up.
     editor.remove(id, !keys && matchMedia("(hover: hover)").matches);
     sayGone("misra.deleted", () => latest.current.undo());
