@@ -20,4 +20,6 @@ status: accepted
 
 **Amended 17 December 2026.** The public benchmark (WP-QA-05) is planned in MS-6, where the tracker already has it (#44). MS-6 holds the work after v1 that is not metre coverage: WebMCP, the Code Mode evaluation and the public benchmark.
 
+**Amended 25 December 2026.** Explanations and repair suggestions come after v1; v1 keeps the diagnosis (ADR-048).
+
 **Changed since.** The metre pages are gone: a metre's details are in the bahr dialog (ADR-045).

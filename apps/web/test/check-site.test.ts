@@ -10,6 +10,7 @@ import {
   FONT_BUDGET,
   type SiteFile,
 } from "../integrations/check-site.ts";
+import { policyFor, withPolicy } from "../integrations/csp.ts";
 
 const pair = (ur: string, en: string) =>
   `<span class="t" lang="ur" dir="rtl">${ur}</span><span class="t" lang="en" dir="ltr">${en}</span>`;
@@ -27,6 +28,12 @@ function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteF
   for (const [p, o] of Object.entries(overrides)) {
     if (o === undefined) delete out[p];
     else out[p] = { path: p, text: "", bytes: 0, ...base[p], ...o };
+  }
+  // The policy the build writes for these pages (WP-OPS-07; its own tests are csp.test.ts).
+  if (!("_headers" in overrides)) {
+    const pages = Object.values(out).filter((f) => f.path.endsWith(".html"));
+    const text = withPolicy("", policyFor(pages.map((f) => f.text)));
+    out["_headers"] = { path: "_headers", text, bytes: text.length };
   }
   return Object.values(out);
 }

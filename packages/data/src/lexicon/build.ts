@@ -31,6 +31,11 @@ export interface BuiltReading {
   readonly sense: number;
   readonly viaParent: boolean;
   readonly shadowed: boolean;
+  /**
+   * A published source contradicts the row (superseded.tsv, ADR-049): the
+   * parity profile reads it as legacy does, the improved profile leaves it out.
+   */
+  readonly parityOnly: boolean;
   /** One text per weight (R-WGT-090), or null. */
   readonly syllables: readonly string[] | null;
 }
@@ -113,6 +118,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
   const out = new Map<string, BuiltReading[]>();
   for (const key of keys) {
     const tiers: Omit<BuiltReading, "shadowed">[][] = [];
+    const parityOnly = (r: LexRow): boolean => r.parityOnly === true;
     tiers.push(
       (exceptions.get(key) ?? []).flatMap((r) =>
         r.codes.split("|").map((weight) => ({
@@ -122,6 +128,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
           language: languageOf(r),
           sense: r.sense,
           viaParent: false,
+          parityOnly: parityOnly(r),
           syllables: null,
         })),
       ),
@@ -138,6 +145,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         language: languageOf(r),
         sense: r.sense,
         viaParent: false,
+        parityOnly: parityOnly(r),
       })),
       ...(children.get(bs[0]?.id ?? "") ?? []).map((r) => ({
         ...weighed(key, r, "parent"),
@@ -146,6 +154,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         language: languageOf(r),
         sense: r.sense,
         viaParent: true,
+        parityOnly: parityOnly(r),
       })),
     ]);
     for (const [m, source] of [
@@ -160,6 +169,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
           language: languageOf(r),
           sense: r.sense,
           viaParent: false,
+          parityOnly: parityOnly(r),
         })),
       );
     const visible = tiers.findIndex((t) => t.length > 0);
@@ -174,6 +184,8 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         sense: 0,
         viaParent: false,
         shadowed: false,
+        // Made from the first reading: gone with it in the improved profile.
+        parityOnly: readings[0]?.parityOnly ?? false,
         syllables: null,
       });
     for (const r of added)
@@ -185,6 +197,24 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         sense: r.sense,
         viaParent: false,
         shadowed: true,
+        parityOnly: false,
+      });
+    // R-LEX-060 for the improved profile, where its first reading was left
+    // out (ADR-049): made again from the first reading it keeps.
+    const kept = readings.find((r) => !r.parityOnly && r.source !== "alif-final");
+    const again =
+      readings[0]?.parityOnly === true && kept ? alifFinal(key, kept.weight) : undefined;
+    if (again !== undefined)
+      readings.push({
+        weight: again,
+        id: "",
+        source: "alif-final",
+        language: "",
+        sense: 0,
+        viaParent: false,
+        shadowed: true,
+        parityOnly: false,
+        syllables: null,
       });
     out.set(key, readings);
   }
@@ -220,13 +250,18 @@ export function legacyKeys(readings: ReadonlyMap<string, readonly BuiltReading[]
  * lookup-time suffix derivation (R-LEX-020, Scansion.cs:1884–1920), for words
  * of more than three letters, and marks it modified, which can turn a final
  * long flexible (زمیں: oracle -x, here -=). That path stays with R-LEX-020.
+ * Where a legacy reading is superseded (ADR-049), the key's n: rows are
+ * carried too, so the improved profile keeps a variant.
  */
 function noonGhunna(
   key: string,
   readings: readonly BuiltReading[],
 ): { key: string; readings: BuiltReading[] } | undefined {
   if (!key.endsWith("ن") || key.includes(" ")) return undefined;
-  const from = readings.filter((r) => !r.shadowed && r.source !== "alif-final");
+  const legacy = readings.filter((r) => !r.shadowed && r.source !== "alif-final");
+  const from = legacy.some((r) => r.parityOnly)
+    ? [...legacy, ...readings.filter((r) => r.id.startsWith("n:"))]
+    : legacy;
   if (from.length === 0) return undefined;
   return {
     key: `${key.slice(0, -1)}ں`,
@@ -445,6 +480,7 @@ export function encodeLexicon(
         source: x.source,
         viaParent: x.viaParent,
         shadowed: x.shadowed,
+        parityOnly: x.parityOnly,
         sense: x.sense,
         split: packed.has(x),
       });

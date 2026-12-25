@@ -38,7 +38,7 @@ import { derivedReadings } from "./legacy-lookup.ts";
 import { PERSO_ARABIC } from "./origins.ts";
 import { removeAraab } from "../weights/legacy.ts";
 import type { Source } from "./format.ts";
-import type { Lexicon, Reading } from "./read.ts";
+import { improvedLexicon, type Lexicon, type Reading } from "./read.ts";
 import {
   closedCluster,
   type ReadingCosts,
@@ -245,6 +245,7 @@ function improvedView(lex: Lexicon, switches: LookupSwitches): Lexicon {
               sense: r.sense,
               viaParent: r.viaParent,
               shadowed: false,
+              parityOnly: r.parityOnly,
               syllables: null,
             }
           : r,
@@ -670,7 +671,7 @@ export interface ImprovedLookup {
  * on کی would be a guess.
  */
 export function lookupImproved(
-  lex: Lexicon,
+  lexicon: Lexicon,
   word: {
     readonly key: string;
     readonly joins: readonly number[];
@@ -685,6 +686,8 @@ export function lookupImproved(
   costs: LookupCosts = PROVISIONAL_LOOKUP_COSTS,
   model: G2pModel | null = null,
 ): ImprovedLookup {
+  // Rows a published source contradicts are the parity profile's only (ADR-049).
+  const lex = improvedLexicon(lexicon);
   const { key, joins, followed = false, shadda = [], hehs = [] } = word;
   const guesses = (k: string): LookupReading[] =>
     sw.model && model !== null ? fromModel(model, k, shadda, costs) : [];

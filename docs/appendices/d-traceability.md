@@ -17,11 +17,11 @@ Each functional requirement maps to the work packages that implement it and the 
 | FR-TAQ-11 | Devanagari input | ENG-18 (MS-5) | Devanagari golden subset |
 | FR-ISL-01 | Nearest metres | ENG-08 | BM-ACC-05 |
 | FR-ISL-02 | Syllable alignment | ENG-08, WEB-04 | unit tests |
-| FR-ISL-03 | Deviation attribution | ENG-08, ENG-11 | schema check |
+| FR-ISL-03 | Deviation attribution | ENG-08 | schema check |
 | FR-ISL-04 | Poem-context or pinned-metre diagnosis | ENG-07, ENG-08, WEB-04 | BM-ACC-05 (ghazal mode) |
-| FR-ISL-05 | Repair suggestions | ENG-13, WEB-04 | rescan check per suggestion |
+| FR-ISL-05 | Repair suggestions | ENG-13, WEB-04 (MS-5) | rescan check per suggestion |
 | FR-ISL-06 | Qafiya/radif | ENG-17 (MS-5) | R-QAF spec + golden |
-| FR-ISL-07 | Typo or metre error | ENG-08, ENG-11 | BM-ACC-11 |
+| FR-ISL-07 | Typo or metre error | ENG-08 | BM-ACC-11 |
 | FR-LEX-02 | Data via reviewed PRs | DAT-01, DAT-02, QA-01 | CI gates |
 | FR-LEX-03 | Unknown-word pipeline | DAT-08 (after v1) | job test |
 | FR-MTR-01 | Metre details in the bahr dialog | DAT-03, WEB-05 | build check |

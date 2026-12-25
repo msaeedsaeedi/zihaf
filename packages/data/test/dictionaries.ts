@@ -59,6 +59,7 @@ function legacyDictionary(): Lexicon {
           sense: 0,
           viaParent: false,
           shadowed: false,
+          parityOnly: false,
           syllables: null,
         };
       }),

@@ -18,3 +18,5 @@ status: accepted
 **Rejected.** The maintainer copies and the agent checks: 400 lines of typing. Checking only where the two copies differ: an error made twice would go unseen. Corpus lines only: the rare metres would have almost none. Waiting for the freeze (evaluation protocol §7): golden lines are needed to build.
 
 **Amends.** ADR-036, "Golden lines".
+
+**Amended 25 December 2026.** Golden v0 is at least 100 lines, not 400 (ADR-036 as amended on this date). The copying, the blind second copy and the maintainer's check of every line stay as decided here.

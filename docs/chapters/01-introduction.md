@@ -7,13 +7,13 @@ This document is the reference for building Zihaf, an open-source rebuild of the
 ## Product vision
 
 ::: {.keybox title="Vision"}
-A poet types a line of Urdu verse and, while typing, sees its metre, its feet and the weight of every syllable. When a line breaks the metre, Zihaf points to the word that breaks it, explains why in Urdu or English, and suggests what would fit. It runs in the browser, works offline, costs nothing to operate, and every verdict can be traced to a written, tested rule.
+A poet types a line of Urdu verse and, while typing, sees its metre, its feet and the weight of every syllable. When a line breaks the metre, Zihaf points to the word that breaks it, explains why in Urdu or English, and suggests what would fit. It runs in the browser, works offline, costs nothing to operate, and every verdict can be traced to a written, tested rule. The explanations and suggestions come after v1 (ADR-048).
 :::
 
 Zihaf aims at four properties. Some are not unique: taqti.org says it also scans on the device, offline, with repair suggestions, and arooz.org and urdubahr.com also say when they are unsure (their own claims, [§@sec-landscape]). The survey found none of the four documented as a whole in one tool, as far as public pages show on 16 December 2026; it does not rank tools.
 
 Explainable
-: Every syllable weight and every deviation carries the IDs of the rules that produced it; explanations are generated from those IDs.
+: Every syllable weight and every deviation carries the IDs of the rules that produced it; explanations, after v1, are generated from those IDs.
 
 Live
 : Scanning runs on the user's device, fast enough to update on every keystroke (QR-03). Running on the device and offline is not new; the measured speed is what Zihaf adds.
@@ -28,7 +28,7 @@ Honest when unsure
 
 | Category | Content |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| v1 | Taqti’ (scansion) of lines and poems; islah (diagnosis of metre errors with explanations and repair suggestions); each metre's details; report-a-mistake flow; offline use; CLI and npm packages; HTTP API; agent access through an MCP server (ADR-023). |
+| v1 | Taqti’ (scansion) of lines and poems; islah (diagnosis of metre errors: the misra, the word and the foot; explanations and repair suggestions come after v1, ADR-048); each metre's details; report-a-mistake flow; offline use; CLI and npm packages; HTTP API; agent access through an MCP server (ADR-023). |
 | Later (v1.x) | Larger metre catalogue; qafiya and radif checks; Devanagari input; in-page agent tools (WebMCP); rhythm playback; opt-in unknown-word collection; public benchmark (ADR-023). |
 | Not planned for v1 | Word lookup (a dictionary view of a word's readings) in the UI, API, MCP and CLI. The lexicon remains internal engine data. May return after v1. |
 | Out of scope | User accounts, saved poems, poetry browsing or publishing, shareable result links, social features, challenges or gamification, Roman-script input, an originality check against published lines, generative AI in the engine (C-08), proprietary data sources. |
@@ -53,7 +53,7 @@ Ranked; when two conflict, the higher one wins. [Chapter @sec-requirements] make
 | \# | Goal | Meaning here | Measured by |
 |:----:|--------------------------------|----------------------------------------------------------------------------------------------|------------------------|
 | 1 | Correctness | Every behaviour is a numbered rule with tests; no result changes silently. | QR-01, QR-02, QR-07 |
-| 2 | Explainability | Every deviation names a word and a rule. | QR-12 |
+| 2 | Explainability | Every deviation names a word and a rule. | FR-ISL-03; QR-12 once there are explanations (ADR-048) |
 | 3 | Interactive speed | Results while typing on a mid-range phone. | QR-03–QR-06 |
 | 4 | Frugality | Free hosting tiers; no servers to patch. | QR-09 |
 | 5 | Contributability | A volunteer can make a correct change safely. | QR-14 |

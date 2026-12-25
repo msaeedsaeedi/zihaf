@@ -37,9 +37,9 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-ENG-08 | Islah | Error layers, alignment, deviations, ties, words close to an unknown one | ENG-05 | FR-ISL-01..04, FR-ISL-07 |
 | WP-ENG-09 | Cost learning | EM job for licence costs, reading priors and metre prior; improved profile | ENG-05, DAT-05 | ADR-008 |
 | WP-ENG-10 | Unknown-word model | Training; model artefact; BM-ACC-04; R-WGT-070 and R-WGT-080 in guessed words; guessed words marked in the result and the taqti view | ENG-02 | FR-TAQ-07 |
-| WP-ENG-11 | Explanations | Templates; bilingual output | ENG-08 | QR-12 |
+| WP-ENG-11 | Explanations | After v1 (ADR-048): templates; bilingual output | ENG-08 | QR-12 |
 | WP-ENG-12 | Public API and CLI | Engine API; operation registry; JSON Schema; CLI | ENG-05 | FR-DEV-01 |
-| WP-ENG-13 | Repair suggestions | Pattern index; closed-class swaps; reordering; rescans | ENG-08 | FR-ISL-05 |
+| WP-ENG-13 | Repair suggestions | After v1 (ADR-048): research and a plan agreed first; pattern index; closed-class swaps; reordering; rescans | ENG-08 | FR-ISL-05 |
 | WP-ENG-15 | Improved lookup sources | Costed suffix derivation, compound split and noon-ghunna reading in the improved profile; measured on and off | ENG-02, QA-02 | FR-TAQ-07 |
 | WP-ENG-16 | Improved reading rules | The improved profile's proposed reading rules and their costs (R-LEX-010, R-LEX-040, R-LEX-050, R-LEX-060, R-NRM-041, R-WGT-020, R-WGT-030, R-WGT-070 for known words); measured on and off. R-WGT-080, and R-WGT-070 for words weighed from their letters, came with WP-ENG-10 (#34) | ENG-03, QA-02 | FR-TAQ-05, FR-TAQ-07 |
 | WP-ENG-17 | Qafiya and radif | After v1 (ADR-023): rhyme rules (R-QAF) from cited sources, the rime key, the check across a ghazal ([§@sec-future-rhyme]) (#197) | ENG-07, MS-4 | FR-ISL-06 |
@@ -49,7 +49,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-02 | Benchmark harness | Suite, counters, baseline ADR; built with the first matcher so each later improvement is measured on and off | ENG-05 | QR-03..06, QR-16 |
 | WP-QA-03 | Generated corpora | Tiling and corruption generators | ENG-05 | FR-ISL-01/04 |
 | WP-QA-04 | Browser performance | Interactive and size checks | WEB-02 | QR-03/05 |
-| WP-QA-06 | Golden lines from published scansions | Golden v0: ≥400 lines, 2–3 per metre, every rule twice (§7), copied from published worked scansions with their pages and checked a second time, after a 20-line pilot; a sample of the broken set checked by the maintainer (ADR-036). The review sheets of ADR-029 are built and not sent | ENG-12 | QR-01, QR-16 |
+| WP-QA-06 | Golden lines from published scansions | Golden v0: at least 100 lines, mostly in metres and rules the Ghalib labels do not cover ([§@sec-corpora]), copied from published worked scansions with their pages and checked a second time, after a 20-line pilot; a sample of the broken set checked by the maintainer (ADR-036). The review sheets of ADR-029 are built and not sent | ENG-12 | QR-01, QR-16 |
 | WP-QA-07 | Prosody questions answered from sources | Each question of `docs/evidence/expert-questions.md` answered, disputed or without a published answer, with citations (ADR-036, #183) | – | QR-02, QR-12 |
 | WP-QA-08 | Regression corpus | The file for lines from confirmed reports and fixed bugs ([§@sec-corpora]), its lint, and the test that reads it (#199) | API-01 | QR-02 |
 | WP-QA-09 | QR-16 measurement | The three rates of QR-16 on the scale benchmark's inputs ([§@sec-ev-scale]), prose included, in one run (#200) | ENG-09 | QR-16 |
@@ -63,7 +63,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-WEB-01 | Site skeleton | Astro 7 and Preact at first, React since ADR-043; design tokens, fonts, RTL, in-place i18n | OPS-01 | FR-UI-01 |
 | WP-WEB-02 | Worker integration | Message protocol, line cache, loading | ENG-12, WEB-01 | FR-TAQ-04 |
 | WP-WEB-03 | Taqti view | Result levels, syllable grid with per-cell explanations, feet, reading picker, diacritics bar ([§@sec-web-views]) | WEB-02 | FR-TAQ-01..07 |
-| WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties, explanations, suggestions | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |
+| WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties. After v1 (ADR-048): what is left of it, with explanations and suggestions (#50) | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |
 | WP-WEB-05 | Bahr details | Each metre's details in the bahr dialog (ADR-045); examples from published sources (#148) | DAT-03, WEB-01 | FR-MTR-01 |
 | WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
 | WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
@@ -96,8 +96,8 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 | MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; cleaning report reviewed. Golden v0 moved to WP-QA-06 (ADR-029): its labels come from published scansions (ADR-036). |
 | MS-2 | Exact parity | Parity-profile matcher agrees with the oracle on the differential corpus or every difference is classified; CLI scan works. |
 | MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured; the prosody questions answered from published sources (ADR-036, #183). |
-| MS-4 | Islah and v1 launch | Islah, poem-level diagnosis, explanations checked against their sources; the launch gate of ADR-036 (every prosody question has an outcome, no disputed rule, golden v0 at its target, QR-12); the rest of v1 as ADR-023 lists it, static agent files and remote MCP included; npm packages at 1.0 (WP-OPS-06); public launch (WP-OPS-03). |
-| MS-5 | Coverage | Catalogue expansion (WP-DAT-06), qafiya and radif (WP-ENG-17), Devanagari input (WP-ENG-18). |
+| MS-4 | Islah and v1 launch | Islah's diagnosis of a misra, alone and in its poem; the launch gate of ADR-036 (every prosody question has an outcome, no disputed rule, golden v0 at its target; QR-12 left it with ADR-048); the rest of v1 as ADR-023 lists it, static agent files and remote MCP included; npm packages at 1.0 (WP-OPS-06); public launch (WP-OPS-03). |
+| MS-5 | Coverage | Explanations and repair suggestions (WP-ENG-11, WP-ENG-13, WP-WEB-04; ADR-048), catalogue expansion (WP-DAT-06), qafiya and radif (WP-ENG-17), Devanagari input (WP-ENG-18). |
 | MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation; the public benchmark (WP-QA-05) is planned here too (ADR-023). Static agent files and remote MCP moved into MS-4 on 6 December 2026, because they are in v1 scope. |
 
 ## Releases and npm
