@@ -82,6 +82,10 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
   const odd = rows.find((r) => r.id.startsWith("n:") && r.kind !== "base");
   if (odd !== undefined) throw new Error(`${odd.id}: an n: row must be a base row`);
   const inputs = weighInputs(rows);
+  // A plural or a variant takes its base's language (L-06): R-CRW-012 and R-LEX-025 read it.
+  const languages = new Map(rows.map((r) => [r.id, r.language]));
+  const languageOf = (r: LexRow): string =>
+    r.kind === "plural" || r.kind === "variation" ? (languages.get(r.parent) ?? "") : r.language;
   const weightOf = (id: string, via: "own" | "parent"): string => {
     const i = inputs(id, via);
     if (typeof i === "string") throw new Error(`${id} ${via}: ${i}`);
@@ -115,7 +119,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
           weight,
           id: r.id,
           source: "exception" as const,
-          language: r.language,
+          language: languageOf(r),
           sense: r.sense,
           viaParent: false,
           syllables: null,
@@ -131,7 +135,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         ...weighed(key, r, "own"),
         id: r.id,
         source: "base" as const,
-        language: r.language,
+        language: languageOf(r),
         sense: r.sense,
         viaParent: false,
       })),
@@ -139,7 +143,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         ...weighed(key, r, "parent"),
         id: r.id,
         source: "variation" as const,
-        language: r.language,
+        language: languageOf(r),
         sense: r.sense,
         viaParent: true,
       })),
@@ -153,7 +157,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
           ...weighed(key, r, "own"),
           id: r.id,
           source,
-          language: r.language,
+          language: languageOf(r),
           sense: r.sense,
           viaParent: false,
         })),
@@ -177,7 +181,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         ...weighed(key, r, "own"),
         id: r.id,
         source: "base",
-        language: r.language,
+        language: languageOf(r),
         sense: r.sense,
         viaParent: false,
         shadowed: true,

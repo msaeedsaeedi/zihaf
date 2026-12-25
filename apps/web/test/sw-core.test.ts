@@ -15,7 +15,7 @@ import {
 } from "../src/offline/sw-core.ts";
 
 const ORIGIN = "https://zihaf.test";
-const BUILD: ShellBuild = { version: "b1", precache: ["/", "/404.html", "/_astro/a.js"] };
+const BUILD: ShellBuild = { version: "b1", precache: ["/", "/404.html", "/assets/a.js"] };
 
 /** A request as the browser makes it: a navigation or a subresource. */
 const req = (path: string, mode: RequestMode | "navigate" = "cors", method = "GET"): Request =>
@@ -55,7 +55,7 @@ function fakeNetwork(pages: Record<string, string>) {
 }
 
 function setup(
-  pages: Record<string, string> = { "/": "home v1", "/404.html": "404", "/_astro/a.js": "js" },
+  pages: Record<string, string> = { "/": "home v1", "/404.html": "404", "/assets/a.js": "js" },
 ) {
   const { caches, stores } = fakeCaches();
   const { net, fetch } = fakeNetwork(pages);
@@ -67,29 +67,37 @@ describe("WP-WEB-07: routes", () => {
   test("pages and the hashed shell are the service worker's; the rest passes", () => {
     expect(route(req("/", "navigate"), ORIGIN)).toBe("page");
     expect(route(req("/metres/hazaj?x=1", "navigate"), ORIGIN)).toBe("page");
-    expect(route(req("/_astro/index.abc123.js"), ORIGIN)).toBe("asset");
+    expect(route(req("/assets/index.abc123.js"), ORIGIN)).toBe("asset");
     // The manifest is never cached (§10); the artefacts are the loader's.
     expect(route(req("/version.json"), ORIGIN)).toBe("pass");
     expect(route(req("/artefacts/lexicon.0.bin"), ORIGIN)).toBe("pass");
     expect(route(req("/sw.js"), ORIGIN)).toBe("pass");
-    expect(route(req("/_astro/a.js", "cors", "POST"), ORIGIN)).toBe("pass");
+    expect(route(req("/assets/a.js", "cors", "POST"), ORIGIN)).toBe("pass");
     expect(
-      route({ url: "https://elsewhere.test/_astro/a.js", method: "GET", mode: "cors" }, ORIGIN),
+      route({ url: "https://elsewhere.test/assets/a.js", method: "GET", mode: "cors" }, ORIGIN),
     ).toBe("pass");
     expect(route(req("/favicon.svg"), ORIGIN)).toBe("pass");
   });
 });
 
 describe("FR-UI-03: install and activate", () => {
-  test("install fills this build's shell, from the network and not the HTTP cache", async () => {
+  test("install fills this build's shell: pages past the HTTP cache, hashed files from it", async () => {
     const { deps, stores } = setup();
-    const modes: (RequestCache | undefined)[] = [];
+    const modes = new Map<string, RequestCache>();
     const fetch = deps.fetch;
-    await install({ ...deps, fetch: (r) => (modes.push(r.cache), fetch(r)) }, BUILD);
+    await install(
+      { ...deps, fetch: (r) => (modes.set(new URL(r.url).pathname, r.cache), fetch(r)) },
+      BUILD,
+    );
     expect([...(stores.get(shellCache(BUILD))?.keys() ?? [])].sort()).toEqual(
       BUILD.precache.map((p) => `${ORIGIN}${p}`).sort(),
     );
-    expect(modes.every((m) => m === "reload")).toBe(true);
+    // The page has just loaded the scripts and fonts: they are not downloaded twice.
+    expect(Object.fromEntries(modes)).toEqual({
+      "/": "reload",
+      "/404.html": "reload",
+      "/assets/a.js": "default",
+    });
   });
 
   test("a redirected response is stored as a plain one, usable for a navigation", async () => {
@@ -123,7 +131,7 @@ describe("FR-UI-03: install and activate", () => {
 
   test("a file that fails to download fails the install", async () => {
     const { deps } = setup({ "/": "home", "/404.html": "404" });
-    expect(install(deps, BUILD)).rejects.toThrow("/_astro/a.js: HTTP 404");
+    expect(install(deps, BUILD)).rejects.toThrow("/assets/a.js: HTTP 404");
   });
 
   test("activate drops earlier shells and keeps the artefact cache", async () => {
@@ -136,24 +144,36 @@ describe("FR-UI-03: install and activate", () => {
 });
 
 describe("FR-UI-03 QR-08: offline after one visit", () => {
-  test("a page comes from the network while online, and its copy offline", async () => {
-    const { deps, net } = setup();
-    await install(deps, BUILD);
-    const online = await respond(req("/", "navigate"), deps, BUILD);
-    expect(await online?.text()).toBe("home v1");
-    net.online = false;
-    const offline = await respond(req("/?q=1", "navigate"), deps, BUILD);
-    expect(await offline?.text()).toBe("home v1");
-  });
-
-  test("online, a newer page replaces the copy (network first)", async () => {
-    const pages = { "/": "home v1", "/404.html": "404", "/_astro/a.js": "js" };
+  test("#145: a saved page is served without the network, online or offline", async () => {
+    const pages = { "/": "home v1", "/404.html": "404", "/assets/a.js": "js" };
     const { deps, net } = setup(pages);
     await install(deps, BUILD);
+    // A deploy: the saved version stays until the update is applied.
     pages["/"] = "home v2";
-    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v2");
+    net.fetched.length = 0;
+    const online = await respond(req("/?mode=live", "navigate"), deps, BUILD);
+    expect(await online?.text()).toBe("home v1");
+    expect(net.fetched).toEqual([]);
     net.online = false;
-    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v2");
+    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v1");
+  });
+
+  test("#145: a saved page that is gone from the store comes from the network", async () => {
+    const { deps, net } = setup();
+    expect(await (await respond(req("/", "navigate"), deps, BUILD))?.text()).toBe("home v1");
+    expect(net.fetched).toEqual(["/"]);
+  });
+
+  test("an address that is not a page of the build is asked for each time", async () => {
+    const pages: Record<string, string> = { "/": "home", "/404.html": "404", "/assets/a.js": "js" };
+    const { deps, net } = setup(pages);
+    await install(deps, BUILD);
+    pages["/other"] = "one";
+    expect(await (await respond(req("/other", "navigate"), deps, BUILD))?.text()).toBe("one");
+    pages["/other"] = "two";
+    expect(await (await respond(req("/other", "navigate"), deps, BUILD))?.text()).toBe("two");
+    net.online = false;
+    expect(await (await respond(req("/other", "navigate"), deps, BUILD))?.text()).toBe("two");
   });
 
   test("offline, a page never saved falls back to the home page, or says it is offline", async () => {
@@ -181,13 +201,13 @@ describe("FR-UI-03 QR-08: offline after one visit", () => {
     const { deps, net } = setup();
     await install(deps, BUILD);
     net.fetched.length = 0;
-    expect(await (await respond(req("/_astro/a.js"), deps, BUILD))?.text()).toBe("js");
+    expect(await (await respond(req("/assets/a.js"), deps, BUILD))?.text()).toBe("js");
     expect(net.fetched).toEqual([]);
     // One not in the shell is fetched once and kept.
-    const pages = setup({ "/_astro/b.js": "b" });
-    expect(await (await respond(req("/_astro/b.js"), pages.deps, BUILD))?.text()).toBe("b");
+    const pages = setup({ "/assets/b.js": "b" });
+    expect(await (await respond(req("/assets/b.js"), pages.deps, BUILD))?.text()).toBe("b");
     pages.net.online = false;
-    expect(await (await respond(req("/_astro/b.js"), pages.deps, BUILD))?.text()).toBe("b");
+    expect(await (await respond(req("/assets/b.js"), pages.deps, BUILD))?.text()).toBe("b");
   });
 
   test("the manifest and artefacts are left to the browser and the loader", async () => {

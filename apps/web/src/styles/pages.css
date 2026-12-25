@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* A page of its own: "not found". */
+.page {
+  padding-block: 26px 80px;
+}
+.page h1 {
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 2.1;
+}
+.page h1:lang(en) {
+  font-weight: 600;
+  font-size: 1.4rem;
+  line-height: 1.5;
+}
+.page a {
+  color: var(--act);
+}
+.page p > a {
+  display: inline-grid;
+  align-items: center;
+  min-height: 32px;
+}

@@ -56,7 +56,8 @@ export type ReadingSource =
   | "variation"
   | "derived"
   | "compound"
-  | "g2p";
+  | "g2p"
+  | "user";
 export type Severity = "error" | "warning" | "info";
 /** Which of a metre's patterns matched (R-MTR-001..004). */
 export type Variant = "base" | "finalShort" | "caesuraShort" | "both";
@@ -220,7 +221,7 @@ export interface PoemResult {
   /** Set when the poem is free verse; `dominant` is then null. */
   readonly free: FreeVerse | null;
   /**
-   * Checked lines not in the poem's metre (with a pin, not in the pin itself)
+   * Checked lines not in the poem's metre (with a pin, not in the pin's family)
    * or its free verse's foot, as indices into `lines`; empty while it has neither.
    */
   readonly outliers: number[];

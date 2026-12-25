@@ -312,6 +312,10 @@ describe("#207: entries that differ from legacy's", () => {
     expect(err(metre({ legacyPattern: "=x" }))).toBe(
       'catalogue: metre 0 legacyPattern: "=x" is not a regular pattern',
     );
+    // R-MTR-060: parity names legacy's feet, so each must be in the artefact.
+    expect(err(metre({ legacyPattern: "-----" }))).toBe(
+      "catalogue: metre 0 legacyPattern: no foot is -----",
+    );
     expect(err(metre({ legacyIndex: null, usage: null, legacyPattern: "==" }))).toBe(
       "catalogue: metre 0 legacyPattern: on a metre legacy lacks",
     );

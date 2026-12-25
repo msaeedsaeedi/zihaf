@@ -32,6 +32,11 @@ const TYPES: Record<string, string> = {
   woff2: "font/woff2",
   svg: "image/svg+xml",
 };
+/**
+ * The host's own brotli: its sizes for the scripts, the styles and the lexicon
+ * were within 3% of this quality's (24 December 2026, #146).
+ */
+const QUALITY = 4;
 const COMPRESS = /\.(html|css|js|json|bin|svg)$/;
 const CHUNK = 16 * 1024;
 
@@ -55,7 +60,7 @@ async function precompress(dir: string): Promise<Map<string, Uint8Array>> {
     out.set(
       file,
       brotliCompressSync(await readFile(file), {
-        params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+        params: { [constants.BROTLI_PARAM_QUALITY]: QUALITY },
       }),
     );
   }
@@ -88,20 +93,20 @@ export async function serve(dist: string, port = 0): Promise<Served> {
       const headers = new Headers({ "content-type": TYPES[ext] ?? "application/octet-stream" });
       if (path === "/version.json" || path === "/sw.js") headers.set("cache-control", "no-cache");
       // As public/_headers has them.
-      else if (path.startsWith("/_astro/")) headers.set("cache-control", "public, max-age=300");
+      else if (path.startsWith("/assets/")) headers.set("cache-control", "public, max-age=300");
       else if (path.startsWith("/artefacts/"))
         headers.set("cache-control", "public, max-age=31536000, immutable");
       if (COMPRESS.test(path) && (req.headers.get("accept-encoding") ?? "").includes("br")) {
         let br = compressed.get(file);
         if (!br) {
-          br = brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } });
+          br = brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: QUALITY } });
           compressed.set(file, br);
         }
         body = br;
         headers.set("content-encoding", "br");
       }
       const l = link;
-      if (l === null) return new Response(body, { headers });
+      if (l === null) return new Response(body as BodyInit, { headers });
       await sleep(l.latencyMs);
       const bytes = body;
       let at = 0;

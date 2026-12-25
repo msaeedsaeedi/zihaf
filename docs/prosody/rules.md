@@ -80,6 +80,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-LEX-040 | Spelling variants as costed readings (ایک/اک, میرا/مرا) | decided; built (improved, switch `spellingVariants`) | Handbook §2.4, §7; Thiesen §312, §317; §6 "Readings" | A6 |
 | R-LEX-050 | Closed lists: flexible, always long and always short monosyllables | legacy-only (parity); lists decided and built (improved, switch `flexLists`) | `Scansion.cs:682–697`; handbook §2.1; Thiesen §293, §295 | A10 |
 | R-LEX-060 | Three-letter words in final alif get an extra reading | legacy-only | `Scansion.cs:1846–1870` | A9 |
+| R-LEX-070 | A weight the user gives a word | proposed; built (improved) | FR-TAQ-06; #142 | – |
 
 ### R-WGT: weights
 
@@ -141,7 +142,8 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-RNK-030 | Metre prior from frequency class | proposed; built | §6 "Ranking" | B4, OQ-14 |
 | R-RNK-040 | Result levels: fits, not sure, does not fit, not checked | proposed | §6 "Ranking"; App. A | E1 |
 | R-RNK-050 | Final tie-break: cost, lexicon order, rule order | proposed | §6 "Model"; `packages/engine/src/kernel/model.ts` | – |
-| R-RNK-060 | A pinned metre: each line checked against it alone | proposed; built | FR-ISL-04; App. C | – |
+| R-RNK-060 | A pinned metre: each line checked against its family | proposed; built | FR-ISL-04; App. C | – |
+| R-RNK-061 | A bahr the user gives, as feet | proposed; built (improved) | FR-ISL-04; #142 | – |
 
 ### R-ISL: islah
 
@@ -520,10 +522,10 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Source | `Scansion.cs:1663–1837` (`findWord`), `:1839–3146` (`wordCode`), `:3619–3735` (`Scan`). |
 | Statement | A word's readings come from the first source that has any: exception, base entry, derivation, compound split, unknown-word model. In the improved profile the model's readings are given beside a compound split's (R-LEX-030). |
 | Applies | Every token. |
-| Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010), in table-ID order; if the first of these rows is marked varied, the `variations` rows for its id are added after them (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order, with the compound split and the model (R-G2P-001) in place of (6). |
+| Effect | Legacy order: (1) `exceptions` table, all three codes (`:1673–1707`); otherwise (2) `mastertable`, the word itself or one of its numbered homographs "word 1" … "word 12" (`:1715–1730`), each row weighed by `assignCode` (R-WGT-010), in table-ID order; if the first of these rows is marked varied, the `variations` rows for its id are added after them (`:1752–1781`); otherwise (3) `Plurals` (`:1782–1806`); otherwise (4) `Variations` (`:1807–1836`); otherwise (5) suffix derivation (R-LEX-020); otherwise (6) letter-count heuristics (R-G2P-900), compound split (R-LEX-030) and `---` (R-G2P-910). The improved profile keeps this order, with two changes: the verb forms of R-LEX-026 come before (5), which then does not run for them; and the compound split and the model (R-G2P-001) are in place of (6). |
 | Cost | Parity: 0 for all. Improved: each source after (4) adds a learned cost (`lex.derived`, `lex.compound`, `lex.model`). |
 | Examples | A word in `exceptions` never reaches `mastertable`. ززززززز reaches step (6) and gets `---` *(oracle)*. |
-| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-001`. Steps (1)–(4) are built into the lexicon artefact (WP-ENG-02), with readings of later sources kept and marked shadowed; every lexicon key is compared with the oracle (`words`) through `data/lexicon/migration/legacy-readings.tsv`. Steps (5) and (6) run at lookup time (`lookupParity`, issue #86), tested with R-LEX-020. Improved: `lookupImproved` (`packages/engine/src/lexicon/improved-lookup.ts`, WP-ENG-15) takes the lexicon's rows (all, shadowed included), then derivation at `lex.derived`, then the compound split at `lex.compound`, each a configuration switch, tested in `packages/data/test/improved-lookup.test.ts` and then the model's guesses at `lex.model` (R-G2P-001), which also go beside a split's readings (`packages/data/test/split-and-guess.test.ts`). The verb forms of R-LEX-026 and the inflected forms of R-LEX-025 come after derivation and share its cost and switch. Rows added after the migration (`n:`) are read after the legacy sources and always shadowed: legacy's dictionary does not have them, so the parity profile weighs such words as legacy does. Rows added from published sources after the coverage pack (`n:97` on) are held against the weights the sources print in `packages/data/test/sourced-weights.test.ts`. |
+| Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-001`. Steps (1)–(4) are built into the lexicon artefact (WP-ENG-02), with readings of later sources kept and marked shadowed; every lexicon key is compared with the oracle (`words`) through `data/lexicon/migration/legacy-readings.tsv`. Steps (5) and (6) run at lookup time (`lookupParity`, issue #86), tested with R-LEX-020. Improved: `lookupImproved` (`packages/engine/src/lexicon/improved-lookup.ts`, WP-ENG-15) takes the lexicon's rows (all, shadowed included), then the verb forms (R-LEX-026) or, where there is none, derivation at `lex.derived`, then the compound split at `lex.compound`, each a configuration switch, tested in `packages/data/test/improved-lookup.test.ts` and then the model's guesses at `lex.model` (R-G2P-001), which also go beside a split's readings (`packages/data/test/split-and-guess.test.ts`). The verb forms of R-LEX-026 and the inflected forms of R-LEX-025 come after derivation and share its cost and switch. Rows added after the migration (`n:`) are read after the legacy sources and always shadowed: legacy's dictionary does not have them, so the parity profile weighs such words as legacy does. Rows added from published sources after the coverage pack (`n:97` on) are held against the weights the sources print in `packages/data/test/sourced-weights.test.ts`. |
 
 #### R-LEX-010 Diacritic constraints remove readings
 
@@ -547,11 +549,11 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | both |
 | Source | `Scansion.cs:1871–3146` (suffix regions), helpers `:1517–1662` and `:3165–3182`. |
 | Statement | A word not in the lexicon is tried as a known stem plus a suffix, and gets the stem's readings with the suffix's syllables. |
-| Applies | Words not found by steps (1)–(4) of R-LEX-001. Suffixes, in legacy order: ں (as ن, `:1884`), ئے (`:1921`), تا تے تی تیں (`:1978`), نا نے نی (`:2188`), ئیں (`:2348`), ا ے ی و ہ ؤ (`:2404`), ات یات ئیات (`:2516`), وں اں یں (`:2639`), ؤں (`:2741`), postfix نا (`:2844`), postfix ان (`:2904`), ئے تے تی تا نے ئی (`:2954`), ال (`:3052`). |
+| Applies | Words not found by steps (1)–(4) of R-LEX-001; in the improved profile, not a verb form that R-LEX-026 reads. Suffixes, in legacy order: ں (as ن, `:1884`), ئے (`:1921`), تا تے تی تیں (`:1978`), نا نے نی (`:2188`), ئیں (`:2348`), ا ے ی و ہ ؤ (`:2404`), ات یات ئیات (`:2516`), وں اں یں (`:2639`), ؤں (`:2741`), postfix نا (`:2844`), postfix ان (`:2904`), ئے تے تی تا نے ئی (`:2954`), ال (`:3052`). |
 | Effect | The derived word is marked modified, which turns off the Arabic and Persian final-long exception (R-WGT-020): a final `=` after ا ی ے و ہ ؤ becomes `x` (`:3080–3122`). Its length becomes 0 (R-CRW-010 reads it). Parity port: `lookupParity` (`packages/engine/src/lexicon/legacy-lookup.ts`). Legacy also cuts the stem's vowelled form (`muarrab`), which no weight depends on; on a stem whose vowelled form is a single letter (و، م، ت after ال) the cut throws. The lexicon artefact has no vowelled forms, so the port derives a reading there. |
 | Cost | Parity: 0. Improved: `lex.derived`. |
 | Examples | دلوں from دل + وں. |
-| Tests | `packages/data/test/lookup-time.test.ts` (oracle fixture `packages/data/test/fixtures/lookup-time.jsonl`, `words` mode); names contain `R-LEX-020`. Not in the lexicon artefact (WP-ENG-02): they run at lookup time. Improved: `lookupImproved` runs the same derivation on every row the improved profile reads, shadowed ones included, at `lex.derived` (provisional 1), behind the switch `lookupDerived`; on the 3,236 fixture words the parity port derives, it gives legacy's readings for 3,214, adds a reading from a shadowed row for 21, and for one (دابتے) finds a shadowed stem before legacy's infinitive (`packages/data/test/improved-lookup.test.ts`). Where legacy's code would throw, the improved profile derives nothing. The ں suffix has an improved-profile counterpart in the artefact (R-WGT-050, source `noon-ghunna`). Short forms in ے and ی: R-LEX-025. |
+| Tests | `packages/data/test/lookup-time.test.ts` (oracle fixture `packages/data/test/fixtures/lookup-time.jsonl`, `words` mode); names contain `R-LEX-020`. Not in the lexicon artefact (WP-ENG-02): they run at lookup time. Improved: `lookupImproved` runs the same derivation on every row the improved profile reads, shadowed ones included, at `lex.derived` (provisional 1), behind the switch `lookupDerived`; of the 3,236 fixture words the parity port derives, R-LEX-026 reads 535 first; of the other 2,701 it gives legacy's readings for 2,678, adds a reading from a shadowed or sourced row for 21, and reads two of جھنجھلا with the weight of its sourced row (`n:112`) in place of legacy's (`packages/data/test/improved-lookup.test.ts`). Where legacy's code would throw, the improved profile derives nothing. The ں suffix has an improved-profile counterpart in the artefact (R-WGT-050, source `noon-ghunna`). Short forms in ے and ی: R-LEX-025. |
 
 #### R-LEX-025 Inflected forms in ـے and ـی
 
@@ -561,10 +563,10 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Profiles | improved |
 | Source | Platts [@R55]: nouns ending in ا or silent ہ change it to ے (گھوڑا, گھوڑے; غصہ, غصے), but those in ا that are Persian or Arabic do not (§39, §41, p. 39); "Adjectives (not Persian or Arabic)" in ا do the same and make the feminine in ی (§45, p. 44); the infinitive "is declined like masculine nouns ending in" ا (§161, p. 131), and participles like adjectives (§168, pp. 133–134). ارے is among his interjections (§248, pp. 201–202). |
 | Statement | A word in ے or ی that the lexicon lacks, but whose base in ا or silent ہ it has, gets the weights of the base. |
-| Applies | A word of at least three letters with no reading from the lexicon or R-LEX-020. For ے the base in ا is tried first, then the one in ہ; for ی only the one in ا. Not from a base in ا whose recorded origins are all Persian, Arabic or a language whose words came through them; not from a ہ after ا, و or ی, or one whose reading does not end flexible, since that ہ is sounded; not from کیا read as one syllable, "what", whose form is کاہے (§144, p. 121); not ارے. |
+| Applies | A word of at least three letters with no reading from the lexicon or R-LEX-020; its readings are also kept beside those of R-LEX-026 where the weight differs. For ے the base in ا is tried first, then the one in ہ; for ی only the one in ا. Not from a base in ا whose recorded origins, a plural's or a variant's being its own base's, are all Persian, Arabic or a language whose words came through them; not from a ہ after ا, و or ی, or one whose reading does not end flexible, since that ہ is sounded; not from کیا read as one syllable, "what", whose form is کاہے (§144, p. 121); not ارے. |
 | Effect | The base's readings, a final long made flexible. Source `derived`. R-LEX-020 has suffixes for some of these forms, but only in words of more than four letters, because legacy weighs shorter ones by letter count (R-G2P-900), which the improved profile does not. The form has no row of its own, so no izafat is implied on it (R-CRW-012), and the second part of a compound split is not read by this rule (R-LEX-030; #237). Dropping that limit was tried and is worse: it reads جاوے as `-x`. |
 | Cost | `lex.derived`. |
-| Examples | کرنے from کرنا, والے from والا, آتی from آتا: `=x`. ملے has none from this rule, since the lexicon has ملا as Arabic only; it comes from ملنا (R-LEX-026). ملیے, a polite imperative, is read by both rules: the reading from ملیا is wrong, and stays beside the right ones. |
+| Examples | کرنے from کرنا, والے from والا: `=x`. ملے has none from this rule, since the lexicon has ملا as Arabic only; it comes from ملنا (R-LEX-026). ملیے, a polite imperative, is read by both rules: the reading from ملیا is wrong, and stays beside the right ones. |
 | Tests | `packages/data/test/inflected.test.ts`; names contain `R-LEX-025`. For the forms the lexicon also lists, the rule's weight agrees with the lexicon's own for over 98% of those in ے and over 93% of those in ی. |
 
 #### R-LEX-026 Verb forms from the infinitive
@@ -573,13 +575,13 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | proposed; built (#235). Cost provisional 1 |
 | Profiles | improved |
-| Source | Platts [@R55]. Participles in ا (§165, pp. 131–132), with ی between after ا or و (کھایا), and a second short vowel dropped (نکل, نکلا); ے and ی as for adjectives (§168). The irregular کیا, دیا, لیا, موا, گیا, ہوا (§166, p. 132). The bare root, and و (§174–175, p. 135). Polite یے and یو (§176, p. 136), written also یئے, یئو, ئے, ئو (§178, Rem. b, p. 138); with ج after ی or ے and for ہونا, مرنا and کرنا: دیجیے, دیجے, ہوجیے, کیجیے, کیجے (§177–178, pp. 137–138). وں, ے, یں, with و or a hamza between after a vowel: جاوے, جاؤں; دوں, دیں from دینا (§183–184, p. 140). |
-| Statement | A word that the lexicon lacks, but that is a root and a verb ending, gets the weights of the infinitive (root and نا) without its نا, and the ending's. |
-| Applies | A word with no reading from the lexicon or R-LEX-020. Its readings come first; those of R-LEX-025 with another weight are kept beside them. The root has at least two letters, or is آ. A root in ی or ے is read only in the forms of the irregular list. Not ارے (R-LEX-025). |
-| Effect | After a root in a consonant, the ending takes the root's last consonant: مل `=` gives ملے `-x`. After ا or و the root keeps its weight: جاوے `=x`. Endings weigh `x`, the polite ones `-x`. The irregular forms are a list in the code. A polite form after a consonant has a second, shorter weight, کہیے `--x` or `=x`; Platts does not give it. The rule extends it to all such forms from the lexicon's rows for کہیے, کیجیے and کیجئے, which have both. The participles of ہونا and مرنا start short, as the lexicon has ہوئے. Source `derived`, with the ids of the infinitive. |
+| Source | Platts [@R55]. The imperfect participle, root and تا (§163, p. 131), inflected as adjectives are (§168). Participles in ا (§165, pp. 131–132), with ی between after ا or و (کھایا), and a second short vowel dropped (نکل, نکلا); ے and ی as for adjectives (§168). The irregular کیا, دیا, لیا, موا, گیا, ہوا (§166, p. 132). The bare root, and و (§174–175, p. 135). Polite یے and یو (§176, p. 136), written also یئے, یئو, ئے, ئو (§178, Rem. b, p. 138); with ج after ی or ے and for ہونا, مرنا and کرنا: دیجیے, دیجے, ہوجیے, کیجیے, کیجے (§177–178, pp. 137–138). وں, ے, یں, with و or a hamza between after a vowel: جاوے, جاؤں; دوں, دیں from دینا (§183–184, p. 140). |
+| Statement | A word that the lexicon lacks, but that is a root and a verb ending, gets the weights of the infinitive (root and نا) without its نا, or of the root's own rows where Effect says so, and the ending's. |
+| Applies | A word with no reading from the lexicon. Its readings come first, and R-LEX-020 does not read such a word: it matches endings by spelling only, and cut پہچانے as پہچا and نے. Those of R-LEX-025 with another weight are kept beside them. The root has at least two letters, or is آ. A root in ی or ے is read only in the forms of the irregular list. Not ارے (R-LEX-025). |
+| Effect | After a root in a consonant, the ending takes the root's last consonant: مل `=` gives ملے `-x`. After ا or و the root keeps its weight: جاوے `=x`. The participle's تا, تے, تی and تیں are a syllable of their own, so the root keeps its weight there too: الجھتا `-=x`. An infinitive's row may count a ن that is only nasal (R-WGT-050), so a root in a consonant that holds a ن and has rows of its own is weighed by them: کھینچ is `=-` and کھینچا `=x`. Other roots are not, since a row spelt like the root may be another word (کِہ, that, beside کہنا). Endings weigh `x`, the polite ones `-x`. The irregular forms are a list in the code. A polite form after a consonant has a second, shorter weight, کہیے `--x` or `=x`; Platts does not give it. The rule extends it to all such forms from the lexicon's rows for کہیے, کیجیے and کیجئے, which have both. The participles of ہونا and مرنا start short, as the lexicon has ہوئے. Source `derived`, with the ids of the infinitive. |
 | Cost | `lex.derived`. |
-| Examples | ملے from ملنا and لگے from لگنا: `-x`; بولو and جاوے: `=x`; چاہیے and دیکھیے: `=-x`; بیٹھ: `=-`; کئے: `-x`. |
-| Tests | `packages/data/test/verb-forms.test.ts`; names contain `R-LEX-026`. For 1,332 words with a row that look like such forms, the rule agrees with the row for 1,190 (89%). Many of the others are nouns or other words (بچھو, مٹی, ترقی), which keep their row and never reach the rule. A noun without a row that looks like a verb form is read as the form: of the 413 words the rule reads in the development lines, مکھی, a fly, is the one everyday noun seen with a wrong reading, `-x` beside its own `=x` from R-LEX-025. |
+| Examples | ملے from ملنا and لگے from لگنا: `-x`; گزریں from گزرنا: `=x`; پہچانے from پہچاننا: `==x`; بولو and جاوے: `=x`; چاہیے and دیکھیے: `=-x`; بیٹھ: `=-`; کئے: `-x`. |
+| Tests | `packages/data/test/verb-forms.test.ts`; names contain `R-LEX-026`. For 2,474 words with a row that look like such forms, the rule agrees with the row for 2,240 (91%). Many of the others are nouns or other words (بچھو, مٹی, ترقی), which keep their row and never reach the rule. A noun without a row that looks like a verb form is read as the form: of the words the rule reads in the development lines, مکھی, a fly, is the one everyday noun seen with a wrong reading, `-x` beside its own `=x` from R-LEX-025. |
 
 #### R-LEX-030 Compound split
 
@@ -636,6 +638,20 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Cost | Parity: 0. Improved: `lex.alif_final` (A9), unless another row of the word gives the same weight. |
 | Examples | دوا: `-=` *(oracle)*. Negative: ہوا keeps `-x` and gets no extra reading, because its first reading ends in `x` *(oracle)*. |
 | Tests | `packages/data/test/lexicon-build.test.ts`; names contain `R-LEX-060`. The extra reading is stored in the lexicon artefact. Improved: its cost `lex.alif_final`, `packages/data/test/reading-rules.test.ts`; a cost, not a switch, so a cost variant measures it. |
+
+#### R-LEX-070 A weight the user gives a word
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (#142) |
+| Profiles | improved; the parity profile refuses it (`inp.own_weights_parity`) |
+| Source | FR-TAQ-06; the maintainer's decision, 24 Dec 2026 (#142): the lexicon can be wrong (#242), and a poet must be able to say so. Not a claim about the word: it enters no lexicon (C-08). |
+| Statement | A weight the user gives a word is the word's only reading in the scan. |
+| Applies | One word of one line (`fixed`), or every word of the poem with that lexicon key (`ownWords`). The line's comes first. The word need not be in the lexicon. |
+| Effect | The word's own reading that has the weight is kept. If none has, one more is added after them, of source `user`, at no cost. In it a final long vowel is flexible (R-WGT-020), since another line may need it short. The rules between words apply as to any reading (R-CRW-010 to R-CRW-040), but no rule puts a set weight in its place: دلِ, always `xx` by R-CRW-010, follows the weight given, as a two-letter word does before و (R-CRW-020) and the article (R-CRW-040). The word is no guess (R-RNK-040), and is offered no other spelling (R-ISL-040). A weight is 1 to 12 of `-`, `=` and `x`; another is an input error. |
+| Cost | None. |
+| Examples | ہم غریبوں کی آن بان میں کیا, with غریبوں given `-==`: *fits* khafif. An unknown word given `-=` in the place of تجھے: the line is checked, and fits what the known line fits. |
+| Tests | `packages/data/test/own-weights.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-LEX-070`. |
 
 ### Weights
 
@@ -771,13 +787,13 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | proposed; built |
 | Profiles | both |
-| Source | The letter counts of R-WGT-090. The maintainer decided on 17 December 2026 that the split may be shown if it always says that it comes from a rule. |
-| Statement | Where no lexicon row splits a reading, its letters are shared out by its weights, if there is only one way: a short takes one letter, a long two, and آ is a long by itself. |
+| Source | The letter counts of R-WGT-090. The maintainer decided on 17 December 2026 that the split may be shown if it always says that it comes from a rule, and on 24 December 2026 that a word read short must not stand whole in one cell. The readings of a spelling have no published source; the lexicon's own splits are what they are checked against. |
+| Statement | Where no lexicon row splits a reading, its letters are shared out by its weights, if there is only one way: a short takes one letter, a long two, and آ is a long by itself. A hamza with its vowel at the end may be a short (جائے `=-`). Where this does not use every letter once, one spelling may be read otherwise, if only one such reading does: a و or ی after a first short is silent (میری `-x`); a ن between a long vowel and a consonant is nasal and stays with the vowel (باندھتے); مہ or نہ before a vowel is one letter (تمہیں). ؤ at the end is a long by itself (جاؤں). |
 | Applies | Readings of two weights or more without a split by R-WGT-090: exceptions, derived, compound and guessed readings. Not a reading that a cross-word rule changed in the parity profile. |
-| Effect | `ruleSyllables` on the reading, beside `syllables`, which stays null: the two are never mixed. It is not a source (C-08): it is never written to the lexicon, no weight, match or cost depends on it, and the taqti view shows these letters in another colour and says that they come from a rule and may be wrong. It gives no vowel marks. ھ and ں stay with the letter before them. There is none where a letter is left over or missing (a silent or a doubled letter), under a typed shadda, for a word with للہ (its long vowel is not written), or where ے would be a short by itself. A silent and a doubled letter in one word can cancel out, and the split is then wrong (دوپٹہ `-=x`). With a guessed weight that is wrong, so is the split. |
+| Effect | `ruleSyllables` on the reading, beside `syllables`, which stays null: the two are never mixed. It is not a source (C-08): it is never written to the lexicon, no weight, match or cost depends on it, and the taqti view shows these letters in another colour and says that they come from a rule and may be wrong. It gives no vowel marks. ھ and ں stay with the letter before them. There is none where a letter is left over or missing (any other silent letter, or a doubled one), under a typed shadda, for a word with للہ (its long vowel is not written), or where ے would be a short by itself. A silent and a doubled letter in one word can cancel out, and the split is then wrong (دوپٹہ `-=x`). With a guessed weight that is wrong, so is the split. |
 | Cost | None. |
-| Examples | میرا `=x`: می, را. آئے `==`: آ, ئے. None: ہوئے `-x`, دوست `=-`, شبیر `==-`. |
-| Tests | `packages/engine/test/letters.test.ts`, by hand; `packages/data/test/syllables.test.ts`: of the lexicon's own splits of two weights or more the rule gives over 80%, and fewer than one in a thousand of those break elsewhere; `apps/web/test/taqti-model.test.ts`: on Ghalib's development lines the grid cells without letters fall from 16.7% to 2.4%, and 14.7% are marked as by rule. Names contain `R-WGT-091`. |
+| Examples | میرا `=x`: می, را. آئے `==`: آ, ئے. میری `-x`: م, ری. جائے `=-`: جا, ئے. باندھتے `=-x`: بان, دھ, تے. None: دوست `=-`, شبیر `==-`. |
+| Tests | `packages/engine/test/letters.test.ts`, by hand; `packages/data/test/syllables.test.ts`: of the lexicon's own splits of two weights or more the rule gives over 80%, and fewer than one in a thousand of those break elsewhere; `apps/web/test/taqti-model.test.ts`: on Ghalib's development lines the grid cells without letters fall from 16.5% to 0.9% (2.3% before the other spellings were read), and 16.1% are marked as by rule. Names contain `R-WGT-091`. |
 
 ### Unknown words
 
@@ -845,13 +861,13 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (parity); improved-profile conditions proposed |
+| Status | legacy-only (parity); improved: the consonant و confirmed, its cost provisional; other conditions proposed |
 | Profiles | both |
-| Source | `Scansion.cs:3840–3862`. Handbook §3.2: on ی, usually ī becomes a consonant (شوخیِ *sho-xi-ye* `=-x`), and "in these rather rare cases" stays long (ساقیِ ازل *saa-qii-e* `==-`). On silent ہ, its exercise notes (ghazal 17, verse 5) scan صدمۂ یک as *sad-ma-he yak*, `=-x`. |
+| Source | `Scansion.cs:3840–3862`. Handbook §3.2: on و, usually a syllable of its own (کوئے *kū-e*), but sometimes و is a consonant (جو, *ja-ve*); on ی, usually ī becomes a consonant (شوخیِ *sho-xi-ye* `=-x`), and "in these rather rare cases" stays long (ساقیِ ازل *saa-qii-e* `==-`). On silent ہ, its exercise notes (ghazal 17, verse 5) scan صدمۂ یک as *sad-ma-he yak*, `=-x`. |
 | Statement | After a long vowel, izafat adds a flexible syllable. |
 | Applies | Known words ending in ا or و with final `=`/`x`: the last weight becomes `=x`. Ending in ی: the last weight becomes `-x`, and the old code with `x` appended is added after the word's other readings. Ending in ے, ہ or ۂ: `-x`. |
-| Effect | As stated. Improved: as R-CRW-010. |
-| Cost | Parity: 0. Improved: as R-CRW-010. |
+| Effect | As stated. Improved: as R-CRW-010; and a word ending in و, but not one of two letters (`xx` already), may also end `-x`, the و read as a consonant. |
+| Cost | Parity: 0. Improved: as R-CRW-010, and `licence.izafat_long` once more for the consonant و. |
 | Examples | شوخئ تحریر (R-NRM-900 turns شوخئ into شوخیٔ): looked up as `=x`, شوخیٔ gets `=-x` and `=xx` *(oracle, `words`)*. زندگیِ دل: زندگیِ `=--x` and `=-xx` *(oracle, `words`)*, read `=-=-` in a metre. |
 | Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); on looked-up words `packages/data/test/izafat-hamza.test.ts`; names contain `R-CRW-011`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
@@ -863,27 +879,27 @@ The legacy order is: Arabic article, izafat, ataf, alif-wasl (`Scansion.cs:3749�
 | Profiles | improved |
 | Source | §6 "Cross-word"; handbook §3.2 for the weights, and for what izafat joins: it is "borrowed from Persian", stands "between two nouns" or "between a noun and an adjective", and is "commonly used both with Persian nouns and names and with Arabic ones as well"; §7: an izafat may be present "even if it is not written". Faruqi ch. 10 (p. 164): taqti' goes by the letters heard, not the letters written. The function words: Platts' grammar [R55] §37 (p. 37), §43 (p. 43), §155 (p. 127), §§244–245 (p. 199), §247 (pp. 200–201). That origin stands in for the part of speech, and the limits, are Zihaf's own (ADR-041). |
 | Statement | Between two words where izafat is likely but no mark is typed, the izafat reading is added at a cost, and the result says so. |
-| Applies | A word that is not the line's last, whose last letter is typed bare and is not ا, آ, و, ے, ۓ, ں, ؤ, ئ or ۂ. Both it and the next word are in the lexicon with a Persian or Arabic origin, one that came through them (Turkish, Greek, Hebrew, Pahlavi, Avestan), or no origin but *unknown*. Nothing but space stands between the two. The و that joins two words is neither. **Function words:** postpositions of case (کا, کے, کی, کو, سے, میں), prepositions and conjunctions stand on neither side; ہر, چند, بعض, بے and من take no izafat but may follow one. Left off, because they are nouns or names too: در, پر, علی, نے. The list is in `packages/engine/src/api/implied-izafat.ts`. |
-| Limits | A match may supply at most two; a metre whose cheapest reading supplies more is read as typed. Hindi and zamzama metres are always read as typed: they take so many patterns that the extra syllable lets in prose and broken lines. Free verse (R-POEM-030) is read as typed. In islah a metre the scan fits with an izafat supplied is as the scan has it, and every other metre is read as typed, since an izafat that takes the place of an edit hides the broken word. |
+| Applies | A word that is not the line's last, whose last letter is typed bare and is not ا, آ, و, ے, ۓ, ں, ؤ, ئ or ۂ. Both it and the next word are in the lexicon with a Persian or Arabic origin, one that came through them (Turkish, Greek, Hebrew, Pahlavi, Avestan), or no origin but *unknown*. A plural or a variant has its base's origin (رموز, of رمز). A word derived by its ending (R-LEX-020) passes when every word it is made from does (رسوائی, of رسوا). A plural or derived word made the Urdu way, in وں, یں, یاں, ؤں, ئیں or ے (علموں, افسانے), does not; a variant is another spelling, so its ending says nothing (فزوں). Nothing but space stands between the two. The و that joins two words is neither. **Function words:** postpositions of case (کا, کے, کی, کو, سے, میں), prepositions and conjunctions stand on neither side; ہر, چند, بعض, بے and من take no izafat but may follow one, بے (جذبۂ بے اختیار) whatever origin the lexicon gives it. Left off, because they are nouns or names too: در, پر, علی, نے. The list is in `packages/engine/src/api/implied-izafat.ts`. |
+| Limits | A match may supply at most three, enough for a line such as Ghalib's حبابِ موجۂ رفتار ہے نقشِ قدم میرا; a metre whose cheapest reading supplies more is read as typed. Hindi and zamzama metres are always read as typed: they take so many patterns that the extra syllable lets in prose and broken lines. Free verse (R-POEM-030) is read as typed. In islah a metre the scan fits with an izafat supplied is as the scan has it, and every other metre is read as typed, since an izafat that takes the place of an edit hides the broken word. |
 | Effect | Same weights as R-CRW-010/011; the plain reading stays. A match that uses it has `impliedIzafat`: the words with the mark they lack, and the line with the marks in. The mark is a hamza on a silent ہ (قطرۂ), else a zer (راہِ). A ہ is silent when the reading ends flexible, the word has more than two letters and no ا stands before it. A ZWNJ typed at the word's end is left out of the spelling. The text changes only if the writer asks. |
 | Cost | `licence.izafat_implied`, 1, provisional: no source gives one (A5), and learning it is #33. |
-| Examples | دل ناداں (B13): دلِ `-x` added, and the line fits khafif. |
-| Known errors | Some broken lines fit with an izafat that makes no sense. Persian and Arabic words outside Platts' lists that seldom take izafat (یعنی, ورنہ, شاید) can be given one. A word of another origin, or none the lexicon has, is not given one. |
+| Examples | دل ناداں (B13): دلِ `-x` added, and the line fits khafif. حجاب رخ لیلا: حجابِ رخِ لیلا. |
+| Known errors | Some broken lines fit with an izafat that makes no sense. Persian and Arabic words outside Platts' lists that seldom take izafat (یعنی, ورنہ, شاید) can be given one. A word of another origin, or none the lexicon has, is not given one; nor is one in a sounded و, رہروِ منزل (#267). |
 | Tests | `packages/engine/test/implied-izafat.test.ts`, `packages/data/test/implied-izafat.test.ts`, `apps/web/test/taqti-model.test.ts`, `apps/cli/test/cli.test.ts`; names contain `R-CRW-012`. How often it is right and wrong: `docs/evidence/generated-corpora.md`, "Izafat with no mark typed". |
 
 #### R-CRW-020 Ataf
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (parity); improved-profile conditions proposed |
+| Status | legacy-only (parity); improved: after a long vowel confirmed, its cost provisional |
 | Profiles | both |
-| Source | `Scansion.cs:3894–3967`; `isConsonantPlusConsonant` `:266–284`. |
+| Source | `Scansion.cs:3894–3967`; `isConsonantPlusConsonant` `:266–284`. Improved: handbook §3.3 (و after ا, ی, ے, و and ہ); Thiesen §54 (the conjunction is short, very often long). |
 | Statement | The conjunction و joins the previous word: it adds a short vowel to that word's last syllable and loses its own syllable. |
 | Applies | The token is exactly و and is not the first word. Improved: not after a word in izafat (R-CRW-010/011), which already gives that boundary its vowel. |
-| Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. Improved: the same weights as an extra reading, the plain one stays; the boundary after the word is *vowel carried* (R-MTR-010), و then has an empty edge, and the final `x` becomes two edges, short and long. |
-| Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long. |
-| Examples | دوست و دشمن: دوست `=x`, و empty *(oracle, `words`)*, read `==`; مے و مینا: مے `-x` *(oracle)*, read `-=`. |
-| Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-020`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
+| Effect | Previous word ends in ا or ی: nothing changes and و keeps its code. Ends in ے, و, ہ or a consonant: final `=`/`x` becomes `-x`, final `-` becomes `x`, and و's code is emptied. A two-letter word of two consonants becomes `xx`. Improved: the same weights as an extra reading, the plain one stays; the boundary after the word is *vowel carried* (R-MTR-010), و then has an empty edge, and the final `x` becomes two edges, short and long. Two readings legacy has not: a final ی may join و too, ending `-x` (شادی و as *shā-di-yo*, which the handbook finds only sometimes); and a و that stays apart after a word ending in a vowel (ا ی ے و ہ ؤ) is `x`, not `-`. After a consonant, and after another و, a separate و stays `-`. |
+| Cost | Parity: 0. Improved: `licence.ataf_long` when the `x` is read long, and once more for joining a final ی, so that join costs one short and two long. Cost learning does not count the join. |
+| Examples | دوست و دشمن: دوست `=x`, و empty *(oracle, `words`)*, read `==`; مے و مینا: مے `-x` *(oracle)*, read `-=`. Improved: صوفی و ملا read `=--==` (Iqbal, رہ گئے صوفی و ملا کے غلام اے ساقی, ramal). |
+| Tests | `packages/engine/test/lattice.test.ts` (parity) and `lattice-improved.test.ts` (improved); names contain `R-CRW-020`; through the lexicon, `packages/data/test/ataf.test.ts`. Oracle mode `crossword`: fixture `packages/engine/test/fixtures/crossword.jsonl`. |
 
 #### R-CRW-030 Alif-wasl
 
@@ -1021,12 +1037,12 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 |---|---|
 | Status | proposed |
 | Profiles | both |
-| Source | §7 "Catalogue". |
-| Statement | The catalogue lint (WP-DAT-03) fails if a pattern has three shorts in a row (`three-shorts`), ends in a short (`final-short`), has a caesura at the start or end (`caesura-edge`), is a rubai pattern that does not start with two longs and end in one (`rubai-shape`), or has the weights of another metre under a different name (`duplicate`) [@R1]. |
+| Source | §7 "Catalogue". The size words: Pybus p. 9, handbook §6.1. |
+| Statement | The catalogue lint (WP-DAT-03) fails if a pattern has three shorts in a row (`three-shorts`), ends in a short (`final-short`), has a caesura at the start or end (`caesura-edge`), is a rubai pattern that does not start with two longs and end in one (`rubai-shape`), or has the weights of another metre under a different name (`duplicate`) [@R1]. It also fails if the size in the name or the ID is not the number of feet to a misra (`feet-count`): مربع 2, مسدس 3, مثمن 4, and twice that with مضاعف; a name without a size is not checked. |
 | Applies | Every catalogue entry, at build time. |
-| Effect | Build error, listing the entry. A legacy entry kept for parity names the check in its `waive` column with a note; it is then listed, not an error (L-26). Six legacy entries are waived: two end in مفعولاتُ, two pairs share a pattern. `superseded_by` settles a third pair: the improved profile uses only the entry it names, مضارع مثمن اخرب (the handbook's #4), which has the other's name, رمل مثمن مشکول مسکن, as an alias; the parity profile keeps both (B2, #207). |
+| Effect | Build error, listing the entry. A legacy entry kept for parity names the check in its `waive` column with a note; it is then listed, not an error (L-26). Six legacy entries are waived: two end in مفعولاتُ, two pairs share a pattern. `superseded_by` settles a third pair: the improved profile uses only the entry it names, مضارع مثمن اخرب (the handbook's #4), which has the other's name, رمل مثمن مشکول مسکن, as an alias; the parity profile keeps both (B2, #207). `feet-count` cannot be waived: legacy's three wrong entries are corrected, with `legacy_pattern` or `legacy_name` for legacy's own (#262). |
 | Cost | None. |
-| Examples | `21212222121222` has two names (B2): ہزج مثمن اشتر is the handbook's and comes first, and the other is an alias. `===-` at the end of منسرح مثمن سالم is a waived final short. |
+| Examples | `21212222121222` has two names (B2): ہزج مثمن اشتر is the handbook's and comes first, and the other is an alias. `===-` at the end of منسرح مثمن سالم is a waived final short. طویل مثمن سالم had three feet in legacy and has four (Thiesen, p. 235; Pybus, p. 55). |
 | Tests | `packages/data/test/catalogue.test.ts`; names contain `R-MTR-040`. |
 
 #### R-MTR-050 Common metres first; rare metres marked
@@ -1052,7 +1068,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | The catalogue: each metre's feet (`metres.tsv`, column `feet`) and each foot's pattern (`feet.tsv`). The catalogue artefact carries both, and its decoder rejects a metre whose feet do not spell its pattern. Serves FR-TAQ-03. |
 | Statement | A match names the feet of its metre over its syllables. Each foot covers as many syllables as its pattern has weights. The extra short of R-MTR-003 ends the foot before the caesura, where the matcher places it; the extra short of R-MTR-002 ends the last foot. A foot keeps its catalogue name when it gains the extra short. |
 | Applies | Every match of a regular or rubai metre that has a reading path. |
-| Effect | `feet` on the match: each foot's ID, Urdu and English names, and first and last syllable index into `weights`. Hindi and zamzama matches keep `feet` null: a long there may be two shorts (R-MTR-020), so a foot's length over the syllables is not fixed by its pattern (#133). Weights that do not fill the pattern exactly give null rather than a wrong alignment; the tests hold that this does not happen. |
+| Effect | `feet` on the match: each foot's ID, Urdu and English names, and first and last syllable index into `weights`. Hindi and zamzama matches keep `feet` null: a long there may be two shorts (R-MTR-020), so a foot's length over the syllables is not fixed by its pattern (#133). In the parity profile they are the feet of legacy's pattern (`legacy_pattern`). Weights that do not fill the pattern exactly give null rather than a wrong alignment; the tests hold that this does not happen. |
 | Cost | None. |
 | Examples | Hazaj musamman mahzuf (`-===/-===/-===/-==`) with an extra final short: the last foot, fauulun, covers syllables 12–15. |
 | Tests | `packages/engine/test/feet.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/feet.test.ts` (3,000 differential lines, both profiles); names contain `R-MTR-060`. |
@@ -1163,13 +1179,27 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 |---|---|
 | Status | proposed; built for scan (#135) and islah (R-ISL-020). |
 | Profiles | both |
-| Source | FR-ISL-04 ("a metre the user pinned"); App. C (configuration `metre`); `only` in `packages/engine/src/api/engine.ts`. |
-| Statement | When the user pins a metre, the scan checks each line against that metre alone. |
+| Source | FR-ISL-04 ("a metre the user pinned"); App. C (configuration `metre`); ADR-046; the family: R-POEM-010 and `docs/evidence/prosody-answers.md`, B3; `only` in `packages/engine/src/api/engine.ts`. |
+| Statement | When the user pins a metre, the scan checks each line against that metre: in the improved profile any form of its family, in the parity profile the metre alone, as legacy would. |
 | Applies | Every scan with configuration `metre` set; the pin replaces `metreGroups`, which may then be empty. |
-| Effect | The pin is the poem's metre (R-POEM-010), and the lines that do not fit it are the outliers. The line result lists that metre's match alone, the same match the unpinned scan gives for it, and its level is *fits*, or *does not fit* when it has none (R-RNK-040). A line that is *not checked* stays so. An ID not in the catalogue is an input error. |
+| Effect | The pin is the poem's metre (R-POEM-010), and the lines that do not fit it are the outliers. The line result lists the matches in that family alone (parity: that metre's match), the same matches the unpinned scan gives, and its level is *fits*, or *does not fit* when there is none (R-RNK-040). A line that is *not checked* stays so. The site lays a line that does not fit against the cheapest form of the family that islah lists (R-ISL-020), and at the same cost against the poem's metre. An ID not in the catalogue is an input error. |
 | Cost | None: the match keeps the cost it has unpinned. |
-| Examples | A line the unpinned scan matches to several metres, pinned to one of them: *fits*, with that match only; pinned to a metre it does not match: *does not fit*. |
-| Tests | `packages/data/test/metre-pin.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-RNK-060`. |
+| Examples | درد مِنّت کشِ دوا نہ ہوا and موت کا ایک دن معین ہے close with فعلن and فِعْلن, two forms of خفیف مسدس مخبون محذوف: with either form pinned both *fit*, and a line of ہزج *does not fit*. |
+| Tests | `packages/data/test/metre-pin.test.ts`, `apps/web/test/engine-host.test.ts`, `apps/web/test/taqti-view.test.ts`; names contain `R-RNK-060`. |
+
+#### R-RNK-061 A bahr the user gives
+
+| Field | Content |
+|---|---|
+| Status | proposed; built (#142) |
+| Profiles | improved; the parity profile refuses it |
+| Source | FR-ISL-04; the maintainer's decision, 24 Dec 2026 (#142). Not a claim that the feet are a known metre: it enters no catalogue (C-08). |
+| Statement | When the user gives a bahr as feet, the scan checks each line against those feet alone, as it does for a pinned metre (R-RNK-060). |
+| Applies | Every scan and islah with configuration `ownFeet` set: 1 to 8 feet of the catalogue's fixed feet, not those of the Hindi and zamzama metres (R-MTR-020). Not together with a pinned metre. |
+| Effect | As R-RNK-060. The metre and its family have the ID `own`. It may end in one extra short (`final_short`), as nearly every regular metre may, and has no caesura. An unknown foot, or too many, is an input error. |
+| Cost | That of the final short; no metre prior. |
+| Examples | The feet of a catalogue metre fit the lines that metre fits when pinned, in the same way. |
+| Tests | `packages/data/test/own-bahr.test.ts`, `apps/web/test/engine-host.test.ts`; names contain `R-RNK-061`. |
 
 ### Islah
 
@@ -1196,7 +1226,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | FR-ISL-04; §6 "Target first". |
 | Statement | A line is diagnosed against the metre the user pinned, or else the poem's. With neither, the diagnosis is hedged, and the metres that the other lines fit come first (ADR-037). |
 | Applies | Every islah call. |
-| Effect | With a pin (R-RNK-060) the result names that metre alone as `poemMetre` and `hedged` is false. Without one, if the poem has a metre by a clear margin (R-POEM-010), `poemMetre` is that metre, `hedged` is false, and the metres of its family are listed. Otherwise, a close margin included, `hedged` is true. Then, except in free verse, the families that the most of the other checked lines fit, if more than half of them do, are listed first, by the line's cost and theirs together, and the line's own nearest metres after them. `basis` says which of these it was: `pin`, `poem`, `others` or `line`. At most ten metres are listed. The line in focus is by default the poem's first outlier, or without one the first line that does not fit. |
+| Effect | With a pin (R-RNK-060) the result names that metre as `poemMetre`, `hedged` is false, and the metres of its family are listed. Without one, if the poem has a metre by a clear margin (R-POEM-010), `poemMetre` is that metre, `hedged` is false, and the metres of its family are listed. Otherwise, a close margin included, `hedged` is true. Then, except in free verse, the families that the most of the other checked lines fit, if more than half of them do, are listed first, by the line's cost and theirs together, and the line's own nearest metres after them. `basis` says which of these it was: `pin`, `poem`, `others` or `line`. At most ten metres are listed. The line in focus is by default the poem's first outlier, or without one the first line that does not fit. |
 | Cost | None. |
 | Examples | A sher with one broken line has no metre of its own (R-POEM-010), so the broken line is held first to the metres of the other. A metre guessed from one broken line is often wrong: see `docs/evidence/generated-corpora.md`, "Islah" and "In a sher". |
 | Tests | `packages/data/test/islah.test.ts`, `packages/data/test/poem.test.ts`; names contain `R-ISL-020`. Measured with the poem as context in `docs/evidence/generated-corpora.md`. |
@@ -1250,7 +1280,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | FR-TAQ-02; §6 "Stage 8"; ADR-034. `packages/engine/src/api/poem.ts`. Families: the `family` column of `data/catalogue/metres.tsv`. |
 | Statement | A poem's metre is the metre family that the most of its checked lines fit. |
 | Applies | Every poem scan. The family must fit at least two lines, and more than half of those checked. A family that fits only two lines, whatever the number checked, is passed over if they cost more than 2 more in it, in total, than in their own cheapest matches, and the next is tried: two lines in different metres often share some third one by dearer readings. It still counts as a runner-up for the margin. Otherwise the poem has no metre. Lines that are not checked do not count; a line that is *not sure* counts by its matches. |
-| Effect | `dominant` names the family, the metre of it that is the best match of the most lines (ties: the earlier in search order, R-MTR-050), and a margin. It is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. `outliers` lists the checked lines with no match in the family. Line results are not changed. With a pin (R-RNK-060) the pin is the poem's metre, and as each line is checked against it alone, a line that fits only another metre of its family is an outlier too. |
+| Effect | `dominant` names the family, the metre of it that is the best match of the most lines (ties: the earlier in search order, R-MTR-050), and a margin. It is *close* when a second family fits as many lines at a total cost at most 3 higher, and *clear* otherwise. `outliers` lists the checked lines with no match in the family. Line results are not changed. With a pin (R-RNK-060) the pin is the poem's metre, and `outliers` lists the checked lines that fit no form of its family. |
 | Cost | None of its own. On equal lines, the family with the lowest sum of its lines' match costs comes first, then the earlier in search order. |
 | Examples | Five lines of khafif ending `--=`{.wt} and three ending `==`{.wt}: one poem, no outlier. Two lines in different metres: no metre, even if both can be read in a third at a higher cost. |
 | Tests | `packages/engine/test/poem.test.ts` (the choice, on results made by hand), `packages/data/test/poem.test.ts` (Ghalib's ghazals), `apps/web/test/engine-host.test.ts` (the worker); names contain `R-POEM-010`. Accuracy: BM-ACC-02, `docs/evidence/benchmark.md`. |

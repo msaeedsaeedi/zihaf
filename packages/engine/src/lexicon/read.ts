@@ -27,7 +27,7 @@ export interface Reading {
   /** Lexicon row ID (`m:12`), or "" for a reading added by a rule. */
   readonly id: string;
   readonly source: Source;
-  /** The row's languages; empty for plurals, variations and exceptions. */
+  /** The row's languages, a plural's or a variant's being its base's; empty for exceptions. */
   readonly languages: readonly string[];
   readonly sense: number;
   readonly viaParent: boolean;
@@ -142,8 +142,9 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
   const find = (key: string): number => {
     let node = 0;
     let rank = 0;
-    for (const ch of key) {
-      const sym = symbolOf(ch.codePointAt(0) ?? 0);
+    // Every symbol is one UTF-16 unit (checkStructure).
+    for (let i = 0; i < key.length; i++) {
+      const sym = symbolOf(key.charCodeAt(i));
       if (sym < 0) return -1;
       let lo = nodeFirst[node] ?? 0;
       let hi = (nodeFirst[node + 1] ?? 0) - 1;

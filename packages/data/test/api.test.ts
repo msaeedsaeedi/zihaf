@@ -44,6 +44,7 @@ const metres = (
       id: string;
       legacyIndex: number | null;
       pattern: string;
+      legacyPattern: string | null;
       supersededBy: string | null;
     }[];
   }
@@ -238,7 +239,8 @@ describe("WP-ENG-12: the improved profile through the API", () => {
           const n = r.words[w]?.readings.length ?? 0;
           expect([r.input, w, k === -1 || (k >= 0 && k < n)]).toEqual([r.input, w, true]);
         });
-        const pattern = metres.find((x) => x.id === m.metreId)?.pattern ?? "";
+        const row = metres.find((x) => x.id === m.metreId);
+        const pattern = (isImproved ? null : row?.legacyPattern) ?? row?.pattern ?? "";
         const re = patternOf(pattern, m.variant);
         const w = m.weights ?? "";
         // Each x may stand for a short or a long: try them all.
@@ -401,6 +403,8 @@ describe("WP-ENG-12: configuration", () => {
       maxReadingsPerWord: 8,
       metreGroups: ["regular", "rubai", "hindi", "zamzama"],
       metre: null,
+      ownWords: [],
+      ownFeet: null,
       language: "ur",
       lookupDerived: true,
       lookupCompound: true,
@@ -549,11 +553,11 @@ describe("WP-ENG-12: channel ceilings (interface reference)", () => {
     }
   });
 
-  test("worker and CLI: 200 lines, budget 3, no character ceiling", () => {
+  test("worker and CLI: 1,000 lines, budget 3, no character ceiling", () => {
     for (const ch of ["worker", "cli"] as const) {
-      expect(checkLimits("scanPoem", ch, { lines: n(200, 100) })).toEqual([]);
-      expect(checkLimits("scanPoem", ch, { lines: n(201) })).toEqual([
-        { limit: "lines", max: 200, actual: 201 },
+      expect(checkLimits("scanPoem", ch, { lines: n(1000, 100) })).toEqual([]);
+      expect(checkLimits("scanPoem", ch, { lines: n(1001) })).toEqual([
+        { limit: "lines", max: 1000, actual: 1001 },
       ]);
       expect(checkLimits("islah", ch, { lines: n(1), islahBudget: 3 })).toEqual([]);
       expect(checkLimits("islah", ch, { lines: n(1), islahBudget: 4 })[0]?.max).toBe(3);

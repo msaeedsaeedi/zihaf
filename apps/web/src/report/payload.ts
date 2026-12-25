@@ -5,7 +5,9 @@
 // Worker's schema (apps/worker/src/report.ts) is the contract; a test parses
 // these payloads with it.
 import type { LineResult } from "@zihaf/engine";
+import { OWN } from "../taqti/own.ts";
 
+/** The Worker's kinds; the form offers all but `other`. */
 export const REPORT_KINDS = ["line", "word", "metre", "other"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -63,6 +65,18 @@ export function expectedFor(kind: ReportKind, weights: string, metre: string): s
   return kind === "line" || kind === "metre" ? metre : "";
 }
 
+const byUser = (r: LineResult["words"][number]["readings"][number] | undefined): boolean =>
+  r?.source === "user";
+/**
+ * The weight the user gave a word (R-LEX-070), as 2, 1 and x for either: what
+ * they expect. Empty for none. A long sound at its end is the one they set: the
+ * engine left it open by itself (R-WGT-020).
+ */
+export const givenWeights = (result: LineResult, word: number | null): string =>
+  (result.words[word ?? -1]?.readings.find(byUser)?.weights ?? "")
+    .replace(/=|x$/g, "2")
+    .replace(/-/g, "1");
+
 export function buildReport(result: LineResult, c: ReportChoice, token: string): ReportBody {
   const note = c.note.trim().slice(0, MAX_NOTE);
   const expected = c.expected.trim();
@@ -73,10 +87,21 @@ export function buildReport(result: LineResult, c: ReportChoice, token: string):
     // The Worker's caps: 20 matches, 40 words, 16 readings a word.
     output: {
       level: result.level,
+      // The engine's own answer: no weight or bahr of the user's, nor what fits by them.
       matches: result.matches
+        .filter(
+          (m) =>
+            m.metreId !== OWN &&
+            !m.path?.some((k, word) => byUser(result.words[word]?.readings[k])),
+        )
         .slice(0, 20)
         .map((m) => ({ metreId: m.metreId, variant: m.variant, weights: m.weights })),
-      words: result.words.slice(0, 40).map((w) => w.readings.slice(0, 16).map((r) => r.weights)),
+      words: result.words.slice(0, 40).map((w) =>
+        w.readings
+          .filter((r) => !byUser(r))
+          .slice(0, 16)
+          .map((r) => r.weights),
+      ),
     },
     consent: c.consent,
     ...(c.consent && { text: result.input.slice(0, MAX_TEXT) }),

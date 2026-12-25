@@ -227,12 +227,12 @@ describe("WP-ENG-12 INT-08: zihaf scan", () => {
     expect(want.lines[0]?.versions.config).not.toBe(engine.versions.config);
   });
 
-  test("the CLI's ceiling: 200 lines run, 201 are refused, not cut", async () => {
-    const at = await zihaf(["scan", "--format", "json"], Array(200).fill(C03).join("\n"));
-    expect([at.code, (JSON.parse(at.out) as PoemResult).lines.length]).toEqual([EXIT.ok, 200]);
-    const over = await zihaf(["scan"], Array(201).fill(C03).join("\n"));
+  test("the CLI's ceiling: 1,000 lines run, 1,001 are refused, not cut", async () => {
+    const at = await zihaf(["scan", "--format", "json"], Array(1000).fill(C03).join("\n"));
+    expect([at.code, (JSON.parse(at.out) as PoemResult).lines.length]).toEqual([EXIT.ok, 1000]);
+    const over = await zihaf(["scan"], Array(1001).fill(C03).join("\n"));
     expect([over.code, over.out]).toEqual([EXIT.usage, ""]);
-    expect(over.err).toContain("201 lines are over the CLI's ceiling of 200");
+    expect(over.err).toContain("1001 lines are over the CLI's ceiling of 1000");
   });
 
   test("input with no text is a failure, not an empty result", async () => {

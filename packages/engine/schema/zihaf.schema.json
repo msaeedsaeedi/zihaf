@@ -218,26 +218,51 @@
       "additionalProperties": false
     },
     "FixedReading": {
-      "type": "object",
-      "properties": {
-        "line": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "line": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "word": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "reading": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["line", "word", "reading"],
+          "additionalProperties": false
         },
-        "word": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "reading": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+        {
+          "type": "object",
+          "properties": {
+            "line": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "word": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "weights": {
+              "type": "string",
+              "pattern": "^[-=x]{1,12}$"
+            }
+          },
+          "required": ["line", "word", "weights"],
+          "additionalProperties": false
         }
-      },
-      "required": ["line", "word", "reading"],
-      "additionalProperties": false
+      ]
     },
     "Foot": {
       "type": "object",
@@ -423,6 +448,21 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/FixedReading"
+          }
+        },
+        "ownWords": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OwnWord"
+          }
+        },
+        "ownFeet": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       },
@@ -736,6 +776,21 @@
       ],
       "additionalProperties": false
     },
+    "OwnWord": {
+      "type": "object",
+      "properties": {
+        "word": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weights": {
+          "type": "string",
+          "pattern": "^[-=x]{1,12}$"
+        }
+      },
+      "required": ["word", "weights"],
+      "additionalProperties": false
+    },
     "PoemResult": {
       "type": "object",
       "properties": {
@@ -837,7 +892,16 @@
         },
         "source": {
           "type": "string",
-          "enum": ["exception", "lexicon", "plural", "variation", "derived", "compound", "g2p"]
+          "enum": [
+            "exception",
+            "lexicon",
+            "plural",
+            "variation",
+            "derived",
+            "compound",
+            "g2p",
+            "user"
+          ]
         },
         "entryIds": {
           "type": "array",
@@ -878,6 +942,21 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/FixedReading"
+          }
+        },
+        "ownWords": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OwnWord"
+          }
+        },
+        "ownFeet": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       },

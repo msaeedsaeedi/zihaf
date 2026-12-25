@@ -4,7 +4,7 @@
 // in a known metre, cut and joined again where its feet end. How the rule
 // does on real nazms is in docs/evidence/free-verse.md.
 
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createEngine, type Engine, type LineResult, mostInOneFamily } from "@zihaf/engine";
@@ -159,6 +159,69 @@ describe("R-POEM-030: free verse made from classical verse", () => {
     expect(r.free).not.toBeNull();
     // The choice is kept: the line is read with it or not at all.
     expect([undefined, reading]).toContain(r.free?.lines[line]?.path[word]);
+  });
+
+  /** `f`'s result, and whether it scanned a line: each scan normalises its text. */
+  const scanning = <T>(f: () => T): [T, boolean] => {
+    const spy = spyOn(String.prototype, "normalize");
+    try {
+      return [f(), spy.mock.calls.length > 0];
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
+  test("a line's own scan is used again, read as typed (R-CRW-012)", () => {
+    // The scan supplies izafats here, which free verse must not read.
+    const supplied = free.some((l) =>
+      engine
+        .traceImproved(l)
+        ?.lattice.some((col) => col.some((e) => e.rules.includes("R-CRW-012"))),
+    );
+    expect(supplied).toBe(true);
+    const word = 0;
+    const fixed = [
+      { line: 0, word, reading: 0 },
+      { line: 1, word, weights: "=-" },
+    ];
+    const kept = free.map((l, i) =>
+      engine.scanLine(
+        l,
+        {},
+        fixed.filter((f) => f.line === i),
+      ),
+    );
+    const [r, again] = scanning(() => engine.poemOf(kept, {}, fixed));
+    expect(again).toBe(false);
+    expect(r.free).not.toBeNull();
+    // A copy is not the engine's own result, so its lines are scanned again.
+    const [copied, scanned] = scanning(() => engine.poemOf(structuredClone(kept), {}, fixed));
+    expect(scanned).toBe(true);
+    expect(r).toEqual(copied);
+  });
+
+  test("a scan under another configuration or other fixed readings is not used", () => {
+    const kept = free.map((l) => engine.scanLine(l));
+    const plain = engine.poemOf(kept);
+    const line = kept.findIndex((l) => l.words.some((w) => w.readings.length > 1));
+    const word = kept[line]?.words.findIndex((w) => w.readings.length > 1) ?? -1;
+    const reading = plain.free?.lines[line]?.path[word] === 0 ? 1 : 0;
+    const costs = {
+      ...engine.config.costs,
+      licence: { ...engine.config.costs.licence, alifWasl: 8, izafatLong: 8, atafLong: 8 },
+    };
+    const others = [
+      [{ costs }, []],
+      [{ maxReadingsPerWord: 1 }, []],
+      [{}, [{ line, word, reading }]],
+      [{}, [{ line, word, weights: "---" }]],
+    ] as const;
+    for (const [config, fixed] of others) {
+      const [r, again] = scanning(() => engine.poemOf(kept, config, fixed));
+      expect(again).toBe(true);
+      expect(r).toEqual(engine.poemOf(structuredClone(kept), config, fixed));
+      expect(r.free).not.toEqual(plain.free);
+    }
   });
 
   test("a repeated line counts once, and guessed words are no evidence", () => {

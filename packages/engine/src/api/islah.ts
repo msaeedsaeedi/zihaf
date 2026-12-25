@@ -13,12 +13,14 @@ import {
 import {
   type AlignedSyllable,
   type Alignment,
+  alignmentCosts,
   cheapestAlignment,
   type EditCosts,
   type Fix,
 } from "../kernel/align.ts";
 import { fewestEdits } from "../kernel/errors.ts";
 import type { ImprovedEdge } from "../lattice/improved.ts";
+import type { Pattern } from "../kernel/model.ts";
 import type { Costs } from "./costs.ts";
 import type { CatalogueMetre } from "../catalogue/artefact.ts";
 import type { Candidate, Deviation, Place } from "./result.ts";
@@ -90,7 +92,19 @@ export function nearestMetres(x: IslahInputs): Candidate[] {
   // As in the scan (R-MTR-002). The cost is the reading's, so an
   // edit at the end of that word does not lift it.
   const ending = finalShortLattice(lattice, cat.finalShortOpen);
-  const best = new Map<number, Alignment & { readonly form: ImprovedForm }>();
+  const latticeCost = alignmentCosts(lattice, x.budget, EDIT_COSTS);
+  const endingCost = alignmentCosts(ending, x.budget, EDIT_COSTS);
+  // Each metre's cheapest form by cost alone; only the metres listed are
+  // aligned in full below (#202).
+  const best = new Map<
+    number,
+    {
+      readonly cost: number;
+      readonly prior: number;
+      readonly p: Pattern;
+      readonly form: ImprovedForm;
+    }
+  >();
   for (const c of least) {
     // What the pattern must not cost more than: its metre's cost by another
     // form, or the last on a full list. One that ties the last may come
@@ -101,28 +115,32 @@ export function nearestMetres(x: IslahInputs): Candidate[] {
       full ?? Number.POSITIVE_INFINITY,
       best.get(c.metre)?.cost ?? Number.POSITIVE_INFINITY,
     );
-    const align = (ceiling: number): Alignment | undefined =>
-      cheapestAlignment(
-        endsShort(c.form) ? ending : lattice,
-        c.p,
-        x.budget,
-        EDIT_COSTS,
-        Math.min(ceiling, most) - c.prior,
-      );
+    const cost = endsShort(c.form) ? endingCost : latticeCost;
+    const costOf = (ceiling: number): number | undefined =>
+      cost(c.p, Math.min(ceiling, most) - c.prior);
     // Most alignments cost little over the least they can, and a low ceiling
     // is quick to search; only one that is dearer is searched again.
-    const a = align(c.bound + NEAR) ?? (c.bound + NEAR < most ? align(most) : undefined);
-    if (!a) continue;
-    const cost = a.cost + c.prior;
+    const found = costOf(c.bound + NEAR) ?? (c.bound + NEAR < most ? costOf(most) : undefined);
+    if (found === undefined) continue;
+    const total = found + c.prior;
     const prev = best.get(c.metre);
-    if (!prev || cost < prev.cost) best.set(c.metre, { ...a, cost, form: c.form });
+    if (!prev || total < prev.cost)
+      best.set(c.metre, { cost: total, prior: c.prior, p: c.p, form: c.form });
   }
   return [...best.entries()]
     .sort(([m, a], [n, b]) => a.cost - b.cost || m - n)
     .slice(0, MAX_CANDIDATES)
-    .flatMap(([m, a]) => {
+    .flatMap(([m, { cost, prior, p, form }]) => {
       const metre = cat.metres[m];
-      return metre ? [candidate(x, metre, a.form, a)] : [];
+      // The ceiling is the cost already found, the quickest search for it.
+      const a = cheapestAlignment(
+        endsShort(form) ? ending : lattice,
+        p,
+        x.budget,
+        EDIT_COSTS,
+        cost - prior,
+      );
+      return metre && a ? [candidate(x, metre, form, { ...a, cost })] : [];
     });
 }
 

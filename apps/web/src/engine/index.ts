@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// The page's one engine worker (WP-WEB-02). Islands import `engine`; the
+// The page's one engine worker (WP-WEB-02). Components import `engine`; the
 // worker starts on the first `start()` or `run()`.
 import { createEngineClient } from "./client.ts";
 

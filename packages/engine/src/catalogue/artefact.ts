@@ -174,6 +174,7 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     byId.set(f.id, f);
   });
   const metres = list.map(metre);
+  const spelled = new Set([...byId.values()].map((f) => f.pattern));
   const seen = new Map<string, number>();
   const indices = new Set<number>();
   metres.forEach((m, i) => {
@@ -191,6 +192,10 @@ export function decodeCatalogue(json: unknown): CatalogueArtefact {
     );
     if (named.length !== parts.length || named.some((p, k) => p !== parts[k]))
       fail(`metre ${i} feet`, `${m.feet.join("|")} do not spell ${m.pattern}`);
+    // The parity profile names legacy's own feet, where feet are aligned.
+    if (m.legacyPattern !== null && (m.group === "regular" || m.group === "rubai"))
+      for (const p of patternFeet(m.legacyPattern))
+        if (!spelled.has(p)) fail(`metre ${i} legacyPattern`, `no foot is ${p}`);
   });
   metres.forEach((m, i) => {
     if (m.supersededBy === null) return;

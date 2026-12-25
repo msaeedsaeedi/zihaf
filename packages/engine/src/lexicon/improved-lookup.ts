@@ -5,9 +5,13 @@
 //
 // 1. The lexicon artefact: every row of the key, shadowed ones included,
 //    and the ں variant of a ن entry (R-WGT-050) at `lex.noon_variant`.
-// 2. Suffix derivation (R-LEX-020) at `lex.derived`: legacy's derivation,
-//    run on the same view of the lexicon, so a stem is any row the improved
-//    profile reads. Where legacy's code would throw, the word gets nothing.
+// 2. Verb forms from an infinitive (R-LEX-026) and inflected forms
+//    (R-LEX-025), at `lex.derived`. Where there is no verb form, suffix
+//    derivation (R-LEX-020) comes before R-LEX-025: legacy's derivation, run
+//    on the same view of the lexicon, so a stem is any row the improved
+//    profile reads. Where legacy's code would throw, it gives nothing.
+//    Legacy matches endings by spelling only, so it must not answer for a
+//    verb form: it cut پہچانے as پہچا + نے.
 // 3. Compound split (R-LEX-030) at `lex.compound`: the first cut, ZWNJ
 //    boundaries first (R-TOK-010), then from the left, where both parts have
 //    readings (the second may derive, at its cost too) and each has at least
@@ -111,6 +115,8 @@ export interface LookupReading {
   readonly cost: number;
   /** The letters under each weight (R-WGT-090); null for a reading no row gives. */
   readonly syllables: readonly string[] | null;
+  /** The languages of each row a word is derived from by its ending (R-LEX-020), for R-CRW-012. */
+  readonly bases?: readonly (readonly string[])[];
   /** The key this reading spells, where it is not the word's own (R-NRM-013). */
   readonly spelling?: string;
 }
@@ -253,16 +259,21 @@ function fromDerivation(view: Lexicon, key: string, costs: LookupCosts): LookupR
   if (!d) return [];
   // One reading per weight, as for the lexicon's rows: a stem with several
   // rows of one weight derives that weight once.
-  const out: (LookupReading & { readonly ids: string[] })[] = [];
+  const out: (LookupReading & { readonly ids: string[]; readonly bases: (readonly string[])[] })[] =
+    [];
   d.codes.forEach((weight, k) => {
     const ids = (d.from[k] ?? []).map((e) => e.id);
+    const bases = (d.from[k] ?? []).map((e) => e.languages);
     const same = out.find((x) => x.weight === weight);
-    if (same) same.ids.push(...ids);
-    else
+    if (same) {
+      same.ids.push(...ids);
+      same.bases.push(...bases);
+    } else
       out.push({
         weight,
         source: "derived",
         ids,
+        bases,
         rules: ["R-LEX-020"],
         cost: costs.derived,
         syllables: null,
@@ -327,13 +338,27 @@ interface VerbEnding {
   readonly end: string;
   readonly adds: readonly string[];
   readonly polite?: true;
+  readonly keeps?: true;
 }
 const endings = (adds: readonly string[], ends: string): VerbEnding[] =>
   ends.split(" ").map((end) => ({ end, adds }));
 
-/** After a consonant, which joins the ending: مل, ملے (Platts §165, §174, §176, §178, §183). */
+/**
+ * The imperfect participle, root + تا, inflected (Platts §163, §168). The
+ * root keeps its weight: تا opens a syllable of its own.
+ */
+const PARTICIPLE: readonly VerbEnding[] = endings(["x"], "تیں تا تے تی").map((e) => ({
+  ...e,
+  keeps: true as const,
+}));
+
+/**
+ * After a consonant, which joins the ending unless it `keeps` its own
+ * syllable: مل, ملے (Platts §163, §165, §174, §176, §178, §183).
+ */
 const AFTER_CONSONANT: readonly VerbEnding[] = [
   ...endings(["-x"], "یئے ئیے یئو ئیو یے ئے یو ئو").map((e) => ({ ...e, polite: true as const })),
+  ...PARTICIPLE,
   ...endings(["x"], "یں وں ے ی ا و"),
   { end: "", adds: [""] },
 ];
@@ -342,6 +367,7 @@ const AFTER_CONSONANT: readonly VerbEnding[] = [
 const AFTER_VOWEL: readonly VerbEnding[] = [
   ...endings(["-x"], "یئے ئیے یئو ئیو یو"),
   ...endings(["-x", "x"], "یے"),
+  ...PARTICIPLE,
   ...endings(["x"], "ئیں ویں ؤں ئے ئی وے یا ؤ ے"),
   { end: "", adds: [""] },
 ];
@@ -396,7 +422,7 @@ const MIN_ROOT = 2;
 /** The weights of a form: the root's, with its last consonant moved to the ending. */
 function verbWeights(root: string, e: VerbEnding, vowel: boolean): string[] {
   if (e.end === "") return [vowel ? root.replace(/=$/u, "x") : root];
-  if (vowel) return e.adds.map((a) => root + a);
+  if (vowel || e.keeps) return e.adds.map((a) => root + a);
   // نکل `-=` is نکلا `=x`, its second vowel dropped (Platts §165).
   const open = /[^-]-+$/u.test(root)
     ? root.replace(/-+$/u, "")
@@ -409,7 +435,10 @@ function verbWeights(root: string, e: VerbEnding, vowel: boolean): string[] {
 
 /**
  * R-LEX-026: a verb form from the root of an infinitive in ـنا that the
- * lexicon has: ملے from ملنا, چاہیے from چاہنا.
+ * lexicon has: ملے from ملنا, چاہیے from چاہنا. An infinitive's row may count
+ * a ن that is only nasal (R-WGT-050), so a root with a ن that has rows of its
+ * own is weighed by them: کھینچ is `=-`. Other roots are not, since a row
+ * spelt like the root may be another word: کِہ, that, is not کہنا's کہ.
  */
 function fromVerb(
   lex: Lexicon,
@@ -445,10 +474,17 @@ function fromVerb(
       if (/[یے]$/u.test(root) || /[اآو]$/u.test(root) !== vowel) continue;
       const infinitive = `${root}نا`;
       if (lex.find(infinitive) < 0) continue;
-      for (const r of fromLexicon(lex, infinitive, sw, costs))
+      // With no ending the root is the word, and it has no row.
+      const own =
+        !vowel && e.end !== "" && root.includes("ن") ? fromLexicon(lex, root, sw, costs) : [];
+      for (const r of fromLexicon(lex, infinitive, sw, costs)) {
         // The last syllable is نا itself.
-        if (/.[x=]$/u.test(r.weight))
-          for (const w of verbWeights(r.weight.slice(0, -1), e, vowel)) add(r, w);
+        if (!/.[x=]$/u.test(r.weight)) continue;
+        const roots = own.length
+          ? own.map((o) => o.weight.replace(/x$/u, "="))
+          : [r.weight.slice(0, -1)];
+        for (const stem of roots) for (const w of verbWeights(stem, e, vowel)) add(r, w);
+      }
       if (out.length > 0) return out;
     }
   return out;
@@ -517,10 +553,12 @@ function readingsOf(
   if (own.length > 0) return [...readingRules(word.key, own, sw, costs)];
   const view = improvedView(lex, sw);
   if (sw.derived) {
-    const d = fromDerivation(view, word.key, costs);
-    if (d.length > 0) return d;
-    // A form can be of a verb and of a word in ـا: ملیے of ملنا and of ملیا.
     const verb = fromVerb(lex, word.key, sw, costs);
+    if (verb.length === 0) {
+      const d = fromDerivation(view, word.key, costs);
+      if (d.length > 0) return d;
+    }
+    // A form can be of a verb and of a word in ـا: ملیے of ملنا and of ملیا.
     const inflected = fromInflection(lex, word.key, sw, costs).filter(
       (r) => !verb.some((v) => v.weight === r.weight),
     );

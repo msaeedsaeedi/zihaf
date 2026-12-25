@@ -78,6 +78,7 @@ const BAD: Readonly<Record<string, readonly [source: string, rule: string]>> = {
   ],
   "apps/web/src/bad-outside.ts": ['import "../../../outside.ts";', "by-name"],
   "apps/web/src/bad-unknown.ts": ['import "@zihaf/nope";', "resolvable"],
+  "apps/web/src/bad-virtual.ts": ['import "virtual:nope";', "resolvable"],
   "apps/web/src/bad-export.ts": ['import "@zihaf/worker/secret";', "resolvable"],
 };
 
@@ -93,6 +94,7 @@ const GOOD: Readonly<Record<string, string>> = {
   "packages/data/test/ok.test.ts": 'import "fast-check";\n',
   "apps/web/src/perf.ts":
     'import "@zihaf/engine";\nimport "@zihaf/data/lexicon";\nimport "left-pad";\n',
+  "apps/web/src/feet.ts": 'import "virtual:zihaf-metre-feet";\n',
   "apps/web/src/quoted.ts":
     '// import "@zihaf/worker/app";\nexport const s = \'import "@zihaf/worker/app"\';\n',
   "apps/web/test/report-payload.test.ts": 'import "@zihaf/worker/report";\n',

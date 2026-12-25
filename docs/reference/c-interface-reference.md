@@ -15,7 +15,9 @@
 
 **Fixed readings (FR-TAQ-06).** A scan can fix a word's reading: `fixed` lists `{line, word, reading}`, indices into the poem's lines, the line result's `words` and the word's `readings` (`scanLine` takes them without `line`). The scan keeps only that reading's lattice edges for the word, in both profiles; the result still lists every reading, so a view can offer the others. A fix that names no reading is an input error: the line result carries an `inp.no_such_reading` error, also on a line that is not checked, and the fix is ignored. A second fix for the same word gives `inp.fixed_twice`; the first stands. A parity reading with the same code as the word's first has no edge of its own (legacy builds one per distinct code), so the first's edges stand for it, and `path` still names the reading chosen. The web worker rejects a fix for a line it was not sent (code `input`) and keys its line cache on a line's fixes.
 
-**A pinned metre (R-RNK-060, FR-ISL-04).** Scan input `metre` pins one metre by its ID (configuration `metre`). The line result is `fits` with that metre's match alone, the same match the unpinned scan gives for it, or `noFit`. The pin is part of the configuration hash, so the web worker's line cache keeps pinned and unpinned results apart. The engine checks the ID against its catalogue and throws a `RangeError` for one it does not have; the web worker answers that with code `input`. Islah input takes `metre` too: the line is diagnosed against that metre alone, and the result is not hedged (R-ISL-020).
+**A pinned metre (R-RNK-060, FR-ISL-04).** Scan input `metre` pins one metre by its ID (configuration `metre`). The line result is `fits` with the matches in that metre's family, the same ones the unpinned scan gives, or `noFit`; in the parity profile with that metre's match alone (ADR-046). The pin is part of the configuration hash, so the web worker's line cache keeps pinned and unpinned results apart. The engine checks the ID against its catalogue and throws a `RangeError` for one it does not have; the web worker answers that with code `input`. Islah input takes `metre` too: the line is diagnosed against that metre's family, and the result is not hedged (R-ISL-020).
+
+**Weights and feet the user gives (R-LEX-070, R-RNK-061).** A fix in `fixed` may be `{line, word, weights}` instead: the word's reading with those weights is kept, or one of source `user` is added after its own. Weights that are none, or a word the line does not have, give `inp.bad_weights` on the line result, and are ignored. The web worker refuses malformed weights (code `input`). Input `ownWords` does the same for a word in every line, and says nothing of a word no line has, since one may be written later; `ownFeet` holds the poem to a bahr the catalogue may not have, whose matches have the metre ID `own`. Both are part of the configuration hash when given; without them the hash is what it was. The parity profile takes neither: a fix with weights gives `inp.own_weights_parity`, and the two inputs are an input error. On the site they are set in the word's panel and the bahr search ([§@sec-web-views]).
 
 | Configuration | Meaning | Default |
 |------------------------------|----------------------------------------------------------------------------------------------------|--------------------------|
@@ -23,7 +25,9 @@
 | `islahBudget` | maximum edits considered; a channel may set a lower ceiling (below) | 3 |
 | `maxReadingsPerWord` | cap on readings kept per word, improved profile (the parity profile keeps legacy's readings) | 8 |
 | `metreGroups` | regular, rubai, hindi, zamzama | all |
-| `metre` | a pinned metre's ID: each line is checked against it alone, and no other match is listed (R-RNK-060, FR-ISL-04); overrides `metreGroups`, which may then be empty; an ID not in the catalogue is an input error | none |
+| `metre` | a pinned metre's ID: each line is checked against its family (parity: against it alone), and no other match is listed (R-RNK-060, FR-ISL-04); overrides `metreGroups`, which may then be empty; an ID not in the catalogue is an input error | none |
+| `ownWords` | improved profile: up to 50 `{word, weights}`, each the word's weight wherever it comes (R-LEX-070); a bad weight, or two for one word, is an input error | none |
+| `ownFeet` | improved profile: a bahr the user gives, 1 to 8 foot IDs, used as a pinned metre is (R-RNK-061); not together with `metre` | none |
 | `language` | language of messages in text output (results carry both) | ur |
 | `lookupDerived` | improved profile: suffix derivation for a word not in the lexicon (R-LEX-020, `lex.derived`) | true |
 | `lookupCompound` | improved profile: split a word not in the lexicon into two known words (R-LEX-030, `lex.compound`); with `lookupModel` its letters are weighed too | true |
@@ -41,12 +45,12 @@
 
 **Operation table.** `OPERATIONS` in `packages/engine/src/api/operations.ts` lists `scanPoem`, `islah`, `listMetres`, `getMetre` and `version`, each with its handler, result type and ceilings per channel (`worker`, `cli`, `http`, `mcp`); `checkLimits` reports a request over a ceiling; the channels call it before they run an operation, and the operations themselves enforce nothing (the HTTP API comes with WP-API-02 and MCP with WP-AGT-02). `OPERATION_SCHEMAS` in `apps/worker/src/schemas.ts` gives each operation's input and result as Zod schemas.
 
-**Defaults and channel ceilings.** The engine default applies wherever a caller does not set a value. Each channel's ceiling is part of the operation's limits in the registry (ADR-021) and is checked before the engine runs; a request above it is rejected with a problem-details error, never silently lowered.
+**Defaults and channel ceilings.** The engine default applies wherever a caller does not set a value. Each channel's ceiling is part of the operation's limits in the registry (ADR-021) and is checked before the engine runs; a request above it is rejected with a problem-details error, never silently lowered. The page sends the worker the first 1,000 lines of a longer poem and tells the user (FR-TAQ-02).
 
 | Setting | Engine default | Web worker, CLI | HTTP API, remote MCP |
 |------------------------------|----------------|------------------|----------------------------|
 | `islahBudget` | 3 | ≤3 | ≤2 (Worker CPU limit) |
-| Lines per request | – | ≤200 | ≤24 |
+| Lines per request | – | ≤1,000 | ≤24 |
 | Characters per request | – | – | ≤4,000 |
 
 ## Worker messages (INT-03)
@@ -55,14 +59,14 @@ The engine worker is one more channel over the operation table (ADR-021). The ty
 
 | Message | Direction | Content and behaviour |
 |----------------------|--------------------|------------------------------------------------------------------------------------------------------------------|
-| `init` | UI to worker | The site root. The worker fetches `version.json` fresh and each artefact it names from Cache Storage or the network, checks every file against the manifest's SHA-256, and keeps only the current files in the cache. Sent once. |
+| `init` | UI to worker | The site root. The worker takes each artefact its script was built with from Cache Storage or the network, or, if one cannot be had, each one a fresh `version.json` names (ADR-044), checks every file against its SHA-256, and keeps only the current files in the cache. Sent once. |
 | `run` | UI to worker | Request ID, operation (`scanPoem` or `islah`) and the operation's input. Checked against the `worker` ceilings. Latest request wins: a newer `run` supersedes the one waiting or running. Requests sent while loading wait, and only the latest runs. |
 | `cancel` | UI to worker | Request ID; the request stops at its next pause. |
-| `update` | worker to UI | `loading` with bytes loaded and total (uncompressed), then `ready` with the versions, the catalogue's metres for the metre pin (sent once here, so listing metres never supersedes a scan) and the SHA-256 of each artefact loaded, for the hourly update check. Offline, the worker loads by the last manifest it kept (FR-UI-03). |
+| `update` | worker to UI | `loading` with bytes loaded and total (uncompressed), then `ready` with the versions, the catalogue's metres for the metre pin (sent once here, so listing metres never supersedes a scan) and the SHA-256 of each artefact loaded, for the hourly update check. Offline, a worker whose own files are not kept yet loads by the last manifest that was (FR-UI-03). |
 | `result` | worker to UI | Request ID, operation, result, and how many lines were computed; the rest came from the line cache. |
 | `error` | worker to UI | Request ID (none for a load failure) and a code: `superseded`, `cancelled`, `input` (over a ceiling or malformed), `load` (artefacts could not be loaded; every later request gets it too), `internal`. |
 
-`scanPoem` goes through the line cache: a line's result is kept by its text and the hash of the resolved configuration (2,000 lines, least recently used first), so an edit rescans only the edited lines (FR-TAQ-04); the poem's metre is chosen again from the kept lines (R-POEM-010). A long scan pauses every 8 ms to let a newer request in; islah runs to the end (about 50 ms for 200 lines) and its result is then dropped if it was superseded. On the page side, a newer `run` rejects the older promise at once with code `superseded`, so a view never shows a stale answer.
+`scanPoem` goes through the line cache: a line's result is kept by its text and the hash of the resolved configuration (2,000 lines, least recently used first), so an edit rescans only the edited lines (FR-TAQ-04); the poem's metre is chosen again from the kept lines (R-POEM-010). A long scan pauses every 8 ms to let a newer request in; islah uses the kept scan and runs to the end (5 to 7 ms for one line of a poem of 200 or 1,000 lines), and its result is then dropped if it was superseded. On the page side, a newer `run` rejects the older promise at once with code `superseded`, so a view never shows a stale answer.
 
 ## HTTP API (INT-04)
 

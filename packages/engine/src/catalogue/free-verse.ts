@@ -261,24 +261,129 @@ function matchOf(t: Trail, f: FreeFoot, a: Automaton): FreeMatch {
  */
 const BROKEN_FOOT = 1;
 
-/** A way to lay the foot over the poem so far. */
-interface Layout {
-  readonly before: Layout | null;
+/** How well a foot fits the poem so far. */
+interface Score {
   /** Lines that count and miss the foot, then the others that miss it. */
   readonly misses: number;
   readonly others: number;
   readonly cost: number;
+}
+
+/** A way to lay the foot over the poem so far. */
+interface Layout extends Score {
+  readonly before: Layout | null;
   /** The line's trail, or null when it does not fit. */
   readonly line: Trail | null;
 }
 
-const better = (a: Layout, b: Layout | undefined): boolean =>
+const better = (a: Score, b: Score | undefined): boolean =>
   !b || (a.misses - b.misses || a.others - b.others || a.cost - b.cost) < 0;
+
+/** The key of a layout that ends in whole feet; one that does not has its state inside the foot. */
+const WHOLE = -1;
+
+/**
+ * What the cheapest trail to each state costs over the line, as `lay` finds
+ * it, from every start at once: `starts` has what each state costs already.
+ * Undefined when no state can be reached.
+ */
+function layCosts(
+  lattice: FinalLattice,
+  a: Automaton,
+  starts: Float64Array,
+): Float64Array | undefined {
+  const { size } = a;
+  let now = starts;
+  let live = new Float64Array(size);
+  let on = new Float64Array(size);
+  for (const column of lattice) {
+    let ends = 1;
+    for (const e of column) if (e.to >= ends) ends = e.to + 1;
+    const next = new Float64Array(ends * size).fill(Number.POSITIVE_INFINITY);
+    let any = false;
+    for (const e of column) {
+      const base = e.from * size;
+      if (base >= now.length) continue;
+      for (let s = 0; s < size; s++) live[s] = (now[base + s] as number) + e.cost;
+      for (const w of e.weights) {
+        on.fill(Number.POSITIVE_INFINITY);
+        for (let s = 0; s < size; s++) {
+          const x = live[s] as number;
+          if (x === Number.POSITIVE_INFINITY) continue;
+          for (const step of a.steps[s] ?? []) {
+            if (w !== "x" && w !== step.read) continue;
+            const cost = x + step.cost + (e.openFinal ? (step.open ?? 0) : 0);
+            if (cost < (on[step.to] as number)) on[step.to] = cost;
+          }
+        }
+        [live, on] = [on, live];
+      }
+      const to = e.to * size;
+      for (let s = 0; s < size; s++)
+        if ((live[s] as number) < (next[to + s] as number)) {
+          next[to + s] = live[s] as number;
+          any = true;
+        }
+    }
+    if (!any) return undefined;
+    now = next;
+  }
+  return now.subarray(0, size);
+}
+
+/**
+ * The score of the best layout, as `layOut` finds it, without the trails.
+ * Undefined as soon as the foot must miss more than `most` lines that count,
+ * or do worse than `best` on lines missed: a miss is never taken back.
+ */
+function scoreOf(
+  inputs: readonly FreeInput[],
+  a: Automaton,
+  most: number,
+  best: Score | undefined,
+): Score | undefined {
+  let now = new Map<number, Score>([[WHOLE, { misses: 0, others: 0, cost: 0 }]]);
+  for (const { lattice, counts } of inputs) {
+    const next = new Map<number, Score>();
+    const put = (k: number, l: Score): void => {
+      if (better(l, next.get(k))) next.set(k, l);
+    };
+    // Layouts that miss as many lines differ only in cost, so one run takes them all.
+    const runs: { misses: number; others: number; starts: Float64Array }[] = [];
+    for (const [s, { misses, others, cost }] of now) {
+      // A foot left open must be finished: only whole feet may precede a miss.
+      if (s === WHOLE)
+        put(WHOLE, {
+          misses: misses + (lattice && counts ? 1 : 0),
+          others: others + (lattice && !counts ? 1 : 0),
+          cost,
+        });
+      if (!lattice) continue;
+      let run = runs.find((r) => r.misses === misses && r.others === others);
+      if (!run) {
+        run = { misses, others, starts: new Float64Array(a.size).fill(Number.POSITIVE_INFINITY) };
+        runs.push(run);
+      }
+      for (const start of s === WHOLE ? a.starts : [s]) run.starts[start] = cost;
+    }
+    for (const { misses, others, starts } of runs)
+      layCosts(lattice ?? [], a, starts)?.forEach((cost, s) => {
+        if (cost === Number.POSITIVE_INFINITY) return;
+        if (a.whole[s]) put(WHOLE, { misses, others, cost });
+        else if (a.inside[s]) put(s, { misses, others, cost: cost + BROKEN_FOOT });
+      });
+    now = next;
+    let hope = false;
+    for (const { misses, others } of now.values())
+      hope ||= misses <= most && (!best || (misses - best.misses || others - best.others) <= 0);
+    if (!hope) return undefined;
+  }
+  return now.get(WHOLE);
+}
 
 /** The layout with the fewest lines that miss the foot, those that count first, then the cheapest. */
 function layOut(inputs: readonly FreeInput[], a: Automaton): Layout {
   // Keyed by the state inside a foot the line ended in, or WHOLE.
-  const WHOLE = -1;
   let now = new Map<number, Layout>([
     [WHOLE, { before: null, misses: 0, others: 0, cost: 0, line: null }],
   ]);
@@ -351,15 +456,20 @@ export function chooseFree(
   costs: MetreCosts,
   lead: number = FREE_LEAD,
 ): FreeChoice | null {
-  if (inputs.filter((l) => l.lattice && l.counts).length < lead) return null;
-  let best: { foot: FreeFoot; a: Automaton; end: Layout } | undefined;
+  const count = inputs.filter((l) => l.lattice && l.counts).length;
+  if (count < lead) return null;
+  // Of the lines that count, those that fit must lead those that miss.
+  const most = (count - lead) / 2;
+  let best: { foot: FreeFoot; a: Automaton; score: Score } | undefined;
   for (const foot of feet) {
     const a = automaton(foot, costs);
-    const end = layOut(inputs, a);
-    if (better(end, best?.end)) best = { foot, a, end };
+    const score = scoreOf(inputs, a, most, best?.score);
+    if (score && better(score, best?.score)) best = { foot, a, score };
   }
   if (!best) return null;
-  const { foot, a, end } = best;
+  const { foot, a } = best;
+  // Only the foot chosen needs its trails.
+  const end = layOut(inputs, a);
   const lines: (FreeMatch | null)[] = [];
   for (let l: Layout = end; l.before; l = l.before)
     lines.push(l.line ? matchOf(l.line, foot, a) : null);

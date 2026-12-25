@@ -45,6 +45,6 @@ export function orInPlace(a: Bitset, m: Bitset): void {
 }
 
 export function isEmpty(a: Bitset): boolean {
-  for (const w of a) if (w !== 0) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== 0) return false;
   return true;
 }

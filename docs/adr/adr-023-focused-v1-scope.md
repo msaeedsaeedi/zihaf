@@ -19,3 +19,5 @@ status: accepted
 **Owners, added 17 December 2026.** Each deferred item has a work package in Chapter 15: unknown-word collection WP-DAT-08, WebMCP WP-AGT-03, the Code Mode evaluation WP-AGT-04, rhythm playback WP-WEB-09, the public benchmark WP-QA-05, Devanagari input WP-ENG-18, qafiya and radif WP-ENG-17.
 
 **Amended 17 December 2026.** The public benchmark (WP-QA-05) is planned in MS-6, where the tracker already has it (#44). MS-6 holds the work after v1 that is not metre coverage: WebMCP, the Code Mode evaluation and the public benchmark.
+
+**Changed since.** The metre pages are gone: a metre's details are in the bahr dialog (ADR-045).

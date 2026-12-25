@@ -359,6 +359,7 @@ export function exportCatalogue(m: LegacyMeters): Exported {
       ],
       usage: r.usage,
       legacyPattern: null,
+      legacyName: null,
       supersededBy: null,
       examples: [],
       waive: known?.waive ?? [],

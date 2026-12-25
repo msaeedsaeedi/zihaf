@@ -177,7 +177,7 @@ describe("engine host", () => {
   });
 
   test.each([
-    ["too many lines", { lines: Array(201).fill("ا") }, /lines 201 is over 200/],
+    ["too many lines", { lines: Array(1001).fill("ا") }, /lines 1001 is over 1000/],
     ["lines that are not strings", { lines: [1, 2] }, /list of strings/],
     ["no lines", {}, /list of strings/],
     ["an unknown profile", { lines: ["ا"], profile: "loose" }, /profile/],
@@ -304,7 +304,62 @@ describe("engine host: fixed readings (FR-TAQ-06)", () => {
     ["a negative index", { fixed: [{ line: 0, word: -1, reading: 0 }] }],
     ["a missing field", { fixed: [{ line: 0, word: 0 }] }],
     ["for a line not sent", { fixed: [{ line: 99, word: 0, reading: 0 }] }],
+    ["weights for a line not sent", { fixed: [{ line: 99, word: 0, weights: "=" }] }],
+    ["weights that are none", { fixed: [{ line: 0, word: 0, weights: "zz" }] }],
+    ["both a reading and weights", { fixed: [{ line: 0, word: 0, reading: 0, weights: "=" }] }],
+    ["weights that are no text", { fixed: [{ line: 0, word: 0, weights: 2 }] }],
   ])("rejects fixed readings that are %s", async (_name, extra) => {
+    const { host, release, errors } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(9, LINES, extra));
+    await host.idle();
+    const e = errors()[0];
+    expect(e?.type === "error" && [e.id, e.code]).toEqual([9, "input"]);
+  });
+});
+
+describe("engine host: weights and feet the user gives (R-LEX-070, R-RNK-061)", () => {
+  const word = "ززکی";
+  const lines = [...LINES, `دل ناداں ${word} ہوا کیا ہے`];
+  const at = lines.length - 1;
+
+  test.each([
+    ["a line's weight", { fixed: [{ line: at, word: 2, weights: "-=" }] }, 1],
+    ["a poem's weight", { ownWords: [{ word, weights: "-=" }] }, lines.length],
+    ["a bahr", { ownFeet: ["faailaatun", "mafaailun", "failun"] }, lines.length],
+  ])("%s gives what the operation table gives, scanned or kept", async (_name, extra, computed) => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    host.handle(scan(1, lines));
+    await host.idle();
+    for (const [i, input] of [extra, extra, {}].entries()) {
+      host.handle(scan(i + 2, lines, input));
+      await host.idle();
+      const r = results()[i + 1];
+      expect(r?.type === "result" && [r.computed, r.result]).toEqual([
+        // The first time only: then from the cache, as is the poem without them.
+        i === 0 ? computed : 0,
+        OPERATIONS.scanPoem.run(engine, { lines, ...input }),
+      ]);
+    }
+    host.handle({ type: "run", id: 9, op: "islah", input: { lines, focus: at, ...extra } });
+    await host.idle();
+    const r = results().at(-1);
+    expect(r?.type === "result" && r.result).toEqual(
+      OPERATIONS.islah.run(engine, { lines, focus: at, ...extra }),
+    );
+  });
+
+  test.each([
+    ["words that are no list", { ownWords: 3 }],
+    ["a weight that is none", { ownWords: [{ word, weights: "12" }] }],
+    ["a word that is null", { ownWords: [null] }],
+    ["feet that are no list", { ownFeet: "failun" }],
+    ["an unknown foot", { ownFeet: ["no-such-foot"] }],
+    ["a foot that is no text", { ownFeet: [{}] }],
+  ])("%s is an input error", async (_name, extra) => {
     const { host, release, errors } = setup();
     host.handle({ type: "init", base: BASE });
     release();

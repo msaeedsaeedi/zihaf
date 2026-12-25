@@ -7,6 +7,8 @@
 import {
   CHANNELS,
   LANGUAGES,
+  MAX_OWN_FEET,
+  MAX_OWN_WORDS,
   METRE_FREQUENCIES,
   METRE_GROUPS,
   METRE_VARIANTS,
@@ -48,7 +50,16 @@ export const Reading = named(
     ruleSyllables: z.array(text).nullable(),
     cost: z.number().nonnegative(),
     rules: z.array(ruleId),
-    source: z.enum(["exception", "lexicon", "plural", "variation", "derived", "compound", "g2p"]),
+    source: z.enum([
+      "exception",
+      "lexicon",
+      "plural",
+      "variation",
+      "derived",
+      "compound",
+      "g2p",
+      "user",
+    ]),
     entryIds: z.array(text),
   }),
 );
@@ -220,11 +231,22 @@ const lines = z.array(text).min(1);
 const profile = z.enum(PROFILES).exactOptional();
 // A reading the user chose (FR-TAQ-06). Indices only: whether the word and
 // reading exist is known after the scan, whose line result reports a fix
-// that names none; a channel rejects a line index past the lines sent.
+// that names none; a channel rejects a line index past the lines sent. Or
+// the weight the user gives the word (R-LEX-070).
+const ownWeights = z.string().regex(/^[-=x]{1,12}$/);
 export const FixedReading = named(
   "FixedReading",
-  z.strictObject({ line: count, word: count, reading: count }),
+  z.union([
+    z.strictObject({ line: count, word: count, reading: count }),
+    z.strictObject({ line: count, word: count, weights: ownWeights }),
+  ]),
 );
+export const OwnWord = named("OwnWord", z.strictObject({ word: text.min(1), weights: ownWeights }));
+// The user's weights for a poem's words, and their own bahr (R-RNK-061).
+const own = {
+  ownWords: z.array(OwnWord).max(MAX_OWN_WORDS).exactOptional(),
+  ownFeet: z.array(text).min(1).max(MAX_OWN_FEET).exactOptional(),
+};
 export const ScanInput = named(
   "ScanInput",
   z.strictObject({
@@ -234,6 +256,7 @@ export const ScanInput = named(
     // Whether the ID exists is the engine's to say (an input error).
     metre: text.exactOptional(),
     fixed: z.array(FixedReading).exactOptional(),
+    ...own,
   }),
 );
 export const IslahInput = named(
@@ -245,6 +268,7 @@ export const IslahInput = named(
     profile,
     metre: text.exactOptional(),
     fixed: z.array(FixedReading).exactOptional(),
+    ...own,
   }),
 );
 export const ListMetresInput = named(

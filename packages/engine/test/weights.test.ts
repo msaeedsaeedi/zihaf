@@ -14,6 +14,7 @@ import {
   guessCode,
   LegacyFault,
   lengthTwoScan,
+  removeAraab,
   removeTashdid,
 } from "../src/index.ts";
 
@@ -170,4 +171,16 @@ describe("weights: rule examples (oracle `assign`)", () => {
   test("R-WGT-010: syllables of six or more letters are dropped silently (L-09)", () => {
     expect(w("کتابخانہ", "کتابخان+ہ")).toBe("-");
   });
+});
+
+test("R-WGT-010: removeAraab takes out legacy's eleven marks and no other character", () => {
+  // Araab.characters (HelperClasses.cs:520).
+  const marks = "\u0651\u0650\u0652\u0656\u0658\u0670\u064B\u064D\u064E\u064F\u0654";
+  const wrong = Array.from({ length: 0x10000 }, (_, c) => String.fromCharCode(c)).filter((ch) => {
+    const kept = marks.includes(ch) ? "" : ch;
+    // First, in the middle, last, and twice running.
+    return removeAraab(`${ch}د${ch}${ch}ل${ch}`) !== `${kept}د${kept}${kept}ل${kept}`;
+  });
+  expect(wrong).toEqual([]);
+  expect(removeAraab("")).toBe("");
 });

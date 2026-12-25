@@ -113,6 +113,36 @@ describe("R-CRW-012: the izafat is read though it is not typed", () => {
   });
 });
 
+describe("R-CRW-012: a form has the origin of the word it is made from", () => {
+  // Jawab-e-Shikwa, as typed on Rekhta, without its marks.
+  const RAMAL = "ramal-musamman-makhbun-mahzuf-maqtu";
+  test.each([
+    ["عالم کیف ہے دانائے رموز کم ہے", "عالمِ کیف ہے دانائے رموزِ کم ہے"],
+    ["امتی باعث رسوائی پیغمبر ہیں", "امتی باعثِ رسوائیِ پیغمبر ہیں"],
+    ["یہ ضروری ہے حجاب رخ لیلا نہ رہے", "یہ ضروری ہے حجابِ رخِ لیلا نہ رہے"],
+    ["گل بر انداز ہے خون شہدا کی لالی", "گل بر انداز ہے خونِ شہدا کی لالی"],
+  ])("R-CRW-012: %s", (typed, marked) => {
+    const r = engine.scanLine(typed, { metre: RAMAL });
+    expect(r.level).toBe("fits");
+    expect(r.matches[0]?.impliedIzafat?.text).toBe(marked);
+    expect(engine.scanLine(typed, { ...OFF, metre: RAMAL }).level).not.toBe("fits");
+  });
+
+  test("R-CRW-012: بے follows a noun, جذبۂ بے اختیار, and takes none itself", () => {
+    const r = engine.scanLine("جذبہ بے اختیار شوق دیکھا چاہیے", { metre: "ramal-musamman-mahzuf" });
+    expect(r.matches[0]?.impliedIzafat?.text).toBe("جذبۂ بے اختیارِ شوق دیکھا چاہیے");
+  });
+
+  // علم and راہ are Arabic and Persian, and their plurals here Urdu; آنگن is of a Sanskrit base.
+  test.each(["علموں", "راہیں", "آنگن"])("R-CRW-012: not before the plural %s", (w) => {
+    const typed = engine.scanLine(`دلِ ${w} تجھے ہوا کیا ہے`);
+    // With the mark typed it is the poem's metre, so only the rule keeps it out.
+    expect(typed.matches.some((m) => m.metreId === KHAFIF)).toBe(true);
+    const bare = engine.scanLine(`دل ${w} تجھے ہوا کیا ہے`);
+    expect(spellings(bare)).not.toContain("دلِ");
+  });
+});
+
 describe("R-CRW-012: where it is not read", () => {
   const AZAD = "اے آفتاب حب وطن تو کدھر ہے آج";
   const swapped = (from: string, to: string) => spellings(engine.scanLine(AZAD.replace(from, to)));
@@ -173,9 +203,15 @@ describe("R-CRW-012: where it is not read", () => {
     expect(takes.has("پر")).toBe(true);
   });
 
-  test("R-CRW-012: at most two in a line, and lines do need two", () => {
+  test("R-CRW-012: at most three in a line, and lines do need three", () => {
     const n = scans.flatMap((r) => r.matches.map((m) => m.impliedIzafat?.words.length ?? 0));
-    expect(Math.max(...n)).toBe(2);
+    expect(Math.max(...n)).toBe(3);
+  });
+
+  // Ghalib 29:12 as printed, its three marks taken off.
+  test("R-CRW-012: a chain of three is read, as printed", () => {
+    const r = engine.scanLine("حباب موجہ رفتار ہے نقش قدم میرا");
+    expect(suppliedIn(r, "hazaj-musamman-salim")?.text).toBe("حبابِ موجۂ رفتار ہے نقشِ قدم میرا");
   });
 
   test("R-CRW-012: most unmarked lines come back to their metre, on words that had a mark", () => {

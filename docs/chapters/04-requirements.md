@@ -8,11 +8,11 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 |-----------------|-------------------------------------------------------------------------|----------------|--------------------------------------------------|
 | **Taqti (scansion)** |  |  |  |
 | FR-TAQ-01 | Scan one line and return the matching metres ranked by cost (the metre prior included), with per-word syllables and weights and a result level: *fits*, *not sure*, *does not fit* or *not checked* ([§@sec-ranking]). | [Must]{.badge} | Golden-corpus accuracy meets QR-01; a line fitting only a rare metre is *not sure*. |
-| FR-TAQ-02 | Scan a poem (2–200 lines), choose one metre for it and list lines that do not fit. | [Must]{.badge} | Ghazal-level accuracy on labelled divans meets QR-01. |
+| FR-TAQ-02 | Scan a poem (2–1,000 lines), choose one metre for it and list lines that do not fit. Of a longer poem the site judges the first 1,000 lines and says so. | [Must]{.badge} | Ghazal-level accuracy on labelled divans meets QR-01. |
 | FR-TAQ-03 | Show the feet of the chosen metre aligned to the syllables. | [Must]{.badge} | Every golden match has an alignment covering all syllables. |
-| FR-TAQ-04 | Rescan while the user types, recomputing only edited lines. | [Must]{.badge} | Latency meets QR-03. |
+| FR-TAQ-04 | Rescan as the user writes: a word when it is finished, a misra on Enter or a pause (ADR-042), recomputing only edited lines. | [Must]{.badge} | Latency meets QR-03. |
 | FR-TAQ-05 | Treat diacritics typed by the user as constraints that remove incompatible readings. | [Must]{.badge} | Adding a diacritic never adds a reading (property test). |
-| FR-TAQ-06 | Let the user choose another reading for a word and rescan with it fixed. | [Should]{.badge} | UI test: the choice changes the result. |
+| FR-TAQ-06 | Let the user choose another reading for a word, or set its weights themself, in one misra or the whole poem, and rescan with it. | [Should]{.badge} | UI test: the choice changes the result. |
 | FR-TAQ-07 | Mark words not in the lexicon and show guessed readings with confidence. | [Must]{.badge} | Guessed readings are flagged and visibly marked. |
 | FR-TAQ-08 | Recognise rubai metres, allowing different rubai metres across the four lines. | [Should]{.badge} | Golden rubai set passes. |
 | FR-TAQ-09 | Recognise Hindi and zamzama metres, using the handbook's model [@R1] as the specification. | [Must]{.badge} | Golden set passes, including Mir; prose and broken lines are rejected (negative tests); a single line gets a hedge. |
@@ -31,7 +31,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-LEX-02 | Keep all prosody data as reviewed text files in git; every change goes through a pull request with lint and behaviour diff. | [Must]{.badge} | CI blocks merges with lint errors or unacknowledged behaviour changes. |
 | FR-LEX-03 | With user opt-in, collect unknown words and open a weekly pull request of candidate entries. Deferred after v1 (ADR-023, WP-DAT-08). | [Later]{.badge} | Job opens a PR; nothing auto-merged; no line context stored. |
 | **Metre reference** |  |  |  |
-| FR-MTR-01 | Generate one reference page per metre: names, family, zihafat, feet, pattern, examples, in both languages on the same page. | [Must]{.badge} | Every catalogue entry has exactly one page; a missing field fails the build; QR-15 holds. |
+| FR-MTR-01 | Show each metre's details in the bahr dialog: names, feet with their weights and what each was in the basic form, rukans in a couplet, use, allowed variants, the forms of its family; examples once published sources give them. The page says how many forms the poem's bahr has and lists them (ADR-045, ADR-046, ADR-047, #148). | [Must]{.badge} | Every catalogue entry has its details; a missing field fails the build; they work offline. |
 | FR-MTR-02 | Play the rhythm of a metre. Deferred after v1 (ADR-023, WP-WEB-09). | [Later]{.badge} | Generated schedule matches the pattern. |
 | **Reporting** |  |  |  |
 | FR-REP-01 | Report a wrong result without an account, protected against bots. | [Must]{.badge} | Report stored and mirrored to the triage repository. |
@@ -43,7 +43,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-DEV-01 | Publish the engine and data as npm packages with a CLI. | [Must]{.badge} | CLI output identical to the web engine (QR-07). |
 | FR-DEV-02 | Provide a public HTTP API for scan, islah and metres. | [Should]{.badge} | OpenAPI contract tests pass. |
 | **User interface** |  |  |  |
-| FR-UI-01 | Right-to-left Urdu interface with an English option that switches text in place; verse in Nastaliq, analysis in Naskh. | [Must]{.badge} | RTL checks; both languages complete; no per-language page copies. |
+| FR-UI-01 | Right-to-left Urdu interface with an English option that switches text in place; all Urdu text in Nastaliq, digits in Naskh (ADR-042). | [Must]{.badge} | RTL checks; both languages complete; no per-language page copies. |
 | FR-UI-02 | Phonetic Urdu keyboard. | [Should]{.badge} | Key map matches legacy. |
 | FR-UI-03 | Work fully offline after the first visit. | [Must]{.badge} | QR-08 passes. |
 
@@ -60,14 +60,14 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-05 | First and repeat visit | First scan ≤2.5 s (first visit), ≤0.5 s (repeat) | BM-INT-02/03 |
 | QR-06 | Download size (brotli) | Engine ≤60 KB; lexicon ≤1.2 MB; Urdu fonts ≤350 KB | BM-SIZ-01..03 |
 | QR-07 | Same input and versions, any runtime | Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers | Cross-runtime run |
-| QR-08 | Network lost after first visit | Taqti, islah and metre pages work | Offline test |
+| QR-08 | Network lost after first visit | Taqti and islah work, and each metre's details | Offline test |
 | QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review |
 | QR-10 | Privacy of poems | No poem text leaves the device except in a consented report; no IP addresses stored | Review, network test |
 | QR-11 | Accessibility | WCAG 2.2 AA; full keyboard operation | axe, manual audit |
 | QR-12 | Correct explanations | Every template cites the source of its rule; ≥90% of 50 sampled explanations agree with it (ADR-036) | Maintainer's check against the cited sources |
 | QR-13 | Partial outage | Scanning works when the API or database is down | Fault injection |
 | QR-14 | Contributor experience | Clone to green tests in ≤3 commands; CI ≤10 min | CI timing |
-| QR-15 | Static output | ≤400 deployed files; one HTML page per metre plus fixed pages; no page per word, example, poet or language | BM-SIZ-04, CI |
+| QR-15 | Static output | ≤400 deployed files; fixed pages only: no page per metre, word, example, poet or language | BM-SIZ-04, CI |
 | QR-16 | Refusing what is broken | On the scale benchmark's inputs ([§@sec-ev-scale]), all at once: more than 88% of Ghalib's lines given *fits*, under 27.5% of broken lines and under 10.7% of prose (urdubahr.com's engine at cost ≤ 2) | BM-ACC-07 |
 
 ## Constraints

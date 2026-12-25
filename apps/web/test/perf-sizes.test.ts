@@ -24,9 +24,9 @@ describe("WP-QA-04 BM-SIZ-01..04: sizes", () => {
     const site = [
       file("index.html", "<html>".repeat(100)),
       file("404.html", "x".repeat(5000)),
-      file("_astro/worker-Ab1.js", "engine();".repeat(200)),
-      file("_astro/Noto.x.woff2", font),
-      file("_astro/Noto.y.woff2", font),
+      file("assets/worker-Ab1.js", "engine();".repeat(200)),
+      file("assets/Noto.x.woff2", font),
+      file("assets/Noto.y.woff2", font),
       file("artefacts/lexicon.abc.bin", new Uint8Array(4000)),
       file("artefacts/catalogue.abc.json", "{}"),
     ];
@@ -45,7 +45,7 @@ describe("WP-QA-04 BM-SIZ-01..04: sizes", () => {
     const headers = siteSizes([...site, file("_headers", "x".repeat(900))]);
     expect(typeof headers !== "string" && headers.firstVisit).toBe(expected);
     expect(siteSizes(site.filter((f) => !f.path.includes("worker")))).toMatch(/engine worker/);
-    expect(siteSizes([...site, file("_astro/worker-Cd2.js")])).toMatch(/found 2/);
+    expect(siteSizes([...site, file("assets/worker-Cd2.js")])).toMatch(/found 2/);
     expect(siteSizes(site.filter((f) => !f.path.includes("lexicon")))).toMatch(/lexicon/);
   });
 

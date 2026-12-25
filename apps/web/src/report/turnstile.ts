@@ -20,6 +20,7 @@ export const sitekeyFor = (hostname: string): string =>
 export interface TurnstileOptions {
   readonly sitekey: string;
   readonly action: string;
+  readonly size: "normal" | "compact";
   readonly callback: (token: string) => void;
   readonly "expired-callback": () => void;
   readonly "error-callback": () => void;

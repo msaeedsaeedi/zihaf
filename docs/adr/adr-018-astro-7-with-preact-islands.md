@@ -1,7 +1,7 @@
 ---
 id: ADR-018
 title: "Astro 7 with Preact islands"
-status: accepted
+status: superseded
 ---
 
 **Context.** Content pages need no JavaScript; the taqti editor and islah view are the only interactive parts. React and React DOM are tens of kilobytes compressed, Preact a few.
@@ -19,3 +19,5 @@ status: accepted
 **Amended 11 December 2026.** The site (WP-WEB-01) pins Astro 7.5.0, `@astrojs/preact` 6.1.7, Preact 11.3.0 and `@preact/signals` 2.12.0, the current releases; `astro check` still runs on TypeScript 6.0.3.
 
 **Supersedes.** ADR-005.
+
+**Superseded.** By ADR-043. `apps/web` stays as described here until it is moved (#142).

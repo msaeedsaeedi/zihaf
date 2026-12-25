@@ -53,7 +53,7 @@ export const brotli = (b: Uint8Array): number =>
 const FONT = /\.(woff2?|ttf|otf)$/i;
 /** Files a browser gets compressed; fonts and images are compressed already. */
 const COMPRESSIBLE = /\.(html|css|js|json|bin|svg|txt)$/i;
-const ENGINE = /^_astro\/worker-[\w-]+\.js$/;
+const ENGINE = /^assets\/worker-[\w-]+\.js$/;
 
 /** Download size of a file: brotli where the server compresses it. */
 export const downloadSize = (f: BuiltFile): number =>

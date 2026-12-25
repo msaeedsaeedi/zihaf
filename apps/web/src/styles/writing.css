@@ -1,0 +1,820 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  background: var(--page);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0 16px;
+  padding-block: 26px 6px;
+}
+.bar::after {
+  content: "";
+  grid-column: 1/3;
+  height: 1px;
+  /* How much of the poem fits, faintly, from where the page begins to be read. */
+  background: linear-gradient(var(--fit-tint), var(--fit-tint)) no-repeat right /
+    calc(var(--fit, 0) * 100%) 100% var(--line);
+  margin-block-start: 4px;
+}
+.bar:dir(ltr)::after {
+  background-position: left;
+}
+.bahr {
+  min-width: 0;
+}
+.bahr small {
+  color: var(--soft);
+  font-size: 0.8rem;
+  display: block;
+  line-height: 1.7;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bahr div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.bahr .why {
+  gap: 14px;
+}
+/* Taller than its line for a finger, and the line no taller for it. */
+.forms-link {
+  flex: none;
+  margin-block: -7px -3px;
+  padding-block: 7px 3px;
+  color: var(--act);
+  font-size: 0.8rem;
+  line-height: 1.7;
+  white-space: nowrap;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 0.5em;
+}
+.forms-link:lang(en) {
+  text-underline-offset: 0.3em;
+}
+.bahr h1 {
+  font-size: 1.32rem;
+  font-weight: 400;
+  line-height: 2;
+}
+.bahr h1:lang(en) {
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.bahr-btn {
+  min-height: 44px;
+  margin-inline-start: -10px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  text-align: start;
+  text-decoration: underline dotted 1.5px var(--control);
+  text-underline-offset: 0.5em;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.bahr-btn:lang(en) {
+  text-underline-offset: 0.3em;
+}
+.bahr-btn:hover:enabled {
+  color: var(--act);
+  background: var(--hover);
+}
+.bahr-btn:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+.ib.in {
+  color: var(--act);
+}
+.tools {
+  display: flex;
+  margin-inline-end: -10px;
+}
+.sum {
+  grid-column: 1/3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+/* The poem at a glance: on the right of the page in both languages. */
+.glance {
+  position: fixed;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+/* The filter, at the foot of the rail, which does not move when it comes. */
+.only {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  min-width: 36px;
+  padding: 7px 4px 5px;
+  border-radius: 10px;
+  color: var(--bad);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.only svg {
+  font-size: 1.15rem;
+}
+.only:hover {
+  background-color: var(--hover);
+}
+.only.in {
+  background-color: var(--bad-soft);
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 40px;
+  max-height: 62vh;
+  padding: 10px 4px;
+  border-radius: 10px;
+}
+.rail i {
+  flex: 0 1 12px;
+  width: calc(12px + var(--near) * 16px);
+  position: relative;
+  transition: width 0.16s var(--ease);
+}
+.rail i::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--control);
+}
+/* The misra the page is at. */
+.rail i.now::before {
+  inset-block-start: calc(50% - 2px);
+  height: 4px;
+  border-radius: 2px;
+}
+.rail i:is(.broken, .unknown) {
+  /* Longer the more of its misras miss: a dash may stand for several. */
+  width: calc(14px + var(--missing, 1) * 6px + var(--near) * 12px);
+}
+.rail i:is(.broken, .unknown)::before {
+  background: var(--bad);
+}
+/* Of several misras, the part that misses is red: enough to see, however few. */
+.rail i.many:is(.broken, .unknown)::before {
+  --red: max(30%, var(--missing) * 100%);
+  background: linear-gradient(
+    var(--red-way, to right),
+    var(--bad) var(--red),
+    var(--good) var(--red)
+  );
+}
+.rail i.fits::before {
+  background: var(--good);
+}
+.rail i:is(.notSure, .ok)::before {
+  background: var(--mine);
+}
+
+/* As tall as the screen, so the footer is not pushed down while a sher is written. */
+main {
+  padding-block: 26px 120px;
+  min-height: calc(100vh - 120px);
+}
+[data-begun] .start {
+  visibility: hidden;
+}
+.start {
+  display: grid;
+  justify-items: center;
+  gap: 40px;
+  padding-block: clamp(24px, 12vh, 130px) 40px;
+}
+.start h2 {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--soft);
+}
+.earlier {
+  width: 100%;
+  min-width: 0;
+}
+.earlier ul {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-block: 8px 14px;
+  scroll-snap-type: x proximity;
+}
+.earlier li {
+  position: relative;
+  flex: 0 0 min(250px, 72vw);
+  scroll-snap-align: start;
+}
+.earlier li > button:first-child {
+  display: grid;
+  width: 100%;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: start;
+  transition: border-color 0.15s;
+}
+.earlier li > button:first-child:hover {
+  border-color: var(--act);
+}
+.earlier li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.earlier small {
+  color: var(--soft);
+  font-size: 0.78rem;
+}
+.earlier .ib {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 6px;
+  width: 32px;
+  height: 32px;
+}
+.earlier .ib svg {
+  width: 15px;
+  height: 15px;
+}
+.start h1 {
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  width: 100%;
+}
+.ways button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 210px;
+  padding: 24px;
+  border-radius: 22px;
+  background: var(--foot-a);
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s;
+}
+.ways .check {
+  background: var(--foot-b);
+}
+.ways button:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+}
+.ways b {
+  font-size: 2.1rem;
+  font-weight: 400;
+}
+.ways b:lang(en),
+.ways b :lang(en) {
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+.ways span {
+  color: var(--soft);
+  max-width: 15rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.ways b span {
+  color: var(--ink);
+}
+/* As wide as the page, so a misra is found from beside it too, and what stands
+   in the margin is inside its box. `--wide` is the verse's width. */
+.misra {
+  position: relative;
+  isolation: isolate;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  margin-block-end: 22px;
+  scroll-margin-block: 170px 60px;
+}
+.misra.first:not(:first-child) {
+  margin-block-start: 44px;
+}
+.line {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  resize: none;
+  overflow: hidden;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-family: Nastaliq, serif;
+  font-size: var(--verse);
+  line-height: 2.15;
+  text-align: justify;
+  text-align-last: justify;
+  caret-color: var(--act);
+  outline-offset: 0;
+}
+.line:hover:not(:focus) {
+  background: linear-gradient(var(--field), var(--field)) no-repeat center / 100% 80%;
+}
+/* Hundreds of misras: those far from the screen are not laid out or painted,
+   which every move of the pointer paid for. The height is a guess until a misra has been seen. */
+.poem.long .misra {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--tall, 178px);
+}
+/* The space between two shers. */
+.between {
+  height: 0;
+}
+/* Folded away: no height, and nothing in it is seen, focused or read out. Not
+   `display: none`: the browser then drops the styles of hundreds of misras, which took seconds. */
+.poem > .misra[hidden] {
+  display: block;
+  content-visibility: hidden !important;
+  contain-intrinsic-block-size: 0 !important;
+  margin-block: 0 !important;
+}
+/* Misras out of sight, while only the shers with a miss are shown. */
+.folded {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin-block: 18px 40px;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--hover);
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+/* The edges of the misras under it. */
+.folded::before,
+.folded::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px -5px;
+  height: 5px;
+  border: 1px solid var(--control);
+  border-block-start: 0;
+  border-radius: 0 0 8px 8px;
+  opacity: 0.55;
+}
+.folded::after {
+  inset: auto 18px -10px;
+  opacity: 0.35;
+}
+.folded span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+/* Each half of the band is a button, its arrow at the end. */
+.folded button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  color: var(--act);
+  font-size: 1.1rem;
+}
+.folded button:last-child:not(:first-child) {
+  justify-content: flex-end;
+}
+.folded button:hover {
+  background: var(--long);
+}
+.add {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-block-start: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--soft);
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.add:hover {
+  color: var(--act);
+  border-color: var(--act);
+}
+/* The misra's number, in the margin: there when the misra is looked at. */
+.nth {
+  position: absolute;
+  inset-inline-end: calc(50% + var(--wide) / 2 + 6px);
+  inset-block-start: 0;
+  line-height: calc(var(--verse) * 2.15);
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+/* Beside the other end of the misra. */
+.remove {
+  display: none;
+  position: absolute;
+  inset-inline-start: calc(50% + var(--wide) / 2 + 4px);
+  inset-block-start: calc(var(--verse) * 1.075 - 16px);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--soft);
+}
+.remove:hover {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+@media (hover: hover) and (min-width: 721px) {
+  .remove {
+    display: grid;
+    place-items: center;
+  }
+}
+@media (hover: hover) {
+  .nth,
+  .remove {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .misra:is(:hover, :focus-within) :is(.nth, .remove) {
+    opacity: 1;
+  }
+}
+.line.one,
+.line:placeholder-shown {
+  text-align-last: start;
+}
+.line::placeholder,
+.draft textarea::placeholder {
+  color: var(--soft);
+  opacity: 0.8;
+}
+textarea.line:focus {
+  outline: 0;
+  background: var(--field);
+}
+p.line:focus {
+  outline: 0;
+}
+.line.lone-line {
+  text-align-last: center;
+  font-size: 3rem;
+  line-height: 1.9;
+}
+
+.rack {
+  --tag: 2.4rem;
+  --h: 54px;
+  /* The verse does not stand on the boxes. */
+  margin-block-start: 8px;
+}
+.band {
+  display: grid;
+  grid-template-rows: 28px 20px var(--h);
+}
+.band + .band {
+  margin-block-start: 10px;
+}
+.rack.bare .band {
+  grid-template-rows: 0 0 var(--h);
+}
+.tag {
+  grid-column: 1;
+  color: var(--soft);
+  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+}
+.tray {
+  background: var(--t);
+  border-start-start-radius: 7px;
+  border-start-end-radius: 7px;
+}
+.tray.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.tray + .tray,
+.cell.opens {
+  border-inline-start: 4px solid var(--page);
+}
+.foot0 {
+  --t: var(--foot-a);
+}
+.foot1 {
+  --t: var(--foot-b);
+}
+.foot2 {
+  --t: var(--foot-c);
+}
+.foot3 {
+  --t: var(--foot-d);
+}
+.tag.upper {
+  grid-row: 1/3;
+}
+.tag.low {
+  grid-row: 3;
+}
+.tray {
+  grid-row: 1/4;
+  display: flex;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.tray b {
+  font-weight: 400;
+  line-height: 28px;
+}
+.tray b:lang(en) {
+  font-size: 0.76rem;
+}
+.need {
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  font: 500 0.74rem/1 var(--en);
+}
+.need.bad {
+  color: var(--bad);
+  font-weight: 700;
+}
+.seg {
+  grid-row: 3;
+  display: grid;
+  position: relative;
+  text-align: center;
+  min-width: 0;
+  padding: 0 1px;
+  border-radius: 7px;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  background: var(--t, var(--long));
+  transition: background 0.2s;
+}
+.seg .cell:first-of-type,
+.seg .vh + .cell {
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+}
+.seg .cell:last-of-type,
+.seg .cell:has(+ .who) {
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+}
+.cell em {
+  font-style: normal;
+  font-size: 1.02rem;
+  line-height: 32px;
+  height: 34px;
+  white-space: nowrap;
+}
+.cell b {
+  font: 500 0.68rem/1 var(--en);
+  color: var(--soft);
+}
+.cell:not(.wait) {
+  animation: in 0.25s;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+  }
+}
+button.seg:hover:enabled .cell {
+  background: color-mix(in srgb, var(--t, var(--long)) 94%, var(--ink));
+}
+button.seg.on {
+  box-shadow: 0 0 0 1.5px var(--act);
+}
+button.seg:disabled {
+  cursor: default;
+  color: inherit;
+}
+.seg.whole .vh + .cell {
+  position: relative;
+  z-index: 1;
+}
+.seg.whole .vh + .cell em {
+  position: absolute;
+  inset-inline-start: 6px;
+  inset-block-start: 4px;
+  z-index: 1;
+}
+.seg.whole .cell {
+  justify-content: flex-end;
+  padding-block-end: 7px;
+}
+.seg.guess::after {
+  content: "";
+  position: absolute;
+  inset: auto 6px 1px;
+  border-block-end: 1.5px dotted var(--mine);
+}
+.seg.doubt::after {
+  content: "";
+  position: absolute;
+  inset: auto 6px 1px;
+  border-block-end: 1.5px dotted var(--bad);
+}
+.cell.wait {
+  background: none;
+  box-shadow: inset 0 -1px var(--line);
+}
+.cell.gap {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.cell.gap b {
+  font-size: 1rem;
+  color: var(--bad);
+}
+.cell.bad {
+  background: var(--bad-soft) !important;
+  color: var(--bad);
+}
+.cell.bad b {
+  color: var(--bad);
+  font-weight: 700;
+}
+.who {
+  position: absolute;
+  inset: -8px auto auto 50%;
+  transform: translateX(-50%);
+  color: var(--mine);
+  line-height: 0;
+}
+.who svg {
+  width: 13px;
+  height: 13px;
+}
+.st {
+  display: grid;
+}
+.st svg {
+  width: 18px;
+  height: 18px;
+}
+.st.fits {
+  color: var(--good);
+}
+.st:is(.broken, .unknown) {
+  color: var(--bad);
+}
+.st.notSure,
+.st.ok {
+  color: var(--mine);
+}
+
+/* The sign of a misra, at the start of its row: everything about it opens here. */
+.sign,
+.row-name {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 32px;
+  margin-inline-start: -4px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  color: inherit;
+}
+.sign:is(:hover, [data-popup-open]),
+.row-name:is(:hover, [data-popup-open]) {
+  background: var(--hover);
+}
+.row-name {
+  text-decoration: underline dotted 1px var(--control);
+  text-underline-offset: 0.4em;
+}
+.sign.noted::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--page);
+  background: var(--mine);
+}
+.unlaid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.w {
+  font-family: var(--ur);
+  font-weight: 600;
+}
+.mine {
+  color: var(--mine);
+  background: var(--mine-soft);
+  border-radius: 6px;
+  padding-inline: 8px;
+  margin-inline-start: 8px;
+  font-size: 0.8rem;
+}
+
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+}
+.draft textarea {
+  width: 100%;
+  min-height: 300px;
+  border: 1px solid var(--control);
+  border-radius: 14px;
+  background: none;
+  resize: none;
+  field-sizing: content;
+  padding: 18px 24px 26px;
+  font-family: Nastaliq, serif;
+  font-size: 1.35rem;
+  line-height: 2.25;
+  caret-color: var(--act);
+}
+.draft textarea:focus {
+  outline: 0;
+  border-color: var(--act);
+}
+.tries {
+  color: var(--soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  margin-block-start: 28px;
+  font-size: 0.9rem;
+}
+.lone {
+  text-align: center;
+}
+.lone ul {
+  display: grid;
+  gap: 16px;
+  justify-content: center;
+  margin-block: 14px 22px;
+}
+.lone .weights {
+  border-radius: 12px;
+}
+.lone .weights .cell {
+  width: 104px;
+  height: 104px;
+}
+.lone .weights .cell.s {
+  width: 80px;
+}
+.lone .cell em {
+  font-size: 1.6rem;
+  line-height: 50px;
+  height: 54px;
+}
+.lone .cell b {
+  font-size: 0.86rem;
+}
+.lone small {
+  font-size: 0.74rem;
+  color: var(--soft);
+  line-height: 1.9;
+}
+.rack.hold {
+  height: calc(48px + var(--h));
+}

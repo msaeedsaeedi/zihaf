@@ -108,7 +108,9 @@ export const FORBIDDEN: readonly IForbiddenRuleType[] = [
       "the import does not resolve: the package is not declared in package.json, not installed, or does not export it",
     severity: "error",
     from: {},
-    to: { couldNotResolve: true },
+    // A module that a Vite plugin of ours writes is in no package; its types
+    // are declared beside it, so the type check covers the name.
+    to: { couldNotResolve: true, pathNot: "^virtual:zihaf-" },
   },
 ];
 
@@ -121,7 +123,7 @@ export const CONFIG: IConfiguration = {
     // of it is a throwaway workspace with its own packages). Not "exclude",
     // which would also drop an import that leads into one of these folders.
     doNotFollow: {
-      path: "(^|/)(node_modules|dist|build|coverage|[.]astro|[.]turbo)/|^docs/evidence/",
+      path: "(^|/)(node_modules|dist|build|coverage|[.]ssr|[.]turbo)/|^docs/evidence/",
     },
     // "add" extends the list of Node's own modules; the types ask for
     // "override" too, which would replace it.
