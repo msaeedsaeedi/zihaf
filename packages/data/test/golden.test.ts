@@ -170,6 +170,23 @@ describe("golden lines (#116)", () => {
         weights: "-=-= --== -=-= --=-",
       }),
     ).toEqual([]);
+    // Not where the metre's last foot is فعلن with a still ع (==), nor before the last foot.
+    expect(
+      check({
+        text: "یک دو تین",
+        metre: "khafif-musaddas-makhbun-mahzuf-maqtu-2",
+        split: "ی=فعلاتن | د=مفاعلن | ت=فعلان",
+        weights: "--== -=-= --=-",
+      }),
+    ).toEqual(["g:1a: the weights --==-=-=--=- are not those of the feet --==-=-===-"]);
+    expect(
+      check({
+        text: "یک دو تین چار",
+        metre: "mujtass-musamman-makhbun-mahzuf",
+        split: "ی=مفاعلن | د=فعلان | ت=مفاعلن | چ=فعلن",
+        weights: "-=-= --=- -=-= --=",
+      }),
+    ).toContain("g:1a: the feet are not those of mujtass-musamman-makhbun-mahzuf");
     // Not at the first foot, where the metre allows no extra short.
     expect(
       row("ramal-musaddas-salim", "ی=فاعلیان | د=فاعلاتن | ت=فاعلاتن", "=-==- =-== =-=="),

@@ -9,7 +9,7 @@ As the pilot (`golden-pilot.md`), which the maintainer approved:
 - **Source.** Najm-ul-Ghani, *Bahr-ul-Fasahat* (Lucknow, 1927), archive.org item `bahrulfasaahat`, marked public domain there. The printed page is the photo's number: `page/n<page>_w1000.jpg`. The scan is 1024 px wide: a larger width gives the same pixels, as the item's own JP2 for p. 220 shows.
 - **Index.** Agents (Claude Opus 5.5) read pp. 125–290 and listed every bahr heading and every example under it: the poet as printed, whether the book splits the words foot by foot, and whether it is Urdu. Ghalib's couplets were marked as his without their words. The metre sections run from p. 180 (hazaj) to p. 282; from p. 283 the book treats rhyme.
 - **Choice.** A couplet is taken if its metre is in the catalogue, the book divides its words into pieces with a foot name each, it is Urdu and not by Ghalib, its page is not one of the pilot's, and its poet's death date is published on a page that was opened and is before 1966 (C-05). Unlabelled metres first, common before rare; labelled metres only for the rules their split shows.
-- **Copying.** Two agents (Opus) copied each couplet and its split from the photo, without seeing each other's copy or any engine output; a third settled every cell where they differed by looking at the page. The maintainer checks every line against the photo in the review sheet (`data/corpus/review/golden-v0.tsv`) before it is imported by `import:golden`.
+- **Copying.** Two agents (Opus) copied each couplet and its split from the photo, without seeing each other's copy or any engine output; a third settled every cell where they differed by looking at the page. The maintainer checks every line against the photo in the review sheets (`data/corpus/review/golden-v0.tsv`, `golden-v0-2.tsv`, one per batch) before it is imported by `import:golden`.
 
 ## Poets
 
@@ -39,7 +39,7 @@ Rules the printed splits show, as copied (each line may show several): R-WGT-020
 
 ## Second batch
 
-25 lines in 9 units, pp. 250–278, in `data/corpus/review/golden-v0-2.tsv` (a sheet of its own, so the first stays as the maintainer is checking it). Death dates from the opened Rekhta profiles: Qalaq 1879 (the page is titled Asad Ali Khan Qalaq), Goya 1850, Ameer Minai 1900, Ismail Merathi 1917; Rind 1857 as for the pilot.
+25 lines in 10 units (bf:27–bf:36), pp. 250–279, in `data/corpus/review/golden-v0-2.tsv` (a sheet of its own, so the first stays as the maintainer is checking it). Death dates from the opened Rekhta profiles: Qalaq 1879 (the page is titled Asad Ali Khan Qalaq), Goya 1850, Ameer Minai 1900, Ismail Merathi 1917; Rind 1857 as for the pilot.
 
 | Metre | Lines | Ghalib label | Class |
 |---|--:|---|---|
@@ -48,7 +48,6 @@ Rules the printed splits show, as copied (each line may show several): R-WGT-020
 | `mujtass-musamman-makhbun-mahzuf` | 1 | none | common |
 | `rubai-hazaj-musamman-akhrab-maqbuz-abtar` | 10 | none | common |
 | `rubai-hazaj-musamman-akhrab-maqbuz-makfuf-majbub` | 4 | none | common |
-| `rubai-hazaj-musamman-akhrab-makfuf-abtar` | 1 | none | common |
 | `jadid-musaddas-salim` | 2 | none | rare |
 | `jadid-musaddas-makhbun` | 2 | none | rare |
 | `basit-musamman-makhbun` | 2 | none | rare |
@@ -67,7 +66,7 @@ The two copies gave the same weights on 25 of the 27 misras copied; the settling
 
 ## What the book still holds
 
-From the index of pp. 165–290: the metre sections (pp. 180–282) hold 177 Urdu examples, not by Ghalib, whose words are split foot by foot, about 350 misras. The pilot and the two batches take 66 of them. Of the rest:
+From the index of pp. 165–290: the metre sections (pp. 180–282) hold 177 Urdu examples, not by Ghalib, whose words are split foot by foot, about 350 misras. The pilot and the two batches take 66 of those misras. Of the rest:
 
 - **By a named poet, about 240 misras less those taken.** Most of what is left is in metres the catalogue lacks, by poets with no date found, or in labelled metres. An estimate of 30–50 more usable lines, mostly in labelled metres, which serve the rules more than the metres.
 - **Unattributed, 56 examples, about 110 misras,** many in rare metres no label covers (muzare, qarib, mushakil, sari, khafif murabba). The book names no poet for them; whether C-05 admits them is not settled here.
