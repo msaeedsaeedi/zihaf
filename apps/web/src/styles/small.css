@@ -92,7 +92,26 @@
   .line::placeholder {
     font-size: 0.72em;
   }
+  /* The pin and the details stand by the label, so the name has the whole width.
+     Their row is there without them, so the poem does not move when they come. */
+  .bahr {
+    display: grid;
+    grid-template: 36px auto / auto auto 1fr;
+    align-items: center;
+  }
+  .bahr div {
+    display: contents;
+  }
+  .bahr h1 {
+    grid-area: 2/1/3/-1;
+  }
+  .bahr .ib {
+    grid-row: 1;
+    width: 36px;
+    height: 36px;
+  }
   .bahr small {
+    grid-area: 1/1;
     font-size: 0.74rem;
     line-height: 1.5;
   }

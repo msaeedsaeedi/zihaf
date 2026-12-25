@@ -127,6 +127,17 @@ describe("R-POEM-010 R-RNK-060: which bahr the poem is held to", () => {
     expect(poemView(null, null, cat).metreId).toBeNull();
     expect(poemView(null, id(C02), cat).bahr?.weights).toHaveLength(16);
   });
+  // One poem may close with فعلن and فِعْلن (handbook §6.1, #14 and #15).
+  test("a kept bahr takes its other forms, and says where another bahr breaks it", () => {
+    const poem = ["درد مِنّت کشِ دوا نہ ہوا", "موت کا ایک دن معین ہے", C02];
+    for (const line of poem.slice(0, 2)) {
+      const { poem: held, views } = show(poem, id(line));
+      expect(held.metreId).toBe(id(line));
+      expect(levels(views).slice(0, 2)).toEqual(["fits", "fits"]);
+      expect(levels(views)[2]).not.toBe("fits");
+    }
+    expect(id(poem[0] ?? "")).not.toBe(id(poem[1] ?? ""));
+  });
   test("a close choice says so, but not when pinned", () => {
     const r = engine.scanPoem([C02, C02, C02]);
     if (!r.dominant) throw new Error("no metre for the poem");

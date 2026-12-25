@@ -17,7 +17,34 @@ export interface MetreDetails {
   readonly aliases: readonly string[];
   /** The family's first metre (glossary: choosing within a family is never an error). */
   readonly family: string;
+  /** A published rule lets a poem mix its family's forms. */
+  readonly mixes: boolean;
   readonly feet: readonly Named[];
+  /** The basic form of its bahr: no zihaf changes it. */
+  readonly salim: boolean;
+}
+
+/**
+ * Whether published rules let the metres of a family stand in one poem
+ * (`docs/evidence/prosody-answers.md`, B3): the rubai's do; others where each
+ * comes from another by two shorts said as one long (Faruqi 6.16.3.3), or in رمل
+ * and خفیف by a first syllable long or short (handbook §6.1; Deo and Kiparsky,
+ * p. 157). The engine's families come from legacy, so one may have no source.
+ */
+export function mayMix(family: readonly Metre[]): boolean {
+  if (family.every((m) => m.group === "rubai")) return true;
+  const weights = family.map((m) => m.pattern.replace(/[^=-]/g, ""));
+  const opens = family.every((m) => /^(رمل|خفیف) /.test(m.nameUr));
+  const joined = (a: string, b: string): boolean =>
+    (opens && a.slice(1) === b.slice(1)) ||
+    [...a.matchAll(/(?=--)/g)].some(({ index: i }) => `${a.slice(0, i)}=${a.slice(i + 2)}` === b);
+  const seen = new Set([0]);
+  for (const i of seen)
+    for (const [j, b] of weights.entries()) {
+      const a = weights[i] as string;
+      if (joined(a, b) || joined(b, a)) seen.add(j);
+    }
+  return seen.size === family.length;
 }
 
 /** Every reason the catalogue cannot give a metre's details; empty when it can. */
@@ -61,19 +88,23 @@ export function currentMetres(metres: readonly Metre[], feet: readonly Foot[]): 
   const problems = catalogueProblems(metres, feet);
   if (problems.length > 0) throw new Error(`metre details:\n  ${problems.join("\n  ")}`);
   const footById = new Map(feet.map((f) => [f.id, f]));
+  const current = metres.filter((m) => m.supersededBy === null);
+  const families = Map.groupBy(current, (m) => m.family);
+  const mixing = new Set([...families].flatMap(([id, ms]) => (mayMix(ms) ? [id] : [])));
   return (
-    metres
+    current
       // A superseded entry is the same metre under another name, which the
       // entry that stands lists as an alias (R-MTR-040).
-      .filter((m) => m.supersededBy === null)
       .map((m) => ({
         id: m.id,
         aliases: m.aliases,
         family: m.family,
+        mixes: mixing.has(m.family),
         feet: m.feet.map((id) => {
           const f = footById.get(id) as Foot;
           return { id, nameUr: f.nameUr, nameEn: f.nameEn };
         }),
+        salim: m.zihafat.length === 0,
       }))
   );
 }

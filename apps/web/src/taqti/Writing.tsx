@@ -2,7 +2,7 @@
 // The writing page (#142): one verse and two ways to work on it. In "Write" the
 // taqti fills in under each misra as it is typed; "Taqti" has the whole text
 // in one box, and checking it leads back to the misras. The bahr and the tools stay in reach in one bar.
-import { PushPin } from "@phosphor-icons/react";
+import { Info, PushPin } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import {
   type CSSProperties,
@@ -95,6 +95,12 @@ export function Writing() {
   /** The text in the box of the taqti mode; null in the other. */
   const [draft, setDraft] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
+  /** The bahr dialog was opened at the details of the poem's bahr, not at its list. */
+  const [atInfo, setAtInfo] = useState(false);
+  const openPicker = (info: boolean): void => {
+    setAtInfo(info);
+    setPicker(true);
+  };
   const [signs, setSigns] = useState(false);
   /** The keyboard on screen. */
   const [keys, setKeys] = useState(false);
@@ -493,7 +499,7 @@ export function Writing() {
                     type="button"
                     className="bahr-btn"
                     disabled={!ready}
-                    onClick={() => setPicker(true)}
+                    onClick={() => openPicker(false)}
                   >
                     {title}
                   </button>
@@ -506,6 +512,9 @@ export function Writing() {
                   label={t(settledPin ? "bahr.auto" : "bahr.pin")}
                   onClick={() => editor.setPin(settledPin ? null : poem.metreId)}
                 />
+              )}
+              {settledBahr && poem.metreId !== null && poem.metreId !== OWN && (
+                <IconBtn icon={<Info />} label={t("bahr.info")} onClick={() => openPicker(true)} />
               )}
             </div>
           </section>
@@ -638,6 +647,7 @@ export function Writing() {
 
       <Picker
         open={picker}
+        about={atInfo ? poem.metreId : null}
         poem={poem}
         cat={cat}
         pin={verse.pin}
