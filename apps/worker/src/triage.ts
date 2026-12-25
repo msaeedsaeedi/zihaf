@@ -4,9 +4,9 @@
 // number. A failed run leaves the rest for the next hour. Reports' own text
 // goes in fenced blocks, so nothing a reporter typed becomes a mention, a
 // link or markup. It then resolves reports whose issue was closed (#151,
-// App. B): the close reason sets the status, and unless the issue carries
-// the `corpus` label, what the reporter typed is cleared here and from the
-// issue's body, which the job rewrites whole. Last, retention: 24 months
+// App. B): the close reason sets the status, and what the reporter typed is
+// always cleared here and from the issue's body, which the job rewrites
+// whole; no label keeps it (ADR-050). Last, retention: 24 months
 // after resolution.
 import type { Db, Env, Statement } from "./env.ts";
 import { ulid } from "./report.ts";
@@ -38,10 +38,6 @@ class Budget {
     return true;
   }
 }
-/** Labels read per issue; an issue with more is left open, not guessed at. */
-const LABELS = 100;
-/** The label that keeps a report's text for the regression corpus (App. B). */
-export const CORPUS_LABEL = "corpus";
 /** GitHub's close reason → the report's status. Any other reason counts as fixed. */
 const STATUS_FOR: Record<string, "fixed" | "wont_fix" | "duplicate"> = {
   completed: "fixed",
@@ -104,9 +100,8 @@ const headers = (token: string): Record<string, string> => ({
 type IssueState =
   | { kind: "open" }
   | { kind: "unknown" }
-  | { kind: "tooManyLabels" }
   | { kind: "missing" }
-  | { kind: "closed"; reason: string; labels: string[] };
+  | { kind: "closed"; reason: string };
 
 /**
  * The state of these issues, asked by number in one GraphQL query; null
@@ -121,10 +116,7 @@ async function issueStates(
 ): Promise<Map<number, IssueState> | null> {
   const [owner, name] = repo.split("/");
   const fields = numbers
-    .map(
-      (n) =>
-        `i${n}: issue(number: ${n}) { number state stateReason labels(first: ${LABELS}) { totalCount nodes { name } } }`,
-    )
+    .map((n) => `i${n}: issue(number: ${n}) { number state stateReason }`)
     .join(" ");
   const res = await fetcher(`${API}/graphql`, {
     method: "POST",
@@ -157,7 +149,7 @@ async function issueStates(
       out.set(n, { kind: notFound.has(`i${n}`) ? "missing" : "unknown" });
       continue;
     }
-    const i = node as { state?: unknown; stateReason?: unknown; labels?: unknown } | undefined;
+    const i = node as { state?: unknown; stateReason?: unknown } | undefined;
     if (typeof i !== "object" || i.state === undefined) {
       out.set(n, { kind: "unknown" });
       continue;
@@ -166,18 +158,9 @@ async function issueStates(
       out.set(n, { kind: "open" });
       continue;
     }
-    const labels = i.labels as { totalCount?: unknown; nodes?: unknown } | null;
-    const list = Array.isArray(labels?.nodes) ? labels.nodes : [];
-    if (typeof labels?.totalCount !== "number" || labels.totalCount > list.length) {
-      out.set(n, { kind: "tooManyLabels" });
-      continue;
-    }
     out.set(n, {
       kind: "closed",
       reason: typeof i.stateReason === "string" ? i.stateReason.toLowerCase() : "completed",
-      labels: list.flatMap((l) =>
-        typeof (l as { name?: unknown })?.name === "string" ? [(l as { name: string }).name] : [],
-      ),
     });
   }
   return out;
@@ -340,19 +323,16 @@ async function resolve(
     const writes: Statement[] = [];
     for (const r of batch) {
       const state = states.get(r.issue) ?? { kind: "unknown" };
-      // Closed, but the job cannot tell whether `corpus` is among its labels:
-      // a maintainer resolves it, and the run's warning says so.
-      if (state.kind === "tooManyLabels") failed = true;
-      if (state.kind === "open" || state.kind === "unknown" || state.kind === "tooManyLabels") {
+      if (state.kind === "open" || state.kind === "unknown") {
         writes.push(db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, r.id));
         continue;
       }
       // GitHub says the issue does not exist: there is no body left to clean.
       const reason = state.kind === "missing" ? "deleted" : state.reason;
-      const keep = state.kind === "closed" && state.labels.includes(CORPUS_LABEL);
       const status = state.kind === "missing" ? "wont_fix" : (STATUS_FOR[reason] ?? "fixed");
       const typed = r.text !== null || r.word !== null || r.note !== null;
-      if (state.kind === "closed" && typed && !keep) {
+      // Always cleared, whatever the issue's labels (ADR-050).
+      if (state.kind === "closed" && typed) {
         // Not left checked: it waits at the front for the next run.
         if (!budget.take(1, 1)) continue;
         const cleared = issueFor({ ...r, text: null, word: null, note: null }).body;
@@ -368,14 +348,13 @@ async function resolve(
           continue;
         }
       }
-      const update = keep
-        ? db.prepare("UPDATE reports SET status = ?, resolution = ?, updated = ? WHERE id = ?")
-        : db.prepare(
+      writes.push(
+        db
+          .prepare(
             `UPDATE reports SET status = ?, resolution = ?, updated = ?,
                text = NULL, word = NULL, note = NULL WHERE id = ?`,
-          );
-      writes.push(
-        update.bind(status, keep ? `${reason}+${CORPUS_LABEL}` : reason, time, r.id),
+          )
+          .bind(status, reason, time, r.id),
         db
           .prepare(
             "INSERT INTO audit_log (id, time, actor, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)",

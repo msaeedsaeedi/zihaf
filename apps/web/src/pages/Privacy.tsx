@@ -69,14 +69,8 @@ export const PRIVACY: readonly Section[] = [
       ],
       [
         {
-          ur: "اطلاع ہمارے ڈیٹا بیس (Cloudflare D1) میں رکھی جاتی ہے، اور GitHub کے ایک نجی ذخیرے میں issue بن کر جاتی ہے جسے صرف منتظم پڑھ سکتا ہے۔ اطلاع نمٹنے پر مصرع، لفظ اور نوٹ دونوں جگہ سے مٹا دیے جاتے ہیں؛ ڈیٹا بیس کے بیک اپ میں یہ سات دن تک رہ سکتے ہیں۔ issue مٹانے سے بھی اطلاع نمٹ جاتی ہے۔ GitHub کسی issue کے پچھلے نسخے اس کی ترامیم کی تاریخ میں رکھتا ہے، جب تک منتظم انھیں نہ مٹائے۔",
-          en: "The report is stored in our database (Cloudflare D1) and copied to an issue in a private GitHub repository that only the maintainer can read. When the report is resolved, the misra, the word and the note are removed from both; the database's backups can hold them for 7 more days. Deleting the issue also resolves the report. GitHub keeps earlier versions of an issue in its edit history until the maintainer deletes them.",
-        },
-      ],
-      [
-        {
-          ur: "اس میں ایک استثنا ہے: جو مصرع انجن کی جانچ میں کام آئے، وہ جانچ کی سطر کے طور پر رکھا جا سکتا ہے؛ تب اس کی اطلاع میں مصرع، لفظ اور نوٹ رہتے ہیں، اور مصرع زحاف کے عوامی ذخیرے میں شائع ہوتا ہے۔",
-          en: "There is one exception: a misra that helps test the engine may be kept as a test line; its report then keeps the misra, the word and the note, and the misra is published in Zihaf's public repository.",
+          ur: "اطلاع ہمارے ڈیٹا بیس (Cloudflare D1) میں رکھی جاتی ہے، اور GitHub کے ایک نجی ذخیرے میں issue بن کر جاتی ہے جسے صرف منتظم پڑھ سکتا ہے۔ اطلاع بند ہونے پر مصرع، لفظ اور نوٹ ہمیشہ دونوں جگہ سے مٹا دیے جاتے ہیں، اور کبھی شائع نہیں ہوتے؛ ڈیٹا بیس کے بیک اپ میں یہ سات دن تک رہ سکتے ہیں۔ issue مٹانے سے بھی اطلاع نمٹ جاتی ہے۔ GitHub کسی issue کے پچھلے نسخے اس کی ترامیم کی تاریخ میں رکھتا ہے، جب تک منتظم انھیں نہ مٹائے۔",
+          en: "The report is stored in our database (Cloudflare D1) and copied to an issue in a private GitHub repository that only the maintainer can read. When the report is closed, the misra, the word and the note are always deleted from both, and never published; the database's backups can hold them for 7 more days. Deleting the issue also resolves the report. GitHub keeps earlier versions of an issue in its edit history until the maintainer deletes them.",
         },
       ],
       [

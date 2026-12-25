@@ -78,12 +78,21 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
     expect(ur).toContain(`${urDigits(RETENTION_MONTHS)} مہینے`);
   });
 
-  test("it says the consented text can become public, as the report form does", () => {
-    expect(en).toContain("published in Zihaf's public repository");
-    expect(ur).toContain("عوامی ذخیرے میں شائع");
-    expect(messages.en["report.consentHint"]).toContain("published in Zihaf's public repository");
-    expect(messages.ur["report.consentHint"]).toContain("عوامی ذخیرے میں");
-    expect(messages.ur["report.consentHint"]).toContain("شائع");
+  test("ADR-050: it says, as the report form does, that the text is always deleted and never published", () => {
+    expect(en).toContain(
+      "the misra, the word and the note are always deleted from both, and never published",
+    );
+    expect(ur).toContain("ہمیشہ دونوں جگہ سے مٹا دیے جاتے ہیں، اور کبھی شائع نہیں ہوتے");
+    expect(messages.en["report.consentHint"]).toContain(
+      "The misra, the word and the note are always deleted when the report is closed.",
+    );
+    expect(messages.ur["report.consentHint"]).toContain("ہمیشہ مٹا دیے جاتے ہیں");
+    for (const text of [en, messages.en["report.consentHint"]]) {
+      expect(text).not.toContain("test line");
+      expect(text).not.toContain("published in");
+    }
+    for (const text of [ur, messages.ur["report.consentHint"]])
+      expect(text).not.toContain("شائع ہو");
   });
 
   test("no middle dot, and both languages in every run", () => {

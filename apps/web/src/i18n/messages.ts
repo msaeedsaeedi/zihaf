@@ -44,7 +44,7 @@ const ur = {
   "report.weightsHint": "وزن لکھیں، جیسے 2 1 2",
   "report.checking": "بوٹ کی جانچ ہو رہی ہے…",
   "report.consentHint":
-    "اس کے بغیر صرف وہ جو آپ نے غلط بتایا اور چنا، نتیجہ (اوزان اور بحروں کی شناخت) اور نسخے بھیجے جاتے ہیں۔ جو مصرع انجن کی جانچ میں کام آئے، وہ زحاف کے عوامی ذخیرے میں جانچ کی سطر کے طور پر شائع ہو سکتا ہے۔",
+    "اس کے بغیر صرف وہ جو آپ نے غلط بتایا اور چنا، نتیجہ (اوزان اور بحروں کی شناخت) اور نسخے بھیجے جاتے ہیں۔ اطلاع بند ہونے پر مصرع، لفظ اور نوٹ ہمیشہ مٹا دیے جاتے ہیں۔",
   "report.note": "نوٹ لکھیں",
   "report.noteOff": "نوٹ کے لیے اوپر والا بٹن کھولیں",
   "report.botCheck":
@@ -258,7 +258,7 @@ const en: Record<MessageKey, string> = {
   "report.weightsHint": "Write the weights, such as 2 1 2",
   "report.checking": "Checking that you are not a bot…",
   "report.consentHint":
-    "Without this, only what you marked and chose, the result (weights and metre IDs) and the versions are sent. A misra that helps test the engine may be published in Zihaf's public repository as a test line.",
+    "Without this, only what you marked and chose, the result (weights and metre IDs) and the versions are sent. The misra, the word and the note are always deleted when the report is closed.",
   "report.note": "Write a note",
   "report.noteOff": "Turn on the switch above to write a note",
   "report.botCheck": "The bot check is Cloudflare Turnstile; it loads only when this form opens.",
