@@ -7,16 +7,19 @@ import { type Notation, showWeight, type Weight } from "../taqti/model.ts";
 
 export function Tip({
   label,
+  side = "top",
   children,
 }: {
   readonly label: string;
+  /** Where it opens, so that it covers no button beside its own. */
+  readonly side?: "top" | "bottom";
   readonly children: ReactElement;
 }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
-        <Tooltip.Positioner className="tip-at" sideOffset={6}>
+        <Tooltip.Positioner className="tip-at" side={side} sideOffset={6}>
           <Tooltip.Popup className="tip">{label}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>

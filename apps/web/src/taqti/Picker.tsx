@@ -86,6 +86,7 @@ function Choosing(p: InsideProps) {
   const { t } = useTexts();
   const [tab, setTab] = useState<Tab>(ownFeet(p.pin) ? "own" : "choose");
   const [feet, setFeet] = useState(() => startFeet(p.cat, p.pin, p.poem.metreId));
+  const chooseTab = useRef<HTMLButtonElement>(null);
   const ownTab = useRef<HTMLButtonElement>(null);
   /** What had the focus when the details were opened. */
   const from = useRef<Element | null>(null);
@@ -98,8 +99,9 @@ function Choosing(p: InsideProps) {
       document.getElementById(INFO_NAME)?.focus();
       return;
     }
-    // Opened from the page, there is no place in the list to go back to.
-    const to = from.current ?? (isTouch() ? null : input.current);
+    // Opened from the page, there is no place in the list to go back to; on a
+    // touch screen the search would bring up the keyboard, so the tab has it.
+    const to = from.current ?? (isTouch() ? chooseTab.current : input.current);
     if (to instanceof HTMLElement) to.focus({ preventScroll: true });
     from.current = null;
   }, [info, input]);
@@ -116,7 +118,9 @@ function Choosing(p: InsideProps) {
     >
       <header>
         <Tabs.List className="way-tabs">
-          <Tabs.Tab value="choose">{t("bahr.choose")}</Tabs.Tab>
+          <Tabs.Tab value="choose" ref={chooseTab}>
+            {t("bahr.choose")}
+          </Tabs.Tab>
           <Tabs.Tab value="own" ref={ownTab}>
             {t("own.make")}
           </Tabs.Tab>

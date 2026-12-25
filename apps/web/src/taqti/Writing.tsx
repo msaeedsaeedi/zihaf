@@ -494,7 +494,7 @@ export function Writing() {
             </small>
             <div>
               <h1>
-                <Tip label={t(settledBahr ? "bahr.change" : "bahr.choose")}>
+                <Tip label={t(settledBahr ? "bahr.change" : "bahr.choose")} side="bottom">
                   <button
                     type="button"
                     className="bahr-btn"
