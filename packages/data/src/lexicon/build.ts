@@ -199,6 +199,23 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         shadowed: true,
         parityOnly: false,
       });
+    // R-LEX-060 for the improved profile, where its first reading was left
+    // out (ADR-049): made again from the first reading it keeps.
+    const kept = readings.find((r) => !r.parityOnly && r.source !== "alif-final");
+    const again =
+      readings[0]?.parityOnly === true && kept ? alifFinal(key, kept.weight) : undefined;
+    if (again !== undefined)
+      readings.push({
+        weight: again,
+        id: "",
+        source: "alif-final",
+        language: "",
+        sense: 0,
+        viaParent: false,
+        shadowed: true,
+        parityOnly: false,
+        syllables: null,
+      });
     out.set(key, readings);
   }
   // A snapshot: the loop adds keys to `out`.
@@ -233,13 +250,18 @@ export function legacyKeys(readings: ReadonlyMap<string, readonly BuiltReading[]
  * lookup-time suffix derivation (R-LEX-020, Scansion.cs:1884–1920), for words
  * of more than three letters, and marks it modified, which can turn a final
  * long flexible (زمیں: oracle -x, here -=). That path stays with R-LEX-020.
+ * Where a legacy reading is superseded (ADR-049), the key's n: rows are
+ * carried too, so the improved profile keeps a variant.
  */
 function noonGhunna(
   key: string,
   readings: readonly BuiltReading[],
 ): { key: string; readings: BuiltReading[] } | undefined {
   if (!key.endsWith("ن") || key.includes(" ")) return undefined;
-  const from = readings.filter((r) => !r.shadowed && r.source !== "alif-final");
+  const legacy = readings.filter((r) => !r.shadowed && r.source !== "alif-final");
+  const from = legacy.some((r) => r.parityOnly)
+    ? [...legacy, ...readings.filter((r) => r.id.startsWith("n:"))]
+    : legacy;
   if (from.length === 0) return undefined;
   return {
     key: `${key.slice(0, -1)}ں`,

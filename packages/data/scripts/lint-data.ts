@@ -51,7 +51,10 @@ const lex = lintLexicon(
   files,
   readBaseline(await Bun.file(BASELINE).text()),
   readLegacyWeights(await Bun.file(WEIGHTS).text()),
-  await Bun.file(join(LEX, SUPERSEDED_FILE)).text(),
+  // A missing table is an empty one, as readLexicon reads it (ADR-049).
+  (await Bun.file(join(LEX, SUPERSEDED_FILE)).exists())
+    ? await Bun.file(join(LEX, SUPERSEDED_FILE)).text()
+    : undefined,
 );
 // Decoded strictly and with any byte-order mark kept, for the readers to reject.
 const text = async (path: string): Promise<string> =>

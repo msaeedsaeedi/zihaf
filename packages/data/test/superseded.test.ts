@@ -6,6 +6,7 @@
 // oracle comparison of every key (lexicon-build.test.ts) stays as it was.
 
 import { describe, expect, test } from "bun:test";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   improvedLexicon,
@@ -81,7 +82,11 @@ describe("R-LEX-001, ADR-049: a superseded row in the build", () => {
   test("only the listed row is marked parity-only", () => {
     const rs = keyReadings(marked).get("پیوند") ?? [];
     expect(rs.map((r) => `${r.id} ${r.parityOnly}`)).toEqual(["m:9 true", "n:2 false"]);
-    expect(keyReadings(plain).get("پیوند")?.some((r) => r.parityOnly)).toBe(false);
+    expect(
+      keyReadings(plain)
+        .get("پیوند")
+        ?.some((r) => r.parityOnly),
+    ).toBe(false);
   });
 
   test("a ں variant made from a superseded reading is parity-only too", () => {
@@ -97,6 +102,38 @@ describe("R-LEX-001, ADR-049: a superseded row in the build", () => {
         ?.map((r) => `${r.source} ${r.weight} ${r.parityOnly}`);
     expect(read(false)).toEqual(["base == false", "alif-final -= false"]);
     expect(read(true)).toEqual(["base == true", "alif-final -= true"]);
+  });
+
+  test("R-WGT-050: the ں variant of a superseded ن row comes from the row that replaces it", () => {
+    const k = keyReadings([
+      { ...row("m:1", "زمین", { syllables: "زَ+مِین" }), parityOnly: true },
+      row("n:1", "زمین", { sense: 1, syllables: "زَ+مِین" }),
+    ]);
+    expect(k.get("زمیں")?.map((r) => `${r.id} ${r.weight} ${r.parityOnly}`)).toEqual([
+      "m:1 -= true",
+      "n:1 -= false",
+    ]);
+    // Without the table an n: row gives no variant, as before (R-WGT-050).
+    const plain = keyReadings([
+      row("m:1", "زمین", { syllables: "زَ+مِین" }),
+      row("n:1", "زمین", { sense: 1, syllables: "زَ+مِین" }),
+    ]);
+    expect(plain.get("زمیں")?.map((r) => r.id)).toEqual(["m:1"]);
+  });
+
+  test("R-LEX-060: the extra reading is made again from the first reading the improved profile keeps", () => {
+    const k = keyReadings([
+      { ...row("m:1", "ملا", { syllables: "مُلّا" }), parityOnly: true },
+      row("m:2", "ملا", { sense: 1, syllables: "مُلّا" }),
+    ]);
+    const rs = k.get("ملا") ?? [];
+    expect(parityView(rs)).toEqual(["m:1 ==", "m:2 ==", "alif-final -="]);
+    const improved = openLexicon(encodeLexicon(k).bytes);
+    expect(
+      improvedLexicon(improved)
+        .readings("ملا")
+        .map((r) => `${r.id || r.source} ${r.weight}`),
+    ).toEqual(["m:2 ==", "alif-final -="]);
   });
 
   test("the artefact keeps the mark on its record, and the improved view drops it", () => {
@@ -162,13 +199,23 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     for (const r of listed) {
       if (r.key.includes(" ")) continue;
       expect(built.readings(r.key).some((x) => x.id === r.id && x.parityOnly)).toBe(true);
-      expect(improvedLexicon(built).readings(r.key).some((x) => x.id === r.id)).toBe(false);
+      expect(
+        improvedLexicon(built)
+          .readings(r.key)
+          .some((x) => x.id === r.id),
+      ).toBe(false);
     }
   });
 
   test("the committed table passes L-13", async () => {
-    const text = await Bun.file(join(ROOT, "data", "lexicon", "superseded.tsv")).text();
+    const dir = join(ROOT, "data", "lexicon");
+    const text = await Bun.file(join(dir, "superseded.tsv")).text();
     expect(parseSuperseded(text, "superseded.tsv").length).toBeGreaterThanOrEqual(3);
+    const names = (await readdir(dir)).filter((f) => /^u[0-9A-F]+\.tsv$/.test(f)).sort();
+    const files: LexFile[] = [];
+    for (const name of names)
+      files.push({ name, bytes: new Uint8Array(await Bun.file(join(dir, name)).arrayBuffer()) });
+    expect(lintLexicon(files, [], undefined, text).filter((i) => i.rule === "L-13")).toEqual([]);
   });
 });
 
@@ -209,9 +256,7 @@ describe("ADR-049: L-13 checks the table against the lexicon", () => {
 
   test("a source is required, and a row is listed once", () => {
     expect(l13("m:9\tn:2\t\n")).toEqual(["L-13 m:9 no source"]);
-    expect(l13("m:9\tn:2\tPlatts p. 1\nm:9\t\tPlatts p. 2\n")).toEqual([
-      "L-13 m:9 listed twice",
-    ]);
+    expect(l13("m:9\tn:2\tPlatts p. 1\nm:9\t\tPlatts p. 2\n")).toEqual(["L-13 m:9 listed twice"]);
   });
 
   test("a malformed table is an error, not a crash", () => {

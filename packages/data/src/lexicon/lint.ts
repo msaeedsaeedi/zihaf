@@ -277,7 +277,8 @@ export function lintLexicon(
         const by = s.by === "" ? undefined : byId.get(s.by);
         if (seen.has(s.id)) add("L-13", at(s.line, s.id), "listed twice");
         else if (r === undefined) add("L-13", at(s.line, s.id), "no such row");
-        else if (s.id.startsWith("n:")) add("L-13", at(s.line, s.id), "an n: row is not a 2015 row");
+        else if (s.id.startsWith("n:"))
+          add("L-13", at(s.line, s.id), "an n: row is not a 2015 row");
         else if (s.by !== "" && by === undefined)
           add("L-13", at(s.line, s.id), `by ${s.by} is not a row`);
         else if (by !== undefined && !by.id.startsWith("n:"))
