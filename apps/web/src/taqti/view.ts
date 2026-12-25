@@ -30,6 +30,7 @@ import {
   type Weight,
   zerPhrases,
 } from "./model.ts";
+import { familyOf } from "./metre-search.ts";
 import { OWN } from "./own.ts";
 
 /** What the engine's catalogue says of the metres, with the names of their feet. */
@@ -167,6 +168,8 @@ export interface PoemView {
   /** Bahrs the misras fit, for the picker. */
   readonly near: readonly string[];
   readonly bahr: Bahr | null;
+  /** The sounds in the shortest form of the bahr's family; null without a bahr. */
+  readonly shortest: number | null;
 }
 
 export function poemView(poem: PoemResult | null, pin: string | null, cat: Catalogue): PoemView {
@@ -177,6 +180,9 @@ export function poemView(poem: PoemResult | null, pin: string | null, cat: Catal
       ? poem.lines.find((l) => l.matches.length > 0)?.matches[0]
       : undefined;
   const metreId = pin ?? poem?.dominant?.metreId ?? first?.metreId ?? null;
+  const lengths = (metreId === null ? [] : [metreId, ...familyOf(cat, metreId)]).flatMap(
+    (id) => bahrOf(id, cat)?.weights.length ?? [],
+  );
   return {
     metreId,
     free: poem?.free && pin === null ? { ur: poem.free.nameUr, en: poem.free.nameEn } : null,
@@ -189,6 +195,7 @@ export function poemView(poem: PoemResult | null, pin: string | null, cat: Catal
       .filter((id) => id !== OWN)
       .slice(0, 4),
     bahr: bahrOf(metreId, cat),
+    shortest: lengths.length === 0 ? null : Math.min(...lengths),
   };
 }
 
@@ -239,6 +246,25 @@ function doubtsOf(c: IslahResult["candidates"][number] | undefined): Set<number>
   return new Set((c?.ties ?? []).flat().flatMap((d) => (sure.has(d.word) ? [] : [d.word])));
 }
 
+/**
+ * The diagnosis to show: the cheapest in any form of the bahr's family, since a
+ * misra may be in any (R-RNK-060), and at the same cost the bahr's own form.
+ */
+function nearestForm(
+  candidates: IslahResult["candidates"],
+  metreId: string | null,
+  cat: Catalogue,
+): IslahResult["candidates"][number] | undefined {
+  if (metreId === null) return candidates[0];
+  const family = [metreId, ...familyOf(cat, metreId)];
+  const [nearest] = candidates
+    .filter((c) => family.includes(c.metreId))
+    .toSorted(
+      (a, b) => a.cost - b.cost || Number(b.metreId === metreId) - Number(a.metreId === metreId),
+    );
+  return nearest ?? candidates[0];
+}
+
 const listed = (words: readonly string[]): string => words.join("، ");
 
 function matchIn(line: LineResult, poem: PoemView): MetreMatchResult | undefined {
@@ -250,17 +276,18 @@ function matchIn(line: LineResult, poem: PoemView): MetreMatchResult | undefined
 }
 
 /**
- * Shorter than the bahr by two sounds or more. That it may fit a shorter metre
+ * Shorter than every form of the bahr by two sounds or more: which form is
+ * kept must not change what is said of a misra. That it may fit a shorter metre
  * by itself says nothing: most unfinished misras do.
  */
 function isUnfinished(
   line: LineResult,
   chosen: ReadonlyMap<number, number>,
-  bahr: Bahr | null,
+  { shortest }: PoemView,
 ): boolean {
-  if (!bahr) return false;
+  if (shortest === null) return false;
   const sounds = plainGrid(line, chosen)?.words.reduce((n, w) => n + w.cells.length, 0) ?? 0;
-  return sounds > 0 && sounds <= bahr.weights.length - 2;
+  return sounds > 0 && sounds <= shortest - 2;
 }
 
 /** Whether line `i` needs a diagnosis (islah) before anything is said of it. */
@@ -276,7 +303,7 @@ export function needsIslah(
     poem.free === null &&
     line.level !== "notChecked" &&
     matchIn(line, view) === undefined &&
-    !isUnfinished(line, chosen, view.bahr)
+    !isUnfinished(line, chosen, view)
   );
 }
 
@@ -353,7 +380,7 @@ export function lineView(
       ],
     };
   }
-  if (isUnfinished(result, chosen, view.bahr))
+  if (isUnfinished(result, chosen, view))
     return {
       ...base,
       level: "unfinished",
@@ -368,7 +395,7 @@ export function lineView(
   // Which of them it was meant for is not known, so nothing is called wrong.
   if (view.metreId === null && (islah === null || islah.basis === "line"))
     return { ...base, level: "unknown", taqti: plain(), near };
-  const c = candidates.find((x) => x.metreId === view.metreId) ?? candidates[0];
+  const c = nearestForm(candidates, view.metreId, cat);
   const g = c && brokenGrid(result, c);
   const ties = c && c.ties.length > 0 ? suspects(result, c).slice(1) : [];
   const zer = c?.impliedIzafat;
