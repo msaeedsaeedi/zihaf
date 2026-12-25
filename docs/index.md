@@ -136,7 +136,8 @@
 | 1.0.120 | 25 Dec 2026 | An izafat with no mark is read in more places: a plural, a variant or a derived word has the origin of the word it is made from, and بے may follow a noun (R-CRW-012, ADR-041). Evidence. |
 | 1.0.121 | 25 Dec 2026 | A misra off the poem's bahr is laid against the nearest form of its family, not the form the bahr is named by, and counts as unfinished by the shortest form, so a longer or farther form that is pinned adds no faults (R-RNK-060, #270). |
 | 1.0.122 | 25 Dec 2026 | The page says beside the poem's bahr how many forms it has, and lists them on a press (ADR-047, #271). FR-MTR-01 says so. The taqti stands a little apart from its misra. |
-| 1.0.123 | 25 Dec 2026 | Golden v0 is now at least 100 lines, not 400, mostly in metres and rules the Ghalib labels do not cover (decided by the maintainer on 23 December 2026, #116); the launch gate of ADR-036 is that target, and 400 lines is the target after v1 (#274). |
+| 1.0.123 | 25 Dec 2026 | 42 words weighed from published sources (R-LEX-001, rows `n:97`–`n:139`), improved profile: the handbook, Platts and Rekhta Dictionary, cited in each row. The 2015 rows gave them other weights (ذہن `=`, for `=-`), only a look-alike's (بلاتے from بِلّا), or none (تأمل). بہہ is long as other unlisted words of one syllable are (R-LEX-050). Of the 19,264 lines of other poets 18,459 fit, from 18,403; of Ghalib's 2,371 development lines as many as before (2,319); broken lines accepted fall to 29.9%, from 30.1%. The parity profile is unchanged. The older readings of these words are still read beside the new ones: #239. |
+| 1.0.124 | 25 Dec 2026 | Golden v0 is now at least 100 lines, not 400, mostly in metres and rules the Ghalib labels do not cover (decided by the maintainer on 23 December 2026, #116); the launch gate of ADR-036 is that target, and 400 lines is the target after v1 (#274). |
 
 ## Status {.unnumbered}
 

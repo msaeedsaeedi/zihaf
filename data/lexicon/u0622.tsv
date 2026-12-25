@@ -102,6 +102,7 @@ m:72	آئینۂ چینی	0	آئِینَۂِ چِینی	آ+ای+نَہ+اے+چی+
 m:73	آئینی	0	آئِینی	آ+ای+نی	persian	base				0		
 m:74	آئینیت	0	آئِینِیَت	آ+ای+نِیَت	persian	base				0		
 p:12	آئینے	0	آئِینے	آ+ای+نے		plural	m:41			0		
+n:97	آئینے	0	آئینے	آ+ئِ+نے	persian	base				0		Pritchett & Khaliq handbook §2.2 and glossary, aaiinah =xx
 m:75	آئیوڈین	0	آئِیوڈِین	آ+اِیو+ڈِین	english	base				0		
 m:76	آئیڈیالوجی	0	آئِیڈِیالوجی	آ+ای+ڈِیا+لو+جی	english	base				0		
 v:2	آئیڈیل	0	آئِیڈِیَل	آ+ای+ڈِیَل		variation	m:25			0		
@@ -1324,6 +1325,7 @@ m:894	آنریری مجسٹریٹ	0	آنْریری مَجِسْٹْریٹ	آن+�
 m:895	آنسو	0	آنْسُو	آں+سُو	sanskrit	base				0		
 m:896	آنسو ڈھال	0	آنْسُو ڈھال	آں+سُو+ڈھال	sanskrit	base				0		
 p:342	آنسوؤں	0	آنْسُوؤں	آں+سُو+اوں		plural	m:895			0		
+n:98	آنسوؤں	0	آنسُوؤں	آں+سُ+اوں	sanskrit	base				0		Pritchett & Khaliq handbook §2.2, aansuuon =xx
 m:897	آنسٹ	0	آنِسْٹ	آ+نِسْٹ	english	base				0		
 p:343	آنسٹوں	0	آنِسْٹوں	آ+نِس+ٹوں		plural	m:897			0		
 m:898	آنسہ	0	آنِسَہ	آ+نِسَہ	arabic	base				0		

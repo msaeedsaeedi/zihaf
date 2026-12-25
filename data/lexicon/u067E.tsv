@@ -1421,6 +1421,8 @@ m:66838	پراس	0	پِراس	پِراس	hindi	base				0
 m:66839	پراساد	0	پِراساد	پِرا+ساد	sanskrit	base				0		
 m:66840	پراستا	0	پَراسُتا	پَرا+سُتا	sanskrit	base				0		
 m:66841	پراسپکٹس	0	پَراسْپِکْٹَس	پَراس+پِک+ٹَس	english	base				0		
+n:129	پرافشاں	0	پَراَفشاں	پَر+اَف+شاں	persian	base				0		Rekhta Dictionary, par-afshaan, vazn 222
+n:130	پرافشاں	1	پَرافشاں	پَ+رَف+شاں	persian	base				0		Pritchett & Khaliq handbook §3.1, word-grafting: the r of par opens the next syllable; Rekhta Dictionary, par-afshaan
 m:66842	پرال	0	پُرال	پُرال	sanskrit	base				0		
 m:66843	پرالبدھ	0	پِرالَبْدھ	پِرا+لَبْدھ	hindi	base				0		
 m:66844	پرالمب	0	پِرالَمْب	پِرا+لَمْب	sanskrit	base				0		
@@ -3816,6 +3818,7 @@ v:2677	پچھاڑ	0	پِچھاڑ	پِچھاڑ		variation	m:68839			0
 m:68838	پچھاڑنا	0	پَچھاڑْنا	پَچھاڑ+نا	sanskrit	base				0		
 m:68839	پچھاڑی	0	پِچھاڑی	پِچھا+ڑی	sanskrit	base				0		
 m:68840	پچھتا	0	پَچھَتّا	پَچھَت+تا	unknown	base				0		
+n:131	پچھتاؤ	0	پَچھتاؤ	پَچھ+تا+او	hindi	base				0		Rekhta Dictionary, pachhtaanaa, vazn 222; the hamza opens a syllable: Pritchett & Khaliq handbook §1.3
 m:68841	پچھتانا	0	پَچھْتانا	پَچھْ+تا+نا	hindi	base				0		
 m:68842	پچھتاوا	0	پَچھْتاوا	پَچھ+تا+وا	hindi	base				0		
 p:10087	پچھتاووں	0	پَچھْتاووں	پَچھ+تا+ووں		plural	m:68842			0		
@@ -5477,6 +5480,7 @@ m:70238	پیوستہ	0	پَیوَسْتَہ	پَے+وَس+تَہ	persian	base			
 m:70239	پیوسی	0	پیوْسی	پیوْ+سی	sanskrit	base				0		
 m:70240	پیون	0	پِیُون	پِیُون	english	base				0		
 m:70241	پیوند	0	پَیوَنْد	پَے+وَنْد	persian	base				0		
+n:132	پیوند	1	پَیوَند	پَے+وَند	persian	base				0		Platts p. 302, paiwand; Rekhta Dictionary, paivand, vazn 221
 m:70242	پیوند بندی	0	پَیوَنْد بَنْدی	پَے+وَنْد+بَن+دی	persian	base				0		
 m:70243	پیوند حرف	0	پَیوَنْدِ حَرْف	پَے+وَن+دے+حَرْف	unknown	base				0		
 m:70244	پیوند لبنیہ	0	پَیوَنْد لَبَنِیَّہ	پَے+وَن+دے+لَبَنْی+یَہ	unknown	base				0		

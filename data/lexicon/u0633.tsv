@@ -1971,6 +1971,7 @@ m:30827	سنوارنا	0	سَنْوارنا	سَن+وار+نا	hindi	base				0
 e:481	سنوارنا	0				exception		-=-x		0		
 m:30828	سنوانا	0	سُنْوانا	سُن+وا+نا	sanskrit	base				0		
 m:30829	سنور	0	سَنْوَر	سَن+وَر	hindi	base				0		
+n:122	سنور	1	سَنوَر	سَں+وَر	hindi	base				0		Pritchett & Khaliq handbook §1.2, the n of sanvaarnaa is nasal only; Rekhta Dictionary, sanvarnaa, vazn 122
 m:30830	سنورنا	0	سَنْوَرْنا	سَن+وَر+نا	hindi	base				0		
 m:30831	سنون	0	سَنُون	سَنُون	arabic	base				0		
 p:5679	سنوں	0	سِنوں	سِنوں		plural	m:30721			0		

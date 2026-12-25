@@ -219,7 +219,7 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
       0, 0,
     ] as readonly [number, number]);
     // The figures rules.md gives for R-LEX-026.
-    expect(all).toEqual([2234, 2467]);
+    expect(all).toEqual([2240, 2474]);
   }, 60_000);
 });
 

@@ -4053,6 +4053,7 @@ m:4560	اندھیری	0	اَنْدھیری	اَن+دھے+ری	sanskrit	base				0
 e:434	اندھیری	0				exception		-=x		0		
 m:4561	اندھیرے	0	اَنْدھیرے	اَن+دھے+رے	sanskrit	base				0		
 p:911	اندھیرے	0	اَنْدھیرے	اَن+دھے+رے		plural	m:4557			0		
+n:99	اندھیرے	1	اَندھیرے	اَں+دھے+رے	sanskrit	base				0		Pritchett & Khaliq handbook §1.2, the n of andheraa is nasal only; Rekhta Dictionary, andheraa, vazn 122
 m:4562	اندھیرے منہ	0	اَنْدھیرے مُنْہ	اَن+دھے+رے+مُنْہ	unknown	base				0		
 m:4563	اندھیرے ہی	0	اَنْدھیرے ہی	اَن+دھے+رے+ہی	unknown	base				0		
 p:909	اندھے	0	اَنْدھے	اَن+دھے		plural	m:4529			0		
@@ -5341,6 +5342,7 @@ m:5615	اکٹا پانچی	0	اُکْٹا پانْچی	اُک+ٹا+پاں+چی	u
 m:5616	اکٹوپس	0	اُکُٹوُپَس	اُک+ٹُو+پَس	english	base				0		
 m:5617	اکچھر	0	اَکْچھَر	اَک+چھَر	sanskrit	base				0		
 m:5618	اکڑ	0	اَکَّڑ	اَک+کَڑ	sanskrit	base				0		
+n:100	اکڑ	1	اَکَڑ	اَ+کَڑ	sanskrit	base				0		Platts p. 66, akar, verbal noun of akarna; Rekhta Dictionary, akadnaa, vazn 122
 m:5619	اکڑ باز	0	اَکَڑ باز	اَکَڑ+باز	unknown	base				0		
 m:5620	اکڑ بازی	0	اَکَڑ بازی	اَکَڑ+با+زی	unknown	base				0		
 m:5621	اکڑ تکڑ	0	اَکَڑ تَکَڑ	اَکَڑ+تَکَڑ	unknown	base				0		
@@ -5380,6 +5382,7 @@ m:5644	اکھوٹ	0	اَکھوٹ	اَکھوٹ	sanskrit	base				0
 v:394	اکھوٹا	0	اَکھوٹا	اَکھو+ٹا		variation	m:5644			0		
 m:5645	اکھوی	0	اَکھْوی	اَکھ+وی	sanskrit	base				0		
 m:5646	اکھڑ	0	اَکھَّڑ	اَک+کھَڑ	sanskrit	base				0		
+n:101	اکھڑ	1	اُکھَڑ	اُ+کھَڑ	sanskrit	base				0		Platts p. 68, ukharna; Rekhta Dictionary, ukhadnaa, vazn 122
 m:5647	اکھڑا	0	اُکھْڑا	اُکھ+ڑا	sanskrit	base				0		
 m:5648	اکھڑا پکھڑا	0	اُکھْڑا پُکھْڑا	اُکھ+ڑا+پُکھ+ڑا	sanskrit	base				0		
 m:5649	اکھڑنا	0	اُکھَڑْنا	اُکھَڑ+نا	sanskrit	base				0		

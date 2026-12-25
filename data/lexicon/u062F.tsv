@@ -332,6 +332,7 @@ m:22213	دانائے غیب	0	دانائے غَیب	دا+نا+اے+غَیب	pers
 m:22214	دانائے کار	0	دانائے کار	دا+نا+اے+کار	persian	base				0		
 m:22215	داناے راز	0	داناے راز	دا+نا+اے+راز	persian	base				0		
 m:22216	دانت	0	دانْت	دانت	prakrit	base				0		
+n:114	دانت	1	دانت	داںت	prakrit	base				0		Platts p. 503, dant with a nasal n; Rekhta Dictionary, daant, vazn 21
 m:22217	دانت دار	0	دانْت دار	دانْت+دار	sanskrit	base				0		
 m:22218	دانت سازی	0	دانْت سازی	دانْت+سا+زی	unknown	base				0		
 m:22219	دانتا	0	دانْتا	داں+تا	prakrit	base				0		
@@ -2587,6 +2588,7 @@ e:131	دوبارہ	0				exception		x=x		0
 m:23996	دوبالا	0	دوبالا	دو+با+لا	persian	base				0		
 m:23997	دوبر	0	دوبَر	دو+بَر	persian	base				0		
 m:23998	دوبھر	0	دُوبھَر	دُو+بھَر	sanskrit	base				0		
+n:115	دوتا	0	دُوتا	دُ+تا	unknown	base				0		Rekhta Dictionary, dutaa, vazn 12, doubled, bent
 m:24001	دود	0	دُود	دُود	persian	base				0		
 m:24002	دود چراغ	0	دُودِ چَراغ	دُو+دے+چَراغ	persian	base				0		
 m:24004	دودھ	0	دُودھ	دُودھ	prakrit	base				0		
@@ -2848,6 +2850,7 @@ p:4047	دوپروں	0	دوپَروں	دو+پَروں		plural	m:24170			0
 m:24170	دوپرہ	0	دوپَرَہ	دو+پَرَہ	persian	base				0		
 p:4046	دوپرے	0	دوپَرے	دو+پَرے		plural	m:24170			0		
 m:24172	دوپٹا	0	دوپَٹّا	دو+پَٹ+ٹا	unknown	base				0		
+n:116	دوپٹا	1	دُوپَٹّا	دُ+پَٹ+ٹا	unknown	base				0		Pritchett & Khaliq handbook glossary, dupattah -=x beside dopattah ==x
 m:24173	دوپٹا دروازہ	0	دوپَٹا دَرْوازَہ	دو+پَٹا+دَر+وا+زَہ	prakrit	base				0		
 p:4049	دوپٹوں	0	دوپَٹّوں	دو+پَٹ+ٹوں		plural	m:24172			0		
 v:1185	دوپٹہ	0	دوپَٹَّہ	دو+پَٹ+ٹَہ		variation	m:24172			0		
@@ -2916,6 +2919,7 @@ p:4070	دکان داریوں	0	دُکان دارِیوں	دُکان+دا+رِی�
 v:1190	دکانداری	0	دُکانْداری	دُکان+دا+ری		variation	m:24212			0		
 p:4067	دکانوں	0	دُکّانوں	دُک+کا+نوں		plural	m:24210			0		
 p:4066	دکانیں	0	دُکّانیں	دُک+کا+نیں		plural	m:24210			0		
+n:117	دکانیں	0	دُکانیں	دُ+کا+نیں	arabic	base				0		Pritchett & Khaliq handbook §2.4, dukaan -=- beside dukkaan ==-; Rekhta Dictionary, dukaan, vazn 121
 m:24213	دکن	0	دَکَّن	دَک+کَن	sanskrit	base				0		
 v:1191	دکن	0	دَکَن	دَکَن		variation	m:24213			0		
 m:24214	دکنی	0	دَکْنی	دَک+نی	sanskrit	base				0		
@@ -3631,6 +3635,7 @@ p:4238	دیوالوں	0	دِیوالوں	دی+وا+لوں		plural	m:24738			0
 v:1209	دیوالہ	0	دِیوالَہ	دی+وا+لَہ		variation	m:24737			0		
 m:24739	دیوالی	0	دِیوالی	دی+وا+لی	local	base				0		
 m:24740	دیوالی	1	دِیوالی	دی+وا+لی	sanskrit	base				0		
+n:118	دیوالی	2	دِیوالی	دِ+وا+لی	sanskrit	base				0		Platts p. 555, diwali with a short first vowel
 p:4239	دیوالیاں	0	دِیوالِیاں	دی+وا+لِیاں		plural	m:24739			0		
 p:4241	دیوالیاں	0	دِیوالِیاں	دی+وا+لِیاں		plural	m:24740			0		
 p:4240	دیوالیوں	0	دِیوالِیوں	دی+وا+لِیوں		plural	m:24739			0		

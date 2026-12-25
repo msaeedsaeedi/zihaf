@@ -147,7 +147,7 @@ function merge<R extends RowReading>(rs: readonly R[]): R[] {
   return out;
 }
 
-/** R-LEX-050: a listed word, or an unlisted two-letter key ending in a vowel letter. */
+/** R-LEX-050: a listed word, or an unlisted two-letter key ending in a vowel letter (بہہ counts as two). */
 function lists<R extends RowReading>(
   key: string,
   rs: readonly R[],
@@ -174,7 +174,8 @@ function lists<R extends RowReading>(
     return SHORT_AT_COST.has(key) ? [long, listed(first, "-", costs.longListedShort)] : [long];
   }
   // چھ is listed above, though legacy counts it as one letter.
-  const bare = counted(key);
+  // A second ہ only shows that the first is sounded: بہہ is بہ, flow.
+  const bare = counted(key).replace(/ہہ$/u, "ہ");
   if (bare.length !== 2 || !VOWEL_FINAL.has(bare[1] ?? "")) return rs;
   // Unlisted: a flexible reading becomes long, and short at a cost.
   return merge(
