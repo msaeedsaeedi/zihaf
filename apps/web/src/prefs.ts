@@ -20,7 +20,7 @@ export const OPEN_KEY = "zihaf.open";
  * Also on the writing page: a page loaded again, or a link that says what to
  * open, hides the start screen before it is drawn (Start.tsx).
  */
-export const BEFORE_HOME = `try{if(sessionStorage.getItem("${OPEN_KEY}")||/[?&](mode|metre)=/.test(location.search))document.documentElement.dataset.begun=""}catch{}`;
+export const BEFORE_HOME = `try{if(sessionStorage.getItem("${OPEN_KEY}")||/[?&]mode=/.test(location.search))document.documentElement.dataset.begun=""}catch{}`;
 
 /** Runs in the head of every page, before anything is drawn. */
 export const BEFORE = `try{const d=document.documentElement;if(localStorage.getItem("${LANG_KEY}")==="en"){d.lang="en";d.dir="ltr"}if(localStorage.getItem("${THEME_KEY}")==="dark")d.dataset.theme="dark"}catch{}`;
