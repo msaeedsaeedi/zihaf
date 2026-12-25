@@ -8,6 +8,7 @@ import {
   GROUPS,
   joinFeet,
   type Metre,
+  namedSize,
   VARIANTS,
   weights,
 } from "./model.ts";
@@ -103,6 +104,11 @@ export function lintCatalogue(
         err("L-20", m.id, `legacy_pattern "${m.legacyPattern}"`);
       if (m.note === "") err("L-27", m.id, "legacy_pattern without a note");
     }
+    if (m.legacyName !== null) {
+      if (m.legacyIndex === null) err("L-27", m.id, "legacy_name without a legacy_index");
+      if (m.legacyName === m.nameUr) err("L-27", m.id, "legacy_name is the name");
+      if (m.note === "") err("L-27", m.id, "legacy_name without a note");
+    }
     if (m.supersededBy !== null) {
       const by = metres.find((x) => x.id === m.supersededBy);
       if (by === undefined || by.supersededBy !== null || by.group !== m.group)
@@ -149,6 +155,15 @@ export function lintCatalogue(
     if (!sorted) err("L-21", m.id, `caesura "${m.caesura.join("|")}"`);
     if (pats.length === m.feet.length && sorted && joinFeet(pats, m.caesura) !== m.pattern)
       err("L-21", m.id, `feet give "${joinFeet(pats, m.caesura)}", pattern is "${m.pattern}"`);
+
+    // R-MTR-040: the size a name or ID gives is the number of feet. No waiver:
+    // the site counts a couplet's feet from them (#262).
+    for (const name of [m.nameUr, m.nameEn, m.id]) {
+      const size = namedSize(name);
+      if (size === null || size === m.feet.length) continue;
+      err("R-MTR-040:feet-count", m.id, `"${name}" says ${size} feet, it has ${m.feet.length}`);
+      break;
+    }
 
     // L-24, L-25: examples.
     for (const e of m.examples)

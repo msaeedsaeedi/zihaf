@@ -1037,12 +1037,12 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 |---|---|
 | Status | proposed |
 | Profiles | both |
-| Source | §7 "Catalogue". |
-| Statement | The catalogue lint (WP-DAT-03) fails if a pattern has three shorts in a row (`three-shorts`), ends in a short (`final-short`), has a caesura at the start or end (`caesura-edge`), is a rubai pattern that does not start with two longs and end in one (`rubai-shape`), or has the weights of another metre under a different name (`duplicate`) [@R1]. |
+| Source | §7 "Catalogue". The size words: Pybus p. 9, handbook §6.1. |
+| Statement | The catalogue lint (WP-DAT-03) fails if a pattern has three shorts in a row (`three-shorts`), ends in a short (`final-short`), has a caesura at the start or end (`caesura-edge`), is a rubai pattern that does not start with two longs and end in one (`rubai-shape`), or has the weights of another metre under a different name (`duplicate`) [@R1]. It also fails if the size in the name or the ID is not the number of feet to a misra (`feet-count`): مربع 2, مسدس 3, مثمن 4, and twice that with مضاعف; a name without a size is not checked. |
 | Applies | Every catalogue entry, at build time. |
-| Effect | Build error, listing the entry. A legacy entry kept for parity names the check in its `waive` column with a note; it is then listed, not an error (L-26). Six legacy entries are waived: two end in مفعولاتُ, two pairs share a pattern. `superseded_by` settles a third pair: the improved profile uses only the entry it names, مضارع مثمن اخرب (the handbook's #4), which has the other's name, رمل مثمن مشکول مسکن, as an alias; the parity profile keeps both (B2, #207). |
+| Effect | Build error, listing the entry. A legacy entry kept for parity names the check in its `waive` column with a note; it is then listed, not an error (L-26). Six legacy entries are waived: two end in مفعولاتُ, two pairs share a pattern. `superseded_by` settles a third pair: the improved profile uses only the entry it names, مضارع مثمن اخرب (the handbook's #4), which has the other's name, رمل مثمن مشکول مسکن, as an alias; the parity profile keeps both (B2, #207). `feet-count` cannot be waived: legacy's three wrong entries are corrected, with `legacy_pattern` or `legacy_name` for legacy's own (#262). |
 | Cost | None. |
-| Examples | `21212222121222` has two names (B2): ہزج مثمن اشتر is the handbook's and comes first, and the other is an alias. `===-` at the end of منسرح مثمن سالم is a waived final short. |
+| Examples | `21212222121222` has two names (B2): ہزج مثمن اشتر is the handbook's and comes first, and the other is an alias. `===-` at the end of منسرح مثمن سالم is a waived final short. طویل مثمن سالم had three feet in legacy and has four (Thiesen, p. 235; Pybus, p. 55). |
 | Tests | `packages/data/test/catalogue.test.ts`; names contain `R-MTR-040`. |
 
 #### R-MTR-050 Common metres first; rare metres marked
@@ -1068,7 +1068,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Source | The catalogue: each metre's feet (`metres.tsv`, column `feet`) and each foot's pattern (`feet.tsv`). The catalogue artefact carries both, and its decoder rejects a metre whose feet do not spell its pattern. Serves FR-TAQ-03. |
 | Statement | A match names the feet of its metre over its syllables. Each foot covers as many syllables as its pattern has weights. The extra short of R-MTR-003 ends the foot before the caesura, where the matcher places it; the extra short of R-MTR-002 ends the last foot. A foot keeps its catalogue name when it gains the extra short. |
 | Applies | Every match of a regular or rubai metre that has a reading path. |
-| Effect | `feet` on the match: each foot's ID, Urdu and English names, and first and last syllable index into `weights`. Hindi and zamzama matches keep `feet` null: a long there may be two shorts (R-MTR-020), so a foot's length over the syllables is not fixed by its pattern (#133). Weights that do not fill the pattern exactly give null rather than a wrong alignment; the tests hold that this does not happen. |
+| Effect | `feet` on the match: each foot's ID, Urdu and English names, and first and last syllable index into `weights`. Hindi and zamzama matches keep `feet` null: a long there may be two shorts (R-MTR-020), so a foot's length over the syllables is not fixed by its pattern (#133). In the parity profile they are the feet of legacy's pattern (`legacy_pattern`). Weights that do not fill the pattern exactly give null rather than a wrong alignment; the tests hold that this does not happen. |
 | Cost | None. |
 | Examples | Hazaj musamman mahzuf (`-===/-===/-===/-==`) with an extra final short: the last foot, fauulun, covers syllables 12–15. |
 | Tests | `packages/engine/test/feet.test.ts`, `packages/engine/test/catalogue.test.ts`, `packages/data/test/feet.test.ts` (3,000 differential lines, both profiles); names contain `R-MTR-060`. |

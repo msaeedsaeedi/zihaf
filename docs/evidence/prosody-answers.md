@@ -288,6 +288,22 @@ A trial on the development lines of Ghalib, not committed and with the zamzama m
 - #35 "does not have caesura", and the catalogue gives it none.
 - Faruqi (6.12, p. 95, scan 49; ch. 10, p. 167, scan 85) describes the same shape under the name شکستہ بحر, with a pause in the middle that is compulsory.
 
+## The size in a metre's name
+
+**Answered for the words, on 25 December 2026 (#262).** Not one of the numbered questions: three metres of the 2015 catalogue had a name and feet that did not agree.
+
+- مثمن is eight feet to the verse, four to a misra; مسدس is six, three to a misra (Pybus §12, p. 9, scan 9; handbook §6.1, for the misra).
+- مضاعف doubles. The handbook (§6.2) gives the Hindi metre "eight feet" and the name متقارب مثمن مضاعف.
+- طویل مثمن سالم is فعولن مفاعیلن فعولن مفاعیلن: Thiesen, Appendix One, no. 76 (p. 235, scan 261), and Pybus (p. 55, scan 32), in the third circle.
+
+| Legacy's entry | Feet | Wrong | Now |
+|---|--:|---|---|
+| طویل مثمن سالم | 3 | the feet: the first فعولن is missing | four feet |
+| بحرِ ہندی/ متقارب مثمن محذوف | 3 | the name | متقارب مسدس محذوف |
+| بحرِ ہندی/ متقارب مسدس محذوف | 6 | the name | متقارب مسدس محذوف مضاعف |
+
+For the two Hindi metres the feet stand because legacy has them twice: in the pattern and in the length it checks (R-MTR-020). No published name was found for a Hindi line of exactly three or six feet. Searched: handbook §6.2; Thiesen §323 and Appendix One; Pybus; an article on Hafeez Hoshiarpuri's metres in *Khayaban* (University of Peshawar, 2007). So only the size word is corrected from the sources, and محذوف is legacy's; whether it is right for the metres that end in a full فعلن is #265.
+
 ## C1. Order of checks
 
 **Answered: the question's list is the handbook's, but it is not given as an order.**

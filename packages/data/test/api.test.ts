@@ -44,6 +44,7 @@ const metres = (
       id: string;
       legacyIndex: number | null;
       pattern: string;
+      legacyPattern: string | null;
       supersededBy: string | null;
     }[];
   }
@@ -238,7 +239,8 @@ describe("WP-ENG-12: the improved profile through the API", () => {
           const n = r.words[w]?.readings.length ?? 0;
           expect([r.input, w, k === -1 || (k >= 0 && k < n)]).toEqual([r.input, w, true]);
         });
-        const pattern = metres.find((x) => x.id === m.metreId)?.pattern ?? "";
+        const row = metres.find((x) => x.id === m.metreId);
+        const pattern = (isImproved ? null : row?.legacyPattern) ?? row?.pattern ?? "";
         const re = patternOf(pattern, m.variant);
         const w = m.weights ?? "";
         // Each x may stand for a short or a long: try them all.

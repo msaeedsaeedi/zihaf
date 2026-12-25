@@ -58,7 +58,6 @@ export interface Section {
   readonly rows: readonly Row[];
 }
 
-const plain = (x: string): string => x.replace(/[\u064B-\u065F]/g, "");
 /** The bahr a metre's name begins with: ہزج, رمل, … */
 const bahrOf = (cat: Catalogue, id: string): string =>
   cat.metres.get(id)?.nameUr.split(/[ /]/)[0] ?? "";
@@ -127,18 +126,13 @@ export function sectionsOf(cat: Catalogue, rows: readonly Row[]): Section[] {
   });
 }
 
-const NAMED = { مربع: 2, مسدس: 3, مثمن: 4 };
 /**
- * Rukans in a couplet, as the traditional names count them. Null where the name
- * and the feet disagree (#262): one of the two is wrong, and nothing says which.
+ * Rukans in a couplet, as the traditional names count them; the catalogue lint
+ * holds that the name and the feet agree (R-MTR-040). Null for an unknown metre.
  */
 export function coupletFeet(cat: Catalogue, id: string): number | null {
   const feet = feetIn(cat, id);
-  const words = plain(cat.metres.get(id)?.nameUr ?? "").split(/[ /]+/);
-  const named = Object.entries(NAMED).find(([word]) => words.includes(word))?.[1];
-  if (feet === 0) return null;
-  if (named !== undefined && named * (words.includes("مضاعف") ? 2 : 1) !== feet) return null;
-  return feet * 2;
+  return feet === 0 ? null : feet * 2;
 }
 
 /**
