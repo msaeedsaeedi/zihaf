@@ -21,6 +21,16 @@ function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteF
   const base: Record<string, SiteFile> = {
     "index.html": { path: "index.html", text: page(pair("زحاف", "Zihaf")), bytes: 100 },
     "404.html": { path: "404.html", text: page(pair("نہیں ملا", "Not found")), bytes: 100 },
+    "privacy/index.html": {
+      path: "privacy/index.html",
+      text: page(pair("رازداری", "Privacy")),
+      bytes: 100,
+    },
+    "credits/index.html": {
+      path: "credits/index.html",
+      text: page(pair("اعتراف", "Credits")),
+      bytes: 100,
+    },
     "assets/a.css": { path: "assets/a.css", text: 'src: url("/assets/f.woff2")', bytes: 50 },
     "assets/f.woff2": { path: "assets/f.woff2", text: "", bytes: 1000 },
   };
@@ -50,6 +60,12 @@ describe("WP-WEB-01 site check", () => {
 
   test("a missing required page is reported", () => {
     expect(checkSite(site({ "404.html": undefined }))).toEqual(["404.html: missing"]);
+    expect(checkSite(site({ "privacy/index.html": undefined }))).toEqual([
+      "privacy/index.html: missing",
+    ]);
+    expect(checkSite(site({ "credits/index.html": undefined }))).toEqual([
+      "credits/index.html: missing",
+    ]);
   });
 
   test("#254: a link to a page the site does not have is reported; a query is no part of it", () => {

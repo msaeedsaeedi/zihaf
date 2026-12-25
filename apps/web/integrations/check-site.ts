@@ -16,7 +16,7 @@ export const FILE_BUDGET = 400;
 /** ...and refuse any file over 25 MiB. */
 export const FILE_LIMIT = 25 * 1024 * 1024;
 const FONT = /\.(woff2?|ttf|otf)$/i;
-const REQUIRED_PAGES = ["index.html", "404.html"];
+const REQUIRED_PAGES = ["index.html", "404.html", "privacy/index.html", "credits/index.html"];
 
 export interface SiteFile {
   path: string;

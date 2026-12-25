@@ -34,8 +34,9 @@ export interface SiteSizes {
   readonly files: number;
   /**
    * Every file a first visit to the home page can download: all but the 404
-   * page, the host's headers file and the deploy's files.json. An upper bound: a browser fetches a
-   * font only when the page needs it.
+   * page, the host's headers file, the deploy's files.json and the licence
+   * texts, which only the credits page links to and nothing caches. An upper
+   * bound: a browser fetches a font only when the page needs it.
    */
   readonly firstVisit: number;
 }
@@ -70,7 +71,7 @@ export function siteSizes(files: readonly BuiltFile[]): SiteSizes | string {
   if (engines.length !== 1) return `expected one engine worker script, found ${engines.length}`;
   if (lexicons.length !== 1) return `expected one lexicon artefact, found ${lexicons.length}`;
   const firstVisit = files
-    .filter((f) => !["404.html", "_headers", "files.json"].includes(f.path))
+    .filter((f) => !["404.html", "_headers", "files.json", "licences.txt"].includes(f.path))
     .reduce((n, f) => n + downloadSize(f), 0);
   return {
     engine: brotli((engines[0] as BuiltFile).bytes),

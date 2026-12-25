@@ -278,10 +278,12 @@ async function openIssues(
   return { opened: writes.length / 2, failed };
 }
 
-/** Retention (App. B): resolved reports and audit entries go 24 months after resolution. */
+/** Retention (App. B), in months. The privacy page states it; apps/web/test/privacy.test.tsx reads this line. */
+export const RETENTION_MONTHS = 24;
+/** Retention (App. B): resolved reports go 24 months after resolution, audit entries 24 months after they are written. */
 async function retain(db: Db, now: Date): Promise<void> {
   const cutoff = new Date(now);
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - 24);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - RETENTION_MONTHS);
   await db.batch([
     db
       .prepare(

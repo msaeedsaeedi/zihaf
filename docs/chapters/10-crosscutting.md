@@ -32,15 +32,17 @@ The pages are built ahead of time, so no server makes a nonce. The two inline th
 | Data | Leaves device | Rule |
 |--------------------------------------|------------------------|----------------------------------------------------------------------------------------------|
 | Poem being scanned | no | Scanning is local (QR-10). |
-| Text in a report | with consent | Consent per report; cleared at resolution, in D1 and in the triage issue's body, unless kept for the regression corpus; deleting the issue also resolves the report and clears it. GitHub keeps earlier issue bodies in the edit history of the private triage repository until a maintainer deletes them. |
+| Verse and settings on this device | no | The verse, up to 20 verses put away and the settings in local storage, the verse open in each tab in session storage; pages, scripts, fonts and artefacts in Cache Storage, for offline use. Removed with the site's data in the browser. |
+| Text in a report | with consent | Consent per report; cleared at resolution, in D1 and in the triage issue's body (D1 Time Travel can restore it within 7 days), unless kept for the regression corpus; deleting the issue also resolves the report and clears it. GitHub keeps earlier issue bodies in the edit history of the private triage repository until a maintainer deletes them. A misra kept for the regression corpus (#199) keeps its report's text, word and note, and is published in the public repository as a test line; the consent text says so. |
+| Rest of a report | with each report | What the reporter marked and chose, the engine's result without text, the versions. In D1 until the report is resolved, deleted 24 months after resolution; audit lines go 24 months after they are written. In the triage issue until the maintainer deletes it. |
 | Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
-| API and MCP input | sent by caller | Not logged; cached results expire with the cache. |
+| API and MCP input | sent by caller | Not logged; cached results expire with the cache. Not built yet (#56, #58). |
 | Worker error and triage lines | to Cloudflare, which runs the Worker | An error's route label and class name, never its message; the triage job's counts. Nothing a caller sends. Kept for up to 7 days. Cloudflare's own log of each request is off (QR-10). |
 | IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
 | Bot check on reports | when the report form opens | Cloudflare Turnstile checks the browser before a report is sent; its script is loaded only when the form is opened. |
 | Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02, #61). |
 
-The published privacy policy states exactly this table; any new data flow changes both in the same PR.
+The published privacy policy (`/privacy/`, `apps/web/src/pages/Privacy.tsx`, WP-OPS-03) states exactly this table, except the rows marked not built yet, which join it when they are built; any new data flow changes both in the same PR. `apps/web/test/privacy.test.tsx` fails if a row has no section in the policy, and checks the policy's numbers (verses put away, the report rate limit, retention) against the code.
 
 ## Typography, direction and accessibility
 
@@ -78,7 +80,7 @@ The saved pages, scripts and fonts come first, and a new version is installed be
 ## Licensing and attribution
 
 - Code and this document: GPL-2.0-only, SPDX header in every file (ADR-014).
-- `NOTICE` and `AUTHORS` credit Sayed Zeeshan Asghar and the Aruuz contributors; the site has an attribution page.
+- `NOTICE` and `AUTHORS` credit Sayed Zeeshan Asghar and the Aruuz contributors; the site's credits page (`/credits/`, `apps/web/src/pages/Credits.tsx`, WP-OPS-03) credits him, the licence, the sources, the fonts and the packages the site's scripts carry. That list is made by the build from what it bundled (Vite's `build.license`), with their full licence texts in `/licences.txt`; the build fails if the list is empty.
 - The dictionary is redistributed under the upstream GPL-2.0 (ADR-025); its original source is not stated. If a credible claim appears, rows with legacy origin IDs are withdrawn and rebuilt from sources with known licences, starting with words the corpora use.
 - Corpora: public-domain poets only, one citation per line. Text taken from Wikisource keeps its CC BY-SA attribution per page in a separate data set. Pritchett's metre for each Ghalib ghazal is cited and used as its label (OQ-08, ADR-033); her translations and commentary are not copied, and the handbook's exercise key is not used.
 - Fonts: Noto Nastaliq Urdu, Noto Naskh Arabic and Hanken Grotesk, all under the SIL Open Font License.

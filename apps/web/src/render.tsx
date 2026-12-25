@@ -3,9 +3,11 @@
 // server, never in the browser.
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
+import { type Bundled, Credits, CREDITS_TITLE } from "./pages/Credits.tsx";
 import { Footer, PageHeader, Skip } from "./pages/frame.tsx";
 import { Home } from "./pages/Home.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
+import { Privacy, PRIVACY_TITLE } from "./pages/Privacy.tsx";
 import { BEFORE, BEFORE_HOME } from "./prefs.ts";
 import { Providers } from "./ui/Providers.tsx";
 
@@ -42,7 +44,8 @@ function plain(file: string, title: string, main: ReactNode): Page {
   return { file, entry: "page", title: `${title} | زحاف`, before: BEFORE, body };
 }
 
-export function pages(): Page[] {
+/** The pages; `bundled` is what the browser build carries, for the credits page. */
+export function pages(bundled: readonly Bundled[] = []): Page[] {
   return [
     {
       file: "index.html",
@@ -52,5 +55,11 @@ export function pages(): Page[] {
       body: `<div id="root">${renderToString(<Home />)}</div>`,
     },
     plain("404.html", "صفحہ نہیں ملا | Not found", <NotFound />),
+    plain("privacy/index.html", `${PRIVACY_TITLE.ur} | ${PRIVACY_TITLE.en}`, <Privacy />),
+    plain(
+      "credits/index.html",
+      `${CREDITS_TITLE.ur} | ${CREDITS_TITLE.en}`,
+      <Credits bundled={bundled} />,
+    ),
   ];
 }

@@ -274,6 +274,9 @@
   color: var(--soft);
   font-size: 0.86rem;
 }
+.hint a {
+  color: var(--act);
+}
 .note {
   display: flex;
   align-items: center;
