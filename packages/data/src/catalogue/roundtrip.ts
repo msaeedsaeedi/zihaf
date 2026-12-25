@@ -37,7 +37,7 @@ export const legacyView = (m: LegacyMeters): LegacyView => ({
 
 /**
  * Rebuilds the legacy arrays from the catalogue: the metres legacy has, with
- * `legacy_pattern` where an entry corrects legacy's. Other patterns are
+ * `legacy_pattern` and `legacy_name` where an entry corrects legacy's. Other patterns are
  * rebuilt from the feet and caesuras, not copied from the `pattern` column.
  */
 export function toLegacy(feet: readonly Foot[], metres: readonly Metre[]): LegacyView {
@@ -55,6 +55,7 @@ export function toLegacy(feet: readonly Foot[], metres: readonly Metre[]): Legac
       }),
       m.caesura,
     );
+  const name = (m: Metre): string => m.legacyName ?? m.nameUr;
   const of = (...groups: string[]): Metre[] => ordered.filter((m) => groups.includes(m.group));
   const regular = of("regular");
   const rubai = of("rubai");
@@ -64,13 +65,13 @@ export function toLegacy(feet: readonly Foot[], metres: readonly Metre[]): Legac
     .sort((a, b) => (a.legacyIndex ?? 0) - (b.legacyIndex ?? 0));
   return {
     meters: regular.map(pattern),
-    meterNames: regular.map((m) => m.nameUr),
+    meterNames: regular.map(name),
     id: regular.map((m) => m.legacyId ?? -1),
     usage: regular.map((m) => m.usage ?? -1),
     rubaiMeters: rubai.map(pattern),
-    rubaiMeterNames: rubai.map((m) => m.nameUr),
+    rubaiMeterNames: rubai.map(name),
     specialMeters: special.map(pattern),
-    specialMeterNames: special.map((m) => m.nameUr),
+    specialMeterNames: special.map(name),
     specialMetersAfail: special.map((m) =>
       pattern(m)
         .split("/")

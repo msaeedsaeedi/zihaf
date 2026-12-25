@@ -212,9 +212,12 @@ describe("WP-DAT-03: committed catalogue", () => {
     expect(feetFile(out.feet)).toBe(feetText);
     const EDITED = [
       "hindi-mutaqarib-murabba-mahzuf",
+      "hindi-mutaqarib-musaddas-mahzuf",
+      "hindi-mutaqarib-musamman-mahzuf",
       "mutaqarib-murabba-aslam-salim-muzaaf",
       "muzare-musamman-akhrab",
       "ramal-musamman-mashkul-musakkan",
+      "tavil-musamman-salim",
       "zamzama-mutadarik-murabba-muzaaf",
     ];
     const cells = (m: Metre): Metre => ({ ...m, frequency: "common", note: "" });
@@ -255,7 +258,10 @@ describe("WP-DAT-03: the round trip notices every change", () => {
   test("a legacy pattern that a correction keeps", () => {
     for (const m of METRES.filter((x) => x.legacyPattern !== null))
       expect([m.id, changed(FEET, edit(m.id, { legacyPattern: null }))]).toEqual([m.id, true]);
-    expect(METRES.filter((m) => m.legacyPattern !== null)).toHaveLength(4);
+    expect(METRES.filter((m) => m.legacyPattern !== null)).toHaveLength(5);
+    for (const m of METRES.filter((x) => x.legacyName !== null))
+      expect([m.id, changed(FEET, edit(m.id, { legacyName: null }))]).toEqual([m.id, true]);
+    expect(METRES.filter((m) => m.legacyName !== null)).toHaveLength(2);
   });
   test("a foot's weights or name", () => {
     const f = FEET.map((x) => (x.id === "fi" ? { ...x, pattern: "-" } : x));
@@ -431,14 +437,74 @@ describe("WP-DAT-03: catalogue lint rejects malformed entries", () => {
   });
 });
 
+describe("R-MTR-040: the size in the name is the number of feet (#262)", () => {
+  const FINDING = "R-MTR-040:feet-count";
+  /** The findings on a metre given these names, with its own feet kept. */
+  const named = (id: string, patch: Partial<Metre>): string[] =>
+    errorsFor(edit(id, patch)).filter((e) => e.startsWith(FINDING));
+
+  test("the three entries have the feet and names of the sources", () => {
+    // Thiesen, Appendix One, no. 76 (p. 235); Pybus p. 55.
+    const tavil = METRES.find((m) => m.id === "tavil-musamman-salim");
+    expect([tavil?.pattern, tavil?.legacyPattern]).toEqual(["-==/-===/-==/-===", "-===/-==/-==="]);
+    // Size words: Pybus p. 9, handbook §6.1. The feet are legacy's (Meters.cs:422-432).
+    expect([146, 147].map((i) => [at(i).id, at(i).nameUr, at(i).pattern])).toEqual([
+      ["hindi-mutaqarib-musaddas-mahzuf", "بحرِ ہندی/ متقارب مسدس محذوف", "=(=)/=(=)/="],
+      [
+        "hindi-mutaqarib-musaddas-mahzuf-muzaaf",
+        "بحرِ ہندی/ متقارب مسدس محذوف مضاعف",
+        "=(=)/=(=)/=(=)/=(=)/=(=)/==",
+      ],
+    ]);
+    expect([146, 147].map((i) => at(i).legacyName)).toEqual([
+      "بحرِ ہندی/ متقارب مثمن محذوف",
+      "بحرِ ہندی/ متقارب مسدس محذوف",
+    ]);
+  });
+  test("a wrong size is found in the Urdu name, the English name and the ID", () => {
+    const id = "hazaj-musamman-salim"; // four feet
+    expect(named(id, { nameUr: "ہزج مسدس سالم" })).toEqual([`${FINDING} ${id}`]);
+    expect(named(id, { nameUr: "ہزج مثمّن سالم" })).toEqual([]);
+    expect(named(id, { nameUr: "ہزج مسدّس سالم" })).toEqual([`${FINDING} ${id}`]);
+    expect(named(id, { nameEn: "Hazaj murabba salim" })).toEqual([`${FINDING} ${id}`]);
+    expect(named(id, { id: "hazaj-musaddas-salim-x" })).toEqual([
+      `${FINDING} hazaj-musaddas-salim-x`,
+    ]);
+  });
+  test("a doubled metre has twice the feet, and the doubling must be said", () => {
+    const id = "hazaj-musamman-salim-muzaaf"; // eight feet
+    expect(named(id, { nameUr: "ہزج مثمن سالم" })).toEqual([`${FINDING} ${id}`]);
+    expect(named(id, { nameUr: "ہزج/مثمن سالم، مضاعف۔" })).toEqual([]);
+    expect(named(id, { nameUr: "ہزج مسدس سالم مضاعف" })).toEqual([`${FINDING} ${id}`]);
+    expect(named("hazaj-musamman-salim", { nameUr: "ہزج مثمن سالم مضاعف" })).toEqual([
+      `${FINDING} hazaj-musamman-salim`,
+    ]);
+  });
+  test("a name without a size is no finding, and the finding cannot be waived", () => {
+    expect(named("hazaj-musamman-salim", { nameUr: "ہزج سالم" })).toEqual([]);
+    const id = "hazaj-musamman-salim";
+    const patch = { nameUr: "ہزج مسدس سالم", waive: [FINDING], note: "x" };
+    expect(errorsFor(edit(id, patch))).toEqual(
+      expect.arrayContaining([`${FINDING} ${id}`, `L-27 ${id}`]),
+    );
+  });
+  test("L-27: legacy_name needs a legacy metre, a note and another name", () => {
+    const id = "hindi-mutaqarib-musaddas-mahzuf";
+    const added = METRES.find((m) => m.legacyIndex === null)?.id ?? "";
+    expect(errorsFor(edit(id, { note: "" }))).toContain(`L-27 ${id}`);
+    expect(errorsFor(edit(id, { legacyName: at(146).nameUr }))).toContain(`L-27 ${id}`);
+    expect(errorsFor(edit(added, { legacyName: "رمل" }))).toContain(`L-27 ${added}`);
+  });
+});
+
 describe("WP-DAT-03: TSV reader rejects malformed files", () => {
   test("header, column count, line endings, BOM, final newline, integers", () => {
     expect(() => readMetres(metresText.replace("legacy_id", "legacyid"))).toThrow(/header/);
     expect(() => readMetres(metresText.replace(/\n([^\n]*)\n/, "\n$1\textra\n"))).toThrow(
-      /21 columns, expected 20/,
+      /22 columns, expected 21/,
     );
     expect(() => readMetres(metresText.replace(/\n([^\n]*)\t[^\t\n]*\n/, "\n$1\n"))).toThrow(
-      /19 columns, expected 20/,
+      /20 columns, expected 21/,
     );
     expect(() => readFeet(feetText.replace("\n", "\r\n"))).toThrow(/CR/);
     expect(() => readFeet(`${String.fromCharCode(0xfeff)}${feetText}`)).toThrow(/byte-order mark/);

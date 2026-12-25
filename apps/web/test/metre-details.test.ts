@@ -15,13 +15,13 @@ const file = (name: string): string => readFileSync(join(catalogueDir(), name), 
 const metres = readMetres(file("metres.tsv"));
 const feet = readFeet(file("feet.tsv"));
 // Columns: id 1, name_ur 5, name_en 6, aliases 7, family 8, feet 11, pattern 13.
-// A superseded entry (17th column) is known by the name of the one that stands.
+// A superseded entry (18th column) is known by the name of the one that stands.
 const rows = file("metres.tsv")
   .trim()
   .split("\n")
   .slice(1)
   .map((r) => r.split("\t"))
-  .filter((c) => c[16] === "");
+  .filter((c) => c[17] === "");
 const made = metreModule(currentMetres(metres, feet));
 const cat: Catalogue = {
   ...made,

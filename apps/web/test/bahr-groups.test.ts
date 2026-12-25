@@ -36,7 +36,7 @@ const lines: Line[] = file("metres.tsv")
   .split("\n")
   .slice(1)
   .map((r) => r.split("\t"))
-  .filter((c) => c[16] === "")
+  .filter((c) => c[17] === "")
   .map(([id = "", , , , name = "", , , family = "", zihafat = "", , feet = ""]) => ({
     id,
     name,
@@ -100,17 +100,17 @@ describe("FR-MTR-01, #261: one row for the forms of a bahr", () => {
 });
 
 describe("#261: what the details say of the feet", () => {
-  test("a couplet has twice the feet of a misra, and none is said where the name disagrees", () => {
+  test("a couplet has twice the feet of a misra, and every metre of the catalogue has a count", () => {
     expect(coupletFeet(cat, "hazaj-musamman-salim")).toBe(8);
     expect(coupletFeet(cat, "khafif-musaddas-salim")).toBe(6);
     expect(coupletFeet(cat, "ramal-murabba-salim")).toBe(4);
     expect(coupletFeet(cat, "hazaj-musamman-salim-muzaaf")).toBe(16);
     expect(coupletFeet(cat, "nonesuch")).toBeNull();
-    expect(all.filter((id) => coupletFeet(cat, id) === null)).toEqual([
-      "tavil-musamman-salim",
-      "hindi-mutaqarib-musamman-mahzuf",
-      "hindi-mutaqarib-musaddas-mahzuf",
-    ]);
+    // Settled in #262.
+    expect(coupletFeet(cat, "tavil-musamman-salim")).toBe(8);
+    expect(coupletFeet(cat, "hindi-mutaqarib-musaddas-mahzuf")).toBe(6);
+    expect(coupletFeet(cat, "hindi-mutaqarib-musaddas-mahzuf-muzaaf")).toBe(12);
+    expect(all.filter((id) => coupletFeet(cat, id) === null)).toEqual([]);
   });
   test("a changed foot names the foot of the basic form in its place", () => {
     expect(changedFeet(cat, "hazaj-musamman-mahzuf")).toEqual([null, null, null, "mafaaiilun"]);
@@ -128,7 +128,7 @@ describe("#261: what the details say of the feet", () => {
       expect(from?.name.split(" ")[0]).toBe(bahr as string);
       expect(changed.some((f) => f !== null)).toBe(true);
     }
-    expect(told).toBe(94);
+    expect(told).toBe(96);
   });
   test("each other form marks the feet that are not this one's", () => {
     const forms = otherForms(cat, "khafif-musaddas-makhbun-mahzuf");

@@ -132,6 +132,7 @@
 | 1.0.116 | 25 Dec 2026 | The metre pages are gone: a metre's details are in the bahr dialog of the writing page (ADR-045, #254). FR-MTR-01, QR-08 and QR-15 say so. |
 | 1.0.117 | 25 Dec 2026 | A pinned metre takes the lines in any form of its family (ADR-046, R-RNK-060). The bahr dialog groups the bahrs by family, and its details say what each rukan was and show the family's forms. A row opens the details, a pin keeps the bahr, and the details lead to building one's own from it (#261). |
 | 1.0.118 | 25 Dec 2026 | A poem may have 1,000 lines in the site and the CLI, from 200. Of a longer one the site judges the first 1,000 and says so; before, it refused the whole poem. FR-TAQ-02 and the interface reference say so. On a long poem the rail stays on the screen, misras that miss are found first, a filter shows only their shers, the line under the bar shows how much fits, and misras far from the screen are not drawn (ADR-042). |
+| 1.0.119 | 25 Dec 2026 | Three catalogue metres whose name and feet disagreed are corrected from published sources (R-MTR-040, #262): طویل مثمن سالم has its four feet in the improved profile, and two Hindi metres have the right size in their name and ID. The lint compares the two from now on, and the site gives a count of rukans for every metre. |
 
 ## Status {.unnumbered}
 

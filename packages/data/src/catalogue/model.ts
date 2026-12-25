@@ -45,6 +45,8 @@ export interface Metre {
   readonly usage: number | null;
   /** Legacy's own pattern, where `pattern` corrects it; the parity profile uses it. */
   readonly legacyPattern: string | null;
+  /** Legacy's own Urdu name, where `nameUr` corrects it; only the round trip uses it. */
+  readonly legacyName: string | null;
   /** The entry the improved profile uses in this one's place; parity keeps both (R-MTR-040). */
   readonly supersededBy: string | null;
   readonly examples: readonly string[];
@@ -80,6 +82,7 @@ export const METRE_COLUMNS = [
   "variants",
   "usage",
   "legacy_pattern",
+  "legacy_name",
   "superseded_by",
   "examples",
   "waive",
@@ -115,6 +118,7 @@ export function metreLine(m: Metre): string {
     list(m.variants),
     m.usage ?? "",
     m.legacyPattern ?? "",
+    m.legacyName ?? "",
     m.supersededBy ?? "",
     list(m.examples),
     list(m.waive),
@@ -169,10 +173,11 @@ export function readMetres(text: string, file = "metres.tsv"): Metre[] {
       variants: unlist(c[13] ?? "") as Variant[],
       usage: c[14] === "" ? null : int(c[14] ?? "", `${at} usage`),
       legacyPattern: c[15] || null,
-      supersededBy: c[16] || null,
-      examples: unlist(c[17] ?? ""),
-      waive: unlist(c[18] ?? ""),
-      note: c[19] ?? "",
+      legacyName: c[16] || null,
+      supersededBy: c[17] || null,
+      examples: unlist(c[18] ?? ""),
+      waive: unlist(c[19] ?? ""),
+      note: c[20] ?? "",
     };
   });
 }
@@ -185,6 +190,29 @@ export const metresFile = (metres: readonly Metre[]): string =>
 /** Pattern of feet joined as legacy writes it: `/` between feet, `+` at a caesura. */
 export function joinFeet(patterns: readonly string[], caesura: readonly number[]): string {
   return patterns.map((p, i) => (i === 0 ? p : `${caesura.includes(i) ? "+" : "/"}${p}`)).join("");
+}
+
+const SIZES: ReadonlyMap<string, number> = new Map([
+  ["مربع", 2],
+  ["مسدس", 3],
+  ["مثمن", 4],
+  ["murabba", 2],
+  ["musaddas", 3],
+  ["musamman", 4],
+]);
+/**
+ * Feet to a misra by the size word of a name or ID, twice as many if it says
+ * doubled (مضاعف); null without a size word.
+ */
+export function namedSize(name: string): number | null {
+  const words = name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u);
+  const size = words.map((w) => SIZES.get(w)).find((n) => n !== undefined);
+  if (size === undefined) return null;
+  return words.includes("مضاعف") || words.includes("muzaaf") ? size * 2 : size;
 }
 
 /** Weights only: the pattern without foot and caesura marks. */

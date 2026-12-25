@@ -31,7 +31,7 @@ import type { Edge, Lattice, Pattern, Token } from "../kernel/model.ts";
 import { cheapestPath } from "../kernel/paths.ts";
 import { parityLattice } from "../lattice/build.ts";
 import { crossWordParity, type LegacyWord } from "../lattice/legacy.ts";
-import type { CatalogueArtefact, CatalogueMetre } from "./artefact.ts";
+import { type CatalogueArtefact, type CatalogueMetre, patternFeet } from "./artefact.ts";
 
 /** Which of legacy's four forms of a metre a pattern is (R-MTR-001..004). */
 export type PatternForm =
@@ -61,17 +61,30 @@ export function searchRank(m: CatalogueMetre): number {
 
 /**
  * The metres legacy has, as legacy has them: without those added since, with
- * its own pattern where the catalogue corrects it, and classed by its usage
- * flag (R-MTR-050).
+ * its own pattern and the feet that spell it where the catalogue corrects it
+ * (R-MTR-060), and classed by its usage flag (R-MTR-050).
  */
-const legacyMetres = (a: CatalogueArtefact): CatalogueMetre[] =>
-  a.metres
+const legacyMetres = (a: CatalogueArtefact): CatalogueMetre[] => {
+  const patterns = new Map(a.feet.map((f) => [f.id, f.pattern]));
+  // Two feet can share a pattern: the metre's own feet are tried first. The
+  // artefact's validation holds that each foot of legacy's pattern has a name.
+  const spell = (m: CatalogueMetre, legacy: string): string[] =>
+    patternFeet(legacy).map(
+      (p) => [...m.feet, ...patterns.keys()].find((id) => patterns.get(id) === p) ?? "",
+    );
+  return a.metres
     .filter((m) => m.legacyIndex !== null)
     .map((m) => ({
       ...m,
       pattern: m.legacyPattern ?? m.pattern,
+      // Hindi and zamzama feet are not laid over syllables (R-MTR-020).
+      feet:
+        m.legacyPattern !== null && (m.group === "regular" || m.group === "rubai")
+          ? spell(m, m.legacyPattern)
+          : m.feet,
       frequency: m.usage === 0 ? "rare" : "common",
     }));
+};
 
 /** Tokens of a regular or rubai pattern, and its caesura as a syllable count. */
 function parse(pattern: string): { tokens: Token[]; caesura: number | undefined } {
