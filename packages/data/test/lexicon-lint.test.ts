@@ -112,8 +112,34 @@ describe("WP-DAT-02: L-02 IDs", () => {
   // R-LEX-001: n: rows are read only by the improved profile, which the
   // build guarantees for base rows only; an n: exception would be visible
   // to parity and shadow legacy's rows.
-  test("an ID's prefix matches the row's kind; n: rows are base rows", () => {
+  test("an ID's prefix matches the row's kind; n: rows are base or plural rows", () => {
     expect(one({ id: "n:1" })).toEqual([]);
+    // ADR-049: a plural from a source, with its parent; the build reads it last, shadowed.
+    expect(
+      one(
+        {},
+        { id: "n:2", key: "دلوں", syllables: "دِ+لوں", language: "", kind: "plural", parent: "m:1" },
+      ),
+    ).toEqual([]);
+    expect(
+      one(
+        {},
+        {
+          id: "n:2",
+          key: "دلے",
+          syllables: "دِ+لے",
+          language: "",
+          kind: "variation",
+          parent: "m:1",
+        },
+      ),
+    ).toContain("L-02 n:2");
+    expect(
+      one(
+        {},
+        { id: "n:2", key: "دلوں", syllables: "دِ+لوں", language: "", kind: "plural", parent: "" },
+      ),
+    ).toContain("L-08 n:2");
     expect(
       one({ id: "n:1", kind: "exception", syllables: "", muarrab: "", codes: "==" }),
     ).toContain("L-02 n:1");

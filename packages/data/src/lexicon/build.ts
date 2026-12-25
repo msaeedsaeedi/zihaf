@@ -82,10 +82,10 @@ export function alifFinal(key: string, first: string): string | undefined {
  * artefact (#146). Their rows stay in data/lexicon/.
  */
 export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]> {
-  // Only base rows are kept from parity below (R-LEX-001); lint L-02 says
-  // the same, this guards a build run without the lint.
-  const odd = rows.find((r) => r.id.startsWith("n:") && r.kind !== "base");
-  if (odd !== undefined) throw new Error(`${odd.id}: an n: row must be a base row`);
+  // Only base and plural n: rows are kept from parity below (R-LEX-001,
+  // ADR-049); lint L-02 says the same, this guards a build run without the lint.
+  const odd = rows.find((r) => r.id.startsWith("n:") && r.kind !== "base" && r.kind !== "plural");
+  if (odd !== undefined) throw new Error(`${odd.id}: an n: row must be a base or plural row`);
   const inputs = weighInputs(rows);
   // A plural or a variant takes its base's language (L-06): R-CRW-012 and R-LEX-025 read it.
   const languages = new Map(rows.map((r) => [r.id, r.language]));
@@ -108,7 +108,13 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
   };
   const exceptions = group(rows, (r) => (r.kind === "exception" ? r.key : undefined));
   const bases = group(rows, (r) => (r.kind === "base" ? r.key : undefined));
-  const plurals = group(rows, (r) => (r.kind === "plural" ? r.key : undefined));
+  const plurals = group(rows, (r) =>
+    r.kind === "plural" && !r.id.startsWith("n:") ? r.key : undefined,
+  );
+  // A plural from a source (n:), read last with the other n: rows (ADR-049).
+  const addedPlurals = group(rows, (r) =>
+    r.kind === "plural" && r.id.startsWith("n:") ? r.key : undefined,
+  );
   const variations = group(rows, (r) => (r.kind === "variation" ? r.key : undefined));
   const children = group(rows, (r) =>
     r.kind === "variation" && r.parent !== "" ? r.parent : undefined,
@@ -188,11 +194,11 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         parityOnly: readings[0]?.parityOnly ?? false,
         syllables: null,
       });
-    for (const r of added)
+    for (const r of [...added, ...(addedPlurals.get(key) ?? [])])
       readings.push({
         ...weighed(key, r, "own"),
         id: r.id,
-        source: "base",
+        source: r.kind === "plural" ? "plural" : "base",
         language: languageOf(r),
         sense: r.sense,
         viaParent: false,
