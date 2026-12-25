@@ -108,6 +108,8 @@ describe("WP-OPS-03 credits page", () => {
     const credits = renderToString(<Credits bundled={list} />);
     expect(credits).toContain("react 19.3.1, MIT");
     expect(credits).toContain("odd 1.0.0, licence not stated");
+    // In Urdu each name and version is isolated left to right (a scoped name's @ stays in front).
+    expect(credits).toContain("\u2066react 19.3.1\u2069، \u2066MIT\u2069");
     expect(credits).toContain('href="/licences.txt"');
     expect(credits).not.toContain("·");
   });

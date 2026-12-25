@@ -21,6 +21,9 @@ export interface Bundled {
   readonly identifier?: string;
 }
 
+/** Text set left to right inside right-to-left text (Unicode LRI ... PDI). */
+const LTR = (text: string): string => `\u2066${text}\u2069`;
+
 function sections(bundled: readonly Bundled[]): Section[] {
   return [
     {
@@ -127,7 +130,8 @@ function sections(bundled: readonly Bundled[]): Section[] {
       list: true,
       paras: bundled.map((b) => [
         {
-          ur: `${b.name} ${b.version}، ${b.identifier ?? "لائسنس درج نہیں"}`,
+          // Isolated left to right, or a scoped name shows its @ at the far end in Urdu.
+          ur: `${LTR(`${b.name} ${b.version}`)}، ${b.identifier ? LTR(b.identifier) : "لائسنس درج نہیں"}`,
           en: `${b.name} ${b.version}, ${b.identifier ?? "licence not stated"}`,
         },
       ]),
