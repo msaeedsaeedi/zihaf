@@ -155,6 +155,17 @@ describe("R-POEM-010 R-RNK-060: which bahr the poem is held to", () => {
       expect(v?.breaks).toHaveLength(1);
     }
   });
+  test("R-RNK-060: so it is with no bahr kept, in a sher and in a poem (#270)", () => {
+    const open = "درد مِنّت کشِ دوا نہ ہوا";
+    for (const [lines, basis] of [
+      [[open, ONE_OFF], "line"],
+      [[open, open, open, ONE_OFF], "poem"],
+    ] as const) {
+      const { poem, views } = show(lines);
+      expect([poem.basis, poem.metreId]).toEqual([basis, id(open)]);
+      expect(faults(views.at(-1))).toEqual(["3 del"]);
+    }
+  });
   test("R-RNK-060: at the same cost it is laid against the kept form (#270)", () => {
     const poem = [C03, C03, ONE_OFF];
     const pin = id("درد مِنّت کشِ دوا نہ ہوا");
@@ -180,7 +191,7 @@ describe("R-POEM-010 R-RNK-060: which bahr the poem is held to", () => {
     expect(v([other]).metreId).toBe(id(C02));
   });
   // The rubai's forms have 10 to 13 sounds. Ten here, in none of them, then eight.
-  test("R-RNK-060: a misra as long as the shortest form is not unfinished, whichever is kept (#270)", () => {
+  test("R-RNK-060: unfinished is counted from the shortest form, whichever is kept (#270)", () => {
     const rubai = [...cat.metres.values()].filter((m) => m.group === "rubai").map((m) => m.id);
     expect(rubai).toHaveLength(12);
     const whole = "محبت آسماں دنیا نظر";

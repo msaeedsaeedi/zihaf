@@ -226,6 +226,7 @@ export interface View {
   readonly result: LineResult;
   readonly taqti: Taqti | null;
   readonly level: Level;
+  /** The form the taqti is laid against: any of the bahr's family, not always the pinned one. */
   readonly metreId: string | null;
   /** The bahr is itself a guess, so what breaks it is one too. */
   readonly hedged: boolean;
