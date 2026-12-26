@@ -16,15 +16,23 @@ import type { MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { Btn, byKeyboard, Digits } from "../ui/controls.tsx";
 import { breakText } from "./faults.ts";
+import { type OnAnswer, Zers } from "./ZerAnswer.tsx";
 import { type Catalogue, type Note, otherBahrs, type View } from "./view.ts";
 
-export type Kind = View["level"] | "ok";
-export const kindOf = (view: View | undefined, ok: boolean): Kind =>
-  view === undefined ? "pending" : ok ? "ok" : view.level;
+/** `zer`: it fits, but only with an izafat that nobody typed (R-CRW-012). */
+export type Kind = View["level"] | "ok" | "zer";
+export const kindOf = (view: View | undefined, ok: boolean): Kind => {
+  if (view === undefined) return "pending";
+  if (ok) return "ok";
+  return view.level === "fits" && view.zers.some((z) => z.supplied && z.answer === null)
+    ? "zer"
+    : view.level;
+};
 
 const SIGN: Readonly<Record<Exclude<Kind, "pending">, readonly [MessageKey, ReactNode]>> = {
   ok: ["verdict.accepted", <User key="i" weight="fill" />],
   fits: ["verdict.fits", <CheckCircle key="i" weight="fill" />],
+  zer: ["verdict.zer", <Question key="i" weight="bold" />],
   notSure: ["verdict.notSure", <Question key="i" weight="bold" />],
   broken: ["verdict.broken", <WarningCircle key="i" weight="fill" />],
   unknown: ["verdict.unknown", <Question key="i" weight="bold" />],
@@ -42,7 +50,6 @@ const NOTE: Readonly<Record<Note["kind"], MessageKey>> = {
   zer: "note.zer",
   short: "note.short",
   close: "note.close",
-  ties: "note.ties",
 };
 
 /** The verdict in words. */
@@ -145,6 +152,7 @@ interface StatusProps extends BahrProps {
   readonly inFree: boolean;
   readonly onReport: () => void;
   readonly onText: (text: string) => void;
+  readonly onZer: OnAnswer;
   readonly onAccept: () => void;
   readonly onDelete: () => void;
 }
@@ -164,8 +172,13 @@ export function Status(p: StatusProps) {
       report={p.id}
       icon={<Sign kind={kind} />}
     >
-      <p className={`said ${kind}`}>{text}</p>
-      {kind === "broken" && view.breaks.length > 0 && <p className="hint">{t("note.cause")}</p>}
+      {/* One line: what is wrong with a word is on the word. */}
+      <p className={`said ${kind}`}>
+        {kind === "broken" && view.breaks.length > 0
+          ? `${view.hedged ? `${t("verdict.perhaps")} ` : ""}${t("verdict.broken")}`
+          : text}
+      </p>
+      {!ok && <Zers zers={view.zers} onAnswer={p.onZer} />}
       {!ok &&
         view.notes.map((n) => {
           const { text: put } = n;
@@ -185,16 +198,16 @@ export function Status(p: StatusProps) {
         })}
       {bare && <Bahrs view={view} cat={p.cat} onPin={p.onPin} />}
       <footer>
+        <Popover.Close
+          render={<Btn label={t("do.report")} className="report-btn" />}
+          onClick={p.onReport}
+        />
         {(off || ok) && (
           <Popover.Close
             render={<Btn label={t(ok ? "do.unaccept" : "do.accept")} className="accept" />}
             onClick={p.onAccept}
           />
         )}
-        <Popover.Close
-          render={<Btn label={t("do.report")} className="report-btn" />}
-          onClick={p.onReport}
-        />
         <Popover.Close
           render={<Btn kind="bad" label={t("misra.delete")} className="delete" />}
           onClick={p.onDelete}

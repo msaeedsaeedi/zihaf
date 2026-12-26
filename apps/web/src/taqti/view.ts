@@ -26,7 +26,6 @@ import {
   guessedWords,
   plainGrid,
   poemFirst,
-  suspects,
   type Weight,
   zerPhrases,
 } from "./model.ts";
@@ -214,10 +213,27 @@ export type Level =
   | "pending";
 
 export interface Note {
-  readonly kind: "guess" | "zer" | "short" | "close" | "ties";
+  readonly kind: "guess" | "zer" | "short" | "close";
   readonly words: string;
   /** The misra with the note's correction put in, if it has one. */
   readonly text?: string;
+}
+
+/** A place of the misra with an izafat, typed or not, or where the user refused one (R-CRW-012). */
+export interface Zer {
+  /** The word it follows. */
+  readonly word: number;
+  /** That word and the next, without the mark: دل ناداں. */
+  readonly words: string;
+  /** True where it is typed, false where the user refused it, null where neither. */
+  readonly answer: boolean | null;
+  /** The taqti rests on it though it is not typed. */
+  readonly supplied: boolean;
+  /** The word with the mark, as far as it is known. */
+  readonly spelling: string;
+  /** The misra with this mark, and without it. */
+  readonly yes: string;
+  readonly bare: string;
 }
 
 /** A misra as shown. */
@@ -238,6 +254,7 @@ export interface View {
   readonly fits: readonly string[];
   readonly near: readonly string[];
   readonly notes: readonly Note[];
+  readonly zers: readonly Zer[];
   /** Readings the user chose, by word. */
   readonly chosen: ReadonlyMap<number, number>;
 }
@@ -264,6 +281,76 @@ function nearestForm(
       (a, b) => a.cost - b.cost || Number(b.metreId === metreId) - Number(a.metreId === metreId),
     );
   return nearest ?? candidates[0];
+}
+
+const letters = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "");
+/** Whether only marks differ: what is open on a misra stays while one is put in or taken out. */
+export const sameWords = (a: string, b: string): boolean => letters(a) === letters(b);
+
+/** A word's izafat mark: a zer on its last letter, or a hamza above. */
+const MARK = /[\u0650\u0654]+$/u;
+/** The izafat marks on a word's last letter taken off: دلِ is دل, and موجۂ موجہ. */
+const unmarked = (surface: string): string =>
+  surface.normalize("NFD").replace(MARK, "").normalize("NFC");
+
+/** What the page knows of a misra's izafats beside its scan. */
+export interface Answers {
+  readonly refused?: ReadonlySet<number> | undefined;
+  /** The misra read without the refusals: the izafats it asks about stay asked. */
+  readonly asked?: LineResult | undefined;
+}
+/** The izafats of a misra, whichever way each was answered, in the order of its words. */
+function zersOf(
+  line: LineResult,
+  match: MetreMatchResult | undefined,
+  asked: MetreMatchResult | undefined,
+  refused: ReadonlySet<number> | undefined,
+): Zer[] {
+  const used = new Set(match?.impliedIzafat?.words.map((w) => w.word));
+  const spelt = new Map(
+    [asked, match].flatMap((m) => m?.impliedIzafat?.words ?? []).map((w) => [w.word, w.spelling]),
+  );
+  return line.words.flatMap((w, word) => {
+    const next = line.words[word + 1];
+    if (!next) return [];
+    const bare = unmarked(w.surface);
+    const typed = MARK.test(w.surface.normalize("NFD"));
+    const no = refused?.has(word) === true;
+    if (!typed && !no && !spelt.has(word)) return [];
+    const put = (as: string): string =>
+      line.input.slice(0, w.span.start) + as + line.input.slice(w.span.end);
+    return [
+      {
+        word,
+        words: `${bare} ${unmarked(next.surface)}`,
+        answer: typed ? true : no ? false : null,
+        supplied: used.has(word),
+        // One the engine no longer supplies has no spelling from it: then it is asked again.
+        spelling: typed ? w.surface : (spelt.get(word) ?? w.surface),
+        yes: typed ? line.input : put(spelt.get(word) ?? w.surface),
+        bare: typed ? put(bare) : line.input,
+      },
+    ];
+  });
+}
+
+/** These words as they are read: with the marks of their izafats, but for those refused. */
+export const phraseText = (view: View, words: readonly number[]): string =>
+  words
+    .map((i) => {
+      const [w, z] = [view.result.words[i], view.zers.find((x) => x.word === i)];
+      if (!w) return "";
+      return z && z.answer !== false && words.includes(i + 1) ? z.spelling : w.surface;
+    })
+    .join(" ");
+
+/** The words joined by izafat to `word`, and it, in order; one refused still holds its phrase. */
+export function phraseOf(zers: readonly Zer[], word: number): number[] {
+  const joined = new Set(zers.map((z) => z.word));
+  let [from, to] = [word, word];
+  while (joined.has(from - 1)) from--;
+  while (joined.has(to)) to++;
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
 }
 
 const listed = (words: readonly string[]): string => words.join("، ");
@@ -319,6 +406,7 @@ export function lineView(
   cat: Catalogue,
   chosen: ReadonlyMap<number, number>,
   islah?: IslahResult | null,
+  answers: Answers = {},
 ): View {
   const result = poem.lines[i] as LineResult;
   const nameOf = (id: string): string => cat.metres.get(id)?.nameUr ?? id;
@@ -344,6 +432,12 @@ export function lineView(
       ...(guessed.length > 0 ? [{ kind: "guess", words: listed(guessed) } as const] : []),
       ...(spelt.length > 0 ? [{ kind: "short", words: listed(spelt) } as const] : []),
     ],
+    zers: zersOf(
+      result,
+      poem.free ? undefined : matchIn(result, view),
+      answers.asked && matchIn(answers.asked, view),
+      answers.refused,
+    ),
     chosen,
   };
   const plain = (): Taqti | null => {
@@ -366,19 +460,12 @@ export function lineView(
   const match = matchIn(result, view);
   if (match) {
     const g = grid(result, match, cat.metres.get(match.metreId));
-    const zer = match.impliedIzafat;
     return {
       ...base,
       // Hindi and zamzama matches keep no feet: the words' weights alone (#133).
       taqti: g ? laid(g, g.feet.length > 0) : plain(),
       level: result.level === "notSure" ? "notSure" : "fits",
       metreId: match.metreId,
-      notes: [
-        ...(zer
-          ? [{ kind: "zer", words: listed(zerPhrases(result, zer)), text: zer.text } as const]
-          : []),
-        ...base.notes,
-      ],
     };
   }
   if (isUnfinished(result, chosen, view))
@@ -398,7 +485,6 @@ export function lineView(
     return { ...base, level: "unknown", taqti: plain(), near };
   const c = nearestForm(candidates, view.metreId, cat);
   const g = c && brokenGrid(result, c);
-  const ties = c && c.ties.length > 0 ? suspects(result, c).slice(1) : [];
   const zer = c?.impliedIzafat;
   return {
     ...base,
@@ -411,7 +497,6 @@ export function lineView(
     near,
     notes: [
       ...(zer ? [{ kind: "zer", words: listed(zerPhrases(result, zer)) } as const] : []),
-      ...(ties.length > 0 ? [{ kind: "ties", words: listed(ties) } as const] : []),
       ...(islah?.closeWords ?? [])
         .slice(0, 2)
         .map((w) => ({ kind: "close", words: w.spelling, text: w.text }) as const),

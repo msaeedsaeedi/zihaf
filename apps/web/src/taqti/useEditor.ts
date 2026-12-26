@@ -22,6 +22,7 @@ import {
   withoutLine,
 } from "./model.ts";
 import {
+  answerZer,
   type Choices,
   choicesFrom,
   chooseWeight,
@@ -30,6 +31,7 @@ import {
   stored,
   type StoredChoices,
 } from "./own.ts";
+import type { Zer } from "./view.ts";
 
 export interface Verse extends Doc, Choices {
   /** The bahr the user holds the poem to: a metre's ID, or their own feet (own.ts). */
@@ -191,7 +193,7 @@ export function useEditor(phoneticOn: boolean) {
     save(PIN, verse.pin);
     save(ACCEPTED, verse.accepted.size === 0 ? null : JSON.stringify([...verse.accepted]));
     const weights = stored(verse, verse.lines);
-    const none = weights.fixes.length === 0 && weights.everywhere.length === 0;
+    const none = weights.fixes.length === 0 && weights.everywhere.length === 0 && !weights.refused;
     save(WEIGHTS, none ? null : JSON.stringify(weights));
   }, [verse, restored]);
   /** Changes the verses put away, from what is stored now: another tab may have added one. */
@@ -268,6 +270,7 @@ export function useEditor(phoneticOn: boolean) {
     goBack(step);
   }
 
+  const textOf = (id: number): string | undefined => verse.lines[verse.ids.indexOf(id)]?.trim();
   function write(id: number, text: string, caret?: number): void {
     if (caret !== undefined) focusOn(id, caret);
     const lines = verse.lines.map((l, i) => (verse.ids[i] === id ? text : l));
@@ -471,6 +474,20 @@ export function useEditor(phoneticOn: boolean) {
     /** Whether its weight is for the word in the whole poem. */
     setEverywhere: (text: string, word: number, key: string, on: boolean) =>
       become({ ...verse, ...setEverywhere(verse, text, word, key, on) }, null),
+    /**
+     * The user's answer on an izafat of misra `id` (R-CRW-012), whose text it
+     * makes. Asked of an older text than the misra has now, it is none.
+     */
+    answerZer(id: number, from: string, zer: Zer, answer: boolean | null) {
+      if (textOf(id) !== from) return;
+      const to = answer === true ? zer.yes : zer.bare;
+      const lines = verse.lines.map((l, i) =>
+        verse.ids[i] === id ? l.replace(from, () => to) : l,
+      );
+      const elsewhere = lines.some((l) => l.trim() === from);
+      const choices = answerZer(verse, from, to, zer.word, answer, elsewhere);
+      become({ ...verse, ...choices, lines }, null);
+    },
     accept(text: string) {
       const accepted = new Set(verse.accepted);
       if (!accepted.delete(text)) accepted.add(text);

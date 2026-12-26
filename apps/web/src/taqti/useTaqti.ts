@@ -4,19 +4,38 @@
 // metre (#142). Its broken lines are then diagnosed one by one. While a misra
 // is typed, only its finished words are looked up.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LineResult } from "@zihaf/engine";
+import type { LineResult, PoemFixedReading } from "@zihaf/engine";
 import { aliases, families, feet, mixing, names, salim } from "virtual:zihaf-metre-feet";
 import { engine, type Status } from "../engine/index.ts";
 import { createQueue } from "../engine/queue.ts";
 import { useStore } from "../store.ts";
 import { messages } from "../i18n/messages.ts";
 import { judgedLines } from "./model.ts";
-import { chosenIn, everywhereInput, fixedFor, OWN, ownFeet, validPin, withOwnBahr } from "./own.ts";
+import {
+  type Choices,
+  chosenIn,
+  everywhereInput,
+  fixedFor,
+  NO_CHOICES,
+  OWN,
+  ownFeet,
+  validPin,
+  withOwnBahr,
+} from "./own.ts";
 import { keepSame, type Shown } from "./keep.ts";
 import type { Verse } from "./useEditor.ts";
 import { createWords } from "./words.ts";
-import { type Catalogue, filling, lineView, needsIslah, poemView, type Taqti } from "./view.ts";
+import {
+  type Catalogue,
+  filling,
+  lineView,
+  needsIslah,
+  poemView,
+  sameWords,
+  type Taqti,
+} from "./view.ts";
 
+const NONE: Choices["refused"] = new Map();
 const IDLE: Status = { state: "idle" };
 const OWN_NAME = { ur: messages.ur["bahr.own"], en: messages.en["bahr.own"] };
 const queue = createQueue();
@@ -55,7 +74,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     }),
     [status],
   );
-  const { lines, ids, fixes, everywhere } = verse;
+  const { lines, ids, fixes, everywhere, refused } = verse;
   // A pin the catalogue does not have is no pin.
   const held = useMemo(() => validPin(verse.pin, ours), [verse.pin, ours]);
   const cat = useMemo(() => withOwnBahr(ours, held, OWN_NAME), [ours, held]);
@@ -80,28 +99,38 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
       return undefined;
     }
     let stopped = false;
-    const fixed = fixedFor(scanned, fixes);
-    const ownWords = everywhereInput({ fixes, everywhere });
+    const ownWords = everywhereInput({ fixes, everywhere, refused });
     const feetOfOwn = ownFeet(held);
-    const input = {
+    const withFixed = (fixed: PoemFixedReading[]) => ({
       lines: scanned.map((l) => l.text),
       ...(feetOfOwn ? { ownFeet: feetOfOwn } : held !== null && { metre: held }),
       ...(ownWords.length > 0 && { ownWords }),
       ...(fixed.length > 0 && { fixed }),
-    };
+    });
+    const input = withFixed(fixedFor(scanned, { fixes, refused }));
     queue.add(async () => {
       if (stopped) return;
       try {
         const { result } = await engine.run("scanPoem", input);
         if (stopped) return;
         const poem = poemView(result, pin, cat);
+        // What a misra with a refusal would ask without it: its other questions stay.
+        const asked = scanned.some((l) => refused.has(l.text))
+          ? (await engine.run("scanPoem", withFixed(fixedFor(scanned, { fixes, refused: NONE }))))
+              .result.lines
+          : [];
+        if (stopped) return;
         const at = scanned.map((l, i) => {
           const line = result.lines[i];
           return {
             id: ids[l.at] ?? -1,
             text: l.text,
+            answers: {
+              refused: refused.get(l.text),
+              asked: refused.has(l.text) ? asked[i] : undefined,
+            },
             chosen: line
-              ? chosenIn(line, { fixes, everywhere }, l.text)
+              ? chosenIn(line, { fixes, everywhere, refused }, l.text)
               : new Map<number, number>(),
           };
         });
@@ -115,8 +144,15 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
             at.map((l, i) => {
               const old = was.views.get(l.id);
               // What is said of a misra stays until there is something new to say.
-              const keep = waiting.has(i) && old?.text === l.text && old.level !== "pending";
-              return [l.id, keep ? old : lineView(result, i, poem, cat, l.chosen)] as const;
+              const keep =
+                waiting.has(i) &&
+                old !== undefined &&
+                sameWords(old.text, l.text) &&
+                old.level !== "pending";
+              return [
+                l.id,
+                keep ? old : lineView(result, i, poem, cat, l.chosen, undefined, l.answers),
+              ] as const;
             }),
           ),
         }));
@@ -129,7 +165,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
               () => null,
             );
             if (stopped) return;
-            const view = lineView(result, i, poem, cat, l.chosen, islah);
+            const view = lineView(result, i, poem, cat, l.chosen, islah, l.answers);
             setShown((was) => ({ ...was, views: new Map(was.views).set(l.id, view) }));
           });
       } catch (e) {
@@ -140,14 +176,14 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
     return () => {
       stopped = true;
     };
-  }, [lines, ids, held, fixes, everywhere, cat]);
+  }, [lines, ids, held, fixes, everywhere, refused, cat]);
 
   const [words, setWords] = useState<{
     readonly id: number;
     readonly text: string;
     readonly line: LineResult | null;
   } | null>(null);
-  const ownWords = useMemo(() => everywhereInput({ fixes: new Map(), everywhere }), [everywhere]);
+  const ownWords = useMemo(() => everywhereInput({ ...NO_CHOICES, everywhere }), [everywhere]);
   const id = typing?.id ?? null;
   const ready = typing ? finished(typing.text) : "";
   useEffect(() => {
@@ -179,7 +215,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
         ? filling(
             words.line,
             // The poem's weights alone: the misra's own are for its finished text.
-            words.line ? chosenIn(words.line, { fixes: new Map(), everywhere }, "") : undefined,
+            words.line ? chosenIn(words.line, { ...NO_CHOICES, everywhere }, "") : undefined,
             bahr,
           )
         : null,

@@ -273,15 +273,15 @@ describe("R-CRW-012: izafats the text has no mark for", () => {
     "تجھ بن جہاں ہے آنکھوں میں اندھیر ہو رہا",
     "اور انتظام دل ہے زبر زیر ہو رہا",
   ];
-  test("the misra fits, and a note offers the zer", () => {
+  test("the misra fits, and the zer is offered", () => {
     const { poem, views } = show(AZAD);
     expect(sums(poem, views)).toMatchObject({ total: 4, fit: 4, first: null });
-    const note = views[0]?.notes.find((n) => n.kind === "zer");
-    expect(note?.words).toBe("حبِ وطن");
+    const zer = views[0]?.zers[0];
+    expect(zer?.words).toBe("حب وطن");
     // With it in, there is nothing left to say.
-    const fixed = show([note?.text ?? "", ...AZAD.slice(1)]).views[0];
+    const fixed = show([zer?.yes ?? "", ...AZAD.slice(1)]).views[0];
     expect(fixed?.level).toBe("fits");
-    expect(fixed?.notes.some((n) => n.kind === "zer")).toBe(false);
+    expect(fixed?.zers.map((z) => z.answer)).toEqual([true]);
   });
 });
 

@@ -3,6 +3,7 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Info, User, X } from "@phosphor-icons/react";
+import { useState } from "react";
 import type { WordAnalysis } from "@zihaf/engine";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useNotation, useTexts } from "../prefs.ts";
@@ -12,7 +13,9 @@ import type { Weight } from "./model.ts";
 import { type Choices, chosenWeight, isEverywhere, MAX_WORDS } from "./own.ts";
 import { OwnWeight } from "./OwnWeight.tsx";
 import { kindOf, useVerdict } from "./Verdict.tsx";
-import type { View } from "./view.ts";
+import { suppliedCols } from "./Rack.tsx";
+import { phraseOf, phraseText, type View } from "./view.ts";
+import { type OnAnswer, Zers } from "./ZerAnswer.tsx";
 
 type Reading = WordAnalysis["readings"][number];
 const lettersOf = (r: Reading, surface: string): readonly string[] | null =>
@@ -55,38 +58,90 @@ const hold = (el: HTMLElement | null): void => {
   if (el && el.style.height === "") el.style.height = `${el.offsetHeight}px`;
 };
 
+interface PartsProps {
+  readonly view: View;
+  readonly words: readonly number[];
+  readonly at: number;
+  readonly onAt: (word: number) => void;
+}
+/**
+ * A phrase as the misra reads it, word by word (R-CRW-012): the sounds of both
+ * words and the izafat between them. The word pressed is the one worked on below.
+ */
+function Parts({ view, words, at, onAt }: PartsProps) {
+  const { t } = useTexts();
+  const notation = useNotation();
+  const cols = view.taqti?.cols ?? [];
+  const supplied = suppliedCols(cols, view.zers);
+  return (
+    <div className="parts" dir="rtl" role="group" aria-label={t("word.parts")}>
+      {words.map((word) => {
+        const own = cols.filter((c) => c.word === word && c.has !== null);
+        const surface = view.result.words[word]?.surface ?? "";
+        const spelt = own.every((c) => c.letters !== null);
+        return (
+          <button
+            type="button"
+            key={word}
+            className="part"
+            style={{ flexGrow: own.length }}
+            aria-pressed={word === at}
+            onClick={() => onAt(word)}
+          >
+            <span className="vh">{surface}</span>
+            {own.map((c, k) => (
+              <span key={k} className="cell" aria-hidden="true">
+                <em lang="ur" className={supplied.has(c) ? "zer" : undefined}>
+                  {spelt ? c.letters : k === 0 ? surface : ""}
+                </em>
+                <b dir="ltr">{glyph(c.has, notation)}</b>
+              </span>
+            ))}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 interface WordProps {
   readonly view: View;
+  /** The word pressed: joined to others by izafat, the panel is the phrase's. */
   readonly word: number;
   /** The user says the misra is right: no fault is named. */
   readonly accepted: boolean;
   readonly inFree: boolean;
   readonly choices: Choices;
-  /** Gives the word (by its lexicon key) a weight, or lets it go. */
-  readonly onChoose: (key: string, weights: string | null) => void;
-  readonly onEverywhere: (key: string, on: boolean) => void;
-  readonly onReport: () => void;
+  /** Gives a word (its index and lexicon key) a weight, or lets it go. */
+  readonly onChoose: (word: number, key: string, weights: string | null) => void;
+  readonly onEverywhere: (word: number, key: string, on: boolean) => void;
+  readonly onZer: OnAnswer;
+  readonly onReport: (word: number) => void;
   readonly onClose: () => void;
 }
 export function WordPanel(p: WordProps) {
   const { t, lang } = useTexts();
   const verdict = useVerdict(p.view, p.accepted, p.inFree);
-  const w = p.view.result.words[p.word];
-  const shown = p.view.taqti?.words[p.word];
+  const [chosenAt, setAt] = useState(p.word);
+  const words = phraseOf(p.view.zers, p.word);
+  // A word no longer in the phrase is not worked on.
+  const at = words.includes(chosenAt) ? chosenAt : p.word;
+  const w = p.view.result.words[at];
+  const shown = p.view.taqti?.words[at];
   if (!w) return null;
-  const chosen = p.view.chosen.get(p.word);
+  const chosen = p.view.chosen.get(at);
   // What the engine knows; the user's own weight is in its place below.
   const known = w.readings.filter((r) => r.source !== "user");
   const { text } = p.view;
-  const given = chosenWeight(p.choices, text, p.word, w.key);
+  const given = chosenWeight(p.choices, text, at, w.key);
   const inUse = w.readings[chosen ?? shown?.reading ?? 0];
   // Of a weight of their own there is nothing to explain.
   const own = inUse?.source === "user";
-  const broken = p.accepted ? undefined : p.view.breaks.find((b) => b.at === p.word);
+  const broken = p.accepted ? undefined : p.view.breaks.find((b) => b.at === at);
   return (
     <div className="panel" ref={hold}>
       <header>
-        <h3 lang="ur">{w.surface}</h3>
+        <h3 lang="ur">{phraseText(p.view, words)}</h3>
         {chosen !== undefined && (
           <span className="mine">
             <User aria-hidden="true" />
@@ -102,6 +157,12 @@ export function WordPanel(p: WordProps) {
           {broken ? breakText(broken, p.view.hedged, t, lang) : verdict}
         </p>
       </div>
+      {words.length > 1 && (
+        <>
+          <Zers zers={p.view.zers.filter((z) => words.includes(z.word))} onAnswer={p.onZer} />
+          <Parts view={p.view} words={words} at={at} onAt={setAt} />
+        </>
+      )}
       {w.confidence === "model" && (
         <p className="note">
           <Info aria-hidden="true" />
@@ -114,7 +175,7 @@ export function WordPanel(p: WordProps) {
           <RadioGroup
             className="reads"
             value={chosen ?? shown?.reading ?? -1}
-            onValueChange={(v: number) => p.onChoose(w.key, known[v]?.weights ?? null)}
+            onValueChange={(v: number) => p.onChoose(at, w.key, known[v]?.weights ?? null)}
             aria-label={t("word.readings")}
           >
             {known.map((r, k) => (
@@ -135,13 +196,14 @@ export function WordPanel(p: WordProps) {
         letters={inUse ? lettersOf(inUse, w.surface) : null}
         chosen={given !== null}
         unlisted={own}
-        everywhere={isEverywhere(p.choices, text, p.word, w.key)}
+        everywhere={isEverywhere(p.choices, text, at, w.key)}
         full={p.choices.everywhere.size >= MAX_WORDS}
-        onChange={(weights) => p.onChoose(w.key, weights)}
-        onEverywhere={(on) => p.onEverywhere(w.key, on)}
-        onReport={p.onReport}
+        onChange={(weights) => p.onChoose(at, w.key, weights)}
+        onEverywhere={(on) => p.onEverywhere(at, w.key, on)}
+        onReport={() => p.onReport(at)}
       />
-      {!p.accepted && p.view.doubts.has(p.word) && <Hint k="word.doubt" />}
+      {broken && <Hint k="note.cause" />}
+      {!p.accepted && p.view.doubts.has(at) && <Hint k="word.doubt" />}
       {!own && shown?.cells.some((c) => c.flexible) && <Hint k="word.flexible" />}
       {shown?.cells.some((c) => c.joined) && <Hint k="word.joined" />}
       {!own && shown?.cells.some((c) => c.byRule) && <Hint k="word.byRule" />}

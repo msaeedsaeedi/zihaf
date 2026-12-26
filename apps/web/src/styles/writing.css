@@ -185,7 +185,7 @@
 .rail i.fits::before {
   background: var(--good);
 }
-.rail i:is(.notSure, .ok)::before {
+.rail i:is(.notSure, .zer, .ok)::before {
   background: var(--mine);
 }
 
@@ -600,6 +600,10 @@ p.line:focus {
   height: 34px;
   white-space: nowrap;
 }
+/* The sound of an izafat nobody typed. */
+.cell em.zer {
+  color: var(--mine);
+}
 .cell b {
   font: 500 0.68rem/1 var(--en);
   color: var(--soft);
@@ -692,7 +696,7 @@ button.seg:disabled {
 .st:is(.broken, .unknown) {
   color: var(--bad);
 }
-.st.notSure,
+.st:is(.notSure, .zer),
 .st.ok {
   color: var(--mine);
 }

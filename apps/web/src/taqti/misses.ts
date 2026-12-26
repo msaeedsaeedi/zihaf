@@ -21,6 +21,7 @@ const LOUDEST: readonly Kind[] = [
   "broken",
   "unknown",
   "notSure",
+  "zer",
   "ok",
   "pending",
   "unfinished",

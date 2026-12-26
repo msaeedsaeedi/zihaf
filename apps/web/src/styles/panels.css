@@ -33,17 +33,88 @@
 }
 .about footer {
   display: flex;
-  flex-wrap: wrap;
   margin-block-start: 4px;
   margin-inline: -12px;
+}
+.about footer .btn {
+  padding-inline: 10px;
+}
+/* The last in its place, whether *this misra is right* is there or not. */
+.about footer .delete {
+  margin-inline-start: auto;
+}
+.about > .zer-row:first-of-type {
+  margin-block-start: 6px;
 }
 .about .note {
   justify-content: space-between;
 }
+/* One izafat, with its yes and no: a row of one height, whatever the answer. */
+.zer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  border-block-start: 1px solid var(--line);
+}
+.zer-row .w {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.two {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--control);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.two button {
+  min-width: 58px;
+  min-height: 34px;
+  padding-inline: 10px;
+  font-size: 0.88rem;
+}
+.two button:hover {
+  background: var(--hover);
+}
+.two button[aria-pressed="true"] {
+  background: var(--act);
+  color: var(--on-act);
+}
+/* Drawn inside: the row hides what is outside it. */
+.two button:focus-visible {
+  outline-offset: -3px;
+}
+/* A phrase in izafat, a part for each word; the one worked on has the ring. */
+.parts {
+  display: flex;
+  gap: 8px;
+  border-block-start: 1px solid var(--line);
+  padding-block: 10px 4px;
+}
+.part {
+  display: flex;
+  flex: 1 1 0;
+  gap: 2px;
+  height: 54px;
+  max-width: 170px;
+  border-radius: 8px;
+}
+.part .cell {
+  flex: 1 1 0;
+  border-radius: 5px;
+  animation: none;
+}
+.part[aria-pressed="true"] {
+  box-shadow: 0 0 0 1.5px var(--act);
+}
 .said.broken {
   color: var(--bad);
 }
-.said:is(.ok, .notSure, .unknown) {
+.said:is(.ok, .notSure, .zer, .unknown) {
   color: var(--mine);
 }
 .said.fits {

@@ -152,6 +152,7 @@
 | 1.0.136 | 26 Dec 2026 | Persian لنگی, lameness, from Steingass (#290, R-CRW-012, R-LEX-001), row `n:170`: the lexicon had only the Indic لُنگی, a cloth, so an izafat with no mark typed was not supplied before it. The golden line `bf:26d`, … عذرِ لنگی, now has the metre of its printed split among its matches. Improved profile only. |
 | 1.0.137 | 26 Dec 2026 | The user can refuse an izafat the engine supplies (#294, R-CRW-012, FR-TAQ-06), first part: scan and islah input `fixed` takes `{line, word, izafat: false}`, beside a fix of the word's reading or weights. A word the line does not have gives `inp.no_such_word`. No result changes without one. The control on the site is the second part. Rules, App. C. |
 | 1.0.138 | 26 Dec 2026 | An izafat is supplied before a word typed with a hamza of its own too (R-CRW-012): حسرت جلوۂ دیدار has حسرتِ, as it had with جلوہ. The typed ۂ hid the word's origin. Of the diff's 22,307 lines 38 change: 11 that had no metre, or were not checked, now fit, and none is lost. |
+| 1.0.139 | 26 Dec 2026 | The site asks about an izafat nobody typed (#294, R-CRW-012, FR-TAQ-06), second part. A misra that fits only with one has a sign of its own in place of the tick. Under the sign each izafat has a row with *zer* and *no zer*; an answer is kept with the misra, can be changed there, and moves nothing. Words joined by izafat open as one phrase. The verdict there is one line: what is wrong with a word is said on the word. Ch. 8, rules. |
 
 ## Status {.unnumbered}
 

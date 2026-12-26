@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Where the user overrules the engine (#142, FR-TAQ-06): the weight of a word,
 // in one misra (R-LEX-070) or the whole poem, and a bahr of their own
-// (R-RNK-061). Weights are kept, not places in a list of readings, so a
+// (R-RNK-061); and an izafat the engine supplies, which they may refuse
+// (R-CRW-012). Weights are kept, not places in a list of readings, so a
 // corrected lexicon cannot make an old choice mean another reading.
 import { type LineResult, lexiconKey, type OwnWord, type PoemFixedReading } from "@zihaf/engine";
 import type { PoemLine } from "./model.ts";
@@ -18,8 +19,14 @@ export interface Choices {
   readonly fixes: Fixes;
   /** Weights for the whole poem, by the word's lexicon key. */
   readonly everywhere: ReadonlyMap<string, string>;
+  /** Words the user says no izafat follows, by the misra's text, as `fixes` are (R-CRW-012). */
+  readonly refused: ReadonlyMap<string, ReadonlySet<number>>;
 }
-export const NO_CHOICES: Choices = { fixes: new Map(), everywhere: new Map() };
+export const NO_CHOICES: Choices = {
+  fixes: new Map(),
+  everywhere: new Map(),
+  refused: new Map(),
+};
 
 /** The engine's limits, which it is not loaded here to tell; a test holds them equal. */
 export const MAX_WORDS = 50;
@@ -36,11 +43,49 @@ function setFix(fixes: Fixes, text: string, word: number, weights: string | null
   return next;
 }
 
-/** The scan input's fixed weights for these lines (`line` indexes `lines`). */
-export const fixedFor = (lines: readonly PoemLine[], fixes: Fixes): PoemFixedReading[] =>
-  lines.flatMap((l, line) =>
-    [...(fixes.get(l.text) ?? [])].map(([word, weights]) => ({ line, word, weights })),
-  );
+/** The scan input's fixed weights and refused izafats for these lines (`line` indexes `lines`). */
+export const fixedFor = (
+  lines: readonly PoemLine[],
+  { fixes, refused }: Pick<Choices, "fixes" | "refused">,
+): PoemFixedReading[] =>
+  lines.flatMap((l, line) => [
+    ...[...(fixes.get(l.text) ?? [])].map(([word, weights]) => ({ line, word, weights })),
+    ...[...(refused.get(l.text) ?? [])].map((word) => ({ line, word, izafat: false }) as const),
+  ]);
+
+/** Refuses the izafat after a word of the misra `text`, or takes the refusal back. */
+export function refuseIzafat(c: Choices, text: string, word: number, on: boolean): Choices {
+  const words = new Set(c.refused.get(text));
+  if (on) words.add(word);
+  else words.delete(word);
+  const refused = new Map(c.refused);
+  if (words.size === 0) refused.delete(text);
+  else refused.set(text, words);
+  return { ...c, refused };
+}
+
+/**
+ * The user's answer on the izafat after `word`: written, refused, or null for
+ * none. `from` becomes `to`, which has the mark or not; its words are the
+ * same, so what else was chosen in the misra stays. With `elsewhere`, another
+ * misra still has the text `from`, as a refrain does, and keeps its choices.
+ */
+export function answerZer(
+  c: Choices,
+  from: string,
+  to: string,
+  word: number,
+  answer: boolean | null,
+  elsewhere = false,
+): Choices {
+  const [fixes, refused] = [new Map(c.fixes), new Map(c.refused)];
+  const [weights, words] = [fixes.get(from), refused.get(from)];
+  if (weights) fixes.set(to, new Map([...(fixes.get(to) ?? []), ...weights]));
+  if (words) refused.set(to, new Set([...(refused.get(to) ?? []), ...words]));
+  if (to !== from && !elsewhere) for (const m of [fixes, refused]) m.delete(from);
+  return refuseIzafat({ ...c, fixes, refused }, to, word, answer === false);
+}
+
 export const everywhereInput = (c: Choices): OwnWord[] =>
   [...c.everywhere].map(([word, weights]) => ({ word, weights }));
 
@@ -81,7 +126,7 @@ export function setEverywhere(
   const everywhere = new Map(c.everywhere);
   if (on) everywhere.set(key, weights);
   else everywhere.delete(key);
-  return { fixes: setFix(c.fixes, text, word, on ? null : weights), everywhere };
+  return { ...c, fixes: setFix(c.fixes, text, word, on ? null : weights), everywhere };
 }
 
 /**
@@ -104,29 +149,34 @@ export function chosenIn(line: LineResult, c: Choices, text: string): Map<number
 export interface StoredChoices {
   readonly fixes: readonly (readonly [string, readonly (readonly [number, string])[]])[];
   readonly everywhere: readonly (readonly [string, string])[];
+  /** Left out where there are none, as in what was stored before there could be. */
+  readonly refused?: readonly (readonly [string, readonly number[]])[];
 }
 /** What is kept of the choices: those of the misras that are there, and the poem's. */
 export function stored(c: Choices, lines: readonly string[]): StoredChoices {
   const texts = new Set(lines.map((l) => l.trim()));
+  const refused = [...c.refused].filter(([text]) => texts.has(text));
   return {
     fixes: [...c.fixes].filter(([text]) => texts.has(text)).map(([text, ws]) => [text, [...ws]]),
     everywhere: [...c.everywhere],
+    ...(refused.length > 0 && {
+      refused: refused.map(([text, words]) => [text, [...words]] as const),
+    }),
   };
 }
 
+const isIndex = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const pairs = (v: unknown): [unknown, unknown][] =>
   list(v).flatMap((x) => (Array.isArray(x) && x.length === 2 ? [[x[0], x[1]]] : []));
 /** The choices stored, without any that is damaged. */
 export function choicesFrom(v: unknown): Choices {
   if (typeof v !== "object" || v === null) return NO_CHOICES;
-  const { fixes, everywhere } = v as Record<string, unknown>;
+  const { fixes, everywhere, refused } = v as Record<string, unknown>;
   const lines = pairs(fixes).flatMap(([text, words]) => {
     if (typeof text !== "string") return [];
     const ws = pairs(words).flatMap(([word, w]) =>
-      Number.isSafeInteger(word) && (word as number) >= 0 && isWeight(w)
-        ? [[word as number, w] as const]
-        : [],
+      isIndex(word) && isWeight(w) ? [[word, w] as const] : [],
     );
     return ws.length === 0 ? [] : [[text, new Map(ws)] as const];
   });
@@ -136,7 +186,11 @@ export function choicesFrom(v: unknown): Choices {
     const key = typeof word === "string" ? lexiconKey(word) : "";
     if (key !== "" && isWeight(w) && !words.has(key) && words.size < MAX_WORDS) words.set(key, w);
   }
-  return { fixes: new Map(lines), everywhere: words };
+  const without = pairs(refused).flatMap(([text, at]) => {
+    const ws = list(at).filter(isIndex);
+    return typeof text !== "string" || ws.length === 0 ? [] : [[text, new Set(ws)] as const];
+  });
+  return { fixes: new Map(lines), everywhere: words, refused: new Map(without) };
 }
 
 /** The engine's ID for a bahr of the user's own, and how a pin on one begins. */

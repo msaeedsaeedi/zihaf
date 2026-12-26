@@ -6,7 +6,7 @@ import { memo, type CSSProperties, type ReactNode } from "react";
 import type { LineResult } from "@zihaf/engine";
 import { useNotation, useTexts } from "../prefs.ts";
 import { glyph, Tip } from "../ui/controls.tsx";
-import { type Col, footColours, type Taqti } from "./view.ts";
+import { type Col, footColours, phraseOf, type Taqti, type Zer } from "./view.ts";
 
 /** A long sound is half as wide again as a short one. */
 const size = (c: Col): number => ((c.need ?? c.has) === "-" ? 2 : 3);
@@ -38,6 +38,19 @@ const cellClass = (c: Col, ok: boolean): string => {
   return `cell ${kind}${c.edit && !ok ? ` bad ${c.edit}` : ""}`;
 };
 
+const NO_COLS: ReadonlySet<Col> = new Set();
+/** The sounds given by izafats nobody typed: each is the last of its word. */
+export const suppliedCols = (cols: readonly Col[], zers: readonly Zer[]): ReadonlySet<Col> =>
+  new Set(
+    zers.flatMap(
+      (z) =>
+        (z.supplied &&
+          z.answer === null &&
+          cols.findLast((c) => c.word === z.word && c.has !== null)) ||
+        [],
+    ),
+  );
+
 interface Props {
   readonly id: number;
   readonly taqti: Taqti;
@@ -49,6 +62,8 @@ interface Props {
   /** The word whose panel is open. */
   readonly open: number | null;
   readonly chosen: ReadonlyMap<number, number> | undefined;
+  /** The sound of an izafat nobody typed is marked, and joined words open together (R-CRW-012). */
+  readonly zers: readonly Zer[];
   /** What is wrong with a word, or not certain, by its index. */
   readonly said: ReadonlyMap<number, string>;
   /** Words where the break may be instead. */
@@ -76,6 +91,9 @@ export const Rack = memo(function Rack(p: Props) {
   /** The first sound of each foot: a gap before it shows where a foot begins inside a word. */
   const opens = new Set(cols.filter((c, i) => !bare && i > 0 && cols[i - 1]?.foot !== c.foot));
 
+  const supplied = p.ok ? NO_COLS : suppliedCols(cols, p.zers);
+  const phrase = p.open === null ? [] : phraseOf(p.zers, p.open);
+
   const word = (g: Segment, band: number) => {
     const w = p.result?.words[g.word];
     const surface = w?.surface ?? words[g.word]?.surface ?? "";
@@ -96,7 +114,7 @@ export const Rack = memo(function Rack(p: Props) {
           c.edit === "ins" && <b aria-hidden="true">+</b>
         ) : (
           <>
-            <em lang="ur" aria-hidden="true">
+            <em lang="ur" aria-hidden="true" className={supplied.has(c) ? "zer" : undefined}>
               {spelt ? c.letters : k === 0 ? surface : ""}
             </em>
             <b dir="ltr" aria-hidden="true">
@@ -113,7 +131,7 @@ export const Rack = memo(function Rack(p: Props) {
         </span>
       );
     const guessed = w?.confidence === "model" || words[g.word]?.guessed === true;
-    const open = p.open === g.word;
+    const open = phrase.includes(g.word);
     const sounds = g.cols
       .filter((c) => c.has !== null)
       .map((c) => t(c.has === "-" ? "sound.short" : c.has === "=" ? "sound.long" : "sound.either"));
@@ -128,7 +146,7 @@ export const Rack = memo(function Rack(p: Props) {
         data-seg={`${p.id}-${g.word}`}
         className={`seg${spelt ? "" : " whole"}${guessed ? " guess" : ""}${doubt ? " doubt" : ""}${open ? " on" : ""}`}
         style={style}
-        aria-expanded={open}
+        aria-expanded={p.open === g.word}
         aria-haspopup="dialog"
         onClick={() => p.onWord(p.id, g.word)}
       >

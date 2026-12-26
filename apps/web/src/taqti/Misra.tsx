@@ -12,7 +12,7 @@ import { Rack } from "./Rack.tsx";
 import type { Editor } from "./useEditor.ts";
 import { wordTexts } from "./faults.ts";
 import { BahrName, Status, useVerdict } from "./Verdict.tsx";
-import type { Catalogue, Taqti, View } from "./view.ts";
+import { type Catalogue, sameWords, type Taqti, type View } from "./view.ts";
 
 export type Spot = "report" | number;
 
@@ -93,6 +93,7 @@ export const Misra = memo(function Misra({ away, ...p }: Props) {
   );
 });
 
+const NO_ZERS: View["zers"] = [];
 const Inside = memo(function Inside(p: Omit<Props, "away">) {
   const { t, lang } = useTexts();
   const { id, acts } = p;
@@ -100,6 +101,9 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
   const held = useRef<Taqti | null>(null);
   const text = p.text.trim();
   const current = p.view?.text === text && !p.typing ? p.view : undefined;
+  // A mark was put in from the sign's pop-up: that stays, with what it said, until the scan is there.
+  const about =
+    current ?? (p.view && !p.typing && sameWords(p.view.text, text) ? p.view : undefined);
   const ok = p.accepted && !p.typing;
   // Between two results the last taqti stays, without its faults.
   const taqti =
@@ -168,6 +172,7 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
       <Under
         id={id}
         view={current}
+        about={about}
         taqti={taqti}
         written={text !== ""}
         ok={ok}
@@ -185,6 +190,8 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
 interface UnderProps extends Pick<Props, "id" | "inFree" | "cat" | "width" | "open" | "acts"> {
   /** What is known of the misra as it stands. */
   readonly view: View | undefined;
+  /** What its sign opens: `view`, or the last one while only its marks have changed. */
+  readonly about: View | undefined;
   readonly taqti: Taqti | null;
   readonly written: boolean;
   readonly ok: boolean;
@@ -196,19 +203,20 @@ interface UnderProps extends Pick<Props, "id" | "inFree" | "cat" | "width" | "op
  */
 const Under = memo(function Under(p: UnderProps) {
   const { t, lang } = useTexts();
-  const { id, view: current, taqti, ok, lone, acts } = p;
+  const { id, view: current, about, taqti, ok, lone, acts } = p;
   const verdict = useVerdict(current, ok, p.inFree);
-  const status = current && (
+  const status = about && (
     <Status
       id={id}
-      view={current}
+      view={about}
       ok={ok}
       inFree={p.inFree}
       cat={p.cat}
       onReport={() => acts.current.open(id, "report")}
       onPin={(metre) => acts.current.editor.setPin(metre)}
       onText={(to) => acts.current.editor.write(id, to, to.length)}
-      onAccept={() => acts.current.editor.accept(current.text)}
+      onZer={(z, answer) => acts.current.editor.answerZer(id, about.text, z, answer)}
+      onAccept={() => acts.current.editor.accept(about.text)}
       onDelete={() => acts.current.remove(id)}
     />
   );
@@ -225,6 +233,7 @@ const Under = memo(function Under(p: UnderProps) {
           ok={ok || !current}
           open={p.open}
           chosen={current?.chosen}
+          zers={current?.zers ?? NO_ZERS}
           said={current && !ok ? wordTexts(current, t, lang) : NOTHING}
           doubts={current?.doubts}
           bahr={

@@ -297,18 +297,6 @@ export function breaks(line: LineResult, c: Candidate): Break[] {
   );
 }
 
-/**
- * The words that may be at fault, the first fix's and then the ties'
- * (R-ISL-030), each fix one entry: nothing in the weights says which.
- */
-export const suspects = (line: LineResult, c: Candidate): string[] => [
-  ...new Set(
-    [c.deviations, ...c.ties].map((fix) =>
-      [...new Set(fix.map((p) => p.word))].map((w) => line.words[w]?.surface ?? "").join(" + "),
-    ),
-  ),
-];
-
 /** The verse as edited: its lines, and an ID for each that it keeps as others come and go. */
 export interface Doc {
   readonly lines: readonly string[];
