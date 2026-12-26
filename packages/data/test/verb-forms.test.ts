@@ -179,6 +179,33 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
 
   // The 2015 derivation matches endings by spelling: it cut پہچانے as پہچا + نے,
   // kept گزر's second vowel as a noun's and took الجھتا's ال for the article.
+  test("R-LEX-001: a row spelt like a verb form does not hide it, and stays first", () => {
+    // The rows are mallo and mullo, chillon, sambhala; the forms are Platts' (§165, §174, §183).
+    for (const [form, own, verb] of [
+      ["ملو", "=x", "-x"],
+      ["چلوں", "=x", "-x"],
+      ["بچوں", "=x", "-x"],
+    ] as const) {
+      expect(has(form)).toBe(true);
+      const rs = look(form);
+      expect([form, rs.map((r) => r.weight)]).toEqual([form, [own, verb]]);
+      expect(rs[0]?.rules).not.toContain("R-LEX-026");
+      expect([rs[0]?.cost, rs[1]?.cost]).toEqual([0, PROVISIONAL_LOOKUP_COSTS.derived]);
+      expect(rs[1]?.rules).toContain("R-LEX-026");
+      expect(look(form, { derived: false }).map((r) => r.weight)).toEqual([own]);
+    }
+  });
+
+  test("R-LEX-001: a form with its row's weight, flexible or not, is not read twice, nor is a bare root", () => {
+    for (const w of ["کریں", "ملا", "بنا", "بچا"])
+      expect([w, has(w), byRule(w)]).toEqual([w, true, []]);
+    // کہ, that, is the root of کہنا too; بن is of بننا.
+    for (const w of ["کہ", "بن", "مل", "چل"]) {
+      expect(has(w) && has(`${w}نا`)).toBe(true);
+      expect([w, byRule(w)]).toEqual([w, []]);
+    }
+  });
+
   test("a verb form is read from its verb, not by the suffix derivation (R-LEX-020)", () => {
     for (const [form, want] of [
       ["پہچانے", ["==x"]],
@@ -296,6 +323,13 @@ describe("R-LEX-026: in a scan", () => {
   test("the parity profile keeps the 2015 reading of پہچانے", () => {
     const [w] = engine.scanLine("پہچانے", { profile: "parity" }).words;
     expect(w?.readings.map((r) => r.weights)).toEqual(["--=x"]);
+  });
+
+  test("R-LEX-001: Ameer Minai's misra with ملو has the metre of its rubai (bf:32c)", () => {
+    const line = "ہم سے نہ ملو تو خاک سمجھیں تم کو";
+    const top = (l: string) => engine.scanLine(l).matches[0]?.metreId;
+    expect(top(line)).toBe("rubai-hazaj-musamman-akhrab-maqbuz-abtar");
+    expect(engine.scanLine(line, { lookupDerived: false }).matches).toEqual([]);
   });
 
   test("the parity profile does not use it", () => {
