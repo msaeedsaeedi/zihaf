@@ -58,10 +58,15 @@ const takesIzafat = (languages: readonly string[]): boolean =>
  * made by an ending passes when all it may be made from do (رسوائی, of رسوا);
  * but a plural or a derived word made the Urdu way is an Urdu word, whatever
  * its base. A variant is another spelling, so its ending says nothing (فزوں).
+ * A word in ں is its ن word too (R-WGT-050), whatever rows are spelt with ں:
+ * جنوں, madness, is جنون, and not only a plural of جن.
  */
 function joinsIzafat(lex: Lexicon, key: string, bases: Bases): boolean {
   const urdu = URDU_FORM.test(key);
-  const rows = lex.readings(key).filter((r) => !(urdu && r.source === "plural"));
+  const spelt = key.endsWith("ں") ? [key, `${key.slice(0, -1)}ن`] : [key];
+  const rows = spelt
+    .flatMap((k) => lex.readings(k))
+    .filter((r) => !(urdu && r.source === "plural"));
   if (takesIzafat(rows.flatMap((r) => r.languages))) return true;
   return !urdu && bases !== undefined && bases.length > 0 && bases.every(takesIzafat);
 }

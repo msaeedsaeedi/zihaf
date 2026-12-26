@@ -118,6 +118,8 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
       if (h > 0 && h === r.matches.length) onlyHindi++;
     }
     // Three more fit since a form has the origin of its base (R-CRW-012).
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 173, 30]);
+    // One more since a row does not hide a verb form (R-LEX-001): بوسہ نہیں، نہ دیجیے ہی سہی,
+    // a false fit, in a zamzama metre only; مانگے ہے پھر … ہوس now fits others beside its two.
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 174, 30]);
   });
 });

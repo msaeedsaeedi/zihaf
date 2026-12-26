@@ -11,7 +11,9 @@
 //    on the same view of the lexicon, so a stem is any row the improved
 //    profile reads. Where legacy's code would throw, it gives nothing.
 //    Legacy matches endings by spelling only, so it must not answer for a
-//    verb form: it cut پہچانے as پہچا + نے.
+//    verb form: it cut پہچانے as پہچا + نے. A verb form is also read beside
+//    the lexicon's rows where its weight is another: ملو is a form of ملنا
+//    and not only the name the rows have (R-LEX-001).
 // 3. Compound split (R-LEX-030) at `lex.compound`: the first cut, ZWNJ
 //    boundaries first (R-TOK-010), then from the left, where both parts have
 //    readings (the second may derive, at its cost too) and each has at least
@@ -442,12 +444,15 @@ function verbWeights(root: string, e: VerbEnding, vowel: boolean): string[] {
  * a ن that is only nasal (R-WGT-050), so a root with a ن that has rows of its
  * own is weighed by them: کھینچ is `=-`. Other roots are not, since a row
  * spelt like the root may be another word: کِہ, that, is not کہنا's کہ.
+ * For the same reason the root alone is no form (`bareRoot` false) of a word
+ * that has rows.
  */
 function fromVerb(
   lex: Lexicon,
   key: string,
   sw: LookupSwitches,
   costs: LookupCosts,
+  bareRoot = true,
 ): LookupReading[] {
   if (UNINFLECTED.has(key)) return [];
   const out: LookupReading[] = [];
@@ -470,14 +475,14 @@ function fromVerb(
   }
   for (const vowel of [true, false])
     for (const e of vowel ? AFTER_VOWEL : AFTER_CONSONANT) {
-      if (!key.endsWith(e.end)) continue;
+      if (!key.endsWith(e.end) || (e.end === "" && !bareRoot)) continue;
       const root = key.slice(0, key.length - e.end.length);
       if (root.length < MIN_ROOT && root !== "آ") continue;
       // Roots in ی are in the irregular list.
       if (/[یے]$/u.test(root) || /[اآو]$/u.test(root) !== vowel) continue;
       const infinitive = `${root}نا`;
       if (lex.find(infinitive) < 0) continue;
-      // With no ending the root is the word, and it has no row.
+      // With no ending the root is the word, and it has no row here.
       const own =
         !vowel && e.end !== "" && root.includes("ن") ? fromLexicon(lex, root, sw, costs) : [];
       for (const r of fromLexicon(lex, infinitive, sw, costs)) {
@@ -545,7 +550,14 @@ function fromSplit(
   return [];
 }
 
-/** The first source that has readings of a key as it is spelt (R-LEX-001). */
+/** Whether two weights are one, a flexible syllable being either. */
+const sameWeight = (a: string, b: string): boolean =>
+  a.length === b.length && Array.from(a).every((c, i) => c === b[i] || c === "x" || b[i] === "x");
+
+/**
+ * The first source that has readings of a key as it is spelt, and with the
+ * lexicon's rows the verb forms they do not weigh (R-LEX-001).
+ */
 function readingsOf(
   lex: Lexicon,
   word: { readonly key: string; readonly joins: readonly number[] },
@@ -553,7 +565,14 @@ function readingsOf(
   costs: LookupCosts,
 ): LookupReading[] {
   const own = fromLexicon(lex, word.key, sw, costs);
-  if (own.length > 0) return [...readingRules(word.key, own, sw, costs)];
+  if (own.length > 0) {
+    const ruled = [...readingRules(word.key, own, sw, costs)];
+    // A row from a published source (ADR-049) has settled what the word is:
+    // دوتا, doubled, is no form of دونا, which is no verb.
+    if (!sw.derived || own.some((r) => r.ids.some((id) => id.startsWith("n:")))) return ruled;
+    const verb = fromVerb(lex, word.key, sw, costs, false);
+    return [...ruled, ...verb.filter((v) => !ruled.some((r) => sameWeight(r.weight, v.weight)))];
+  }
   const view = improvedView(lex, sw);
   if (sw.derived) {
     const verb = fromVerb(lex, word.key, sw, costs);

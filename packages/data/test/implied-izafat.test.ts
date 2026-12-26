@@ -128,6 +128,40 @@ describe("R-CRW-012: a form has the origin of the word it is made from", () => {
     expect(engine.scanLine(typed, { ...OFF, metre: RAMAL }).level).not.toBe("fits");
   });
 
+  // As Bahr-ul-Fasahat splits it (p. 221): دستے | جنو سے.
+  test("R-CRW-012: a plural spelt like جنوں does not hide جنون, so دستِ جنوں has its izafat", () => {
+    const row = readGolden(read("corpus", "golden.tsv"), "golden.tsv").find(
+      (r) => r.id === "bf:12a",
+    );
+    if (!row) throw new Error("bf:12a");
+    const truth = [
+      { id: row.id, unit: "bf:12", metre: row.metre, weights: row.weights.split(" ") },
+    ];
+    const right = (overrides?: Partial<EngineConfig>): number =>
+      summary(
+        acc09(truth, [fromLineResult(row.id, engine.scanLine(row.text, overrides), patterns)]),
+      ).correct;
+    expect([right(), right(OFF)]).toEqual([1, 0]);
+    // Atish (1682), in the metre of its ghazal.
+    const line = engine.scanLine("جوش جنوں مرے لیے تخت رواں ہوا");
+    expect(suppliedIn(line, MUZARE)?.words.map((w) => w.spelling)).toContain("جوشِ");
+  });
+
+  // آئیں is of آنا here, but is spelt like آئین: the plain reading comes first (Known errors).
+  test("R-CRW-012: a verb spelt like a noun in ں is read plain first; دیں, faith, has its izafat", () => {
+    const verb = engine.scanLine("دل آئیں گے ہم کو تو یاد کرو");
+    expect(verb.level).toBe("fits");
+    expect(verb.matches[0]?.impliedIzafat).toBeNull();
+    // Dagh (11846), غارت گرِ دیں.
+    const noun = engine.scanLine("کون کہتا ہے یہ غارت گر دیں اچھے ہیں");
+    expect(noun.matches[0]?.impliedIzafat?.words.map((w) => w.spelling)).toEqual(["گرِ"]);
+  });
+
+  test("R-CRW-012: a plural made the Urdu way whose ن spelling is no word still follows none", () => {
+    for (const next of ["کتابوں", "لڑکیوں"])
+      expect(spellings(engine.scanLine(`دل ${next} کو یاد کرتا ہے`))).not.toContain("دلِ");
+  });
+
   test("R-CRW-012: بے follows a noun, جذبۂ بے اختیار, and takes none itself", () => {
     const r = engine.scanLine("جذبہ بے اختیار شوق دیکھا چاہیے", { metre: "ramal-musamman-mahzuf" });
     expect(r.matches[0]?.impliedIzafat?.text).toBe("جذبۂ بے اختیارِ شوق دیکھا چاہیے");
@@ -160,8 +194,8 @@ describe("R-CRW-012: a form has the origin of the word it is made from", () => {
     expect(family).toBe(familyOf.get("ramal-musamman-salim-makhbun-mahzuf") ?? "");
     const whole = engine.scanPoem(poem);
     expect(whole.dominant?.family).toBe(family ?? "");
-    // One misra, مست و سرشار کو سرشار سنبھالے کیا خاک, fits no metre.
-    expect(whole.outliers).toEqual([2]);
+    // مست و سرشار کو سرشار سنبھالے کیا خاک too, with سنبھالے read from its verb (R-LEX-001).
+    expect(whole.outliers).toEqual([]);
   });
 
   // علم and راہ are Arabic and Persian, and their plurals here Urdu; آنگن is of a Sanskrit base.
