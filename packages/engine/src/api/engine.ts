@@ -97,7 +97,12 @@ export interface GivenWeights {
   readonly word: number;
   readonly weights: string;
 }
-export type FixedReading = ChosenReading | GivenWeights;
+/** The user's word that no izafat follows `word`, where none is typed (R-CRW-012, FR-TAQ-06). */
+export interface RefusedIzafat {
+  readonly word: number;
+  readonly izafat: false;
+}
+export type FixedReading = ChosenReading | GivenWeights | RefusedIzafat;
 /** A fixed reading in a poem: `line` indexes the poem's lines. */
 export type PoemFixedReading = FixedReading & { readonly line: number };
 
@@ -111,6 +116,8 @@ export interface Engine {
    * ignored; a second fix for a word is reported (`inp.fixed_twice`).
    * A fix may give weights instead (R-LEX-070): the reading that has them is
    * kept, or one more, of source `user`, after the word's own.
+   * Or it may refuse the izafat after a word, beside a fix of its reading:
+   * none is supplied there (R-CRW-012). One that is typed stays.
    */
   scanLine(
     text: string,
@@ -274,10 +281,11 @@ const confidenceOf = (readings: readonly ReadingResult[]): Confidence | null =>
         : "derived";
 
 /** Whether a fix gives weights, or names one of a word's `readings` readings. */
-const isFix = (f: FixedReading, readings: number): boolean =>
-  "weights" in f
-    ? isOwnWeight(f.weights)
-    : Number.isInteger(f.reading) && f.reading >= 0 && f.reading < readings;
+const isFix = (f: FixedReading, readings: number): f is ChosenReading | GivenWeights => {
+  if ("izafat" in f) return false;
+  if ("weights" in f) return isOwnWeight(f.weights);
+  return Number.isInteger(f.reading) && f.reading >= 0 && f.reading < readings;
+};
 
 /**
  * The fixes that name a reading of the scan, and a diagnostic for each that
@@ -288,11 +296,20 @@ function checkFixes(
   words: readonly WordAnalysis[],
   fixed: readonly FixedReading[],
   own: ReadonlyMap<number, number> | null,
-): { keep: Map<number, number>; diagnostics: DiagnosticResult[] } {
+): { keep: Map<number, number>; refused: Set<number>; diagnostics: DiagnosticResult[] } {
   const keep = new Map<number, number>();
+  const refused = new Set<number>();
   const diagnostics: DiagnosticResult[] = [];
   for (const f of fixed) {
     const w = words[f.word];
+    if ("izafat" in f) {
+      // Beside a fix of the word's reading, not in its place.
+      if (!w) diagnostics.push(diagnostic("inp.no_such_word", null, `word ${f.word}`));
+      else if (refused.has(f.word))
+        diagnostics.push(diagnostic("inp.fixed_twice", w.span, `word ${f.word}, izafat`));
+      else refused.add(f.word);
+      continue;
+    }
     const what = `word ${f.word}, ${"weights" in f ? `weights ${f.weights}` : `reading ${f.reading}`}`;
     if (keep.has(f.word))
       // The first fix stands; a second for the same word is a slip to show.
@@ -308,12 +325,14 @@ function checkFixes(
     else diagnostics.push(diagnostic("inp.no_such_reading", w?.span ?? null, what));
   }
   for (const [word, k] of own ?? []) if (!keep.has(word)) keep.set(word, k);
-  return { keep, diagnostics };
+  return { keep, refused, diagnostics };
 }
 
 /** What a line's scan is read by besides its text and configuration. */
 const fixesKey = (fixed: readonly FixedReading[]): string =>
-  JSON.stringify(fixed.map((f) => [f.word, "weights" in f ? f.weights : f.reading]));
+  JSON.stringify(
+    fixed.map((f) => [f.word, "izafat" in f ? false : "weights" in f ? f.weights : f.reading]),
+  );
 
 /** A scan's lattice and the word each of its columns is; null where none was built. */
 type Scanned = Pick<ImprovedTrace, "lattice" | "words"> | null;
@@ -734,7 +753,7 @@ export function createEngine(
      * A fix that is ignored (checkFixes) leaves the poem's in place.
      */
     const givenWeights = (word: number, key: string, readings: number): string | undefined => {
-      const f = fixed.find((x) => x.word === word && isFix(x, readings));
+      const f = fixed.filter((x) => isFix(x, readings)).find((x) => x.word === word);
       if (f) return "weights" in f ? f.weights : undefined;
       return c.ownWords.find((o) => o.word === key)?.weights;
     };
@@ -861,7 +880,7 @@ export function createEngine(
     const built = improvedLattice(
       spelt.map((word, i) => ({ word, readings: priced[i] ?? [] })),
       c.costs.licence,
-      scanned.map((w) => implied[w] ?? false),
+      scanned.map((w) => implied[w] === true && !fix.refused.has(w)),
     );
     const lattice = built.map((col, i) => {
       const w = scanned[i] ?? -1;
@@ -1205,7 +1224,8 @@ export function createEngine(
         const [first = 0] = words;
         // The user's readings stay with their words; two words made one move the rest back.
         const kept = fixed
-          .filter((f) => !words.includes(f.word))
+          // A refused izafat follows the word, however it is spelt.
+          .filter((f) => !words.includes(f.word) || ("izafat" in f && f.word === words.at(-1)))
           .map((f) => (f.word > first ? { ...f, word: f.word - words.length + 1 } : f));
         const r = scanImproved(text, c, { states: 0, edges: 0, ops: 0 }, kept);
         // Each metre must be sure of itself: the line's level may rest on another.

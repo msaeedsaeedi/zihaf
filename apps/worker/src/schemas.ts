@@ -232,13 +232,15 @@ const profile = z.enum(PROFILES).exactOptional();
 // A reading the user chose (FR-TAQ-06). Indices only: whether the word and
 // reading exist is known after the scan, whose line result reports a fix
 // that names none; a channel rejects a line index past the lines sent. Or
-// the weight the user gives the word (R-LEX-070).
+// the weight the user gives the word (R-LEX-070), or their word that no
+// izafat follows it (R-CRW-012).
 const ownWeights = z.string().regex(/^[-=x]{1,12}$/);
 export const FixedReading = named(
   "FixedReading",
   z.union([
     z.strictObject({ line: count, word: count, reading: count }),
     z.strictObject({ line: count, word: count, weights: ownWeights }),
+    z.strictObject({ line: count, word: count, izafat: z.literal(false) }),
   ]),
 );
 export const OwnWord = named("OwnWord", z.strictObject({ word: text.min(1), weights: ownWeights }));

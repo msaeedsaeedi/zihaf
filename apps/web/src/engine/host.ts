@@ -9,6 +9,7 @@ import {
   checkLimits,
   configHash,
   type Engine,
+  type FixedReading,
   isOwnWeight,
   type IslahInput,
   overridesOf,
@@ -68,11 +69,15 @@ function inputProblem(r: Run): string | null {
           whole(f, "line") &&
           whole(f, "word") &&
           // One or the other, as the schema has it.
-          ("weights" in f ? !("reading" in f) && isOwnWeight(f.weights) : whole(f, "reading")),
+          ("izafat" in f
+            ? f.izafat === false && !("reading" in f) && !("weights" in f)
+            : "weights" in f
+              ? !("reading" in f) && isOwnWeight(f.weights)
+              : whole(f, "reading")),
       )
     )
   )
-    return "input.fixed must be a list of {line, word, reading} whole numbers, or {line, word, weights}";
+    return "input.fixed must be a list of {line, word, reading} whole numbers, {line, word, weights} or {line, word, izafat: false}";
   // A fix for a line not sent has no line result to report it in.
   if (input.fixed?.some((f) => f.line >= (input.lines?.length ?? 0)))
     return "input.fixed names a line that was not sent";
@@ -117,11 +122,11 @@ export function createHost(deps: HostDeps): Host {
       // A line's fixed readings are part of what its result depends on.
       const fixed = (input.fixed ?? [])
         .filter((f) => f.line === i)
-        .map((f) =>
-          "weights" in f
-            ? { word: f.word, weights: f.weights }
-            : { word: f.word, reading: f.reading },
-        );
+        .map((f): FixedReading => {
+          if ("izafat" in f) return { word: f.word, izafat: f.izafat };
+          if ("weights" in f) return { word: f.word, weights: f.weights };
+          return { word: f.word, reading: f.reading };
+        });
       const lineKey = fixed.length === 0 ? key : `${key} ${JSON.stringify(fixed)}`;
       let r = cache.get(lineKey, text);
       if (r === undefined) {

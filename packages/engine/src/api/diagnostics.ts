@@ -78,6 +78,11 @@ export const DIAGNOSTICS = {
     rule: null,
     en: "A fixed reading names no reading of the word, so it was ignored.",
   },
+  "inp.no_such_word": {
+    severity: "error",
+    rule: "R-CRW-012",
+    en: "An izafat was refused after a word the line does not have, so it was ignored.",
+  },
   "inp.fixed_twice": {
     severity: "warning",
     rule: null,

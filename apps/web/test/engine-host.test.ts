@@ -4,7 +4,13 @@
 // lines are scanned again; the latest request wins; requests sent while the
 // engine loads wait for it.
 import { beforeAll, describe, expect, test } from "bun:test";
-import { createEngine, type Engine, OPERATIONS, type PoemResult } from "@zihaf/engine";
+import {
+  createEngine,
+  type Engine,
+  OPERATIONS,
+  type PoemFixedReading,
+  type PoemResult,
+} from "@zihaf/engine";
 import { createHost, type HostDeps } from "../src/engine/host.ts";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import type { Reply } from "../src/engine/protocol.ts";
@@ -299,6 +305,27 @@ describe("engine host: fixed readings (FR-TAQ-06)", () => {
     );
   });
 
+  test("a refused izafat (R-CRW-012) reaches the engine, and scans only its line again", async () => {
+    const { host, release, results } = setup();
+    host.handle({ type: "init", base: BASE });
+    release();
+    // دلِ ناداں: the zer is not typed, so the engine supplies it.
+    const lines = [LINES[0] ?? "", "دل ناداں تجھے ہوا کیا ہے"];
+    const supplies = (x: PoemResult): boolean =>
+      x.lines[1]?.matches.some((m) => m.impliedIzafat !== null) === true;
+    expect(supplies(OPERATIONS.scanPoem.run(engine, { lines }))).toBe(true);
+    host.handle(scan(1, lines));
+    await host.idle();
+    const fixed: PoemFixedReading[] = [{ line: 1, word: 0, izafat: false }];
+    host.handle(scan(2, lines, { fixed }));
+    await host.idle();
+    const r = results()[1];
+    if (r?.type !== "result") throw new Error("no result");
+    expect(r.computed).toBe(1);
+    expect(supplies(r.result as PoemResult)).toBe(false);
+    expect(r.result).toEqual(OPERATIONS.scanPoem.run(engine, { lines, fixed }));
+  });
+
   test.each([
     ["not a list", { fixed: 3 }],
     ["a negative index", { fixed: [{ line: 0, word: -1, reading: 0 }] }],
@@ -308,6 +335,9 @@ describe("engine host: fixed readings (FR-TAQ-06)", () => {
     ["weights that are none", { fixed: [{ line: 0, word: 0, weights: "zz" }] }],
     ["both a reading and weights", { fixed: [{ line: 0, word: 0, reading: 0, weights: "=" }] }],
     ["weights that are no text", { fixed: [{ line: 0, word: 0, weights: 2 }] }],
+    ["an izafat asked for", { fixed: [{ line: 0, word: 0, izafat: true }] }],
+    ["both a weight and an izafat", { fixed: [{ line: 0, word: 0, weights: "=", izafat: false }] }],
+    ["an izafat for a line not sent", { fixed: [{ line: 99, word: 0, izafat: false }] }],
   ])("rejects fixed readings that are %s", async (_name, extra) => {
     const { host, release, errors } = setup();
     host.handle({ type: "init", base: BASE });
