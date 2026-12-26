@@ -211,6 +211,37 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     },
   );
 
+  // #246: infinitives whose 2015 split counts a nasal ن. Platts prints ṅ after
+  // a long vowel, and a nasal long vowel is long (Thiesen §296, p. 195); the
+  // weights are those sources', not the rows'.
+  test.each([
+    ["مانجنا", ["=-x"], ["==x", "=-x"]], // Platts p. 985, māṅjnā
+    ["پھانکنا", ["=-x"], ["==x"]], // Platts p. 283, phāṅknā
+    ["چونکنا", ["=-x"], ["=-x", "==x"]], // Platts p. 454, ćauṅknā
+    ["موندنا", ["=-x"], ["==x"]], // Platts p. 1094, mūṅdnā
+    ["کھینچنا", ["=-x"], ["==x"]], // Platts p. 887, khaiṅćnā, kheṅćnā or khīṅćnā
+    // Platts p. 1075: muṅḍwānā, or muṇḍwānā with a full ṇ (overlong muṇḍ).
+    ["منڈوانا", ["==x", "=-=x"], ["==x"]],
+  ])("R-LEX-001 R-WGT-050: the infinitive %s reads %j; parity keeps %j", (key, sourced, legacy) => {
+    expect(weights(key)).toEqual(sourced);
+    expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual(legacy);
+  });
+
+  // #246: the forms are made from the rows that are left (R-LEX-025, R-LEX-026).
+  test.each([
+    ["کھینچتا", ["=-x"]],
+    ["کھینچا", ["=x"]],
+    ["مانجنے", ["=-x"]],
+    ["چونکتے", ["=-x"]],
+    ["موندیں", ["=x"]],
+  ])("R-LEX-025 R-LEX-026: %s still reads %j without the 2015 infinitive", (key, sourced) => {
+    expect(weights(key)).toEqual(sourced);
+  });
+
+  test("R-LEX-001: ہزبر, which had no row, reads hizbar and hizabr (Platts p. 1229)", () => {
+    expect(weights("ہزبر")).toEqual(["==", "-=-"]);
+  });
+
   test("every listed row is read by the parity profile and by no improved lookup", () => {
     const listed = rows.filter((r) => r.parityOnly === true);
     expect(listed.length).toBeGreaterThanOrEqual(3);
