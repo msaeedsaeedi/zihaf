@@ -839,15 +839,15 @@
   display: grid;
   gap: 8px;
 }
-.target button {
+.target :is(.words, .whole) button {
   min-height: 44px;
   padding-inline: 12px;
   border-radius: 10px;
 }
-.target button:hover {
+.target :is(.words, .whole) button:hover {
   background: var(--hover);
 }
-.target button[data-checked] {
+.target :is(.words, .whole) button[aria-pressed="true"] {
   background: var(--act);
   color: var(--on-act);
 }
@@ -868,8 +868,14 @@
 .whole button {
   border: 1px solid var(--control);
 }
-.whole button[data-checked] {
+.whole button[aria-pressed="true"] {
   border-color: var(--act);
+}
+.pairs {
+  min-height: 48px;
+}
+.pairs .zer-row:first-child {
+  border: 0;
 }
 .field {
   display: grid;

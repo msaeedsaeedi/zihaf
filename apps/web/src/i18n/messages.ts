@@ -34,6 +34,7 @@ const ur = {
   "update.ready": "زحاف کا نیا نسخہ تیار ہے۔",
   "update.reload": "دوبارہ لوڈ کریں",
   "report.title": "غلط نتیجے کی اطلاع",
+  "report.phraseHint": "مرکب کے لیے ساتھ والا لفظ بھی دبائیں",
   "report.target": "کیا غلط ہے؟ لفظ چنیں، یا نیچے سے",
   "report.kind.line": "پورا مصرع",
   "report.kind.metre": "بحر",
@@ -44,7 +45,7 @@ const ur = {
   "report.weightsHint": "وزن لکھیں، جیسے 2 1 2",
   "report.checking": "بوٹ کی جانچ ہو رہی ہے…",
   "report.consentHint":
-    "اس کے بغیر صرف وہ جو آپ نے غلط بتایا اور چنا، نتیجہ (اوزان اور بحروں کی شناخت) اور نسخے بھیجے جاتے ہیں۔ اطلاع بند ہونے پر مصرع، لفظ اور نوٹ ہمیشہ مٹا دیے جاتے ہیں۔",
+    "اس کے بغیر چنے ہوئے لفظ نہیں بھیجے جاتے، صرف یہ کہ غلطی لفظ میں ہے، مصرعے میں یا بحر میں، آپ کا بتایا وزن یا بحر، نتیجہ (اوزان اور بحروں کی شناخت) اور نسخے۔ اطلاع بند ہونے پر مصرع، لفظ اور نوٹ ہمیشہ مٹا دیے جاتے ہیں۔",
   "report.note": "نوٹ لکھیں",
   "report.noteOff": "نوٹ کے لیے اوپر والا بٹن کھولیں",
   "report.botCheck":
@@ -251,6 +252,7 @@ const en: Record<MessageKey, string> = {
   "update.ready": "A new version of Zihaf is ready.",
   "update.reload": "Reload",
   "report.title": "Report a wrong result",
+  "report.phraseHint": "For a phrase, press the word beside it too",
   "report.target": "What is wrong? Choose a word, or one of the two below",
   "report.kind.line": "The whole misra",
   "report.kind.metre": "The bahr",
@@ -261,7 +263,7 @@ const en: Record<MessageKey, string> = {
   "report.weightsHint": "Write the weights, such as 2 1 2",
   "report.checking": "Checking that you are not a bot…",
   "report.consentHint":
-    "Without this, only what you marked and chose, the result (weights and metre IDs) and the versions are sent. The misra, the word and the note are always deleted when the report is closed.",
+    "Without it the words you chose are not sent: only whether a word, the misra or the bahr is wrong, the weights or bahr you gave, the result (weights and metre IDs) and the versions. The misra, the word and the note are always deleted when the report is closed.",
   "report.note": "Write a note",
   "report.noteOff": "Turn on the switch above to write a note",
   "report.botCheck": "The bot check is Cloudflare Turnstile; it loads only when this form opens.",
