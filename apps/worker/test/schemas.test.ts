@@ -23,7 +23,7 @@ import {
 import type * as z from "zod";
 import { catalogueArtefact, readFeet, readMetres } from "@zihaf/data/catalogue";
 import { encodeLexicon, keyReadings, readLexicon } from "@zihaf/data/lexicon";
-import { jsonSchema, jsonSchemaText } from "../src/json-schema.ts";
+import { jsonSchema, jsonSchemaText, metresSchema } from "../src/json-schema.ts";
 import {
   GetMetreInput,
   IslahInput,
@@ -180,6 +180,14 @@ describe("WP-ENG-12 INT-02: the published JSON Schema", () => {
     );
     // Compared as data: the formatter may lay the file out its own way.
     expect(JSON.parse(committed)).toEqual(jsonSchema());
+  });
+
+  test("INT-07: packages/engine/schema/metres.schema.json is generated from the schema of /metres.json", () => {
+    const committed = readFileSync(
+      join(ROOT, "packages", "engine", "schema", "metres.schema.json"),
+      "utf8",
+    );
+    expect(JSON.parse(committed)).toEqual(metresSchema());
   });
 
   test("it names every result and input, and references resolve", () => {

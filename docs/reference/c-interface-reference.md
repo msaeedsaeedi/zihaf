@@ -97,7 +97,21 @@ Tool descriptions state that verdicts come from a deterministic engine and that 
 
 ## Static files (INT-07)
 
-`/llms.txt` (what the site is and how to use the API, MCP and npm package); `/llms-full.txt` (every metre in one Markdown file); `/metres.json`; `/api/v1/openapi.json`; `/version.json`. No per-metre Markdown copies (ADR-020).
+`/llms.txt` (what the site is and how to use it; the API, MCP and npm package once they exist, #56, #58, #194); `/llms-full.txt` (every metre in one Markdown file); `/metres.json`; `/api/v1/openapi.json` (with the API, #56); `/version.json`. No per-metre Markdown copies (ADR-020).
+
+**Built (WP-AGT-01).** Each site build writes `llms.txt`, `llms-full.txt` and `metres.json` (`apps/web/integrations/agent-files.ts`) from the catalogue's TSVs, and fails if the catalogue artefact it ships was made from other rows. They are in English, with the Urdu names. They are cached for five minutes; the service worker does not keep them.
+
+| Field of `/metres.json` | Content |
+|------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `schema` | Link to the JSON Schema at the commit the site was built from (a build outside CI, which knows no commit, links to `main`): `packages/engine/schema/metres.schema.json`, generated from `apps/worker/src/metres-file.ts`. The build checks the file against it. |
+| `contract` | A whole number, 1 now. It goes up when a field is removed or changes meaning; a new optional field keeps it. |
+| `catalogue` | `sha256` and `format` of the catalogue artefact, as in `/version.json`: when the hash changes, the content did |
+| `licence`, `source` | GPL-2.0-only; the catalogue in the repository |
+| `notation` | The signs in patterns: long, short, a long that may be two shorts, the foot separator and the caesura |
+| `feet` | The feet the metres use: `id`, `nameUr`, `nameEn`, `pattern` |
+| `metres` | `id`, `nameUr`, `nameEn`, `aliases`, `group`, `family`, `zihafat`, `frequency`, `feet`, `pattern`, `caesura`, `variants`, as App. B describes the columns |
+
+The legacy columns, the notes and the superseded entries are left out. Metre IDs may still change before launch (#265) and are stable from then on.
 
 ## CLI (INT-08)
 
