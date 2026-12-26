@@ -168,7 +168,8 @@ describe("R-CRW-012: a form has the origin of the word it is made from", () => {
   });
 
   // Platts p. 372, P جام, a cup; p. 163, A بلا, affliction. The 2015 rows are other,
-  // Indic words spelt alike (#285, #267).
+  // Indic words spelt alike (#285, #267). Steingass p. 1130, langī, lameness; the metre is
+  // that of the split printed in Bahr-ul-Fasahat p. 278, عذرے لن (bf:26d, #290).
   test.each([
     [
       "چھلک جاتا ہے جام عمر اپنا وائے ناکامی",
@@ -176,6 +177,11 @@ describe("R-CRW-012: a form has the origin of the word it is made from", () => {
       "چھلک جاتا ہے جامِ عمر اپنا وائے ناکامی",
     ],
     ["بناویں گے شہروں میں دشت بلا", "mutaqarib-musamman-mahzuf", "بناویں گے شہروں میں دشتِ بلا"],
+    [
+      "اب اپنے قلم کو بھی ہے عذر لنگی",
+      "rubai-hazaj-musamman-akhrab-maqbuz-abtar",
+      "اب اپنے قلم کو بھی ہے عذرِ لنگی",
+    ],
   ])("R-CRW-012: a Persian or Arabic word spelt like an Indic one, %s", (typed, metre, marked) => {
     const r = engine.scanLine(typed, { metre });
     expect(r.level).toBe("fits");
