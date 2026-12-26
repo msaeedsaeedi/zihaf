@@ -20,6 +20,7 @@ import {
   expectedFor,
   givenWeights,
   MAX_NOTE,
+  MAX_WORD,
   MAX_REPORT_BYTES,
   outcome,
   type ReportKind,
@@ -31,7 +32,7 @@ import { loadTurnstile, REPORT_ACTION, sitekeyFor, type TurnstileApi } from "./t
 
 export const REPORTS_URL = "/api/v1/reports";
 
-type Status = "idle" | "sending" | "loadFailed" | "badExpected" | SendOutcome;
+type Status = "idle" | "sending" | "loadFailed" | "badExpected" | "longPhrase" | SendOutcome;
 
 const STATUS_KEY: Record<Exclude<Status, "idle">, MessageKey> = {
   sending: "report.sending",
@@ -44,6 +45,7 @@ const STATUS_KEY: Record<Exclude<Status, "idle">, MessageKey> = {
   offline: "report.offline",
   loadFailed: "report.loadFailed",
   badExpected: "report.badExpected",
+  longPhrase: "report.longPhrase",
 };
 
 interface Props {
@@ -149,6 +151,11 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
       setStatus("badExpected");
       return;
     }
+    // Cut short, it would name another phrase.
+    if (consent && words !== null && words.length > MAX_WORD) {
+      setStatus("longPhrase");
+      return;
+    }
     const body = buildReport(
       p.result,
       { kind, consent, word: words, expected: typed, note },
@@ -188,7 +195,7 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
   const saying = status !== "idle" ? t(STATUS_KEY[status]) : waiting ? t("report.checking") : "";
   const choose = (to: "line" | "metre" | Span): void => {
     setTarget(to);
-    if (status === "badExpected") setStatus("idle");
+    if (status === "badExpected" || status === "longPhrase") setStatus("idle");
   };
   const inSpan = (i: number): boolean => span !== null && span.from <= i && i <= span.to;
   const pairs = span ? Array.from({ length: span.to - span.from }, (_, k) => span.from + k) : [];
