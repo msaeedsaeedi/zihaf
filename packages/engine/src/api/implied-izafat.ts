@@ -63,7 +63,9 @@ const takesIzafat = (languages: readonly string[]): boolean =>
  */
 function joinsIzafat(lex: Lexicon, key: string, bases: Bases): boolean {
   const urdu = URDU_FORM.test(key);
-  const spelt = key.endsWith("ں") ? [key, `${key.slice(0, -1)}ن`] : [key];
+  // A key keeps a typed ۂ, which the lexicon's rows do not have: موجۂ is موجہ.
+  const bare = key.replace(/ۂ$/u, "ہ");
+  const spelt = bare.endsWith("ں") ? [bare, `${bare.slice(0, -1)}ن`] : [bare];
   const rows = spelt
     .flatMap((k) => lex.readings(k))
     .filter((r) => !(urdu && r.source === "plural"));
