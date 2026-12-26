@@ -218,7 +218,7 @@ const Under = memo(function Under(p: UnderProps) {
       onPin={(metre) => acts.current.editor.setPin(metre)}
       onText={(to) => acts.current.editor.write(id, to, to.length)}
       onZer={(to) => acts.current.editor.putZer(id, about.text, to)}
-      onRefuse={(word, on) => acts.current.editor.refuse(about.text, word, on)}
+      onRefuse={(word, on) => acts.current.editor.refuse(id, about.text, word, on)}
       onAccept={() => acts.current.editor.accept(about.text)}
       onDelete={() => acts.current.remove(id)}
     />

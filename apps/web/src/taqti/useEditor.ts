@@ -270,6 +270,7 @@ export function useEditor(phoneticOn: boolean) {
     goBack(step);
   }
 
+  const textOf = (id: number): string | undefined => verse.lines[verse.ids.indexOf(id)]?.trim();
   function write(id: number, text: string, caret?: number): void {
     if (caret !== undefined) focusOn(id, caret);
     const lines = verse.lines.map((l, i) => (verse.ids[i] === id ? text : l));
@@ -473,13 +474,18 @@ export function useEditor(phoneticOn: boolean) {
     /** Whether its weight is for the word in the whole poem. */
     setEverywhere: (text: string, word: number, key: string, on: boolean) =>
       become({ ...verse, ...setEverywhere(verse, text, word, key, on) }, null),
-    /** Whether the user refuses the izafat after a word of the misra `text` (R-CRW-012). */
-    refuse: (text: string, word: number, on: boolean) =>
-      become({ ...verse, ...refuseIzafat(verse, text, word, on) }, null),
+    /**
+     * Whether the user refuses the izafat after a word of misra `id` (R-CRW-012).
+     * Asked of an older text than the misra has now, it is no answer.
+     */
+    refuse(id: number, text: string, word: number, on: boolean) {
+      if (textOf(id) === text) become({ ...verse, ...refuseIzafat(verse, text, word, on) }, null);
+    },
     /** Writes an izafat's mark in misra `id`: `from` becomes `to`, and what was chosen in it stays. */
     putZer(id: number, from: string, to: string) {
+      if (textOf(id) !== from) return;
       const lines = verse.lines.map((l, i) =>
-        verse.ids[i] === id && l.trim() === from ? l.replace(from, () => to) : l,
+        verse.ids[i] === id ? l.replace(from, () => to) : l,
       );
       become({ ...verse, ...rewritten(verse, from, to), lines }, null);
     },
