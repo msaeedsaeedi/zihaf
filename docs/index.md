@@ -154,6 +154,7 @@
 | 1.0.138 | 26 Dec 2026 | An izafat is supplied before a word typed with a hamza of its own too (R-CRW-012): حسرت جلوۂ دیدار has حسرتِ, as it had with جلوہ. The typed ۂ hid the word's origin. Of the diff's 22,307 lines 38 change: 11 that had no metre, or were not checked, now fit, and none is lost. |
 | 1.0.139 | 26 Dec 2026 | The site asks about an izafat nobody typed (#294, R-CRW-012, FR-TAQ-06), second part. A misra that fits only with one has a sign of its own in place of the tick. Under the sign each izafat has a row with *zer* and *no zer*; an answer is kept with the misra, can be changed there, and moves nothing. Words joined by izafat open as one phrase. The verdict there is one line: what is wrong with a word is said on the word. Ch. 8, rules. |
 | 1.0.140 | 26 Dec 2026 | A report can be about a phrase (FR-REP-02, R-CRW-012): words side by side are chosen together, with whether an izafat is read between each two, so one the engine missed can be reported. The words are sent only with consent, as before. Ch. 9. |
+| 1.0.141 | 26 Dec 2026 | CI (ADR-024): the data package's test files run in parallel, and the PDF builds in a job of its own beside the checks; the required check `ci` passes only if both do. Ch. 12. |
 
 ## Status {.unnumbered}
 

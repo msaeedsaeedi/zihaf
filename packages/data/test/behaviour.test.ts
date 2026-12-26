@@ -335,6 +335,9 @@ describe("WP-QA-01: the script", () => {
             join(dir, "r.md"),
             "--json",
             join(dir, "c.json"),
+            // More passes only steady the wall times, which nothing here reads.
+            "--runs",
+            "1",
           ],
           { cwd: ROOT, stdout: "pipe", stderr: "pipe" },
         );
