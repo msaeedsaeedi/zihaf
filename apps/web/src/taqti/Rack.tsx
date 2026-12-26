@@ -6,7 +6,7 @@ import { memo, type CSSProperties, type ReactNode } from "react";
 import type { LineResult } from "@zihaf/engine";
 import { useNotation, useTexts } from "../prefs.ts";
 import { glyph, Tip } from "../ui/controls.tsx";
-import { type Col, footColours, type Taqti } from "./view.ts";
+import { type Col, footColours, type Taqti, type Zer } from "./view.ts";
 
 /** A long sound is half as wide again as a short one. */
 const size = (c: Col): number => ((c.need ?? c.has) === "-" ? 2 : 3);
@@ -49,6 +49,8 @@ interface Props {
   /** The word whose panel is open. */
   readonly open: number | null;
   readonly chosen: ReadonlyMap<number, number> | undefined;
+  /** Izafats nobody typed: the sound each gives its word is marked (R-CRW-012). */
+  readonly zers: readonly Zer[] | undefined;
   /** What is wrong with a word, or not certain, by its index. */
   readonly said: ReadonlyMap<number, string>;
   /** Words where the break may be instead. */
@@ -76,6 +78,13 @@ export const Rack = memo(function Rack(p: Props) {
   /** The first sound of each foot: a gap before it shows where a foot begins inside a word. */
   const opens = new Set(cols.filter((c, i) => !bare && i > 0 && cols[i - 1]?.foot !== c.foot));
 
+  // The last sound of its word is the one an izafat gives.
+  const supplied = new Set(
+    (p.zers ?? []).flatMap((z) =>
+      z.text === null ? [] : [cols.findLast((c) => c.word === z.word && c.has !== null)],
+    ),
+  );
+
   const word = (g: Segment, band: number) => {
     const w = p.result?.words[g.word];
     const surface = w?.surface ?? words[g.word]?.surface ?? "";
@@ -96,7 +105,7 @@ export const Rack = memo(function Rack(p: Props) {
           c.edit === "ins" && <b aria-hidden="true">+</b>
         ) : (
           <>
-            <em lang="ur" aria-hidden="true">
+            <em lang="ur" aria-hidden="true" className={supplied.has(c) ? "zer" : undefined}>
               {spelt ? c.letters : k === 0 ? surface : ""}
             </em>
             <b dir="ltr" aria-hidden="true">

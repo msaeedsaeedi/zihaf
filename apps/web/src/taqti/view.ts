@@ -220,6 +220,16 @@ export interface Note {
   readonly text?: string;
 }
 
+/** An izafat nobody typed that the taqti rests on, or that the user refused (R-CRW-012). */
+export interface Zer {
+  /** The word it follows. */
+  readonly word: number;
+  /** That word and the next: دلِ ناداں, or دل ناداں where it is refused. */
+  readonly words: string;
+  /** The misra with this mark alone put in; null where the user refused it. */
+  readonly text: string | null;
+}
+
 /** A misra as shown. */
 export interface View {
   readonly text: string;
@@ -238,6 +248,7 @@ export interface View {
   readonly fits: readonly string[];
   readonly near: readonly string[];
   readonly notes: readonly Note[];
+  readonly zers: readonly Zer[];
   /** Readings the user chose, by word. */
   readonly chosen: ReadonlyMap<number, number>;
 }
@@ -265,6 +276,21 @@ function nearestForm(
     );
   return nearest ?? candidates[0];
 }
+
+const NONE_REFUSED: ReadonlySet<number> = new Set();
+const nextWord = (line: LineResult, word: number): string => line.words[word + 1]?.surface ?? "";
+const refusedZers = (line: LineResult, refused: ReadonlySet<number>): Zer[] =>
+  [...refused].flatMap((word) => {
+    const w = line.words[word];
+    return w ? [{ word, words: `${w.surface} ${nextWord(line, word)}`, text: null }] : [];
+  });
+const suppliedZers = (line: LineResult, match: MetreMatchResult): Zer[] =>
+  (match.impliedIzafat?.words ?? []).flatMap(({ word, spelling }) => {
+    const span = line.words[word]?.span;
+    if (!span) return [];
+    const text = line.input.slice(0, span.start) + spelling + line.input.slice(span.end);
+    return [{ word, words: `${spelling} ${nextWord(line, word)}`, text }];
+  });
 
 const listed = (words: readonly string[]): string => words.join("، ");
 
@@ -319,6 +345,8 @@ export function lineView(
   cat: Catalogue,
   chosen: ReadonlyMap<number, number>,
   islah?: IslahResult | null,
+  /** Words of the misra whose izafat the user refused. */
+  refused: ReadonlySet<number> = NONE_REFUSED,
 ): View {
   const result = poem.lines[i] as LineResult;
   const nameOf = (id: string): string => cat.metres.get(id)?.nameUr ?? id;
@@ -344,6 +372,7 @@ export function lineView(
       ...(guessed.length > 0 ? [{ kind: "guess", words: listed(guessed) } as const] : []),
       ...(spelt.length > 0 ? [{ kind: "short", words: listed(spelt) } as const] : []),
     ],
+    zers: refusedZers(result, refused),
     chosen,
   };
   const plain = (): Taqti | null => {
@@ -366,19 +395,13 @@ export function lineView(
   const match = matchIn(result, view);
   if (match) {
     const g = grid(result, match, cat.metres.get(match.metreId));
-    const zer = match.impliedIzafat;
     return {
       ...base,
       // Hindi and zamzama matches keep no feet: the words' weights alone (#133).
       taqti: g ? laid(g, g.feet.length > 0) : plain(),
       level: result.level === "notSure" ? "notSure" : "fits",
       metreId: match.metreId,
-      notes: [
-        ...(zer
-          ? [{ kind: "zer", words: listed(zerPhrases(result, zer)), text: zer.text } as const]
-          : []),
-        ...base.notes,
-      ],
+      zers: [...base.zers, ...suppliedZers(result, match)].toSorted((a, b) => a.word - b.word),
     };
   }
   if (isUnfinished(result, chosen, view))

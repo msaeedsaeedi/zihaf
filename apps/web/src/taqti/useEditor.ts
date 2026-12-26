@@ -26,6 +26,8 @@ import {
   choicesFrom,
   chooseWeight,
   NO_CHOICES,
+  refuseIzafat,
+  rewritten,
   setEverywhere,
   stored,
   type StoredChoices,
@@ -191,7 +193,7 @@ export function useEditor(phoneticOn: boolean) {
     save(PIN, verse.pin);
     save(ACCEPTED, verse.accepted.size === 0 ? null : JSON.stringify([...verse.accepted]));
     const weights = stored(verse, verse.lines);
-    const none = weights.fixes.length === 0 && weights.everywhere.length === 0;
+    const none = weights.fixes.length === 0 && weights.everywhere.length === 0 && !weights.refused;
     save(WEIGHTS, none ? null : JSON.stringify(weights));
   }, [verse, restored]);
   /** Changes the verses put away, from what is stored now: another tab may have added one. */
@@ -471,6 +473,16 @@ export function useEditor(phoneticOn: boolean) {
     /** Whether its weight is for the word in the whole poem. */
     setEverywhere: (text: string, word: number, key: string, on: boolean) =>
       become({ ...verse, ...setEverywhere(verse, text, word, key, on) }, null),
+    /** Whether the user refuses the izafat after a word of the misra `text` (R-CRW-012). */
+    refuse: (text: string, word: number, on: boolean) =>
+      become({ ...verse, ...refuseIzafat(verse, text, word, on) }, null),
+    /** Writes an izafat's mark in misra `id`: `from` becomes `to`, and what was chosen in it stays. */
+    putZer(id: number, from: string, to: string) {
+      const lines = verse.lines.map((l, i) =>
+        verse.ids[i] === id && l.trim() === from ? l.replace(from, () => to) : l,
+      );
+      become({ ...verse, ...rewritten(verse, from, to), lines }, null);
+    },
     accept(text: string) {
       const accepted = new Set(verse.accepted);
       if (!accepted.delete(text)) accepted.add(text);

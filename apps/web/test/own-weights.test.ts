@@ -59,7 +59,7 @@ describe("R-LEX-070: weights the user gives words", () => {
           { at: 4, text: B },
           { at: 5, text: A },
         ],
-        c.fixes,
+        c,
       ),
     ).toEqual([{ line: 1, word: 2, weights: "==" }]);
     expect(chooseWeight(c, A, 2, key, null)).toEqual(NO_CHOICES);
@@ -67,7 +67,7 @@ describe("R-LEX-070: weights the user gives words", () => {
 
   test("everywhere: the choice moves to the poem, changes there, and moves back", () => {
     let c = setEverywhere(chooseWeight(NO_CHOICES, A, 2, key, "=="), A, 2, key, true);
-    expect(c).toEqual({ fixes: new Map(), everywhere: new Map([[key, "=="]]) });
+    expect(c).toEqual({ ...NO_CHOICES, everywhere: new Map([[key, "=="]]) });
     expect(chosenWeight(c, B, 0, key)).toBe("==");
     c = chooseWeight(c, B, 0, key, "-=");
     expect(chosenWeight(c, A, 2, key)).toBe("-=");
@@ -79,6 +79,7 @@ describe("R-LEX-070: weights the user gives words", () => {
 
   test("a misra's own weight wins over the poem's, and letting it go leaves the poem's", () => {
     const poem: Choices = {
+      ...NO_CHOICES,
       fixes: new Map([[A, new Map([[2, "="]])]]),
       everywhere: new Map([[key, "=="]]),
     };
@@ -101,7 +102,7 @@ describe("R-LEX-070: weights the user gives words", () => {
               { ownWords: everywhereInput(choice) },
               fixedFor(
                 lines.map((l, at) => ({ at, text: l })),
-                choice.fixes,
+                choice,
               ),
             );
             const line = r.lines[i];
@@ -120,6 +121,7 @@ describe("R-LEX-070: weights the user gives words", () => {
 
   test("what is stored comes back, without a misra that is gone or what is damaged", () => {
     const c: Choices = {
+      ...NO_CHOICES,
       fixes: new Map([
         [A, new Map([[2, "=="]])],
         [B, new Map([[0, "-="]])],
