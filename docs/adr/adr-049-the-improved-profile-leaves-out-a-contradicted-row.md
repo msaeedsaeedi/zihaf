@@ -20,4 +20,6 @@ status: accepted
 
 **Corrected.** On 26 December 2026: پہچا (`m:69771`), named below as a row with no right form, is right. Platts p. 284 has پہچنا pahućnā beside pahuṅćnā, so the row stays and is not listed (#246).
 
+**Corrected.** On 26 December 2026: the build weighed a 2015 row by the origins of all the rows of its word (R-WGT-020), `n:` rows among them, so an Arabic بلا (`n:161`) changed the weight of the 2015 بلّا in the parity profile. It was the first row to do so. The two kinds are now weighed apart, and a test holds the parity readings of every key to those without the `n:` rows (#285).
+
 **Rejected.** A `replaces` column on `n:` rows: it would rewrite all 38 row files, and it cannot take out a row that has no right form (پہچا, `m:69771`). Editing the 2015 row and taking the parity weights from `migration/legacy-weights.tsv`: the parity profile would stop weighing the rows through the port of `assignCode` (R-WGT-010, L-12), and the letters in the taqti grid would no longer match its weights. Leaving out every row that breaks L-04: 1,115 rows, many of them weighed right, and only 6 of the 19 plurals in #242 are among them.

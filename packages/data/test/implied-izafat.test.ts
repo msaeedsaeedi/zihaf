@@ -133,6 +133,37 @@ describe("R-CRW-012: a form has the origin of the word it is made from", () => {
     expect(r.matches[0]?.impliedIzafat?.text).toBe("جذبۂ بے اختیارِ شوق دیکھا چاہیے");
   });
 
+  // Platts p. 372, P جام, a cup; p. 163, A بلا, affliction. The 2015 rows are other,
+  // Indic words spelt alike (#285, #267).
+  test.each([
+    [
+      "چھلک جاتا ہے جام عمر اپنا وائے ناکامی",
+      "hazaj-musamman-salim",
+      "چھلک جاتا ہے جامِ عمر اپنا وائے ناکامی",
+    ],
+    ["بناویں گے شہروں میں دشت بلا", "mutaqarib-musamman-mahzuf", "بناویں گے شہروں میں دشتِ بلا"],
+  ])("R-CRW-012: a Persian or Arabic word spelt like an Indic one, %s", (typed, metre, marked) => {
+    const r = engine.scanLine(typed, { metre });
+    expect(r.level).toBe("fits");
+    expect(r.matches[0]?.impliedIzafat?.text).toBe(marked);
+  });
+
+  // The misras without the radif جام شراب hold no جام, and show the metre by themselves.
+  // That is the engine's own reading of them: no published label for the ghazal was found.
+  test("R-CRW-012, R-POEM-010: Dagh's ghazal in جام شراب has the metre of its other misras (#285)", () => {
+    const poem = readTable("differential", read("corpus", "differential.tsv"), "differential.tsv")
+      .filter((r) => r.poem === "dagh:11919")
+      .map((r) => r.text);
+    const others = poem.filter((l) => !l.endsWith("جام شراب"));
+    expect([poem.length, others.length]).toEqual([14, 6]);
+    const family = engine.scanPoem(others).dominant?.family;
+    expect(family).toBe(familyOf.get("ramal-musamman-salim-makhbun-mahzuf") ?? "");
+    const whole = engine.scanPoem(poem);
+    expect(whole.dominant?.family).toBe(family ?? "");
+    // One misra, مست و سرشار کو سرشار سنبھالے کیا خاک, fits no metre.
+    expect(whole.outliers).toEqual([2]);
+  });
+
   // علم and راہ are Arabic and Persian, and their plurals here Urdu; آنگن is of a Sanskrit base.
   test.each(["علموں", "راہیں", "آنگن"])("R-CRW-012: not before the plural %s", (w) => {
     const typed = engine.scanLine(`دلِ ${w} تجھے ہوا کیا ہے`);
