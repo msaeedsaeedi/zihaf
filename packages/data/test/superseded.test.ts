@@ -113,12 +113,12 @@ describe("R-LEX-001, ADR-049: a superseded row in the build", () => {
       "m:1 -= true",
       "n:1 -= false",
     ]);
-    // Without the table an n: row gives no variant, as before (R-WGT-050).
+    // Without the table the two stand side by side (#268).
     const plain = keyReadings([
       row("m:1", "زمین", { syllables: "زَ+مِین" }),
       row("n:1", "زمین", { sense: 1, syllables: "زَ+مِین" }),
     ]);
-    expect(plain.get("زمیں")?.map((r) => r.id)).toEqual(["m:1"]);
+    expect(plain.get("زمیں")?.map((r) => r.id)).toEqual(["m:1", "n:1"]);
   });
 
   test("R-LEX-060: the extra reading is made again from the first reading the improved profile keeps", () => {

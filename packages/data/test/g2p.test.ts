@@ -398,23 +398,23 @@ describe("R-G2P-001: the improved profile", () => {
   });
 
   test("R-RNK-040: a fit only on an unlikely guess is not sure, unless the user chose it", () => {
-    // Ghalib 35:94. It fits only with بحر as `=-`, which the model ranks low.
-    const line = "شورِ جولاں تھا کنارِ بحر پر کس کا کہ آج";
+    // Ghalib 40:240. It fits only with جانکاہئ as `==x`, which the model ranks low.
+    const line = "کہیں حقیقتِ جانکاہئِ مرض لکھیے";
     const r = engine.scanLine(line);
     expect(r.level).toBe("notSure");
-    const reading = r.matches[0]?.path?.[4] ?? -1;
-    expect(r.words[4]?.readings[reading]?.weights).toBe("=-");
-    expect((r.words[4]?.readings[reading]?.cost ?? 0) - 1).toBeGreaterThan(SURE_GUESS);
-    expect(engine.scanLine(line, {}, [{ word: 4, reading }]).level).toBe("fits");
+    const reading = r.matches[0]?.path?.[2] ?? -1;
+    expect(r.words[2]?.readings[reading]?.weights).toBe("==x");
+    expect((r.words[2]?.readings[reading]?.cost ?? 0) - 1).toBeGreaterThan(SURE_GUESS);
+    expect(engine.scanLine(line, {}, [{ word: 2, reading }]).level).toBe("fits");
   });
 
   test("R-LEX-070 R-RNK-040: a weight the user gives is no guess, in the line or the poem", () => {
-    const line = "شورِ جولاں تھا کنارِ بحر پر کس کا کہ آج";
-    const own = { ownWords: [{ word: "بحر", weights: "=-" }] };
-    expect(engine.scanLine(line, {}, [{ word: 4, weights: "=-" }]).level).toBe("fits");
+    const line = "کہیں حقیقتِ جانکاہئِ مرض لکھیے";
+    const own = { ownWords: [{ word: "جانکاہئ", weights: "==-" }] };
+    expect(engine.scanLine(line, {}, [{ word: 2, weights: "==-" }]).level).toBe("fits");
     expect(engine.scanLine(line, own).level).toBe("fits");
     // A weight that is none settles nothing.
-    expect(engine.scanLine(line, {}, [{ word: 4, weights: "12" }]).level).toBe("notSure");
+    expect(engine.scanLine(line, {}, [{ word: 2, weights: "12" }]).level).toBe("notSure");
   });
 
   test("R-WGT-070: a typed shadda is found after letters the key folds", () => {
