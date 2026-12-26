@@ -219,6 +219,7 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     ["پھانکنا", ["=-x"], ["==x"]], // Platts p. 283, phāṅknā
     ["چونکنا", ["=-x"], ["=-x", "==x"]], // Platts p. 454, ćauṅknā
     ["موندنا", ["=-x"], ["==x"]], // Platts p. 1094, mūṅdnā
+    ["کھینچنا", ["=-x"], ["==x"]], // Platts p. 887, khaiṅćnā, kheṅćnā or khīṅćnā
     // Platts p. 1075: muṅḍwānā, or muṇḍwānā with a full ṇ (overlong muṇḍ).
     ["منڈوانا", ["==x", "=-=x"], ["==x"]],
   ])("R-LEX-001 R-WGT-050: the infinitive %s reads %j; parity keeps %j", (key, sourced, legacy) => {
