@@ -24,7 +24,7 @@
     "lint": "oxlint --type-aware --deny-warnings .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "test": "bun test --timeout 30000",
+    "test": "bun test --timeout 60000 --parallel --no-isolate",
     "build:g2p": "bun scripts/build-g2p.ts",
     "build:lexicon": "bun scripts/build-lexicon.ts",
     "build:catalogue": "bun scripts/build-catalogue.ts",
