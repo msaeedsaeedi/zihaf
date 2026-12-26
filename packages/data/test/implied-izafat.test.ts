@@ -285,6 +285,32 @@ describe("R-CRW-012: where it is not read", () => {
     expect(suppliedIn(r, "hazaj-musamman-salim")?.text).toBe("حبابِ موجۂ رفتار ہے نقشِ قدم میرا");
   });
 
+  // The same line with the marks typed one at a time, in any order.
+  test("R-CRW-012: a hamza typed on the next word hides no izafat before it", () => {
+    const line = "حباب موجۂ رفتار ہے نقش قدم میرا";
+    expect(suppliedIn(engine.scanLine(line), "hazaj-musamman-salim")?.text).toBe(
+      "حبابِ موجۂ رفتار ہے نقشِ قدم میرا",
+    );
+    // As with the hamza not typed, for every pair in which it is supplied too.
+    let seen = 0;
+    for (const [i, r] of scans.entries())
+      for (const m of r.matches.slice(0, 1)) {
+        const words = m.impliedIzafat?.words ?? [];
+        const heh = words.find((w) => /ۂ$/u.test(w.spelling));
+        if (!heh || !words.some((w) => w.word === heh.word - 1)) continue;
+        const { start, end } = r.words[heh.word]?.span ?? { start: 0, end: 0 };
+        const typed = r.input.slice(0, start) + heh.spelling + r.input.slice(end);
+        const got = engine.scanLine(typed).matches.find((x) => x.metreId === m.metreId);
+        expect([i, typed, got?.impliedIzafat?.words]).toEqual([
+          i,
+          typed,
+          words.filter((w) => w.word !== heh.word),
+        ]);
+        seen++;
+      }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   test("R-CRW-012: most unmarked lines come back to their metre, on words that had a mark", () => {
     const inMetre = (rs: readonly LineResult[]): number =>
       rs.filter((r, i) => r.matches[0]?.family === bare[i]?.family).length / rs.length;
