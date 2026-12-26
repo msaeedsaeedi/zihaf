@@ -296,7 +296,7 @@ describe("R-CRW-012: where it is not read", () => {
     for (const [i, r] of scans.entries())
       for (const m of r.matches.slice(0, 1)) {
         const words = m.impliedIzafat?.words ?? [];
-        const heh = words.find((w) => /ۂ$/u.test(w.spelling));
+        const heh = words.find((w) => w.spelling.endsWith("ۂ"));
         if (!heh || !words.some((w) => w.word === heh.word - 1)) continue;
         const { start, end } = r.words[heh.word]?.span ?? { start: 0, end: 0 };
         const typed = r.input.slice(0, start) + heh.spelling + r.input.slice(end);
