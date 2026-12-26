@@ -122,6 +122,9 @@ describe("WP-ENG-12 ADR-021: the schemas reject malformed values", () => {
       [ScanInput, { lines: ["دل"], fixed: [{ line: 0, word: 0, reading: 0, extra: 1 }] }],
       [ScanInput, { lines: ["دل"], fixed: [{ line: 0, word: 0, weights: "12" }] }],
       [ScanInput, { lines: ["دل"], fixed: [{ line: 0, word: 0, reading: 0, weights: "=" }] }],
+      [ScanInput, { lines: ["دل"], fixed: [{ line: 0, word: 0, izafat: true }] }],
+      [ScanInput, { lines: ["دل"], fixed: [{ line: 0, word: 0, izafat: false, reading: 0 }] }],
+      [ScanInput, { lines: ["دل"], fixed: [{ word: 0, izafat: false }] }],
       [ScanInput, { lines: ["دل"], ownWords: [{ word: "", weights: "=" }] }],
       [ScanInput, { lines: ["دل"], ownWords: [{ word: "دل", weights: "" }] }],
       [IslahInput, { lines: ["دل"], ownFeet: [] }],
@@ -144,7 +147,10 @@ describe("WP-ENG-12 ADR-021: the schemas reject malformed values", () => {
       expect(
         input.safeParse({
           lines: ["دل"],
-          fixed: [{ line: 0, word: 0, weights: "-=" }],
+          fixed: [
+            { line: 0, word: 0, weights: "-=" },
+            { line: 0, word: 0, izafat: false },
+          ],
           ownWords: [{ word: "دل", weights: "=" }],
           ownFeet: ["failun"],
         }).success,
