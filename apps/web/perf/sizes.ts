@@ -34,8 +34,9 @@ export interface SiteSizes {
   readonly files: number;
   /**
    * Every file a first visit to the home page can download: all but the 404
-   * page, the host's headers file, the deploy's files.json and the licence
-   * texts, which only the credits page links to and nothing caches. An upper
+   * page, the host's headers file, the deploy's files.json, the licence texts,
+   * which only the credits page links to, and the agent files (INT-07), which
+   * no page asks for. An upper
    * bound: a browser fetches a font only when the page needs it.
    */
   readonly firstVisit: number;
@@ -51,6 +52,15 @@ export const brotli = (b: Uint8Array): number =>
     },
   }).length;
 
+const NOT_VISITED: ReadonlySet<string> = new Set([
+  "404.html",
+  "_headers",
+  "files.json",
+  "licences.txt",
+  "llms.txt",
+  "llms-full.txt",
+  "metres.json",
+]);
 const FONT = /\.(woff2?|ttf|otf)$/i;
 /** Files a browser gets compressed; fonts and images are compressed already. */
 const COMPRESSIBLE = /\.(html|css|js|json|bin|svg|txt)$/i;
@@ -71,7 +81,7 @@ export function siteSizes(files: readonly BuiltFile[]): SiteSizes | string {
   if (engines.length !== 1) return `expected one engine worker script, found ${engines.length}`;
   if (lexicons.length !== 1) return `expected one lexicon artefact, found ${lexicons.length}`;
   const firstVisit = files
-    .filter((f) => !["404.html", "_headers", "files.json", "licences.txt"].includes(f.path))
+    .filter((f) => !NOT_VISITED.has(f.path))
     .reduce((n, f) => n + downloadSize(f), 0);
   return {
     engine: brotli((engines[0] as BuiltFile).bytes),

@@ -45,7 +45,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `packages/engine/test/fixtures/metre.jsonl` | `bun run --cwd tools/oracle parity:metre` (oracle) |
    | `apps/web/test/fixtures/keyboard-legacy.json` | `bun run --cwd tools/oracle parity:keyboard` (legacy `keyboard.js`, pinned and SHA-checked) |
    | `packages/data/test/fixtures/scan.jsonl` | `bun run --cwd tools/oracle parity:scan` (oracle) |
-   | `packages/engine/schema/zihaf.schema.json` | `bun run --cwd apps/worker schema` |
+   | `packages/engine/schema/` | `bun run --cwd apps/worker schema` |
    | `packages/data/test/fixtures/lookup-time.jsonl` | `bun run --cwd tools/oracle parity:lookup-time` (oracle) |
    | `data/lexicon/migration/legacy-readings.tsv` | `bun run --cwd tools/oracle parity:lexicon` (oracle) |
    | `docs/evidence/generated-corpora.md` | `bun run --cwd packages/data report:generated` |

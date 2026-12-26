@@ -18,5 +18,17 @@
 /artefacts/*.bin
   ! Content-Type
   Content-Type: application/x-protobuf
+# For agents and other tools (INT-07): new with each deploy, under one name.
+# The text has Urdu in it, so its encoding is named.
+/llms.txt
+  ! Content-Type
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300
+/llms-full.txt
+  ! Content-Type
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300
+/metres.json
+  Cache-Control: public, max-age=300
 /assets/*
   Cache-Control: public, max-age=300

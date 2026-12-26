@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import type { Plugin, Rolldown } from "vite";
 import { type Bundled, LICENCES_FILE } from "../src/pages/Credits.tsx";
 import type { Entry, Page } from "../src/render.tsx";
+import { writeAgentFiles } from "./agent-files.ts";
 import { policyFor, withPolicy } from "./csp.ts";
 import { shipArtefacts } from "./data-artefacts.ts";
 import { buildServiceWorker } from "./service-worker.ts";
@@ -180,6 +181,7 @@ export function staticPages(): Plugin {
           await rm(join(root, ".ssr"), { recursive: true });
           // The service worker is built first, so the site check sees it too.
           await buildServiceWorker(out);
+          await writeAgentFiles(out);
           await shipArtefacts(out);
         },
       },
