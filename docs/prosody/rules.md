@@ -53,7 +53,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-NRM-033 | Remove honorific signs | proposed | Unicode appendix; legacy removes some, `HelperClasses.cs:546` | – |
 | R-NRM-034 | Skip honorific ligature tokens | legacy-only | `HelperClasses.cs:546`, `:556` | – |
 | R-NRM-040 | Diacritics become constraints at their letter | proposed | §6 "Normaliser"; legacy strips 11 marks, `HelperClasses.cs:520–538` (LD-03) | – |
-| R-NRM-041 | Drop a mark that fits no reading, with a diagnostic | proposed, not built (#110) | §6 "Normaliser" | – |
+| R-NRM-041 | Drop a mark that fits no reading, with a diagnostic | built (improved) | §6 "Normaliser" | – |
 | R-NRM-900 | Legacy line cleaning (parity profile) | legacy-only | `HelperClasses.cs:544–576` | – |
 
 ### R-TOK: tokenisation
@@ -72,7 +72,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | ID | Title | Status | Source | Question |
 |---|---|---|---|---|
 | R-LEX-001 | Source order: exception, base, derivation, compound, noon ghunna, model | legacy-only (order); new sources proposed | `Scansion.cs:1663–1837`, `:1839–3146`, `:3619–3735` | – |
-| R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | proposed, not built (#110) | §6 "Readings"; legacy ignores diacritics in lookup, `Scansion.cs:1671` | – |
+| R-LEX-010 | Diacritic constraints remove readings; unvowelled entries survive at a cost | built (improved, switch `typedMarks`) | §6 "Readings"; legacy ignores diacritics in lookup, `Scansion.cs:1671` | – |
 | R-LEX-020 | Plural and variant derivation by suffix | legacy-only (parity); costed in improved, cost proposed | `Scansion.cs:1517–1662`, `:1871–3146`, `:3165–3182` | – |
 | R-LEX-025 | Inflected forms in ـے and ـی, from the base in ـا or silent ـہ | proposed; built (improved) | Platts §39, §45, §161 [@R55] | – |
 | R-LEX-026 | Verb forms from the root of an infinitive in ـنا | proposed; built (improved) | Platts §165–166, §174–178, §183–184 [@R55] | – |
@@ -401,15 +401,15 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | proposed |
+| Status | built |
 | Profiles | improved |
 | Source | §6 "Normaliser". |
-| Statement | If no reading of the word agrees with a typed mark, the mark is ignored and the result carries a diagnostic naming it. |
+| Statement | If no reading of the word agrees with the marks typed inside it, the marks are ignored and the result carries a diagnostic naming the word. |
 | Applies | After R-LEX-010 removes every reading. |
-| Effect | The word keeps all its readings. |
-| Cost | None; the diagnostic is shown to the user. |
-| Examples | A zabar typed on the wrong letter of دل keeps the reading `=` and reports the mark. |
-| Tests | Not built (#110, after R-LEX-010); names will contain `R-NRM-041`. |
+| Effect | The word keeps all its readings, as if no mark were typed. |
+| Cost | None; the info diagnostic `lex.mark_unfit`. The site does not show it: on Ghalib's development lines and the ten other poets the marks were most often right and the lexicon short of a row (it has اِسے and not اُسے). |
+| Examples | بَنَجر: the lexicon has only بَنْجَر, so it stays `==`, with the diagnostic. Whether marks may give a weight the lexicon does not have is #203. |
+| Tests | `packages/data/test/typed-marks.test.ts`; names contain `R-NRM-041`. |
 
 #### R-NRM-900 Legacy line cleaning (parity profile)
 
@@ -531,15 +531,15 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | proposed |
+| Status | built |
 | Profiles | improved |
 | Source | §6 "Readings". Legacy ignores marks in lookup (`Scansion.cs:1671`) and uses them only in the letter-count heuristics. |
-| Statement | A reading whose vowelling disagrees with a typed mark is removed. An entry with no vowelling survives at a cost. |
-| Applies | Words with at least one typed mark (R-NRM-040). |
-| Effect | Fewer readings; if none is left, R-NRM-041. |
-| Cost | Improved: `lex.unvowelled` for a surviving entry with no vowelling. |
+| Statement | A reading whose vowelling disagrees with a typed mark is removed. An entry that does not say which vowel the letter has survives, at a cost where another reading agrees with the mark. |
+| Applies | Words of the lexicon with a zabar, zer, pesh, jazm or shadda typed on a letter before the last (R-NRM-040). A mark on the last letter is not of the word: a zer or hamza there is izafat (R-CRW-010), a zabar or pesh joins it to an article (R-CRW-040). Verb forms read beside a word's rows (R-LEX-001) are checked by the row of their infinitive: چُھٹی is of چھُٹنا, not چھَٹنا. Other derived words, compounds and guesses are read as without the mark. |
+| Effect | Fewer readings, never one more (FR-TAQ-05); if none is left, R-NRM-041. A row is judged by its letters under each weight (R-WGT-090), before rows of one weight are merged, so the result names only the word typed (عالِم, not عالَم). It disagrees where it gives the letter another vowel; where it has a jazm, or the letter closes a syllable (بَن-جَر), and a vowel is typed; where an ا follows in the syllable and the mark is not zabar; and where a shadda is typed on a letter it does not double. An aspirate and its ھ are one letter, whichever carries the mark. |
+| Cost | Improved: `lex.unvowelled` for a surviving entry silent on the mark, beside one that agrees; the floor of 1 until learned (#33). |
 | Examples | مِلک with zer keeps the reading of *milk* (property) and removes *mulk* (country) and *malik* (king). |
-| Tests | The rule and `lex.unvowelled` are not built (#110); names will contain `R-LEX-010`. |
+| Tests | `packages/data/test/typed-marks.test.ts`, and the check with wrong marks in `packages/data/test/metamorphic.test.ts`; names contain `R-LEX-010`. |
 
 #### R-LEX-020 Plural and variant derivation by suffix
 
@@ -751,7 +751,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 | Effect | One more closed syllable. |
 | Cost | Parity: 0. Improved: `licence.tashdid_dropped` for the undoubled reading. |
 | Examples | محبّت with shadda: مح-بت. |
-| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved, two parts. (1) A known word with typed shadda keeps its lexicon reading (doubled) and should also get the undoubled reading at `licence.tashdid_dropped`, not built (#110). The improved lookup ignores typed marks, so the undoubled reading is not made (#110). The artefact has kept syllables since format 3 (R-WGT-090), which show where a letter is doubled. (2) Built (WP-ENG-10): in a guessed word the model reads the letter twice, the first copy ending a long syllable, and the readings without the doubling are added at `licence.tashdid_dropped`; `packages/data/test/g2p.test.ts`. |
+| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved, two parts. (1) A known word with typed shadda keeps its lexicon reading (doubled) and should also get the undoubled reading at `licence.tashdid_dropped`, not built (#110): a typed shadda removes a row that does not double the letter (R-LEX-010). The artefact has kept syllables since format 3 (R-WGT-090), which show where a letter is doubled. (2) Built (WP-ENG-10): in a guessed word the model reads the letter twice, the first copy ending a long syllable, and the readings without the doubling are added at `licence.tashdid_dropped`; `packages/data/test/g2p.test.ts`. |
 
 #### R-WGT-080 Glides and silent و
 
@@ -1111,7 +1111,7 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 | Profiles | improved |
 | Source | ADR-008; §6 "Stage 6". |
 | Statement | Each licence and metre form costs the log-odds, in bits, of not taking it where it could be taken, learned from verse and rounded, between a floor of 1 and a ceiling of 8. |
-| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. A word that can be cut in two has readings of two sources, `lex.compound` and `lex.model` (R-LEX-030); a guess made 1 or 2 dearer than the split was measured and was no better, so the two stay equal. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`, `lex.heh_aspirate`; R-NRM-013, R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) `licence.final_short_open` (R-MTR-002) and `licence.izafat_implied` (R-CRW-012) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
+| Applies | `licence.izafat_long`, `licence.ataf_long`, `licence.alif_wasl`, `licence.final_short`, `licence.caesura_short`, `licence.hindi_split`. The lookup costs (`lex.derived`, `lex.compound`, `lex.noon_variant`, `lex.model`, `licence.tashdid_dropped`) stay at the floor: these sources are read only for a word with no lexicon row, and then every reading of the word pays the source's cost once, so it cannot change which path wins. A word that can be cut in two has readings of two sources, `lex.compound` and `lex.model` (R-LEX-030); a guess made 1 or 2 dearer than the split was measured and was no better, so the two stay equal. The reading-rule costs (`lex.alif_final`, `wgt.flex_unlisted`, `wgt.short_listed_long`, `wgt.long_listed_short`, `wgt.loan_final_short`, `lex.spelt_full`, `lex.heh_aspirate`, `lex.unvowelled`; R-NRM-013, R-LEX-010, R-LEX-040, R-LEX-050, R-LEX-060, R-WGT-020) `licence.final_short_open` (R-MTR-002) and `licence.izafat_implied` (R-CRW-012) also stay at the floor for now: they could be learned from which path wins, but the learner counts only the other licences and metre forms (#33). |
 | Effect | Ranking only; no path is removed. |
 | Cost | The learned values, in `packages/engine/src/api/learned-costs.ts`; counts in `docs/evidence/cost-learning.md`. A2: no source ranks all the licences. Hasrat Mohani calls some of them faults, but in verse where poets did use them, so his grades do not change a cost; noting them is not built (#205). |
 | Examples | Final short (R-MTR-002) taken on 956 of 5,977 chances: log2(5,022 / 957) = 2.4, cost 2. Caesura short (R-MTR-003) on 8 of 369: cost 5. |

@@ -89,6 +89,11 @@ export interface EngineConfig {
    */
   readonly hehAspirate: boolean;
   /**
+   * Improved profile: marks typed inside a word remove the lexicon's readings
+   * they contradict (R-LEX-010, `lex.unvowelled`; R-NRM-041).
+   */
+  readonly typedMarks: boolean;
+  /**
    * Improved profile: a word may be in izafat though no mark is typed
    * (R-CRW-012, `licence.izafat_implied`).
    */
@@ -115,6 +120,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
   finalCluster: true,
   spellingVariants: true,
   hehAspirate: true,
+  typedMarks: true,
   impliedIzafat: true,
   costs: DEFAULT_COSTS,
 };
@@ -171,6 +177,7 @@ export function resolveConfig(
     "finalCluster",
     "spellingVariants",
     "hehAspirate",
+    "typedMarks",
     "impliedIzafat",
   ] as const)
     if (typeof c[k] !== "boolean") throw new RangeError(`config: ${k} must be true or false`);
@@ -241,6 +248,7 @@ export function configHash(c: EngineConfig): string {
       c.finalCluster,
       c.spellingVariants,
       c.hehAspirate,
+      c.typedMarks,
       c.impliedIzafat,
       canonicalCosts(c.costs),
       // Only where given, so every other configuration keeps its hash.

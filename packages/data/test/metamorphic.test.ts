@@ -12,7 +12,9 @@ import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.
 import { readMetreLabels, readTable } from "../src/corpus/index.ts";
 import { generate, vocabulary } from "../src/generated/run.ts";
 import {
+  atOdds,
   checkMetamorphic,
+  checkWrongMarks,
   diacriticVariant,
   failureLines,
   verdictOf,
@@ -189,4 +191,25 @@ describe("through the engine (both profiles)", () => {
       expect(m.diacritic).toBeGreaterThan(1400);
     }
   }, 60_000);
+
+  test("R-LEX-010: the marks of another reading remove the one the engine chose, or make it dearer", () => {
+    const m = checkWrongMarks(engine, development);
+    expect(m.failures).toEqual([]);
+    expect(m.removed).toBeGreaterThan(50);
+    expect(m.removed).toBeGreaterThan(m.dearer);
+  }, 60_000);
+
+  test("the wrong-marks check can fail: with the rule off every word fails it", () => {
+    const off = createEngine({ lexicon: LEXICON, catalogue }, { typedMarks: false });
+    const m = checkWrongMarks(off, development);
+    expect(m.words).toBeGreaterThan(50);
+    expect(m.failures.length).toBe(m.words);
+  });
+
+  test("marks are at odds only where both give a letter a vowel, and not on the last", () => {
+    expect(atOdds("عِلْم", "عَلَم")).toBe(true);
+    expect(atOdds("عِلم", "عِلْم")).toBe(false);
+    expect(atOdds("علم", "عِلم")).toBe(false);
+    expect(atOdds("دِلِ", "دِلَ")).toBe(false);
+  });
 });

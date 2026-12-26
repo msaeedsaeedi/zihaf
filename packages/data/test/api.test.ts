@@ -415,6 +415,7 @@ describe("WP-ENG-12: configuration", () => {
       finalCluster: true,
       spellingVariants: true,
       hehAspirate: true,
+      typedMarks: true,
       impliedIzafat: true,
       costs: CROSS_POET_COSTS,
     });

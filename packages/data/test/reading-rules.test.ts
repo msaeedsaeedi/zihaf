@@ -34,6 +34,7 @@ const OFF: LookupSwitches = {
   finalCluster: false,
   spelling: false,
   hehAspirate: false,
+  typedMarks: false,
 };
 const LISTS: LookupSwitches = { ...OFF, lists: true };
 const LOAN: LookupSwitches = { ...OFF, loanShort: true };
@@ -302,6 +303,7 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
       "finalCluster",
       "spellingVariants",
       "hehAspirate",
+      "typedMarks",
     ] as const)
       expect(() => resolveConfig(DEFAULT_CONFIG, { [k]: 1 as unknown as boolean })).toThrow(
         `${k} must be true or false`,
@@ -317,6 +319,7 @@ describe("WP-ENG-16: the switches and costs are engine configuration", () => {
       loanFinalShort: 1,
       speltFull: 1,
       hehAspirate: 1,
+      unvowelled: 1,
     });
     expect(FLOOR_COSTS.metre.finalShortOpen).toBe(1);
     const { alifFinal: _, ...missing } = FLOOR_COSTS.lookup;

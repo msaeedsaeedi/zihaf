@@ -29,6 +29,7 @@ import {
 } from "../src/generated/islah.ts";
 import {
   checkMetamorphic,
+  checkWrongMarks,
   failureLines,
   metamorphicReport,
   type MetamorphicSource,
@@ -99,6 +100,8 @@ const metamorphic = runs.map((g) =>
     g.profile,
   ),
 );
+
+const wrong = checkWrongMarks(engine, development);
 
 if (v.out !== undefined) {
   const jsonl = (xs: readonly object[]): string =>
@@ -191,7 +194,7 @@ const report = generatedReport(runs, { seed: v.seed, perForm, commit }, [
   ...close,
   ...splits,
   ...izafat,
-  ...metamorphicReport(metamorphic),
+  ...metamorphicReport(metamorphic, wrong),
 ]);
 if (v.report) await Bun.write(join(ROOT, "docs", "evidence", "generated-corpora.md"), report);
 for (const g of runs)

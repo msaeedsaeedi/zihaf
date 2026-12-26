@@ -113,6 +113,7 @@ if (process.argv.includes("--report")) {
     finalCluster: false,
     spelling: false,
     hehAspirate: false,
+    typedMarks: false,
   };
   const reaches = (w: TrainingWord): boolean =>
     lookupImproved(lex, { key: w.key, joins: [] }, switches).readings.length === 0;

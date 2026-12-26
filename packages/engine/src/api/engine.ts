@@ -767,6 +767,7 @@ export function createEngine(
       finalCluster: c.finalCluster,
       spelling: c.spellingVariants,
       hehAspirate: c.hehAspirate,
+      typedMarks: c.typedMarks,
     };
     // What each derived word is made from (R-CRW-012).
     const bases: Bases[] = [];
@@ -784,7 +785,7 @@ export function createEngine(
             joins: t.joins,
             hehs: t.hehs,
             followed: at < lastScanned,
-            shadda: t.marks.filter((m) => m.mark === SHADDA).map((m) => m.at),
+            marks: t.marks,
           },
           switches,
           c.costs.lookup,
@@ -853,6 +854,10 @@ export function createEngine(
           diagnostics.push(diagnostic("lex.unknown_word", { start: t.from, end: t.to }));
         else if (found.readings.some((r) => r.source === "g2p"))
           diagnostics.push(diagnostic("lex.guessed_word", { start: t.from, end: t.to }));
+        if (found.unfit)
+          diagnostics.push(
+            diagnostic("lex.mark_unfit", { start: t.from, end: t.to }, text.slice(t.from, t.to)),
+          );
       }
       words.push({
         span: { start: t.from, end: t.to },

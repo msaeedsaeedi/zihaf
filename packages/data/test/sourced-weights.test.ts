@@ -28,6 +28,7 @@ const ON: LookupSwitches = {
   finalCluster: true,
   spelling: true,
   hehAspirate: true,
+  typedMarks: true,
 };
 const look = (key: string) =>
   lookupImproved(built, { key, joins: [] }, ON, PROVISIONAL_LOOKUP_COSTS).readings;
