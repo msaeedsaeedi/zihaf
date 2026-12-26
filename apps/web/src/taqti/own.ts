@@ -67,7 +67,8 @@ export function refuseIzafat(c: Choices, text: string, word: number, on: boolean
 /**
  * The user's answer on the izafat after `word`: written, refused, or null for
  * none. `from` becomes `to`, which has the mark or not; its words are the
- * same, so what else was chosen in the misra stays.
+ * same, so what else was chosen in the misra stays. With `elsewhere`, another
+ * misra still has the text `from`, as a refrain does, and keeps its choices.
  */
 export function answerZer(
   c: Choices,
@@ -75,13 +76,13 @@ export function answerZer(
   to: string,
   word: number,
   answer: boolean | null,
+  elsewhere = false,
 ): Choices {
   const [fixes, refused] = [new Map(c.fixes), new Map(c.refused)];
   const [weights, words] = [fixes.get(from), refused.get(from)];
-  if (weights) fixes.set(to, weights);
-  if (words) refused.set(to, words);
-  // Only under the text it has now.
-  if (to !== from) for (const m of [fixes, refused]) m.delete(from);
+  if (weights) fixes.set(to, new Map([...(fixes.get(to) ?? []), ...weights]));
+  if (words) refused.set(to, new Set([...(refused.get(to) ?? []), ...words]));
+  if (to !== from && !elsewhere) for (const m of [fixes, refused]) m.delete(from);
   return refuseIzafat({ ...c, fixes, refused }, to, word, answer === false);
 }
 
