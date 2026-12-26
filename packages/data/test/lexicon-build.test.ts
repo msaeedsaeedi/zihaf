@@ -140,6 +140,26 @@ describe("R-WGT-050: the noon-ghunna variant of a ن entry", () => {
     expect(brief(k.get("کوں"))).toEqual(["e:9 = shadowed"]);
     expect(k.has("جان مں")).toBe(false);
   });
+  test("R-WGT-050: a sourced row gives its ں spelling too, beside a 2015 row or alone (#268)", () => {
+    // Platts p. 599: ramaẓān, commonly ramẓān.
+    const k = keyReadings([
+      row("m:1", "رمضان", { syllables: "رَم+ضان", language: "arabic" }),
+      row("n:1", "رمضان", { sense: 1, syllables: "رَ+مَ+ضان", language: "arabic" }),
+      row("n:2", "ممنون", { syllables: "مَم+نون", language: "arabic" }),
+    ]);
+    expect(brief(k.get("رمضاں"))).toEqual(["m:1 == shadowed", "n:1 --= shadowed"]);
+    expect(brief(k.get("ممنوں"))).toEqual(["n:2 == shadowed"]);
+    // Legacy's dictionary has neither ں key, nor the word with no 2015 row.
+    expect(legacyKeys(k)).toEqual(["رمضان"]);
+  });
+  test("R-WGT-050: a sourced row does not bring back a 2015 row that legacy cannot see", () => {
+    const k = keyReadings([
+      row("e:9", "کون", { codes: "=" }),
+      row("m:6", "کون", { syllables: "کَون" }),
+      row("n:1", "کون", { sense: 1, syllables: "کُون" }),
+    ]);
+    expect(k.get("کوں")?.map((r) => r.id)).toEqual(["e:9", "n:1"]);
+  });
 });
 
 describe("R-LEX-001: readings in legacy source order", () => {

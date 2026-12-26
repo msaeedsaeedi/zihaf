@@ -4,13 +4,19 @@
 // from the rows; each row's note names its source.
 
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
+  createEngine,
   lookupImproved,
   lookupParity,
   type LookupSwitches,
   PROVISIONAL_LOOKUP_COSTS,
 } from "@zihaf/engine";
-import { built, rows } from "./dictionaries.ts";
+import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
+import { trainG2p, trainingWords } from "../src/g2p/index.ts";
+import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
+import { built, ROOT, rows } from "./dictionaries.ts";
 
 const ON: LookupSwitches = {
   derived: true,
@@ -62,6 +68,11 @@ const REKHTA = [
   ["بندھنا", "=="],
   ["پہنچانا", "--=="],
   ["منگوانا", "=-=="],
+  ["رمضان", "--=-"],
+  ["طبعی", "=="],
+  ["دھندلا", "=="],
+  ["استادہ", "==="],
+  ["بحر", "=-"],
 ] as const;
 
 /** Every way to read a printed weight, `=x` being `==` and `=-`. */
@@ -111,6 +122,12 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["پہنچی", "=="], // handbook glossary pahuNchaa =x
       ["پہنچانا", "==="], // the same; Pritchett, Ghalib 46,4, metre G14
       ["منگوانا", "==="], // maṅgwānā
+      ["رمضان", "==-"], // Platts p. 599, vulg. ramẓān
+      ["یعنی", "=="], // yaʻnī
+      ["یعنی", "=-"], // Platts p. 1250, vulg. yaʻne; Pritchett, Ghalib 139,10 and 200,2, metre G1
+      ["بود", "=-"], // būd
+      ["بود", "-="], // Steingass p. 206, buwad
+      ["دھندلے", "=="], // of dhundlā
       ["نیستان", "-==-"], // handbook nayastaaN -==, and the short of a final ن for ں (R-WGT-050)
     ] as const)
       expect([key, look(key).some((r) => agree(r.weight, weight))]).toEqual([key, true]);
@@ -128,6 +145,9 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["جھڑکنا", "=-="], // jhiṛaknā, not jhiṛk-nā
       ["بندھنا", "=-="],
       ["بندھنا", "-=="],
+      ["دھندلا", "=-="], // vazn 22, the ن not a letter of its own
+      ["دھندلے", "=-="],
+      ["استادہ", "=-=="], // istāda, not īstāda
     ] as const)
       expect([key, look(key).filter((r) => agree(r.weight, wrong))]).toEqual([key, []]);
   });
@@ -151,6 +171,11 @@ describe("R-LEX-001: words weighed from published sources", () => {
       expect([key, look(key).some((r) => agree(r.weight, weight))]).toEqual([key, true]);
   });
 
+  test("R-WGT-050: a word in ں reads its ن word's sourced rows, a final long staying long", () => {
+    expect(look("رمضاں").map((r) => r.weight)).toEqual(["==", "--="]); // Platts p. 599
+    expect(look("ممنوں").map((r) => r.weight)).toEqual(["=="]); // from n:74 alone
+  });
+
   test("the parity profile does not see the rows", () => {
     for (const [key, legacy] of [
       ["ذہن", "="],
@@ -163,12 +188,43 @@ describe("R-LEX-001: words weighed from published sources", () => {
 
   test("every row added cites a source with a place in it", () => {
     const added = rows.filter((r) => r.id.startsWith("n:") && Number(r.id.slice(2)) >= 97);
-    // 43 rows from #240, five plurals from #242, nine rows from #246, six from #245, two from #285.
-    expect(added.length).toBe(65);
+    // 43 rows from #240, five plurals from #242, nine rows from #246, six from #245, two from #285,
+    // eight from #268.
+    expect(added.length).toBe(73);
     for (const r of added)
       expect([
         r.key,
-        /(?:handbook (?:§|glossary)|Platts p\. \d|Rekhta Dictionary, )/.test(r.note),
+        /(?:handbook (?:§|glossary)|(?:Platts|Steingass) p\. \d|Rekhta Dictionary, )/.test(r.note),
       ]).toEqual([r.key, true]);
+  });
+});
+
+describe("R-LEX-001: lines that need the sourced weights (#268)", () => {
+  const read = (f: string): string => readFileSync(join(ROOT, "data", "catalogue", f), "utf8");
+  const readings = keyReadings(rows);
+  const engine = createEngine({
+    lexicon: encodeLexicon(readings).bytes,
+    g2p: trainG2p(trainingWords(readings)).bytes,
+    catalogue: JSON.parse(
+      JSON.stringify(catalogueArtefact(readMetres(read("metres.tsv")), readFeet(read("feet.tsv")))),
+    ) as unknown,
+  });
+  // Iqbal, Jawab-e-Shikwa. No cited label: the metre is the one the engine finds
+  // for the poem's other misras. The words' weights are the sources', above.
+  test.each([
+    ["طبع آزاد پہ قید رمضاں بھاری ہے", "ramal-musamman-makhbun-mahzuf-maqtu"],
+    ["برق طبعی نہ رہی شعلہ مقالی نہ رہی", "ramal-musamman-salim-makhbun-mahzuf"],
+    ["یعنی وہ صاحب اوصاف حجازی نہ رہے", "ramal-musamman-salim-makhbun-mahzuf"],
+    ["مردم چشم زمیں یعنی وہ کالی دنیا", "ramal-musamman-makhbun-mahzuf-maqtu"],
+    ["عصر نو رات ہے دھندلا سا ستارا تو ہے", "ramal-musamman-makhbun-mahzuf-maqtu"],
+    ["خیمہ افلاک کا استادہ اسی نام سے ہے", "ramal-musamman-salim-makhbun-mahzuf"],
+    ["عاقبت سوز بود سایۂ اندیشۂ تو", "ramal-musamman-salim-makhbun-mahzuf"],
+    // Pritchett: ghazals 139 and 200 are in G1.
+    ["یعنی تجھ سے تھی اسے نا سازگاری ہائے ہائے", "ramal-musamman-mahzuf"],
+    ["یعنی اس بیمار کو نظارے سے پرہیز ہے", "ramal-musamman-mahzuf"],
+    // Bahr-ul-Fasahat p. 278, the printed split (bf:35a).
+    ["عید رمضاں ہے واہ کیا روز سعید", "rubai-hazaj-musamman-akhrab-maqbuz-makfuf-majbub"],
+  ])("%s fits %s", (line, metre) => {
+    expect(engine.scanLine(line).matches.map((m) => m.metreId)).toContain(metre);
   });
 });

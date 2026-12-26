@@ -251,23 +251,21 @@ export function legacyKeys(readings: ReadonlyMap<string, readonly BuiltReading[]
 /**
  * R-WGT-050, improved profile: ں never counts, so a word spelt with final ں
  * that is not in the lexicon reads as its ن entry without the final short
- * (خون =- gives خوں =). Only the readings legacy would see for the ن key
- * are carried. All are shadowed: legacy reaches a ں word only through its
- * lookup-time suffix derivation (R-LEX-020, Scansion.cs:1884–1920), for words
- * of more than three letters, and marks it modified, which can turn a final
- * long flexible (زمیں: oracle -x, here -=). That path stays with R-LEX-020.
- * Where a legacy reading is superseded (ADR-049), the key's n: rows are
- * carried too, so the improved profile keeps a variant.
+ * (خون =- gives خوں =). The readings legacy would see for the ن key are
+ * carried, and the sourced rows (n:) with them (رمضاں --= beside ==, #268).
+ * All are shadowed: legacy reaches a ں word only through its lookup-time
+ * suffix derivation (R-LEX-020, Scansion.cs:1884–1920), for words of more
+ * than three letters, and marks it modified, which can turn a final long
+ * flexible (زمیں: oracle -x, here -=). That path stays with R-LEX-020.
  */
 function noonGhunna(
   key: string,
   readings: readonly BuiltReading[],
 ): { key: string; readings: BuiltReading[] } | undefined {
   if (!key.endsWith("ن") || key.includes(" ")) return undefined;
-  const legacy = readings.filter((r) => !r.shadowed && r.source !== "alif-final");
-  const from = legacy.some((r) => r.parityOnly)
-    ? [...legacy, ...readings.filter((r) => r.id.startsWith("n:"))]
-    : legacy;
+  const from = readings.filter(
+    (r) => (!r.shadowed || r.id.startsWith("n:")) && r.source !== "alif-final",
+  );
   if (from.length === 0) return undefined;
   return {
     key: `${key.slice(0, -1)}ں`,

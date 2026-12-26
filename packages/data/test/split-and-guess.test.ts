@@ -141,9 +141,9 @@ describe("R-RNK-040: a line with a word cut in two", () => {
     expect([word?.source, word?.cost]).toEqual(["compound", 6]);
     expect(r.words[1]?.confidence).toBe("model");
     expect(r.level).toBe("fits");
-    // Ghalib 35:94 fits only with an unlikely guess of بحر, no dearer than that split.
-    const g = engine.scanLine("شورِ جولاں تھا کنارِ بحر پر کس کا کہ آج");
-    const guess = g.words[4]?.readings[g.matches[0]?.path?.[4] ?? -1];
+    // Ghalib 40:240 fits only with an unlikely guess of جانکاہئ, no dearer than that split.
+    const g = engine.scanLine("کہیں حقیقتِ جانکاہئِ مرض لکھیے");
+    const guess = g.words[2]?.readings[g.matches[0]?.path?.[2] ?? -1];
     expect(guess?.source).toBe("g2p");
     expect(guess?.cost).toBeLessThanOrEqual(6);
     expect(g.level).toBe("notSure");

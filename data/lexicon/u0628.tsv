@@ -1696,6 +1696,7 @@ m:7434	بحث قانونی	0	بَحَثِ قانُونی	بَح+ثے+قا+نُو
 m:7435	بحث مباحثہ	0	بَحْث مُباحَثَہ	بَحْث+مُبا+حَثَہ	arabic	base				0		
 m:7436	بحثنا	0	بَحْثْنا	بَحْث+نا	arabic	base				0		
 p:1455	بحثوں	0	بَحْثوں	بَح+ثوں		plural	m:7432			0		
+n:168	بحر	0		بَحْر	arabic	base				0		Platts p. 137, baḥr, sea, metre; Rekhta Dictionary, bahr, vazn 21
 m:7438	بحر آشام	0	بَحْر آشام	بَحْر+آ+شام	unknown	base				0		
 m:7439	بحر آہن	0	بَحْرِ آہَن	بَح+رے+آ+ہَن	arabic	base				0		
 m:7440	بحر ابیض	0	بَحْرِ اَبْیَض	بَح+رے+اَب+یَض	arabic	base				0		
@@ -3953,6 +3954,7 @@ m:9388	بوجھنا	0	بُوجھْنا	بُوجھ+نا	sanskrit	base				0
 p:1678	بوجھوں	0	بوجھوں	بو+جھوں		plural	m:9386			0		
 m:9389	بوجہ	0	بَوَجْہ	بَوَجْہ	unknown	base				0		
 m:9390	بود	0	بُود	بُود	persian	base				0		
+n:167	بود	1		بُ+وَد	persian	base				0		Steingass p. 206, buwad, may be (Persian verb)
 m:9391	بودا	0	بودا	بو+دا	hindi	base				0		
 m:9392	بودا پن	0	بودا پَن	بو+دا+پَن	hindi	base				0		
 m:9393	بودلا	0	بودْلا	بود+لا	hindi	base				0		
