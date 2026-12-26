@@ -182,6 +182,28 @@ describe("FR-TAQ-06: what the user answered is kept", () => {
     expect(answerZer(NO_CHOICES, THREE, to, 0, true)).toEqual(NO_CHOICES);
   });
 
+  test("the same misra elsewhere in the poem keeps its weights and refusals", () => {
+    const c = refuseIzafat(chooseWeight(NO_CHOICES, THREE, 6, "میرا", "=="), THREE, 4, true);
+    const to = "حبابِ موجہ رفتار ہے نقش قدم میرا";
+    const next = answerZer(c, THREE, to, 0, true, true);
+    for (const text of [THREE, to])
+      expect([next.fixes.get(text), next.refused.get(text)]).toEqual([
+        new Map([[6, "=="]]),
+        new Set([4]),
+      ]);
+    // Back to the text the other has: what each had is there, and the answer.
+    const other = chooseWeight(next, THREE, 3, "ہے", "-");
+    const back = answerZer(other, to, THREE, 0, false);
+    expect([back.fixes.get(THREE), back.refused.get(THREE), back.fixes.has(to)]).toEqual([
+      new Map([
+        [6, "=="],
+        [3, "-"],
+      ]),
+      new Set([4, 0]),
+      false,
+    ]);
+  });
+
   test("it is stored with the misra, and dropped when the misra is gone or it is damaged", () => {
     const c = refuseIzafat(refuseIzafat(NO_CHOICES, A, 0, true), THREE, 1, true);
     const kept = JSON.parse(JSON.stringify(stored(c, [A]))) as unknown;

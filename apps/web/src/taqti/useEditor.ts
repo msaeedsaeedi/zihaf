@@ -484,7 +484,9 @@ export function useEditor(phoneticOn: boolean) {
       const lines = verse.lines.map((l, i) =>
         verse.ids[i] === id ? l.replace(from, () => to) : l,
       );
-      become({ ...verse, ...answerZer(verse, from, to, zer.word, answer), lines }, null);
+      const elsewhere = lines.some((l) => l.trim() === from);
+      const choices = answerZer(verse, from, to, zer.word, answer, elsewhere);
+      become({ ...verse, ...choices, lines }, null);
     },
     accept(text: string) {
       const accepted = new Set(verse.accepted);
