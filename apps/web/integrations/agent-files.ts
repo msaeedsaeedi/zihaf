@@ -3,6 +3,7 @@
 // /llms.txt, /llms-full.txt and /metres.json. Written by every build from the
 // metre catalogue the site ships, never by hand. No page links to them and the
 // service worker does not keep them.
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,7 +45,10 @@ export async function shippedCatalogue(
   if (problems.length > 0) throw new Error(`agent files:\n  ${problems.join("\n  ")}`);
   const entry = (await readManifest(dist)).catalogue;
   if (!entry) throw new Error("agent files: version.json names no catalogue");
-  const shipped: unknown = JSON.parse(await readFile(join(dist, entry.file), "utf8"));
+  const text = await readFile(join(dist, entry.file), "utf8");
+  if (createHash("sha256").update(text).digest("hex") !== entry.sha256)
+    throw new Error(`agent files: ${entry.file} is not the file version.json names by its hash`);
+  const shipped: unknown = JSON.parse(text);
   const made = catalogueArtefact(metres, feet);
   if (!isDeepStrictEqual(shipped, JSON.parse(JSON.stringify(made))))
     throw new Error(`agent files: ${entry.file} was not built from ${dir}; build the data again`);
@@ -179,17 +183,19 @@ There are ${current.length} metres.
 ${groups.join("\n")}`;
 }
 
-/** Writes the three files into a built site; throws if metres.json breaks its schema. */
+/**
+ * Writes the three files into a built site; throws, writing none, if
+ * metres.json breaks its schema.
+ */
 export async function writeAgentFiles(
   out: string,
   commit: string | null = process.env.GITHUB_SHA ?? null,
+  schemaFile: string = fileURLToPath(new URL(`../../../${SCHEMA}`, import.meta.url)),
 ): Promise<void> {
   const catalogue = await shippedCatalogue();
   const named = commit !== null && /^[0-9a-f]{40}$/.test(commit) ? commit : null;
   const json = `${JSON.stringify(metresJson(catalogue, named), null, 2)}\n`;
-  const schema: unknown = JSON.parse(
-    await readFile(fileURLToPath(new URL(`../../../${SCHEMA}`, import.meta.url)), "utf8"),
-  );
+  const schema: unknown = JSON.parse(await readFile(schemaFile, "utf8"));
   const problems = metresProblems(JSON.parse(json), schema);
   if (problems.length > 0)
     throw new Error(`metres.json breaks its schema:\n  ${problems.join("\n  ")}`);

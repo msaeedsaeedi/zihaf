@@ -121,6 +121,37 @@ describe("FR-AGT-01: /metres.json", () => {
       expect(metresProblems(bad, schema).length).toBeGreaterThan(0);
   });
 
+  test("a build whose file breaks the schema fails and writes nothing", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "zihaf-agents-"));
+    try {
+      const strict = join(dir, "strict.schema.json");
+      await writeFile(
+        strict,
+        JSON.stringify({ type: "object", properties: { contract: { const: 2 } } }),
+      );
+      const failed = await writeAgentFiles(dir, null, strict).catch((e: unknown) => String(e));
+      expect(failed).toContain("breaks its schema");
+      expect(await readdir(dir)).toEqual(["strict.schema.json"]);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test("a build whose manifest gives the artefact another hash fails", async () => {
+    const dist = await mkdtemp(join(tmpdir(), "zihaf-dist-"));
+    try {
+      const entry = (await readManifest()).catalogue;
+      if (!entry) throw new Error("no catalogue");
+      await cp(join(DIST, entry.file), join(dist, entry.file));
+      const manifest = { catalogue: { ...entry, sha256: "a".repeat(64) } };
+      await writeFile(join(dist, "version.json"), JSON.stringify(manifest));
+      const failed = await shippedCatalogue(dist).catch((e: unknown) => String(e));
+      expect(failed).toContain("by its hash");
+    } finally {
+      await rm(dist, { recursive: true });
+    }
+  });
+
   test("a build whose artefact is of other rows fails", async () => {
     const dir = await mkdtemp(join(tmpdir(), "zihaf-cat-"));
     try {

@@ -103,7 +103,7 @@ Tool descriptions state that verdicts come from a deterministic engine and that 
 
 | Field of `/metres.json` | Content |
 |------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `schema` | Link to the JSON Schema at the commit the site was built from: `packages/engine/schema/metres.schema.json`, generated from `apps/worker/src/metres-file.ts`. The build checks the file against it. |
+| `schema` | Link to the JSON Schema at the commit the site was built from (a build outside CI, which knows no commit, links to `main`): `packages/engine/schema/metres.schema.json`, generated from `apps/worker/src/metres-file.ts`. The build checks the file against it. |
 | `contract` | A whole number, 1 now. It goes up when a field is removed or changes meaning; a new optional field keeps it. |
 | `catalogue` | `sha256` and `format` of the catalogue artefact, as in `/version.json`: when the hash changes, the content did |
 | `licence`, `source` | GPL-2.0-only; the catalogue in the repository |
