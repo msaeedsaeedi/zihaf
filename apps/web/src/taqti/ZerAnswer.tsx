@@ -9,25 +9,35 @@ import type { Zer } from "./view.ts";
 /** An answer on one izafat: null takes it back. */
 export type OnAnswer = (zer: Zer, answer: boolean | null) => void;
 
-export function Zers({ zers, onAnswer }: { readonly zers: readonly Zer[]; onAnswer: OnAnswer }) {
+interface TwoProps {
+  readonly value: boolean | null;
+  readonly onPress: (is: boolean) => void;
+}
+export function TwoWays({ value, onPress }: TwoProps) {
   const { t } = useTexts();
+  return (
+    <span className="two">
+      {([true, false] as const).map((is) => (
+        <button
+          key={String(is)}
+          type="button"
+          aria-pressed={value === is}
+          onClick={() => onPress(is)}
+        >
+          {t(is ? "zer.is" : "zer.not")}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export function Zers({ zers, onAnswer }: { readonly zers: readonly Zer[]; onAnswer: OnAnswer }) {
   return zers.map((z) => (
     <div className="zer-row" key={z.word} role="group" aria-label={z.words}>
       <bdi lang="ur" className="w">
         {z.words}
       </bdi>
-      <span className="two">
-        {([true, false] as const).map((is) => (
-          <button
-            key={String(is)}
-            type="button"
-            aria-pressed={z.answer === is}
-            onClick={() => onAnswer(z, z.answer === is ? null : is)}
-          >
-            {t(is ? "zer.is" : "zer.not")}
-          </button>
-        ))}
-      </span>
+      <TwoWays value={z.answer} onPress={(is) => onAnswer(z, z.answer === is ? null : is)} />
     </div>
   ));
 }

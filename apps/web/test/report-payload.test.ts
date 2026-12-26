@@ -43,7 +43,11 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
     for (const r of results)
       for (const kind of REPORT_KINDS)
         for (const consent of [false, true]) {
-          const body = buildReport(r, choice({ kind, consent, word: 0, note: "یہ غلط ہے" }), TOKEN);
+          const body = buildReport(
+            r,
+            choice({ kind, consent, word: r.words[0]?.surface ?? null, note: "یہ غلط ہے" }),
+            TOKEN,
+          );
           const parsed = ReportInput.safeParse(body);
           expect({ kind, consent, issues: parsed.error?.issues ?? [] }).toEqual({
             kind,
@@ -76,7 +80,7 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
     expect(expectedWeights(givenWeights(open, word))).toBe("=x-");
     expect(givenWeights(free, word)).toBe("");
     expect(givenWeights(own, null)).toBe("");
-    const body = buildReport(own, choice({ kind: "word", word, expected: "==" }), TOKEN);
+    const body = buildReport(own, choice({ kind: "word", word: "تجھے", expected: "==" }), TOKEN);
     expect(body.output.words).toEqual(free.words.map((w) => w.readings.map((r) => r.weights)));
     // Every match rests on the user's weight.
     expect(own.matches.length).toBeGreaterThan(0);
@@ -91,7 +95,7 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
     for (const r of results) {
       const body = buildReport(
         r,
-        choice({ kind: "word", word: 1, note: "a note", consent: false }),
+        choice({ kind: "word", word: r.words[1]?.surface ?? "دل", note: "a note", consent: false }),
         TOKEN,
       );
       const sent = JSON.stringify(body);
@@ -109,14 +113,14 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
     const r = results.at(-1) as LineResult;
     const body = buildReport(
       r,
-      choice({ kind: "word", word: 3, consent: true, note: "  قرأت  " }),
+      choice({ kind: "word", word: "ہماری", consent: true, note: "  قرأت  " }),
       TOKEN,
     );
     expect(body.text).toBe("یہ نہ تھی ہماری قسمت کہ وصالِ یار ہوتا");
     expect(body.word).toBe("ہماری");
     expect(body.note).toBe("قرأت");
     // The word goes only with a word report; an empty note is left out.
-    const line = buildReport(r, choice({ kind: "line", word: 2, consent: true }), TOKEN);
+    const line = buildReport(r, choice({ kind: "line", word: "تھی", consent: true }), TOKEN);
     expect("word" in line).toBe(false);
     expect("note" in line).toBe(false);
   });
@@ -153,10 +157,16 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
     );
     const body = buildReport(
       longest,
-      choice({ kind: "word", word: 0, consent: true, note: "ی".repeat(MAX_NOTE + 50) }),
+      choice({
+        kind: "word",
+        word: "ی".repeat(150),
+        consent: true,
+        note: "ی".repeat(MAX_NOTE + 50),
+      }),
       TOKEN,
     );
-    expect(body.note?.length).toBe(MAX_NOTE);
+    expect([body.note?.length, body.word?.length]).toEqual([MAX_NOTE, 100]);
+    expect(ReportInput.safeParse(body).success).toBe(true);
     expect(reportBytes(body)).toBeLessThanOrEqual(MAX_BODY);
     expect(reportBytes(body)).toBe(new TextEncoder().encode(JSON.stringify(body)).byteLength);
   });

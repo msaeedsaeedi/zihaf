@@ -63,8 +63,8 @@ export const PRIVACY: readonly Section[] = [
       ],
       [
         {
-          ur: "صرف ”مصرع اور نوٹ بھی بھیجیں“ کھولنے پر: مصرع، چنا ہوا لفظ اور آپ کا نوٹ۔",
-          en: "Only if you turn on “Send the misra and a note too”: the misra, the chosen word and your note.",
+          ur: "صرف ”مصرع اور نوٹ بھی بھیجیں“ کھولنے پر: مصرع، چنے ہوئے لفظ اور آپ کا نوٹ۔",
+          en: "Only if you turn on “Send the misra and a note too”: the misra, the words you chose and your note.",
         },
       ],
       [
