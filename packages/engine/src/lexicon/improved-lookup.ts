@@ -364,10 +364,12 @@ const AFTER_CONSONANT: readonly VerbEnding[] = [
   { end: "", adds: [""] },
 ];
 
-/** After ا or و, with ی, و or a hamza between (Platts §165, §178, §184). */
+/**
+ * After ا or و, with ی, و or a hamza between (Platts §165, §178, §184). A
+ * polite ending may drop its i: فرمائیے farmā'iye, farmāye (§178, Rem. b).
+ */
 const AFTER_VOWEL: readonly VerbEnding[] = [
-  ...endings(["-x"], "یئے ئیے یئو ئیو یو"),
-  ...endings(["-x", "x"], "یے"),
+  ...endings(["-x", "x"], "یئے ئیے یئو ئیو یو یے"),
   ...PARTICIPLE,
   ...endings(["x"], "ئیں ویں ؤں ئے ئی وے یا ؤ ے"),
   { end: "", adds: [""] },
