@@ -11,19 +11,22 @@ import {
   User,
   WarningCircle,
 } from "@phosphor-icons/react";
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { Btn, byKeyboard, Digits } from "../ui/controls.tsx";
 import { breakText } from "./faults.ts";
-import { type Catalogue, type Note, otherBahrs, type View, type Zer } from "./view.ts";
+import { type OnAnswer, Zers } from "./ZerAnswer.tsx";
+import { type Catalogue, type Note, otherBahrs, type View } from "./view.ts";
 
 /** `zer`: it fits, but only with an izafat that nobody typed (R-CRW-012). */
 export type Kind = View["level"] | "ok" | "zer";
 export const kindOf = (view: View | undefined, ok: boolean): Kind => {
   if (view === undefined) return "pending";
   if (ok) return "ok";
-  return view.level === "fits" && view.zers.some((z) => z.text !== null) ? "zer" : view.level;
+  return view.level === "fits" && view.zers.some((z) => z.supplied && z.answer === null)
+    ? "zer"
+    : view.level;
 };
 
 const SIGN: Readonly<Record<Exclude<Kind, "pending">, readonly [MessageKey, ReactNode]>> = {
@@ -47,7 +50,6 @@ const NOTE: Readonly<Record<Note["kind"], MessageKey>> = {
   zer: "note.zer",
   short: "note.short",
   close: "note.close",
-  ties: "note.ties",
 };
 
 /** The verdict in words. */
@@ -144,48 +146,13 @@ export function BahrName(p: BahrProps) {
   );
 }
 
-interface ZersProps {
-  readonly zers: readonly Zer[];
-  readonly onYes: (to: string) => void;
-  readonly onNo: (word: number) => void;
-  readonly onBack: (word: number) => void;
-}
-/** A yes and a no for each izafat the misra rests on, and what the user refused. */
-export function Zers(p: ZersProps) {
-  const { t } = useTexts();
-  // The button pressed goes away, so the pop-up has the focus and stays open for the next.
-  const answer = (act: () => void) => (e: MouseEvent<HTMLElement>) => {
-    e.currentTarget.closest<HTMLElement>(".about")?.focus();
-    act();
-  };
-  return p.zers.map(({ word, words, text }) => (
-    <div className="zer-ask" key={word} role="group" aria-label={words}>
-      <bdi lang="ur" className="w">
-        {words}
-      </bdi>
-      {text === null ? (
-        <>
-          <span className="hint">{t("zer.refused")}</span>
-          <Btn label={t("zer.back")} onClick={answer(() => p.onBack(word))} />
-        </>
-      ) : (
-        <>
-          <Btn label={t("zer.yes")} onClick={answer(() => p.onYes(text))} />
-          <Btn label={t("zer.no")} onClick={answer(() => p.onNo(word))} />
-        </>
-      )}
-    </div>
-  ));
-}
-
 interface StatusProps extends BahrProps {
   readonly id: number;
   readonly ok: boolean;
   readonly inFree: boolean;
   readonly onReport: () => void;
   readonly onText: (text: string) => void;
-  readonly onZer: (to: string) => void;
-  readonly onRefuse: (word: number, on: boolean) => void;
+  readonly onZer: OnAnswer;
   readonly onAccept: () => void;
   readonly onDelete: () => void;
 }
@@ -205,16 +172,13 @@ export function Status(p: StatusProps) {
       report={p.id}
       icon={<Sign kind={kind} />}
     >
-      <p className={`said ${kind}`}>{text}</p>
-      {kind === "broken" && view.breaks.length > 0 && <p className="hint">{t("note.cause")}</p>}
-      {!ok && (
-        <Zers
-          zers={view.zers}
-          onYes={p.onZer}
-          onNo={(word) => p.onRefuse(word, true)}
-          onBack={(word) => p.onRefuse(word, false)}
-        />
-      )}
+      {/* One line: what is wrong with a word is on the word. */}
+      <p className={`said ${kind}`}>
+        {kind === "broken" && view.breaks.length > 0
+          ? `${view.hedged ? `${t("verdict.perhaps")} ` : ""}${t("verdict.broken")}`
+          : text}
+      </p>
+      {!ok && <Zers zers={view.zers} onAnswer={p.onZer} />}
       {!ok &&
         view.notes.map((n) => {
           const { text: put } = n;
@@ -234,16 +198,16 @@ export function Status(p: StatusProps) {
         })}
       {bare && <Bahrs view={view} cat={p.cat} onPin={p.onPin} />}
       <footer>
+        <Popover.Close
+          render={<Btn label={t("do.report")} className="report-btn" />}
+          onClick={p.onReport}
+        />
         {(off || ok) && (
           <Popover.Close
             render={<Btn label={t(ok ? "do.unaccept" : "do.accept")} className="accept" />}
             onClick={p.onAccept}
           />
         )}
-        <Popover.Close
-          render={<Btn label={t("do.report")} className="report-btn" />}
-          onClick={p.onReport}
-        />
         <Popover.Close
           render={<Btn kind="bad" label={t("misra.delete")} className="delete" />}
           onClick={p.onDelete}

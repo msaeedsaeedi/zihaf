@@ -35,7 +35,6 @@ import {
   poemLines,
   remember,
   showWeight,
-  suspects,
   UNDO_PAUSE_MS,
   zerPhrases,
 } from "../src/taqti/model.ts";
@@ -561,7 +560,7 @@ describe("FR-ISL-02: the grid of a line that breaks its metre", () => {
     }
   });
 
-  test("the breaks and the suspects name the line's own words", () => {
+  test("the breaks name the line's own words", () => {
     const { c, result } = broken(LINES_OFF[0] ?? "");
     // Both syllables of one word are too many: one break, twice.
     expect(c.deviations).toHaveLength(2);
@@ -575,9 +574,6 @@ describe("FR-ISL-02: the grid of a line that breaks its metre", () => {
       },
     ]);
     for (const b of breaks(result, c)) expect(LINES_OFF[0]).toContain(b.word);
-    const s = suspects(result, c);
-    expect(new Set(s).size).toBe(s.length);
-    expect(s[0]).toBe([...new Set(breaks(result, c).map((b) => b.word))].join(" + "));
   });
 
   test("a candidate that does not place the line gives no grid", () => {

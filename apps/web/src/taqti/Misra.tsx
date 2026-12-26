@@ -93,6 +93,7 @@ export const Misra = memo(function Misra({ away, ...p }: Props) {
   );
 });
 
+const NO_ZERS: View["zers"] = [];
 /** A text without its marks; ۂ is ہ with one. */
 const letters = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "");
 
@@ -217,8 +218,15 @@ const Under = memo(function Under(p: UnderProps) {
       onReport={() => acts.current.open(id, "report")}
       onPin={(metre) => acts.current.editor.setPin(metre)}
       onText={(to) => acts.current.editor.write(id, to, to.length)}
-      onZer={(to) => acts.current.editor.putZer(id, about.text, to)}
-      onRefuse={(word, on) => acts.current.editor.refuse(id, about.text, word, on)}
+      onZer={(z, answer) =>
+        acts.current.editor.answerZer(
+          id,
+          about.text,
+          answer === true ? z.yes : z.bare,
+          z.word,
+          answer,
+        )
+      }
       onAccept={() => acts.current.editor.accept(about.text)}
       onDelete={() => acts.current.remove(id)}
     />
@@ -236,7 +244,7 @@ const Under = memo(function Under(p: UnderProps) {
           ok={ok || !current}
           open={p.open}
           chosen={current?.chosen}
-          zers={ok ? undefined : current?.zers}
+          zers={current?.zers ?? NO_ZERS}
           said={current && !ok ? wordTexts(current, t, lang) : NOTHING}
           doubts={current?.doubts}
           bahr={

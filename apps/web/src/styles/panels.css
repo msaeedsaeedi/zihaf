@@ -33,30 +33,60 @@
 }
 .about footer {
   display: flex;
-  flex-wrap: wrap;
   margin-block-start: 4px;
   margin-inline: -12px;
+}
+.about footer .btn {
+  padding-inline: 10px;
+}
+/* The last in its place, whether *this misra is right* is there or not. */
+.about footer .delete {
+  margin-inline-start: auto;
+}
+.about > .zer-row:first-of-type {
+  margin-block-start: 6px;
 }
 .about .note {
   justify-content: space-between;
 }
-/* One izafat nobody typed, with its yes and no. */
-.zer-ask {
+/* One izafat, with its yes and no: a row of one height, whatever the answer. */
+.zer-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 8px;
+  height: 48px;
   border-block-start: 1px solid var(--line);
-  margin-block-start: 6px;
-  padding-block-start: 6px;
 }
-.zer-ask .w {
+.zer-row .w {
   flex: 1;
-  min-width: 90px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-/* What was answered goes under the word, so the button to take it back keeps its place. */
-.zer-ask .hint {
-  order: 1;
-  flex-basis: 100%;
+.two {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--control);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.two button {
+  min-width: 58px;
+  min-height: 34px;
+  padding-inline: 10px;
+  font-size: 0.88rem;
+}
+.two button:hover {
+  background: var(--hover);
+}
+.two button[aria-pressed="true"] {
+  background: var(--act);
+  color: var(--on-act);
+}
+/* Drawn inside: the row hides what is outside it. */
+.two button:focus-visible {
+  outline-offset: -3px;
 }
 .said.broken {
   color: var(--bad);

@@ -4,7 +4,7 @@
 // metre (#142). Its broken lines are then diagnosed one by one. While a misra
 // is typed, only its finished words are looked up.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LineResult } from "@zihaf/engine";
+import type { LineResult, PoemFixedReading } from "@zihaf/engine";
 import { aliases, families, feet, mixing, names, salim } from "virtual:zihaf-metre-feet";
 import { engine, type Status } from "../engine/index.ts";
 import { createQueue } from "../engine/queue.ts";
@@ -12,6 +12,7 @@ import { useStore } from "../store.ts";
 import { messages } from "../i18n/messages.ts";
 import { judgedLines } from "./model.ts";
 import {
+  type Choices,
   chosenIn,
   everywhereInput,
   fixedFor,
@@ -26,6 +27,7 @@ import type { Verse } from "./useEditor.ts";
 import { createWords } from "./words.ts";
 import { type Catalogue, filling, lineView, needsIslah, poemView, type Taqti } from "./view.ts";
 
+const NONE: Choices["refused"] = new Map();
 const IDLE: Status = { state: "idle" };
 const OWN_NAME = { ur: messages.ur["bahr.own"], en: messages.en["bahr.own"] };
 const queue = createQueue();
@@ -89,27 +91,36 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
       return undefined;
     }
     let stopped = false;
-    const fixed = fixedFor(scanned, { fixes, refused });
     const ownWords = everywhereInput({ fixes, everywhere, refused });
     const feetOfOwn = ownFeet(held);
-    const input = {
+    const withFixed = (fixed: PoemFixedReading[]) => ({
       lines: scanned.map((l) => l.text),
       ...(feetOfOwn ? { ownFeet: feetOfOwn } : held !== null && { metre: held }),
       ...(ownWords.length > 0 && { ownWords }),
       ...(fixed.length > 0 && { fixed }),
-    };
+    });
+    const input = withFixed(fixedFor(scanned, { fixes, refused }));
     queue.add(async () => {
       if (stopped) return;
       try {
         const { result } = await engine.run("scanPoem", input);
         if (stopped) return;
         const poem = poemView(result, pin, cat);
+        // What a misra with a refusal would ask without it: its other questions stay.
+        const asked = scanned.some((l) => refused.has(l.text))
+          ? (await engine.run("scanPoem", withFixed(fixedFor(scanned, { fixes, refused: NONE }))))
+              .result.lines
+          : [];
+        if (stopped) return;
         const at = scanned.map((l, i) => {
           const line = result.lines[i];
           return {
             id: ids[l.at] ?? -1,
             text: l.text,
-            refused: refused.get(l.text),
+            answers: {
+              refused: refused.get(l.text),
+              asked: refused.has(l.text) ? asked[i] : undefined,
+            },
             chosen: line
               ? chosenIn(line, { fixes, everywhere, refused }, l.text)
               : new Map<number, number>(),
@@ -128,7 +139,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
               const keep = waiting.has(i) && old?.text === l.text && old.level !== "pending";
               return [
                 l.id,
-                keep ? old : lineView(result, i, poem, cat, l.chosen, undefined, l.refused),
+                keep ? old : lineView(result, i, poem, cat, l.chosen, undefined, l.answers),
               ] as const;
             }),
           ),
@@ -142,7 +153,7 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
               () => null,
             );
             if (stopped) return;
-            const view = lineView(result, i, poem, cat, l.chosen, islah, l.refused);
+            const view = lineView(result, i, poem, cat, l.chosen, islah, l.answers);
             setShown((was) => ({ ...was, views: new Map(was.views).set(l.id, view) }));
           });
       } catch (e) {

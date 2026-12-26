@@ -10,17 +10,25 @@ import { loadArtefacts } from "../src/engine/loader.ts";
 import { catalogueDir, loadMetres } from "../src/metres/catalogue.ts";
 import { dashes, isMiss } from "../src/taqti/misses.ts";
 import {
+  answerZer,
   type Choices,
   choicesFrom,
   chooseWeight,
   fixedFor,
   NO_CHOICES,
   refuseIzafat,
-  rewritten,
   stored,
 } from "../src/taqti/own.ts";
-import { kindOf, Zers } from "../src/taqti/Verdict.tsx";
-import { type Catalogue, lineView, needsIslah, poemView, type View } from "../src/taqti/view.ts";
+import { kindOf } from "../src/taqti/Verdict.tsx";
+import { Zers } from "../src/taqti/ZerAnswer.tsx";
+import {
+  type Catalogue,
+  lineView,
+  needsIslah,
+  phraseOf,
+  poemView,
+  type View,
+} from "../src/taqti/view.ts";
 import { BASE, fakeSite } from "./engine-fakes.ts";
 
 let engine: Engine;
@@ -41,68 +49,101 @@ const THREE = "حباب موجہ رفتار ہے نقش قدم میرا";
 
 /** A misra as the page shows it with these choices, its diagnosis included. */
 function show(text: string, metre: string, c: Choices = NO_CHOICES): View {
-  const fixed = fixedFor([{ at: 0, text }], c);
+  const lines = [{ at: 0, text }];
+  const fixed = fixedFor(lines, c);
   const r = engine.scanPoem([text], { metre }, fixed);
   const poem = poemView(r, metre, cat);
   const none = new Map<number, number>();
   const islah = needsIslah(r, 0, poem, none)
     ? engine.islah([text], 0, { metre }, fixed)
     : undefined;
-  return lineView(r, 0, poem, cat, none, islah, c.refused.get(text));
+  const refused = c.refused.get(text);
+  const asked =
+    refused && engine.scanPoem([text], { metre }, fixedFor(lines, { ...c, refused: new Map() }));
+  return lineView(r, 0, poem, cat, none, islah, { refused, asked: asked?.lines[0] });
 }
-const asked = (v: View) => v.zers.map((z) => [z.words, z.text === null]);
+/** Each question with its answer. */
+const rows = (v: View) => v.zers.map((z) => [z.words, z.answer]);
+/** The misra and the choices once the user gives `answer` for the izafat after `word`. */
+function answered(text: string, c: Choices, metre: string, word: number, answer: boolean | null) {
+  const z = show(text, metre, c).zers.find((x) => x.word === word);
+  if (!z) throw new Error("not asked");
+  const to = answer === true ? z.yes : z.bare;
+  return { text: to, c: answerZer(c, text, to, word, answer) };
+}
 
 describe("R-CRW-012: a fit that rests on an izafat nobody typed", () => {
   test("is not a plain fit: it has a sign of its own, and asks", () => {
     const v = show(A, KHAFIF);
     expect(v.level).toBe("fits");
-    expect(kindOf(v, false)).toBe("zer");
-    expect(kindOf(v, true)).toBe("ok");
-    expect(v.zers).toEqual([{ word: 0, words: "دلِ ناداں", text: "دلِ ناداں تجھے ہوا کیا ہے" }]);
+    expect([kindOf(v, false), kindOf(v, true)]).toEqual(["zer", "ok"]);
+    expect(rows(v)).toEqual([["دل ناداں", null]]);
     // Not said a second time as a note.
     expect(v.notes.some((n) => n.kind === "zer")).toBe(false);
   });
 
-  test("yes writes that zer, and then it is a plain fit with nothing to ask", () => {
-    const v = show(show(A, KHAFIF).zers[0]?.text ?? "", KHAFIF);
-    expect([kindOf(v, false), v.zers]).toEqual(["fits", []]);
+  test("yes writes that zer: a plain fit, and the row stays with its answer", () => {
+    const { text, c } = answered(A, NO_CHOICES, KHAFIF, 0, true);
+    expect(text).toBe("دلِ ناداں تجھے ہوا کیا ہے");
+    const v = show(text, KHAFIF, c);
+    expect([kindOf(v, false), rows(v)]).toEqual(["fits", [["دل ناداں", true]]]);
   });
 
-  test("no breaks the bahr at that word, and the answer is there to take back", () => {
-    const c = refuseIzafat(NO_CHOICES, A, 0, true);
-    const v = show(A, KHAFIF, c);
-    expect(v.level).toBe("broken");
-    expect(v.breaks.map((b) => b.at)).toEqual([0]);
-    expect(v.zers).toEqual([{ word: 0, words: "دل ناداں", text: null }]);
-    expect(refuseIzafat(c, A, 0, false)).toEqual(NO_CHOICES);
-  });
-
-  test("each izafat has its own question, and a yes to one leaves the others", () => {
-    const v = show(THREE, HAZAJ);
-    expect(asked(v)).toEqual([
-      ["حبابِ موجہ", false],
-      ["موجۂ رفتار", false],
-      ["نقشِ قدم", false],
+  test("no breaks the bahr at that word, and yes can still be said in its place", () => {
+    const no = answered(A, NO_CHOICES, KHAFIF, 0, false);
+    const v = show(no.text, KHAFIF, no.c);
+    expect([v.level, v.breaks.map((b) => b.at), rows(v)]).toEqual([
+      "broken",
+      [0],
+      [["دل ناداں", false]],
     ]);
-    const one = v.zers[2]?.text ?? "";
-    expect(one).toBe("حباب موجہ رفتار ہے نقشِ قدم میرا");
-    const next = show(one, HAZAJ);
-    expect([kindOf(next, false), next.zers.map((z) => z.word)]).toEqual(["zer", [0, 1]]);
+    const yes = answered(no.text, no.c, KHAFIF, 0, true);
+    expect(yes).toEqual(answered(A, NO_CHOICES, KHAFIF, 0, true));
   });
 
-  test("a no to one stays beside the questions of the others", () => {
-    // In either bahr of this family, with the first izafat refused.
-    const c = refuseIzafat(NO_CHOICES, THREE, 0, true);
-    const v = show(THREE, HAZAJ, c);
-    expect(v.zers[0]).toEqual({ word: 0, words: "حباب موجہ", text: null });
-    expect(v.zers.filter((z) => z.word === 0)).toHaveLength(1);
+  test("from yes to no takes the mark out, and no answer is as it was at first", () => {
+    const yes = answered(A, NO_CHOICES, KHAFIF, 0, true);
+    const no = answered(yes.text, yes.c, KHAFIF, 0, false);
+    expect(no).toEqual({ text: A, c: refuseIzafat(NO_CHOICES, A, 0, true) });
+    for (const s of [yes, no])
+      expect(answered(s.text, s.c, KHAFIF, 0, null)).toEqual({ text: A, c: NO_CHOICES });
   });
 
-  test("a typed zer, and a misra that needs none, ask nothing", () => {
-    for (const text of ["دلِ ناداں تجھے ہوا کیا ہے", "آخر اس درد کی دوا کیا ہے"]) {
-      const v = show(text, KHAFIF);
-      expect([text, kindOf(v, false), v.zers]).toEqual([text, "fits", []]);
+  test("every row stays, in its place, whatever is answered", () => {
+    const start = rows(show(THREE, HAZAJ));
+    expect(start).toEqual([
+      ["حباب موجہ", null],
+      ["موجہ رفتار", null],
+      ["نقش قدم", null],
+    ]);
+    // First to last, in all ways: each step keeps the other rows as they were.
+    for (const answers of [
+      [true, true, true],
+      [false, false, false],
+      [false, true, null],
+      [true, false, true],
+      [null, false, true],
+    ]) {
+      let at = { text: THREE, c: NO_CHOICES };
+      const want = start.map((r) => [...r]);
+      for (const [k, word] of [0, 1, 4].entries()) {
+        const answer = answers[k] ?? null;
+        at = answered(at.text, at.c, HAZAJ, word, answer);
+        want[k] = [want[k]?.[0] ?? "", answer];
+        expect([answers, k, rows(show(at.text, HAZAJ, at.c))]).toEqual([answers, k, want]);
+      }
     }
+  });
+
+  test("a hamza is written on a silent ہ, and taken off again", () => {
+    const yes = answered("حبابِ موجہ رفتار ہے نقش قدم میرا", NO_CHOICES, HAZAJ, 1, true);
+    expect(yes.text).toBe("حبابِ موجۂ رفتار ہے نقش قدم میرا");
+    expect(answered(yes.text, yes.c, HAZAJ, 1, null).text).toBe("حبابِ موجہ رفتار ہے نقش قدم میرا");
+  });
+
+  test("a misra with no izafat asks nothing, nor a zer inside a word or on the last one", () => {
+    for (const text of ["آخر اس درد کی دوا کیا ہے", "آخر اِس درد کی دوا کیا ہےِ"])
+      expect([text, show(text, KHAFIF).zers]).toEqual([text, []]);
   });
 
   test("it is no miss, and a dash of the rail shows it before a plain fit", () => {
@@ -132,12 +173,12 @@ describe("FR-TAQ-06: what the user answered is kept", () => {
   test("writing a zer keeps the misra's other answers and weights", () => {
     const c = refuseIzafat(chooseWeight(NO_CHOICES, THREE, 6, "میرا", "=="), THREE, 4, true);
     const to = "حبابِ موجہ رفتار ہے نقش قدم میرا";
-    const next = rewritten(c, THREE, to);
+    const next = answerZer(c, THREE, to, 0, true);
     expect([next.fixes.get(to), next.refused.get(to)]).toEqual([
       new Map([[6, "=="]]),
       new Set([4]),
     ]);
-    expect(rewritten(NO_CHOICES, THREE, to)).toEqual(NO_CHOICES);
+    expect(answerZer(NO_CHOICES, THREE, to, 0, true)).toEqual(NO_CHOICES);
   });
 
   test("it is stored with the misra, and dropped when the misra is gone or it is damaged", () => {
@@ -161,14 +202,35 @@ describe("FR-TAQ-06: what the user answered is kept", () => {
 });
 
 describe("R-CRW-012: the question in the misra's pop-up", () => {
-  const html = (v: View): string =>
-    renderToStaticMarkup(<Zers zers={v.zers} onYes={() => {}} onNo={() => {}} onBack={() => {}} />);
-  test("yes and no for one that is open, and only taking back for one refused", () => {
-    const open = html(show(A, KHAFIF));
-    expect(open).toContain("دلِ ناداں");
-    expect(open.match(/<button/g)).toHaveLength(2);
-    const refused = html(show(A, KHAFIF, refuseIzafat(NO_CHOICES, A, 0, true)));
-    expect(refused).toContain("دل ناداں");
-    expect(refused.match(/<button/g)).toHaveLength(1);
+  const pressed = (v: View): (string | undefined)[] =>
+    [
+      ...renderToStaticMarkup(<Zers zers={v.zers} onAnswer={() => {}} />).matchAll(
+        /aria-pressed="(\w+)"/g,
+      ),
+    ].map((m) => m[1]);
+  test("the same two buttons whatever the answer, the one given pressed", () => {
+    expect(pressed(show(A, KHAFIF))).toEqual(["false", "false"]);
+    const no = refuseIzafat(NO_CHOICES, A, 0, true);
+    expect(pressed(show(A, KHAFIF, no))).toEqual(["false", "true"]);
+    expect(pressed(show("دلِ ناداں تجھے ہوا کیا ہے", KHAFIF))).toEqual(["true", "false"]);
+  });
+});
+
+describe("R-CRW-012: words joined by izafat open together", () => {
+  test("a phrase is all the words joined to the one pressed, and no others", () => {
+    const { zers } = show(THREE, HAZAJ);
+    expect([0, 1, 2, 3, 4, 5, 6].map((w) => phraseOf(zers, w))).toEqual([
+      [0, 1, 2],
+      [0, 1, 2],
+      [0, 1, 2],
+      [3],
+      [4, 5],
+      [4, 5],
+      [6],
+    ]);
+  });
+  test("one refused stays in its phrase, where the answer can be changed", () => {
+    const v = show(A, KHAFIF, refuseIzafat(NO_CHOICES, A, 0, true));
+    expect(phraseOf(v.zers, 1)).toEqual([0, 1]);
   });
 });

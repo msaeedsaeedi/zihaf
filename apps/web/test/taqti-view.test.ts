@@ -277,11 +277,11 @@ describe("R-CRW-012: izafats the text has no mark for", () => {
     const { poem, views } = show(AZAD);
     expect(sums(poem, views)).toMatchObject({ total: 4, fit: 4, first: null });
     const zer = views[0]?.zers[0];
-    expect(zer?.words).toBe("حبِ وطن");
+    expect(zer?.words).toBe("حب وطن");
     // With it in, there is nothing left to say.
-    const fixed = show([zer?.text ?? "", ...AZAD.slice(1)]).views[0];
+    const fixed = show([zer?.yes ?? "", ...AZAD.slice(1)]).views[0];
     expect(fixed?.level).toBe("fits");
-    expect(fixed?.zers).toEqual([]);
+    expect(fixed?.zers.map((z) => z.answer)).toEqual([true]);
   });
 });
 

@@ -64,13 +64,25 @@ export function refuseIzafat(c: Choices, text: string, word: number, on: boolean
   return { ...c, refused };
 }
 
-/** The choices when a mark is put in the misra `from`: its words are the same, so they stay. */
-export function rewritten(c: Choices, from: string, to: string): Choices {
+/**
+ * The user's answer on the izafat after `word`: written, refused, or null for
+ * none. `from` becomes `to`, which has the mark or not; its words are the
+ * same, so what else was chosen in the misra stays.
+ */
+export function answerZer(
+  c: Choices,
+  from: string,
+  to: string,
+  word: number,
+  answer: boolean | null,
+): Choices {
   const [fixes, refused] = [new Map(c.fixes), new Map(c.refused)];
   const [weights, words] = [fixes.get(from), refused.get(from)];
   if (weights) fixes.set(to, weights);
   if (words) refused.set(to, words);
-  return { ...c, fixes, refused };
+  // Only under the text it has now.
+  if (to !== from) for (const m of [fixes, refused]) m.delete(from);
+  return refuseIzafat({ ...c, fixes, refused }, to, word, answer === false);
 }
 
 export const everywhereInput = (c: Choices): OwnWord[] =>

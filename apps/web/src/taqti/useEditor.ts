@@ -22,12 +22,11 @@ import {
   withoutLine,
 } from "./model.ts";
 import {
+  answerZer,
   type Choices,
   choicesFrom,
   chooseWeight,
   NO_CHOICES,
-  refuseIzafat,
-  rewritten,
   setEverywhere,
   stored,
   type StoredChoices,
@@ -475,19 +474,15 @@ export function useEditor(phoneticOn: boolean) {
     setEverywhere: (text: string, word: number, key: string, on: boolean) =>
       become({ ...verse, ...setEverywhere(verse, text, word, key, on) }, null),
     /**
-     * Whether the user refuses the izafat after a word of misra `id` (R-CRW-012).
-     * Asked of an older text than the misra has now, it is no answer.
+     * The user's answer on an izafat of misra `id` (R-CRW-012), whose text it
+     * makes `to`. Asked of an older text than the misra has now, it is none.
      */
-    refuse(id: number, text: string, word: number, on: boolean) {
-      if (textOf(id) === text) become({ ...verse, ...refuseIzafat(verse, text, word, on) }, null);
-    },
-    /** Writes an izafat's mark in misra `id`: `from` becomes `to`, and what was chosen in it stays. */
-    putZer(id: number, from: string, to: string) {
+    answerZer(id: number, from: string, to: string, word: number, answer: boolean | null) {
       if (textOf(id) !== from) return;
       const lines = verse.lines.map((l, i) =>
         verse.ids[i] === id ? l.replace(from, () => to) : l,
       );
-      become({ ...verse, ...rewritten(verse, from, to), lines }, null);
+      become({ ...verse, ...answerZer(verse, from, to, word, answer), lines }, null);
     },
     accept(text: string) {
       const accepted = new Set(verse.accepted);
