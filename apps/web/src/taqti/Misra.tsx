@@ -12,7 +12,7 @@ import { Rack } from "./Rack.tsx";
 import type { Editor } from "./useEditor.ts";
 import { wordTexts } from "./faults.ts";
 import { BahrName, Status, useVerdict } from "./Verdict.tsx";
-import type { Catalogue, Taqti, View } from "./view.ts";
+import { type Catalogue, sameWords, type Taqti, type View } from "./view.ts";
 
 export type Spot = "report" | number;
 
@@ -94,9 +94,6 @@ export const Misra = memo(function Misra({ away, ...p }: Props) {
 });
 
 const NO_ZERS: View["zers"] = [];
-/** A text without its marks; ۂ is ہ with one. */
-const letters = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "");
-
 const Inside = memo(function Inside(p: Omit<Props, "away">) {
   const { t, lang } = useTexts();
   const { id, acts } = p;
@@ -106,7 +103,7 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
   const current = p.view?.text === text && !p.typing ? p.view : undefined;
   // A mark was put in from the sign's pop-up: that stays, with what it said, until the scan is there.
   const about =
-    current ?? (p.view && !p.typing && letters(p.view.text) === letters(text) ? p.view : undefined);
+    current ?? (p.view && !p.typing && sameWords(p.view.text, text) ? p.view : undefined);
   const ok = p.accepted && !p.typing;
   // Between two results the last taqti stays, without its faults.
   const taqti =
@@ -218,15 +215,7 @@ const Under = memo(function Under(p: UnderProps) {
       onReport={() => acts.current.open(id, "report")}
       onPin={(metre) => acts.current.editor.setPin(metre)}
       onText={(to) => acts.current.editor.write(id, to, to.length)}
-      onZer={(z, answer) =>
-        acts.current.editor.answerZer(
-          id,
-          about.text,
-          answer === true ? z.yes : z.bare,
-          z.word,
-          answer,
-        )
-      }
+      onZer={(z, answer) => acts.current.editor.answerZer(id, about.text, z, answer)}
       onAccept={() => acts.current.editor.accept(about.text)}
       onDelete={() => acts.current.remove(id)}
     />

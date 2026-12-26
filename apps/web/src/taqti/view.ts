@@ -229,6 +229,8 @@ export interface Zer {
   readonly answer: boolean | null;
   /** The taqti rests on it though it is not typed. */
   readonly supplied: boolean;
+  /** The word with the mark, as far as it is known. */
+  readonly spelling: string;
   /** The misra with this mark, and without it. */
   readonly yes: string;
   readonly bare: string;
@@ -281,6 +283,10 @@ function nearestForm(
   return nearest ?? candidates[0];
 }
 
+const letters = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "");
+/** Whether only marks differ: what is open on a misra stays while one is put in or taken out. */
+export const sameWords = (a: string, b: string): boolean => letters(a) === letters(b);
+
 /** A word's izafat mark: a zer on its last letter, or a hamza above. */
 const MARK = /[\u0650\u0654]+$/u;
 /** The izafat marks on a word's last letter taken off: دلِ is دل, and موجۂ موجہ. */
@@ -320,12 +326,23 @@ function zersOf(
         answer: typed ? true : no ? false : null,
         supplied: used.has(word),
         // One the engine no longer supplies has no spelling from it: then it is asked again.
+        spelling: typed ? w.surface : (spelt.get(word) ?? w.surface),
         yes: typed ? line.input : put(spelt.get(word) ?? w.surface),
         bare: typed ? put(bare) : line.input,
       },
     ];
   });
 }
+
+/** These words as they are read: with the marks of their izafats, but for those refused. */
+export const phraseText = (view: View, words: readonly number[]): string =>
+  words
+    .map((i) => {
+      const [w, z] = [view.result.words[i], view.zers.find((x) => x.word === i)];
+      if (!w) return "";
+      return z && z.answer !== false && words.includes(i + 1) ? z.spelling : w.surface;
+    })
+    .join(" ");
 
 /** The words joined by izafat to `word`, and it, in order; one refused still holds its phrase. */
 export function phraseOf(zers: readonly Zer[], word: number): number[] {

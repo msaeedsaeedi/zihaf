@@ -19,6 +19,7 @@ import {
   refuseIzafat,
   stored,
 } from "../src/taqti/own.ts";
+import { WordPanel } from "../src/taqti/Panels.tsx";
 import { kindOf } from "../src/taqti/Verdict.tsx";
 import { Zers } from "../src/taqti/ZerAnswer.tsx";
 import {
@@ -232,5 +233,41 @@ describe("R-CRW-012: words joined by izafat open together", () => {
   test("one refused stays in its phrase, where the answer can be changed", () => {
     const v = show(A, KHAFIF, refuseIzafat(NO_CHOICES, A, 0, true));
     expect(phraseOf(v.zers, 1)).toEqual([0, 1]);
+  });
+  const panel = (v: View, word: number): string =>
+    renderToStaticMarkup(
+      <WordPanel
+        view={v}
+        word={word}
+        accepted={false}
+        inFree={false}
+        choices={NO_CHOICES}
+        onChoose={() => {}}
+        onEverywhere={() => {}}
+        onZer={() => {}}
+        onReport={() => {}}
+        onClose={() => {}}
+      />,
+    );
+  const title = (html: string) => html.match(/<h3[^>]*>([^<]*)</)?.[1];
+  const parts = (html: string) => html.match(/class="part"/g)?.length ?? 0;
+
+  test("the panel of either word is the phrase's, with every sound and its izafat", () => {
+    const v = show(A, KHAFIF);
+    for (const word of [0, 1]) {
+      const html = panel(v, word);
+      expect([title(html), parts(html)]).toEqual(["دلِ ناداں", 2]);
+      expect(html.match(/class="zer-row"/g)).toHaveLength(1);
+      // The sound the izafat gives is marked.
+      expect(html.match(/<em lang="ur" class="zer">([^<]*)</)?.[1]).toBe("لِ");
+    }
+    const chain = panel(show(THREE, HAZAJ), 1);
+    expect([title(chain), parts(chain)]).toEqual(["حبابِ موجۂ رفتار", 3]);
+    const no = show(A, KHAFIF, refuseIzafat(NO_CHOICES, A, 0, true));
+    expect(title(panel(no, 0))).toBe("دل ناداں");
+  });
+  test("a word joined to none has its own panel, as before", () => {
+    const html = panel(show(A, KHAFIF), 2);
+    expect([title(html), parts(html), html.includes("zer-row")]).toEqual(["تجھے", 0, false]);
   });
 });

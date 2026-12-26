@@ -31,6 +31,7 @@ import {
   stored,
   type StoredChoices,
 } from "./own.ts";
+import type { Zer } from "./view.ts";
 
 export interface Verse extends Doc, Choices {
   /** The bahr the user holds the poem to: a metre's ID, or their own feet (own.ts). */
@@ -475,14 +476,15 @@ export function useEditor(phoneticOn: boolean) {
       become({ ...verse, ...setEverywhere(verse, text, word, key, on) }, null),
     /**
      * The user's answer on an izafat of misra `id` (R-CRW-012), whose text it
-     * makes `to`. Asked of an older text than the misra has now, it is none.
+     * makes. Asked of an older text than the misra has now, it is none.
      */
-    answerZer(id: number, from: string, to: string, word: number, answer: boolean | null) {
+    answerZer(id: number, from: string, zer: Zer, answer: boolean | null) {
       if (textOf(id) !== from) return;
+      const to = answer === true ? zer.yes : zer.bare;
       const lines = verse.lines.map((l, i) =>
         verse.ids[i] === id ? l.replace(from, () => to) : l,
       );
-      become({ ...verse, ...answerZer(verse, from, to, word, answer), lines }, null);
+      become({ ...verse, ...answerZer(verse, from, to, zer.word, answer), lines }, null);
     },
     accept(text: string) {
       const accepted = new Set(verse.accepted);

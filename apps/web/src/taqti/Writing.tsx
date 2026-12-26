@@ -52,7 +52,7 @@ import { judgedLines, MAX_JUDGED } from "./model.ts";
 import { useTaqti } from "./useTaqti.ts";
 import { kindOf } from "./Verdict.tsx";
 import { verseSize } from "./verse-size.ts";
-import { filling, numbers, summary } from "./view.ts";
+import { filling, numbers, phraseOf, phraseText, sameWords, summary } from "./view.ts";
 
 const KEYBOARD = "zihaf.keyboard";
 const UNCHECKED = "zihaf.unchecked";
@@ -442,7 +442,8 @@ export function Writing() {
 
   const view = panel ? views.get(panel.id) : undefined;
   const panelText = panel ? (verse.lines[verse.ids.indexOf(panel.id)] ?? "").trim() : "";
-  const showing = panel !== null && view?.text === panelText && typing === null;
+  const showing =
+    panel !== null && view !== undefined && sameWords(view.text, panelText) && typing === null;
   const reporting = showing && panel.spot === "report" ? view : undefined;
   // A report opened from a word is about that word.
   const word = typeof panel?.spot === "number" ? panel.spot : (panel?.word ?? null);
@@ -794,19 +795,23 @@ export function Writing() {
       <Pop
         open={showing && !reporting}
         onClose={close}
-        title={word === null ? "" : (view?.result.words[word]?.surface ?? "")}
+        title={view && word !== null ? phraseText(view, phraseOf(view.zers, word)) : ""}
         anchor={anchor}
       >
         {view && word !== null && (
           <WordPanel
+            key={word}
             view={view}
             word={word}
             accepted={verse.accepted.has(view.text)}
             inFree={poem.free !== null}
             choices={verse}
-            onChoose={(key, weights) => editor.choose(view.text, word, key, weights)}
-            onEverywhere={(key, on) => editor.setEverywhere(view.text, word, key, on)}
-            onReport={() => panel && setPanel({ id: panel.id, spot: "report", word })}
+            onChoose={(at, key, weights) => editor.choose(view.text, at, key, weights)}
+            onEverywhere={(at, key, on) => editor.setEverywhere(view.text, at, key, on)}
+            onZer={(z, answer) => {
+              if (panel) editor.answerZer(panel.id, view.text, z, answer);
+            }}
+            onReport={(at) => panel && setPanel({ id: panel.id, spot: "report", word: at })}
             onClose={close}
           />
         )}

@@ -25,7 +25,15 @@ import {
 import { keepSame, type Shown } from "./keep.ts";
 import type { Verse } from "./useEditor.ts";
 import { createWords } from "./words.ts";
-import { type Catalogue, filling, lineView, needsIslah, poemView, type Taqti } from "./view.ts";
+import {
+  type Catalogue,
+  filling,
+  lineView,
+  needsIslah,
+  poemView,
+  sameWords,
+  type Taqti,
+} from "./view.ts";
 
 const NONE: Choices["refused"] = new Map();
 const IDLE: Status = { state: "idle" };
@@ -136,7 +144,11 @@ export function useTaqti(verse: Verse, typing: Typing | null): Results {
             at.map((l, i) => {
               const old = was.views.get(l.id);
               // What is said of a misra stays until there is something new to say.
-              const keep = waiting.has(i) && old?.text === l.text && old.level !== "pending";
+              const keep =
+                waiting.has(i) &&
+                old !== undefined &&
+                sameWords(old.text, l.text) &&
+                old.level !== "pending";
               return [
                 l.id,
                 keep ? old : lineView(result, i, poem, cat, l.chosen, undefined, l.answers),
