@@ -227,6 +227,17 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual(legacy);
   });
 
+  // #246: the forms are made from the rows that are left (R-LEX-025, R-LEX-026).
+  test.each([
+    ["کھینچتا", ["=-x"]],
+    ["کھینچا", ["=x"]],
+    ["مانجنے", ["=-x"]],
+    ["چونکتے", ["=-x"]],
+    ["موندیں", ["=x"]],
+  ])("R-LEX-025 R-LEX-026: %s still reads %j without the 2015 infinitive", (key, sourced) => {
+    expect(weights(key)).toEqual(sourced);
+  });
+
   test("R-LEX-001: ہزبر, which had no row, reads hizbar and hizabr (Platts p. 1229)", () => {
     expect(weights("ہزبر")).toEqual(["==", "-=-"]);
   });

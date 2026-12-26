@@ -18,4 +18,6 @@ status: accepted
 
 **Amended.** On 25 December 2026 the maintainer agreed that an `n:` row may be a plural with a parent, so that a corrected plural keeps its base's origin (R-CRW-012, R-LEX-025) and its kind. The build reads it last and shadowed, as other `n:` rows (#242).
 
+**Corrected.** On 26 December 2026: پہچا (`m:69771`), named below as a row with no right form, is right. Platts p. 284 has پہچنا pahućnā beside pahuṅćnā, so the row stays and is not listed (#246).
+
 **Rejected.** A `replaces` column on `n:` rows: it would rewrite all 38 row files, and it cannot take out a row that has no right form (پہچا, `m:69771`). Editing the 2015 row and taking the parity weights from `migration/legacy-weights.tsv`: the parity profile would stop weighing the rows through the port of `assignCode` (R-WGT-010, L-12), and the letters in the taqti grid would no longer match its weights. Leaving out every row that breaks L-04: 1,115 rows, many of them weighed right, and only 6 of the 19 plurals in #242 are among them.
