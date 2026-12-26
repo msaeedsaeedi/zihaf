@@ -74,7 +74,8 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
     }
     // R-LEX-025 reads 11 lines more, of which 10 fit; R-LEX-026 32 more, of which 25 fit.
     // Read before R-LEX-020, it moves two lines out of these metres and one in.
-    expect([mir.length, checked, fit]).toEqual([467, 429, 394]);
+    // پہنچانا's sourced rows (n:157, n:158) bring one more in, mir:7116:11.
+    expect([mir.length, checked, fit]).toEqual([467, 429, 395]);
   });
 });
 

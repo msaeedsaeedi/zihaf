@@ -144,6 +144,7 @@
 | 1.0.128 | 25 Dec 2026 | A reporter's text is never kept: the misra, word and note are always deleted when the report is closed, and the regression corpus uses a public-domain line with the same fault (ADR-050, FR-REP-02, #199). The privacy policy and the credits page are on the site, and the launch checklist is in §9 (WP-OPS-03, #62). |
 | 1.0.129 | 26 Dec 2026 | Infinitives whose 2015 split counts a nasal ن weighed from Platts (#246, R-LEX-001, R-WGT-050): کھینچنا, مانجنا, پھانکنا, چونکنا, موندنا, and منڈوانا with both its forms, rows `n:145`–`n:149`, `n:152` and `n:153`, the 2015 rows in `superseded.tsv`; ہزبر gets its two forms (`n:150`, `n:151`). No general rule: an infinitive's weight is not always its root row's plus نا. Improved profile only. Rules. |
 | 1.0.130 | 26 Dec 2026 | Files for agents (WP-AGT-01, FR-AGT-01, INT-07, #57): each site build writes `/llms.txt`, `/llms-full.txt` and `/metres.json` from the metre catalogue. `/metres.json` is checked against a published JSON Schema and has a `contract` number. The OpenAPI document comes with the API (#56). App. C. |
+| 1.0.131 | 26 Dec 2026 | Verb forms that verse needs (#245). R-LEX-026: a polite form after a vowel has a second weight, one short less (بتائیے `-=x`, after Platts' *farmāye*). R-LEX-001: جھڑکنا, منگوانا, بندھنا, پہنچانا and پہنچی weighed from Platts, the handbook and Rekhta Dictionary, rows `n:154`–`n:159`, with the 2015 rows of جھڑکنا and بندھنا in `superseded.tsv`. چھوؤں stays `=x`: no source gives a short one. Improved profile only. Rules. |
 
 ## Status {.unnumbered}
 

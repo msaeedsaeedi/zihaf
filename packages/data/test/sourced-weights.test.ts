@@ -40,6 +40,8 @@ const HANDBOOK = [
   ["تأسف", "-=="], // glossary ta'assuf
   ["تأمل", "-=="], // glossary ta'ammul
   ["پرافشاں", "-=="], // §3.1, par and afshaaN grafted
+  ["پہنچا", "=x"], // glossary pahuNchaa
+  ["پہنچنا", "-=x"], // glossary pahuNchnaa
 ] as const;
 
 /** Rekhta Dictionary: the vazn printed for the word itself. */
@@ -56,6 +58,10 @@ const REKHTA = [
   ["بہہ", "="],
   ["بسمل", "=="],
   ["پرافشاں", "==="],
+  ["جھڑکنا", "-=="],
+  ["بندھنا", "=="],
+  ["پہنچانا", "--=="],
+  ["منگوانا", "=-=="],
 ] as const;
 
 /** Every way to read a printed weight, `=x` being `==` and `=-`. */
@@ -102,6 +108,9 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["تربیت", "=-="], // tarbiyat
       ["دیوالی", "-=="], // diwālī
       ["بتنگ", "-=-"], // ba-tang
+      ["پہنچی", "=="], // handbook glossary pahuNchaa =x
+      ["پہنچانا", "==="], // the same; Pritchett, Ghalib 46,4, metre G14
+      ["منگوانا", "==="], // maṅgwānā
       ["نیستان", "-==-"], // handbook nayastaaN -==, and the short of a final ن for ں (R-WGT-050)
     ] as const)
       expect([key, look(key).some((r) => agree(r.weight, weight))]).toEqual([key, true]);
@@ -116,6 +125,9 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["پچھتاؤ", "-=="],
       ["بندھی", "=="],
       ["بچھڑ", "=="],
+      ["جھڑکنا", "=-="], // jhiṛaknā, not jhiṛk-nā
+      ["بندھنا", "=-="],
+      ["بندھنا", "-=="],
     ] as const)
       expect([key, look(key).filter((r) => agree(r.weight, wrong))]).toEqual([key, []]);
   });
@@ -134,6 +146,7 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["اکھڑ", "=="], // اَکھَّڑ
       ["نظارے", "==="], // naz̤z̤āra, the handbook's second form
       ["دکانیں", "==="], // dukkān
+      ["پہنچی", "-=="], // pahuṅćī, a bracelet (Platts p. 290)
     ] as const)
       expect([key, look(key).some((r) => agree(r.weight, weight))]).toEqual([key, true]);
   });
@@ -150,8 +163,8 @@ describe("R-LEX-001: words weighed from published sources", () => {
 
   test("every row added cites a source with a place in it", () => {
     const added = rows.filter((r) => r.id.startsWith("n:") && Number(r.id.slice(2)) >= 97);
-    // 43 rows from #240, five plurals from #242, nine rows from #246.
-    expect(added.length).toBe(57);
+    // 43 rows from #240, five plurals from #242, nine rows from #246, six from #245.
+    expect(added.length).toBe(63);
     for (const r of added)
       expect([
         r.key,

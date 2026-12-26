@@ -3841,6 +3841,7 @@ m:9318	بندھا پانی	0	بَنْدھا پانی	بَن+دھا+پا+نی	unk
 m:9319	بندھن	0	بَنْدھَن	بَن+دھَن	sanskrit	base				0		
 m:9320	بندھنا	0	بَنْدھْنا	بَنْدھ+نا	hindi	base				0		
 e:488	بندھنا	0				exception		-=x		0		
+n:156	بندھنا	1		بَںدھ+نا	hindi	base				0		Pritchett & Khaliq handbook §1.2, the n of bandhnaa is nasal only; Rekhta Dictionary, ba.ndhnaa, vazn 22
 p:1653	بندھنوں	0	بَنْدھَنوں	بَن+دھَنوں		plural	m:9319			0		
 m:9321	بندھوانا	0	بَنْدھْوانا	بَنْدھ+وا+نا	sanskrit	base				0		
 m:9322	بندھوانا	1	بِنْدھْوانا	بِنْدھ+وا+نا	hindi	base				0		
