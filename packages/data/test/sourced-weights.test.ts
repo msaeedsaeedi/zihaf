@@ -171,6 +171,11 @@ describe("R-LEX-001: words weighed from published sources", () => {
       expect([key, look(key).some((r) => agree(r.weight, weight))]).toEqual([key, true]);
   });
 
+  test("R-WGT-050: a word in ں reads its ن word's sourced rows, a final long staying long", () => {
+    expect(look("رمضاں").map((r) => r.weight)).toEqual(["==", "--="]); // Platts p. 599
+    expect(look("ممنوں").map((r) => r.weight)).toEqual(["=="]); // from n:74 alone
+  });
+
   test("the parity profile does not see the rows", () => {
     for (const [key, legacy] of [
       ["ذہن", "="],
@@ -204,8 +209,8 @@ describe("R-LEX-001: lines that need the sourced weights (#268)", () => {
       JSON.stringify(catalogueArtefact(readMetres(read("metres.tsv")), readFeet(read("feet.tsv")))),
     ) as unknown,
   });
-  // Iqbal, Jawab-e-Shikwa: each misra is one of the ramal forms that its poem
-  // mixes, which end in -- = or in ==.
+  // Iqbal, Jawab-e-Shikwa. No cited label: the metre is the one the engine finds
+  // for the poem's other misras. The words' weights are the sources', above.
   test.each([
     ["طبع آزاد پہ قید رمضاں بھاری ہے", "ramal-musamman-makhbun-mahzuf-maqtu"],
     ["برق طبعی نہ رہی شعلہ مقالی نہ رہی", "ramal-musamman-salim-makhbun-mahzuf"],
