@@ -6,8 +6,6 @@
 // one try, so the widget is reset after every answer. Every part has its place
 // from the start: nothing the reporter does moves another part.
 import { Dialog } from "@base-ui/react/dialog";
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
 import { Switch } from "@base-ui/react/switch";
 import { CheckCircle, X } from "@phosphor-icons/react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -15,23 +13,26 @@ import type { LineResult, MetreEntry } from "@zihaf/engine";
 import type { MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { OWN } from "../taqti/own.ts";
+import { TwoWays } from "../taqti/ZerAnswer.tsx";
 import { Btn, IconBtn } from "../ui/controls.tsx";
 import {
   buildReport,
   expectedFor,
   givenWeights,
   MAX_NOTE,
+  MAX_WORD,
   MAX_REPORT_BYTES,
   outcome,
   type ReportKind,
   reportBytes,
   type SendOutcome,
 } from "./payload.ts";
+import { engineZers, one, phrase, pressed, type Span } from "./phrase.ts";
 import { loadTurnstile, REPORT_ACTION, sitekeyFor, type TurnstileApi } from "./turnstile.ts";
 
 export const REPORTS_URL = "/api/v1/reports";
 
-type Status = "idle" | "sending" | "loadFailed" | "badExpected" | SendOutcome;
+type Status = "idle" | "sending" | "loadFailed" | "badExpected" | "longPhrase" | SendOutcome;
 
 const STATUS_KEY: Record<Exclude<Status, "idle">, MessageKey> = {
   sending: "report.sending",
@@ -44,6 +45,7 @@ const STATUS_KEY: Record<Exclude<Status, "idle">, MessageKey> = {
   offline: "report.offline",
   loadFailed: "report.loadFailed",
   badExpected: "report.badExpected",
+  longPhrase: "report.longPhrase",
 };
 
 interface Props {
@@ -97,10 +99,15 @@ export function ReportDialog(p: Props) {
 function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResult }) {
   const { t } = useTexts();
   const id = useId();
-  /** What is wrong: the whole result, the bahr, or a word by its index. */
-  const [target, setTarget] = useState<"line" | "metre" | number>(p.word ?? "line");
-  const word = typeof target === "number" ? target : null;
-  const kind: ReportKind = typeof target === "number" ? "word" : target;
+  /** What is wrong: the whole result, the bahr, or words of the misra side by side. */
+  const [target, setTarget] = useState<"line" | "metre" | Span>(
+    p.word === null ? "line" : one(p.word),
+  );
+  const span = typeof target === "string" ? null : target;
+  const kind: ReportKind = typeof target === "string" ? target : "word";
+  /** The words followed by an izafat, as the reporter has it: at first as the engine does. */
+  const [zers, setZers] = useState(() => engineZers(p.result));
+  const words = span && phrase(p.result, span, zers);
   const [weights, setWeights] = useState(() => givenWeights(p.result, p.word));
   const [metre, setMetre] = useState("");
   const [consent, setConsent] = useState(false);
@@ -144,7 +151,16 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
       setStatus("badExpected");
       return;
     }
-    const body = buildReport(p.result, { kind, consent, word, expected: typed, note }, token);
+    // Cut short, it would name another phrase.
+    if (consent && words !== null && words.length > MAX_WORD) {
+      setStatus("longPhrase");
+      return;
+    }
+    const body = buildReport(
+      p.result,
+      { kind, consent, word: words, expected: typed, note },
+      token,
+    );
     if (reportBytes(body) > MAX_REPORT_BYTES) {
       setStatus("tooLarge");
       return;
@@ -177,11 +193,12 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
   const waiting = token === null && status !== "loadFailed" && status !== "sending";
   // An answer is said before the wait for the next check.
   const saying = status !== "idle" ? t(STATUS_KEY[status]) : waiting ? t("report.checking") : "";
-  const choose = (value: "line" | "metre" | number, name: string) => (
-    <Radio.Root key={value} value={value} nativeButton render={<button type="button" />}>
-      {name}
-    </Radio.Root>
-  );
+  const choose = (to: "line" | "metre" | Span): void => {
+    setTarget(to);
+    if (status === "badExpected" || status === "longPhrase") setStatus("idle");
+  };
+  const inSpan = (i: number): boolean => span !== null && span.from <= i && i <= span.to;
+  const pairs = span ? Array.from({ length: span.to - span.from }, (_, k) => span.from + k) : [];
   return (
     <>
       <header>
@@ -202,27 +219,58 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
             <span className="name" id={`${id}-target`}>
               {t("report.target")}
             </span>
-            <RadioGroup
-              className="target"
-              aria-labelledby={`${id}-target`}
-              value={target}
-              onValueChange={(v: "line" | "metre" | number) => {
-                setTarget(v);
-                if (status === "badExpected") setStatus("idle");
-              }}
-            >
+            <div className="target" role="group" aria-labelledby={`${id}-target`}>
               <div className="words" lang="ur" dir="rtl">
-                {p.result.words.map((w, i) => choose(i, w.surface))}
+                {p.result.words.map((w, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={inSpan(i)}
+                    onClick={() => choose(pressed(span, i))}
+                  >
+                    {w.surface}
+                  </button>
+                ))}
               </div>
               <div className="whole">
-                {choose("line", t("report.kind.line"))}
-                {choose("metre", t("report.kind.metre"))}
+                {(["line", "metre"] as const).map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    aria-pressed={target === x}
+                    onClick={() => choose(x)}
+                  >
+                    {t(`report.kind.${x}`)}
+                  </button>
+                ))}
               </div>
-            </RadioGroup>
+              {/* The place of one pair is kept, so choosing a second word moves nothing. */}
+              <div className="pairs">
+                {pairs.length === 0 && <p className="hint">{t("report.phraseHint")}</p>}
+                {pairs.map((i) => {
+                  const two = phrase(p.result, { from: i, to: i + 1 }, zers);
+                  return (
+                    <div className="zer-row" key={i} role="group" aria-label={two}>
+                      <bdi lang="ur" className="w">
+                        {two}
+                      </bdi>
+                      <TwoWays
+                        value={zers.has(i)}
+                        onPress={(is) =>
+                          setZers(
+                            (was) => new Set(is ? [...was, i] : [...was].filter((x) => x !== i)),
+                          )
+                        }
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
           <div className="field">
             <label htmlFor={`${id}-right`}>{t("report.right")}</label>
-            {word === null ? (
+            {span === null ? (
               <select
                 id={`${id}-right`}
                 aria-describedby={`${id}-right-hint`}
@@ -253,7 +301,7 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
               />
             )}
             <p className="hint" id={`${id}-right-hint`}>
-              {t(word === null ? "report.metreHint" : "report.weightsHint")}
+              {t(span === null ? "report.metreHint" : "report.weightsHint")}
             </p>
           </div>
           <div className="field">

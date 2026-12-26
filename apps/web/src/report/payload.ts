@@ -15,14 +15,15 @@ export type ReportKind = (typeof REPORT_KINDS)[number];
 export const MAX_REPORT_BYTES = 4 * 1024;
 /** The Worker's limits on free text, in characters. */
 export const MAX_TEXT = 1000;
+export const MAX_WORD = 100;
 export const MAX_NOTE = 500;
 
 /** What the reporter chose on the form. */
 export interface ReportChoice {
   readonly kind: ReportKind;
   readonly consent: boolean;
-  /** The word the report is about (kind `word`): an index into the result's words. */
-  readonly word: number | null;
+  /** The word or phrase the report is about (kind `word`), as the reporter says it is read. */
+  readonly word: string | null;
   /** A metre ID, or the weights expected for the word. Empty for none. */
   readonly expected: string;
   readonly note: string;
@@ -80,7 +81,6 @@ export const givenWeights = (result: LineResult, word: number | null): string =>
 export function buildReport(result: LineResult, c: ReportChoice, token: string): ReportBody {
   const note = c.note.trim().slice(0, MAX_NOTE);
   const expected = c.expected.trim();
-  const surface = c.word === null ? undefined : result.words[c.word]?.surface;
   return {
     kind: c.kind,
     versions: result.versions,
@@ -105,7 +105,7 @@ export function buildReport(result: LineResult, c: ReportChoice, token: string):
     },
     consent: c.consent,
     ...(c.consent && { text: result.input.slice(0, MAX_TEXT) }),
-    ...(c.consent && c.kind === "word" && surface !== undefined && { word: surface }),
+    ...(c.consent && c.kind === "word" && c.word !== null && { word: c.word.slice(0, MAX_WORD) }),
     ...(expected !== "" && { expected }),
     ...(c.consent && note !== "" && { note }),
     turnstile: token,
