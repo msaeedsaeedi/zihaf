@@ -62,11 +62,14 @@ export interface WeighInput {
 }
 
 const idNumber = (r: LexRow): number => Number(r.id.slice(2));
+const isSourced = (r: LexRow): boolean => r.id.startsWith("n:");
 
 /**
  * The weighing input of each (row, via) in the lexicon, mirroring
  * src/legacy/contexts.ts: base rows by key in ID order; languages collected
  * up to the row (own) or over all base rows of the parent's key (parent).
+ * Rows added from sources (`n:`) are weighed apart, so that their origins do
+ * not change what the 2015 rows weigh (ADR-049).
  */
 export function weighInputs(
   rows: readonly LexRow[],
@@ -76,6 +79,9 @@ export function weighInputs(
   for (const r of rows)
     if (r.kind === "base") (bases.get(r.key) ?? bases.set(r.key, []).get(r.key))?.push(r);
   for (const bs of bases.values()) bs.sort((a, b) => idNumber(a) - idNumber(b));
+  /** The base rows of a row's key that are, like the row, from 2015 or sourced. */
+  const peers = (r: LexRow): LexRow[] =>
+    (bases.get(r.key) ?? []).filter((b) => isSourced(b) === isSourced(r));
   const langs = (rs: readonly LexRow[]): string[] => rs.flatMap((r) => r.language.split(","));
   const input = (word: string, syllables: string, ls: readonly string[]): WeighInput => ({
     word,
@@ -89,12 +95,12 @@ export function weighInputs(
     if (r.kind === "exception") return "an exception is not weighed";
     if (via === "own") {
       if (r.kind !== "base") return input(r.key, r.syllables, []);
-      const bs = bases.get(r.key) ?? [];
+      const bs = peers(r);
       return input(r.key, r.syllables, langs(bs.slice(0, bs.indexOf(r) + 1)));
     }
     const p = byId.get(r.parent);
     if (r.kind !== "variation" || p === undefined) return "no longer a variation with a parent";
-    return input(p.key, r.syllables, langs(bases.get(p.key) ?? []));
+    return input(p.key, r.syllables, langs(peers(p)));
   };
 }
 

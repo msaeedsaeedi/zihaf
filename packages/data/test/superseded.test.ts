@@ -268,6 +268,36 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
   });
 });
 
+// Legacy weighs a row by the origins of its key's rows (R-WGT-020), which a
+// sourced row must not add to: Arabic بلا beside بِلّا (#285).
+describe("ADR-049: a sourced row does not change how the 2015 rows weigh", () => {
+  const spelt = (r: LexRow): LexRow => ({ ...r, syllables: "بِل+لا" });
+
+  test("nor a variation of the word, and the sourced row has its own origin", () => {
+    const old = [
+      spelt(row("m:9", "بلا", { language: "sanskrit" })),
+      spelt(row("v:4", "بلہ", { language: "", kind: "variation", parent: "m:9" })),
+    ];
+    const sourced = row("n:2", "بلا", { language: "arabic", syllables: "بَ+لا", sense: 1 });
+    const weights = (rs: readonly LexRow[], key: string): string[] =>
+      (keyReadings(rs).get(key) ?? []).map((r) => `${r.id} ${r.weight}`);
+    expect(weights(old, "بلا")).toContain("m:9 =x");
+    expect(weights([...old, sourced], "بلا")).toContain("m:9 =x");
+    expect(weights([...old, sourced], "بلا")).toContain("n:2 -=");
+    expect(weights([...old, sourced], "بلہ")).toEqual(weights(old, "بلہ"));
+  });
+
+  test("for every key, the parity profile reads the same with and without the sourced rows", () => {
+    const all = keyReadings(rows);
+    const legacy = keyReadings(rows.filter((r) => !r.id.startsWith("n:")));
+    const differ = [...legacy].flatMap(([key, rs]) =>
+      parityView(rs).join() === parityView(all.get(key)).join() ? [] : [key],
+    );
+    expect(legacy.size).toBeGreaterThan(40_000);
+    expect(differ).toEqual([]);
+  }, 60_000);
+});
+
 describe("ADR-049: L-13 checks the table against the lexicon", () => {
   const enc = new TextEncoder();
   const HEAD =

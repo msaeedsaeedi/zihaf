@@ -365,8 +365,8 @@ describe("R-WGT-090 R-MTR-070: the letters in the grid (#140)", () => {
         .filter((c) => c.letters === null).length;
     }
     expect(cells).toBeGreaterThan(30_000);
-    // 0.9%; without the rule 16.6%.
-    expect(Math.round((1000 * without) / cells)).toBe(165);
+    // 0.8%; without the rule 16.4%, as بلا has a sourced split (n:161).
+    expect(Math.round((1000 * without) / cells)).toBe(164);
     expect(empty / cells).toBeLessThan(0.01);
     expect(byRule / cells).toBeGreaterThan(0.14);
   }, 60_000);
