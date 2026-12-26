@@ -18,6 +18,8 @@ export const GOLDEN_HEADER = [
   "split",
   /** One weight per word of the text; `?` where the split does not settle it. */
   "weights",
+  /** The rules the printed split shows (`docs/prosody/rules.md`), joined by `;`; may be empty. */
+  "rules",
   "book",
   "page",
   "note",
@@ -26,7 +28,7 @@ export const GOLDEN_HEADER = [
 export type GoldenLine = { readonly [K in (typeof GOLDEN_HEADER)[number]]: string };
 
 // `checked` is required: a line counts only after the maintainer's check (ADR-040).
-const OPTIONAL: readonly string[] = ["note"];
+const OPTIONAL: readonly string[] = ["rules", "note"];
 
 /** Parses a golden table; fails on a wrong header, column count or empty required cell. */
 export function readGolden(text: string, name: string): GoldenLine[] {
@@ -47,8 +49,18 @@ export function readGolden(text: string, name: string): GoldenLine[] {
 /** Foot names without marks or spaces: the books write فاع لن for فاعلن. */
 const footKey = (name: string): string => name.normalize("NFD").replace(/[\p{M}\s]/gu, "");
 
-/** Feet the catalogue has only as a foot and its extra short (Bahr-ul-Fasahat p. 199): name, foot. */
-const WITH_SHORT: readonly (readonly [string, string])[] = [["فعلان", "=="]];
+/**
+ * Feet the catalogue has only as a foot and its extra short, as Bahr-ul-Fasahat
+ * names them in its splits: فعلان with a still ع (p. 199) and with a moving ع (p. 250),
+ * فاعلان and فاعلیان (p. 203), فاع (p. 278, the rubai's فع with its short). Name, foot.
+ */
+const WITH_SHORT: readonly (readonly [string, string])[] = [
+  ["فعلان", "=="],
+  ["فعلان", "--="],
+  ["فاعلان", "=-="],
+  ["فاعلیان", "=-=="],
+  ["فاع", "="],
+];
 
 /** Ghalib's names as a book or a sheet may give them; his lines also are caught by their text. */
 const GHALIB = /gh?aa?lib|غالب|اسد|asad|naushah|نوشہ/iu;
@@ -61,6 +73,13 @@ export interface GoldenContext {
   readonly heldOut: ReadonlySet<string>;
   /** Ghalib's development lines, as `lineKey`s; a held-out one is caught by `heldOut`. */
   readonly ghalib: ReadonlySet<string>;
+  /** The rule IDs of `docs/prosody/rules.md`; without it, `rules` is checked for its form only. */
+  readonly ruleIds?: ReadonlySet<string>;
+}
+
+/** The rule IDs a rule specification defines, one per `#### R-…` heading. */
+export function ruleIdsOf(spec: string): Set<string> {
+  return new Set([...spec.matchAll(/^#### (R-[A-Z0-9]+-\d{3}) /gmu)].map((m) => m[1] ?? ""));
 }
 
 /** What is wrong with the rows, each finding after its row's ID; empty when nothing is. */
@@ -132,6 +151,12 @@ export function checkGolden(rows: readonly GoldenLine[], context: GoldenContext)
     for (const w of wrong) err(`weight ${w}`);
     if (wrong.length > 0) continue;
     if (given.includes("?") && r.note === "") err("an open word needs a note");
+    const ids = r.rules === "" ? [] : r.rules.split(";");
+    for (const id of ids)
+      if (!/^R-[A-Z0-9]+-\d{3}$/u.test(id)) err(`rule ${id} is not a rule ID`);
+      else if (context.ruleIds !== undefined && !context.ruleIds.has(id))
+        err(`rule ${id} is not in the rule specification`);
+    if (new Set(ids).size < ids.length) err("a rule is listed twice");
     const line = patterns.join("");
     if (!new RegExp(`^${given.join("").replaceAll("?", "[=-]+")}$`, "u").test(line))
       err(`the weights ${given.join("")} are not those of the feet ${line}`);

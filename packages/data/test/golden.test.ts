@@ -14,6 +14,7 @@ import {
   lineKey,
   readGolden,
   readTable,
+  ruleIdsOf,
 } from "../src/corpus/index.ts";
 
 const CAT = join(import.meta.dir, "..", "..", "..", "data", "catalogue");
@@ -33,6 +34,7 @@ const GOOD = {
   metre: "mujtass-musamman-makhbun",
   split: "موافقت=مفاعلن | م عناصر=فعلاتن | ک گر نفا=مفاعلن | ق نہوتا=فعلاتن",
   weights: "-=-= - -== - = -=- - ==",
+  rules: "",
   book: "bahr-ul-fasahat-1927",
   page: "249",
   note: "",
@@ -73,6 +75,27 @@ describe("golden lines (#116)", () => {
   test("a word without a weight, or a weight without a word", () => {
     expect(check({ weights: "-=-= - -== - = -=- -==" })).toEqual(["g:1a: 8 words, 7 weights"]);
     expect(check({ weights: "-=-= - -== - = -=- - = =" })).toEqual(["g:1a: 8 words, 9 weights"]);
+  });
+
+  test("rules must be in the rule specification, each once", () => {
+    const spec = "#### R-WGT-050 Noon ghunna adds no weight\n\n#### R-CRW-010 Izafat\n";
+    const ruleIds = ruleIdsOf(spec);
+    expect([...ruleIds]).toEqual(["R-WGT-050", "R-CRW-010"]);
+    const withSpec = (rules: string): string[] =>
+      checkGolden(readGolden(file({ rules }), "golden.tsv"), { ...context, ruleIds });
+    expect(withSpec("R-WGT-050;R-CRW-010")).toEqual([]);
+    expect(withSpec("R-ZZZ-999")).toEqual([
+      "g:1a: rule R-ZZZ-999 is not in the rule specification",
+    ]);
+    expect(withSpec("R-WGT-050;R-WGT-050")).toEqual(["g:1a: a rule is listed twice"]);
+  });
+
+  test("rules are rule IDs joined by ;, or none", () => {
+    expect(check({ rules: "R-WGT-050;R-CRW-010" })).toEqual([]);
+    expect(check({ rules: "R-WGT-050; R-CRW-010" })).toEqual([
+      "g:1a: rule  R-CRW-010 is not a rule ID",
+    ]);
+    expect(check({ rules: "noon ghunna" })).toEqual(["g:1a: rule noon ghunna is not a rule ID"]);
   });
 
   test("a weight that is not written in = and -", () => {
@@ -118,6 +141,56 @@ describe("golden lines (#116)", () => {
         weights: "= - - == -= =- - =- =- =-",
       }),
     ).toEqual(["g:1a: the feet are not those of munsareh-musamman-matvi-maksuf"]);
+  });
+
+  test("فاعلان, فاعلیان and فاع are فاعلن, فاعلاتن and فع with the extra short, only at the end", () => {
+    // Made-up words: only the printed feet and the weights are under test here.
+    const row = (metre: string, split: string, weights: string) =>
+      check({ text: "یک دو تین", metre, split, weights });
+    expect(row("ramal-musaddas-mahzuf", "ی=فاعلاتن | د=فاعلاتن | ت=فاعلان", "=-== =-== =-=-")).toEqual(
+      [],
+    );
+    expect(
+      row("ramal-musaddas-salim", "ی=فاعلاتن | د=فاعلاتن | ت=فاعلیان", "=-== =-== =-==-"),
+    ).toEqual([]);
+    expect(
+      check({
+        text: "یک دو تین چار",
+        metre: "rubai-hazaj-musamman-akhrab-makfuf-abtar",
+        split: "ی=مفعول | د=مفاعیل | ت=مفاعیلن | چ=فاع",
+        weights: "==- -==- -=== =-",
+      }),
+    ).toEqual([]);
+    // فعلان is فعلن with its short, with the ع still (==-) or moving (--=-).
+    expect(
+      check({
+        text: "یک دو تین چار",
+        metre: "mujtass-musamman-makhbun-mahzuf",
+        split: "ی=مفاعلن | د=فعلاتن | ت=مفاعلن | چ=فعلان",
+        weights: "-=-= --== -=-= --=-",
+      }),
+    ).toEqual([]);
+    // Not where the metre's last foot is فعلن with a still ع (==), nor before the last foot.
+    expect(
+      check({
+        text: "یک دو تین",
+        metre: "khafif-musaddas-makhbun-mahzuf-maqtu-2",
+        split: "ی=فعلاتن | د=مفاعلن | ت=فعلان",
+        weights: "--== -=-= --=-",
+      }),
+    ).toEqual(["g:1a: the weights --==-=-=--=- are not those of the feet --==-=-===-"]);
+    expect(
+      check({
+        text: "یک دو تین چار",
+        metre: "mujtass-musamman-makhbun-mahzuf",
+        split: "ی=مفاعلن | د=فعلان | ت=مفاعلن | چ=فعلن",
+        weights: "-=-= --=- -=-= --=",
+      }),
+    ).toContain("g:1a: the feet are not those of mujtass-musamman-makhbun-mahzuf");
+    // Not at the first foot, where the metre allows no extra short.
+    expect(
+      row("ramal-musaddas-salim", "ی=فاعلیان | د=فاعلاتن | ت=فاعلاتن", "=-==- =-== =-=="),
+    ).toEqual(["g:1a: the feet are not those of ramal-musaddas-salim"]);
   });
 
   test("فعلان is a foot with its extra short, only where the metre allows that short", () => {

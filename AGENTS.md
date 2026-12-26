@@ -64,7 +64,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `research/papers/*/build/` | `bun run --cwd research pdf <paper>` |
    | `apps/web/dist/` | `bun run build` (Vite, with the plugins in `apps/web/integrations/`) |
    | `apps/web/src/fonts/` | `bun run --cwd apps/web fonts` (not run in CI) |
-   | `data/corpus/` (except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |
+   | `data/corpus/` (except `broken.tsv`, `golden-pilot.tsv`, `golden.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |
    | `data/corpus/pritchett-ghalib.tsv` | `bun run --cwd tools/corpus fetch:pritchett` |
    | `docs/evidence/free-verse.md` | `bun run --cwd tools/corpus report:free-verse --report` (fetches pinned Wikisource pages once) |
    | `data/corpus/broken.tsv` (except its `checked` column) | `bun run --cwd tools/oracle broken-corpus` (oracle) |

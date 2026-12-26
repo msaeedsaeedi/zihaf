@@ -19,7 +19,8 @@ import {
   readFeet,
   readMetres,
 } from "../src/catalogue/index.ts";
-import { checkGolden, lineKey, lintCorpus, readGolden, readTable } from "../src/corpus/index.ts";
+import { checkGolden, lintCorpus } from "../src/corpus/index.ts";
+import { committedGolden, goldenContext } from "./golden-context.ts";
 import {
   baselineFile,
   type LexFile,
@@ -66,7 +67,6 @@ const metresText = await text(join(CAT, "metres.tsv"));
 const cat = lintCatalogue(readFeet(feetText), readMetres(metresText));
 const differentialText = await text(join(CORPUS, "differential.tsv"));
 const testHashes = await text(join(CORPUS, "test", "hashes.txt"));
-const goldenText = await text(join(CORPUS, "golden-pilot.tsv"));
 const ghalibText = await text(join(CORPUS, "ghalib.tsv"));
 // The held-out lines are read here only to check the hash list and the
 // split (L-33, L-34); nothing is learned or scored from them (§7).
@@ -81,26 +81,16 @@ const corpus = lintCorpus({
   corrections: await text(join(CORPUS, "corrections.tsv")),
 });
 for (const i of corpus) console.error(`data/corpus/${i.file} ${i.rule}: ${i.message}`);
-// L-37: golden lines (#116, ADR-040), against the catalogue and the corpora only.
-const golden = ((): string[] => {
+// L-37: golden lines (#116, ADR-040), against the catalogue and the corpora only;
+// the pilot and golden.tsv together, so an ID is not used in both.
+const golden = await (async (): Promise<string[]> => {
   try {
-    return checkGolden(readGolden(goldenText, "golden-pilot.tsv"), {
-      feet: readFeet(feetText),
-      metres: readMetres(metresText),
-      corpus: new Map(
-        readTable("differential", differentialText, "differential.tsv").map((r) => [
-          `${r.poem}:${r.n}`,
-          { poet: r.poet, text: r.text },
-        ]),
-      ),
-      heldOut: new Set(testHashes.split("\n")),
-      ghalib: new Set(readTable("ghalib", ghalibText, "ghalib.tsv").map((r) => lineKey(r.text))),
-    });
+    return checkGolden(await committedGolden(), await goldenContext());
   } catch (e) {
     return [(e as Error).message];
   }
 })();
-for (const m of golden) console.error(`data/corpus/golden-pilot.tsv L-37: ${m}`);
+for (const m of golden) console.error(`data/corpus/golden L-37: ${m}`);
 const lexErrors = lex.filter((i) => i.level === "error");
 const catErrors = catalogueErrors(cat);
 for (const i of lexErrors)

@@ -411,6 +411,8 @@ describe("committed corpora", () => {
       "tools/corpus/scripts/fetch-corpus.ts",
       "packages/data/scripts/lint-data.ts",
       "packages/data/src/corpus/lint.ts",
+      // The lint's golden checks (L-37), shared with the golden import: the hash list only (ADR-040).
+      "packages/data/scripts/golden-context.ts",
     ]);
     const hits: string[] = [];
     const walk = (dir: string): void => {
