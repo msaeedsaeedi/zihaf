@@ -76,6 +76,17 @@ describe("R-LEX-001: rows added after the migration", () => {
     ).toThrow("n:4");
   });
 
+  test("an n: plural from a source is read last and shadowed, with its parent's language", () => {
+    const r = keyReadings([
+      row("m:1", "دل", { syllables: "دِل", language: "persian" }),
+      row("p:1", "دلوں", { parent: "m:1", syllables: "دِل+وں" }),
+      row("n:5", "دلوں", { kind: "plural", parent: "m:1", syllables: "دِ+لوں" }),
+    ]);
+    expect(brief(r.get("دلوں"))).toEqual(["p:1 =-", "n:5 -x shadowed"]);
+    expect(r.get("دلوں")?.[1]?.language).toBe("persian");
+    expect(r.get("دلوں")?.[1]?.source).toBe("plural");
+  });
+
   test("beside a legacy row, the legacy row stays visible and first", () => {
     const r = keyReadings([
       row("n:2", "مرد", { syllables: "مَر+د", language: "persian" }),

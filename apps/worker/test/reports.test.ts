@@ -731,23 +731,23 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     expect(rows(s)[4]?.text).toBe("دل ہی تو ہے");
   });
 
-  test("the corpus label keeps the text, here and in the issue", async () => {
+  test("ADR-050: a closed report with the corpus label is cleared too, here and in the issue", async () => {
     const { s, gh } = await opened(1);
     gh.close(1, "COMPLETED", ["bug", "corpus"]);
-    const before = gh.issues.get(1)?.body;
     expect((await triage(s.env, { fetch: gh.fetch, now: () => LATER })).resolved).toBe(1);
     expect(rows(s)).toEqual([
       {
         status: "fixed",
-        resolution: "completed+corpus",
-        text: "دل ہی تو ہے",
-        word: "دل",
-        note: "a note",
+        resolution: "completed",
+        text: null,
+        word: null,
+        note: null,
         updated: LATER.toISOString(),
       },
     ]);
-    expect(gh.issues.get(1)?.body).toBe(before as string);
-    expect(gh.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    const body = gh.issues.get(1)?.body ?? "";
+    for (const typed of ["دل ہی تو ہے", "a note", "**Word"]) expect(body).not.toContain(typed);
+    expect(body).toContain("removed at resolution");
   });
 
   test("a report without text needs no edit of its issue", async () => {
@@ -852,17 +852,16 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     expect(rows(s)[0]).toMatchObject({ status: "new", text: "دل ہی تو ہے" });
   });
 
-  test("an issue with more labels than are read is left open, not guessed at", async () => {
+  test("ADR-050: labels do not matter; a closed issue with any number of them is cleared", async () => {
     const { s, gh } = await opened(1);
     gh.close(1, "COMPLETED", [...Array.from({ length: 100 }, (_, i) => `l${i}`), "corpus"]);
-    // Failed, so the run's warning names it for a maintainer.
     expect(await triage(s.env, { fetch: gh.fetch, now: () => LATER })).toEqual({
       opened: 0,
-      resolved: 0,
-      failed: true,
+      resolved: 1,
+      failed: false,
     });
-    expect(rows(s)[0]?.text).toBe("دل ہی تو ہے");
-    expect(gh.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    expect(rows(s)[0]).toMatchObject({ status: "fixed", text: null, word: null, note: null });
+    expect(gh.issues.get(1)?.body).not.toContain("دل ہی تو ہے");
   });
 
   /** Open reports with issues 1..n, put straight into D1. */

@@ -23,7 +23,7 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 1. No behaviour without a rule: a change that alters results cites a rule or adds one in the same PR.
 2. Every rule has tests named with its ID; CI fails for a rule without tests (QR-02).
 3. Every lattice edge records the rules that created or changed it.
-4. A bug fix first adds the failing line to the regression corpus; until that file exists (WP-QA-08), to a test.
+4. A bug fix first adds the failing line to the regression corpus: a public-domain line with the same fault, with its citation, never a reporter's text (ADR-050); until that file exists (WP-QA-08), to a test.
 
 ## Change classes
 

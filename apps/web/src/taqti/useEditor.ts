@@ -45,7 +45,8 @@ const WEIGHTS = "zihaf.weights";
 const RECENT = "zihaf.recent";
 /** This tab's own verse, so another tab's does not come back in its place. */
 const OWN = "zihaf.verse";
-const MAX_RECENT = 20;
+/** Verses put away at most; the privacy page states it. */
+export const MAX_RECENT = 20;
 /** No key for this long and the misra is taken as finished. */
 export const REST_MS = 1000;
 

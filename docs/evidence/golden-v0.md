@@ -1,6 +1,6 @@
 # Golden v0: lines copied from *Bahr-ul-Fasahat*
 
-WP-QA-06, #116, ADR-036, ADR-040. Golden v0 is at least 100 lines, mostly in metres and rules the Ghalib labels do not cover (Chapter 7, "Corpora"; #274 holds the target after v1). Written 25 December 2026, with the first batch; updated with each batch. No engine has scanned these lines: they are scanned only after the maintainer has checked them.
+WP-QA-06, #116, ADR-036, ADR-040. Golden v0 is at least 100 lines, mostly in metres and rules the Ghalib labels do not cover (Chapter 7, "Corpora"; #274 holds the target after v1). Written 25 December 2026, with the first batch; updated with each batch. The maintainer checked the first two batches on 26 December 2026: their 46 lines are in `data/corpus/golden.tsv` and count, with the pilot's 20, as 66 of the 100. No engine has scanned these lines yet.
 
 ## Method
 
@@ -9,7 +9,7 @@ As the pilot (`golden-pilot.md`), which the maintainer approved:
 - **Source.** Najm-ul-Ghani, *Bahr-ul-Fasahat* (Lucknow, 1927), archive.org item `bahrulfasaahat`, marked public domain there. The printed page is the photo's number: `page/n<page>_w1000.jpg`. The scan is 1024 px wide: a larger width gives the same pixels, as the item's own JP2 for p. 220 shows.
 - **Index.** Agents (Claude Opus 5.5) read pp. 125–290 and listed every bahr heading and every example under it: the poet as printed, whether the book splits the words foot by foot, and whether it is Urdu. Ghalib's couplets were marked as his without their words. The metre sections run from p. 180 (hazaj) to p. 282; from p. 283 the book treats rhyme.
 - **Choice.** A couplet is taken if its metre is in the catalogue, the book divides its words into pieces with a foot name each, it is Urdu and not by Ghalib, its page is not one of the pilot's, and its poet's death date is published on a page that was opened and is before 1966 (C-05). Unlabelled metres first, common before rare; labelled metres only for the rules their split shows.
-- **Copying.** Two agents (Opus) copied each couplet and its split from the photo, without seeing each other's copy or any engine output; a third settled every cell where they differed by looking at the page. The maintainer checks every line against the photo in the review sheets (`data/corpus/review/golden-v0.tsv`, `golden-v0-2.tsv`, one per batch) before it is imported by `import:golden`.
+- **Copying.** Two agents (Opus) copied each couplet and its split from the photo, without seeing each other's copy or any engine output; a third settled every cell where they differed by looking at the page. The maintainer checks every line against the photo in a review sheet, one per batch, before it is imported by `import:golden`; the sheet is removed then.
 
 ## Poets
 
@@ -39,7 +39,7 @@ Rules the printed splits show, as copied (each line may show several): R-WGT-020
 
 ## Second batch
 
-25 lines in 10 units (bf:27–bf:36), pp. 250–279, in `data/corpus/review/golden-v0-2.tsv` (a sheet of its own, so the first stays as the maintainer is checking it). Death dates from the opened Rekhta profiles: Qalaq 1879 (the page is titled Asad Ali Khan Qalaq), Goya 1850, Ameer Minai 1900, Ismail Merathi 1917; Rind 1857 as for the pilot.
+25 lines in 10 units (bf:27–bf:36), pp. 250–279. Death dates from the opened Rekhta profiles: Qalaq 1879 (the page is titled Asad Ali Khan Qalaq), Goya 1850, Ameer Minai 1900, Ismail Merathi 1917; Rind 1857 as for the pilot.
 
 | Metre | Lines | Ghalib label | Class |
 |---|--:|---|---|
@@ -55,6 +55,12 @@ Rules the printed splits show, as copied (each line may show several): R-WGT-020
 With both batches, 16 of the 128 unlabelled metres have a line (7 common regular, 6 rare, 3 rubai forms). The second batch adds R-WGT-070 (2 lines) and R-WGT-080 (1); with it R-CRW-010 is on 16 lines, R-WGT-020 on 33, R-WGT-050 on 24, R-WGT-060 on 18. Still not shown: R-WGT-030, R-WGT-040, R-CRW-011, R-CRW-012, R-CRW-040, R-MTR-003. The rule tags are the copies' reading of the split and are checked with the rest.
 
 The two copies gave the same weights on 25 of the 27 misras copied; the settling took the page's reading for the other two (bf:30b, bf:34a).
+
+## The maintainer's check
+
+Done on 26 December 2026, line by line in the two sheets; no cell was changed. Ten lines (bf:25a, 25b, 27a, 27b, 29a, 29b, 32a, 32b, 34b, 36a) were first marked `drop` because of the letters of their printed split, and then accepted: only the spelling was in question, not the text, the metre or the weights.
+
+The split is kept as the book prints it, since it is evidence, and its letters are not modern spelling. The book writes a piece as it is heard (کڑی for گھڑی, دستے for دستِ), uses older spellings (ہی for ہے, بڑون for بڑوں) and has slips (درش in bf:27a, where the verse has وہ رشک; بالفر in bf:32a, without its ض; بے for نہ in bf:23b). The checks (L-37) read only the split's foot names; the weights are given per word of `text`.
 
 ## Not taken
 

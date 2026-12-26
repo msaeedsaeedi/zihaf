@@ -81,7 +81,6 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
       ["جاؤ", ["=x"]],
       ["روئے", ["=x"]],
       ["پائی", ["=x"]],
-      ["جائیے", ["=-x"]],
     ] as const) {
       expect([form, has(form)]).toEqual([form, false]);
       expect([form, weights(form)]).toEqual([form, [...want]]);
@@ -100,6 +99,45 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
       expect([form, has(form)]).toEqual([form, false]);
       expect([form, weights(form)]).toEqual([form, [...want]]);
     }
+  });
+
+  // Platts prints both farmā'iye and farmāye, one short less.
+  test("a polite form after a vowel may drop the ending's i (Platts §178, Rem. b)", () => {
+    for (const [form, want] of [
+      ["جائیے", ["=-x", "=x"]],
+      ["لائیے", ["=-x", "=x"]],
+      ["فرمایئے", ["==-x", "==x"]],
+      ["جائیو", ["=-x", "=x"]],
+      ["کھایئو", ["=-x", "=x"]],
+      ["جایو", ["=-x", "=x"]],
+    ] as const) {
+      expect([form, has(form)]).toEqual([form, false]);
+      expect([form, weights(form)]).toEqual([form, [...want]]);
+    }
+    expect(weights("بتائیے")).toContain("-=x");
+    // The other endings after a vowel have one weight.
+    for (const form of ["لاؤ", "لائیں", "جاوے"])
+      expect([form, weights(form)]).toEqual([form, ["=x"]]);
+  });
+
+  // #245: the infinitives' rows come from the sources in sourced-weights.test.ts.
+  test("the forms of the infinitives weighed again from published sources (#245)", () => {
+    for (const [form, want] of [
+      ["جھڑکتا", ["-=x"]], // jhiṛaknā
+      ["جھڑکتے", ["-=x"]],
+      ["بندھیں", ["-x"]], // ba;Ndhnaa
+      ["بندھتی", ["=x"]],
+      ["بندھتا", ["=x"]],
+      ["بندھ", ["="]],
+      ["بندھو", ["-x"]],
+      ["بندھیے", ["--x", "=x"]],
+      ["بناویں", ["-=x"]], // right before #245 too
+      ["چھوؤں", ["=x"]], // no source for a short weight
+    ] as const)
+      expect([form, look(form).map((r) => r.weight)]).toEqual([form, [...want]]);
+    // The older weight stays beside the new one: a source prints it too, or none denies it.
+    expect(weights("منگواؤ").sort()).toEqual(["=-=x", "==x"]);
+    expect(weights("پہنچائیں").sort()).toEqual(["--=x", "-==x", "==x"]);
   });
 
   test("the polite form ملیے comes before the reading from ملیا", () => {
@@ -219,7 +257,7 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
       0, 0,
     ] as readonly [number, number]);
     // The figures rules.md gives for R-LEX-026.
-    expect(all).toEqual([2240, 2474]);
+    expect(all).toEqual([2248, 2474]);
   }, 60_000);
 });
 
@@ -246,6 +284,13 @@ describe("R-LEX-026: in a scan", () => {
       "بہت نکلیں گے روز حشر تیرے جور کے خواہاں",
     ])
       expect([line, engine.scanLine(line).level]).toEqual([line, "fits"]);
+  });
+
+  // Pritchett: ghazal 46 is in G14, `=-== =-== =-=`.
+  test("Ghalib's line with پہنچائیں fits the metre Pritchett gives it (#245)", () => {
+    const r = engine.scanLine("یا رب اپنے خط کو ہم پہنچائیں کیا");
+    expect(r.level).toBe("fits");
+    expect(r.matches.map((m) => m.metreId)).toContain("ramal-musaddas-mahzuf");
   });
 
   test("the parity profile keeps the 2015 reading of پہچانے", () => {

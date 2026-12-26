@@ -193,6 +193,55 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     expect(lookupParity(built, "غریبوں").readings.map((r) => r.code)).toEqual(["--=x"]);
   });
 
+  // #242: plurals in -on (Platts, Grammar §41, p. 40: ghar, gharon), the
+  // singular's last consonant opening the last syllable. Platts prints a nasal
+  // long ā (ṅ), and a nasal long vowel is long, not overlong (Thiesen §296,
+  // p. 195: mā̃ long, mān overlong). The weights are those sources', not the rows'.
+  test.each([
+    ["ڈانٹوں", "=x", "=-x"], // Platts p. 562, ḍāṅṭ
+    ["گانٹھوں", "=x", "=-x"], // Platts p. 893, gāṅṭh
+    ["کانجیوں", "=-x", "=--x"], // Platts p. 807, kāṅjī; motī, motiyon
+    ["کانچوں", "=x", "=-x"], // Platts p. 807, kāṅć
+    ["جہدوں", "=x", "-=x"], // Platts p. 378, jahd
+  ])(
+    "R-LEX-001 R-WGT-050: the plural %s reads %s only; parity keeps %s",
+    (key, sourced, legacy) => {
+      expect(weights(key)).toEqual([sourced]);
+      expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual([legacy]);
+    },
+  );
+
+  // #246: infinitives whose 2015 split counts a nasal ن. Platts prints ṅ after
+  // a long vowel, and a nasal long vowel is long (Thiesen §296, p. 195); the
+  // weights are those sources', not the rows'.
+  test.each([
+    ["مانجنا", ["=-x"], ["==x", "=-x"]], // Platts p. 985, māṅjnā
+    ["پھانکنا", ["=-x"], ["==x"]], // Platts p. 283, phāṅknā
+    ["چونکنا", ["=-x"], ["=-x", "==x"]], // Platts p. 454, ćauṅknā
+    ["موندنا", ["=-x"], ["==x"]], // Platts p. 1094, mūṅdnā
+    ["کھینچنا", ["=-x"], ["==x"]], // Platts p. 887, khaiṅćnā, kheṅćnā or khīṅćnā
+    // Platts p. 1075: muṅḍwānā, or muṇḍwānā with a full ṇ (overlong muṇḍ).
+    ["منڈوانا", ["==x", "=-=x"], ["==x"]],
+  ])("R-LEX-001 R-WGT-050: the infinitive %s reads %j; parity keeps %j", (key, sourced, legacy) => {
+    expect(weights(key)).toEqual(sourced);
+    expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual(legacy);
+  });
+
+  // #246: the forms are made from the rows that are left (R-LEX-025, R-LEX-026).
+  test.each([
+    ["کھینچتا", ["=-x"]],
+    ["کھینچا", ["=x"]],
+    ["مانجنے", ["=-x"]],
+    ["چونکتے", ["=-x"]],
+    ["موندیں", ["=x"]],
+  ])("R-LEX-025 R-LEX-026: %s still reads %j without the 2015 infinitive", (key, sourced) => {
+    expect(weights(key)).toEqual(sourced);
+  });
+
+  test("R-LEX-001: ہزبر, which had no row, reads hizbar and hizabr (Platts p. 1229)", () => {
+    expect(weights("ہزبر")).toEqual(["==", "-=-"]);
+  });
+
   test("every listed row is read by the parity profile and by no improved lookup", () => {
     const listed = rows.filter((r) => r.parityOnly === true);
     expect(listed.length).toBeGreaterThanOrEqual(3);
@@ -217,6 +266,36 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
       files.push({ name, bytes: new Uint8Array(await Bun.file(join(dir, name)).arrayBuffer()) });
     expect(lintLexicon(files, [], undefined, text).filter((i) => i.rule === "L-13")).toEqual([]);
   });
+});
+
+// Legacy weighs a row by the origins of its key's rows (R-WGT-020), which a
+// sourced row must not add to: Arabic بلا beside بِلّا (#285).
+describe("ADR-049: a sourced row does not change how the 2015 rows weigh", () => {
+  const spelt = (r: LexRow): LexRow => ({ ...r, syllables: "بِل+لا" });
+
+  test("nor a variation of the word, and the sourced row has its own origin", () => {
+    const old = [
+      spelt(row("m:9", "بلا", { language: "sanskrit" })),
+      spelt(row("v:4", "بلہ", { language: "", kind: "variation", parent: "m:9" })),
+    ];
+    const sourced = row("n:2", "بلا", { language: "arabic", syllables: "بَ+لا", sense: 1 });
+    const weights = (rs: readonly LexRow[], key: string): string[] =>
+      (keyReadings(rs).get(key) ?? []).map((r) => `${r.id} ${r.weight}`);
+    expect(weights(old, "بلا")).toContain("m:9 =x");
+    expect(weights([...old, sourced], "بلا")).toContain("m:9 =x");
+    expect(weights([...old, sourced], "بلا")).toContain("n:2 -=");
+    expect(weights([...old, sourced], "بلہ")).toEqual(weights(old, "بلہ"));
+  });
+
+  test("for every key, the parity profile reads the same with and without the sourced rows", () => {
+    const all = keyReadings(rows);
+    const legacy = keyReadings(rows.filter((r) => !r.id.startsWith("n:")));
+    const differ = [...legacy].flatMap(([key, rs]) =>
+      parityView(rs).join() === parityView(all.get(key)).join() ? [] : [key],
+    );
+    expect(legacy.size).toBeGreaterThan(40_000);
+    expect(differ).toEqual([]);
+  }, 60_000);
 });
 
 describe("ADR-049: L-13 checks the table against the lexicon", () => {

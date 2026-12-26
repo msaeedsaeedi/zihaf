@@ -10,4 +10,6 @@ status: accepted
 
 **Amended (#151).** The same job also resolves reports whose issue was closed, clearing their text unless the issue is labelled `corpus` (Appendix @sec-formats). Resolution follows the close within an hour, or a few hours when a backlog exceeds a run's 50 calls.
 
+**Amended (ADR-050).** No label keeps the text: the job always clears it, and no longer reads labels.
+
 **Amends.** ADR-012: how issues are created.

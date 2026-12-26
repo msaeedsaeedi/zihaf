@@ -4,8 +4,9 @@
 // p. 249 (Rind); each test breaks the sheet in one way.
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { readFeet, readMetres } from "../src/catalogue/index.ts";
 import {
   checkGolden,
@@ -105,36 +106,46 @@ describe("golden review sheet (#116, ADR-040)", () => {
   });
 
   test("the import script reads a relative sheet path from the repository root and writes nothing for an unmarked sheet", () => {
-    const sheetPath = join(CAT, "..", "corpus", "review", "golden-v0.tsv");
-    if (!existsSync(sheetPath)) return;
-    const pkg = join(import.meta.dir, "..");
-    const run = Bun.spawnSync(
-      ["bun", "scripts/import-golden.ts", "data/corpus/review/golden-v0.tsv", "--checked", WHO],
-      { cwd: pkg, stderr: "pipe", stdout: "pipe" },
-    );
-    expect(run.exitCode).not.toBe(0);
-    // It found the sheet (no ENOENT) and refused it for its missing verdicts.
-    expect(run.stderr.toString()).toContain("have no verdict ok or drop");
-    expect(existsSync(join(CAT, "..", "corpus", "golden.tsv"))).toBe(false);
+    const table = join(CAT, "..", "corpus", "golden.tsv");
+    const before = readFileSync(table, "utf8");
+    const dir = mkdtempSync(join(tmpdir(), "golden-review-"));
+    try {
+      writeFileSync(join(dir, "sheet.tsv"), sheet({ verdict: "" }));
+      const run = Bun.spawnSync(
+        [
+          "bun",
+          "scripts/import-golden.ts",
+          relative(join(CAT, "..", ".."), join(dir, "sheet.tsv")),
+          "--checked",
+          WHO,
+        ],
+        { cwd: join(import.meta.dir, ".."), stderr: "pipe", stdout: "pipe" },
+      );
+      expect(run.exitCode).not.toBe(0);
+      // It found the sheet (no ENOENT) and refused it for its missing verdict.
+      expect(run.stderr.toString()).toContain("have no verdict ok or drop");
+      expect(readFileSync(table, "utf8")).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
-  test("the committed sheets' copies agree with the catalogue and the corpora, before any verdict", () => {
+  test("the golden tables and any open sheet agree with the catalogue and the corpora together", () => {
     const corpus = join(CAT, "..", "corpus");
     const sheets = readdirSync(join(corpus, "review")).filter((f) => /^golden-v0.*\.tsv$/u.test(f));
-    if (sheets.length === 0) return;
     const read = (f: string): string => readFileSync(join(corpus, f), "utf8");
     // As if every row were marked ok: each copy must already pass L-37, and the
-    // sheets together with the pilot, so that no ID is used twice.
+    // sheets together with the tables, so that no ID is used twice.
     const rows = sheets.flatMap((f) =>
       readReview(read(join("review", f)), f).map((r) => ({ ...r, verdict: "ok" })),
     );
-    expect(rows.length).toBeGreaterThan(0);
     expect(
       rows.every((r) => r.image.startsWith("https://archive.org/download/bahrulfasaahat/")),
     ).toBe(true);
-    const pilot = readGolden(read("golden-pilot.tsv"), "golden-pilot.tsv");
+    const tables = ["golden-pilot.tsv", "golden.tsv"].map((f) => readGolden(read(f), f));
+    expect(tables.map((t) => t.length)).toEqual([20, 46]);
     expect(
-      checkGolden([...pilot, ...importReview(rows, "sheet")], {
+      checkGolden([...tables.flat(), ...(rows.length > 0 ? importReview(rows, "sheet") : [])], {
         ...context,
         corpus: new Map(
           readTable("differential", read("differential.tsv"), "differential.tsv").map((r) => [

@@ -151,6 +151,7 @@ p:2542	جالے	0	جالے	جا+لے		plural	m:15407			0
 m:15413	جام	0	جام	جام	sanskrit	base				0		
 m:15414	جام	1	جام	جام	sindhi	base				0		
 m:15415	جام	2	جام	جام	sindhi	base				0		
+n:160	جام	3		جام	persian	base				0		Platts p. 372, jām, a cup
 m:15416	جام سفالی	0	جامِ سِفالی	جا+مے+سِفا+لی	persian	base				0		
 m:15417	جام موت	0	جامِ مَوت	جا+مے+مَوت	persian	base				0		
 m:15418	جام کہن	0	جامِ کُہَن	جا+مے+کُہَن	persian	base				0		
@@ -2543,6 +2544,7 @@ p:2988	جھڑپوں	0	جھَڑْپوں	جھَڑ+پوں		plural	m:17212			0
 p:2987	جھڑپیں	0	جھَڑْپیں	جھَڑ+پیں		plural	m:17212			0		
 m:17214	جھڑک	0	جھِڑَک	جھِڑَک	sanskrit	base				0		
 m:17215	جھڑکنا	0	جھِڑَکْنا	جھِڑک+نا	sanskrit	base				0		
+n:154	جھڑکنا	1		جھِ+ڑَک+نا	sanskrit	base				0		Platts p. 404, jhiṛaknā; Rekhta Dictionary, jhi.Daknaa, vazn 122
 m:17216	جھڑکی	0	جھِڑْکی	جھِڑ+کی	sanskrit	base				0		
 p:2989	جھڑکیاں	0	جھِڑْکِیاں	جھِڑ+کِیاں		plural	m:17216			0		
 p:2990	جھڑکیوں	0	جھِڑْکِیوں	جھِڑ+کِیوں		plural	m:17216			0		
@@ -2693,6 +2695,7 @@ m:17319	جہد جہید	0	جِہْدِ جَہِید	جِہ+دے+جَہِید	ara
 m:17320	جہد للبقا	0	جِہْد لِلبَقا	جہد+لل+بَقا	arabic	base				0		
 m:17321	جہدالبقا	0	جِہْدُالْبَقا	جِہ+دُل+بَقا	arabic	base				0		
 p:3030	جہدوں	0	جِہْدوں	جِہہ+دوں		plural	m:17315			0		
+n:144	جہدوں	0		جَہ+دوں		plural	m:17315			0		Platts p. 378, jahd (in jidd-o-jahd); Platts Grammar §41, p. 40, plural in -on
 p:3029	جہدیں	0	جِہْدیں	جِہہ+دیں		plural	m:17315			0		
 m:17322	جہر	0	جَہْر	جَہْر	arabic	base				0		
 m:17323	جہر	1	جَہَر	جَہَر	arabic	base				0		

@@ -141,8 +141,9 @@ export function lintLexicon(
     // L-02: IDs.
     if (!ID.test(r.id)) add("L-02", r, `id "${r.id}"`);
     if (byId.has(r.id)) add("L-02", r, `duplicate id (also ${byId.get(r.id)?.file})`);
-    // The prefix names the row's kind (§7); n: rows are base rows, the only
-    // kind the build keeps from parity (R-LEX-001).
+    // The prefix names the row's kind (§7); n: rows are base rows or, from a
+    // source, plurals with a parent: the kinds the build keeps from parity
+    // (R-LEX-001, ADR-049).
     const kindOf: Record<string, Kind> = {
       m: "base",
       p: "plural",
@@ -151,7 +152,8 @@ export function lintLexicon(
       n: "base",
     };
     const want = kindOf[r.id.charAt(0)];
-    if (ID.test(r.id) && want !== undefined && r.kind !== want)
+    const sourcedPlural = r.id.startsWith("n:") && r.kind === "plural";
+    if (ID.test(r.id) && want !== undefined && r.kind !== want && !sourcedPlural)
       add("L-02", r, `an ${r.id.charAt(0)}: row is a ${want} row, not ${r.kind}`);
     else byId.set(r.id, r);
 

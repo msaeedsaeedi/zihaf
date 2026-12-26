@@ -4151,6 +4151,7 @@ m:69109	پھانڈی	0	پھانْڈی	پھاں+ڈی	local	base				0
 m:69110	پھانک	0	پھانْک	پھانْک	sanskrit	base				0		
 m:69111	پھانکرا	0	پھانْکَرا	پھاں+کَرا	local	base				0		
 m:69112	پھانکنا	0	پھانْکْنا	پھانک+نا	hindi	base				0		
+n:146	پھانکنا	1		پھاںک+نا	hindi	base				0		Platts p. 283, phāṅknā; Thiesen §296, p. 195, a nasal long vowel is long
 p:10133	پھانکوں	0	پھانْکوں	پھاں+کوں		plural	m:69110			0		
 m:69113	پھانکڑا	0	پھانْکْڑا	پھاں+کَڑا	hindi	base				0		
 m:69114	پھانکڑا	1	پھانْکَڑا	پھاں+کَڑا	hindi	base				0		
@@ -4908,10 +4909,13 @@ m:69764	پہنچا	0	پَہُنْچا	پَہُن+چا	sanskrit	base				0
 e:61	پہنچا	0				exception		=x		0		
 m:69765	پہنچا ہوا	0	پَہُنْچا ہُوا	پَہُن+چا+ہُوا	sanskrit	base				0		
 m:69766	پہنچانا	0	پَہُنْچانا	پَہُن+چا+نا	sanskrit	base				0		
+n:157	پہنچانا	1		پَ+ہُں+چا+نا	sanskrit	base				0		Platts p. 290, pahuṅćānā; Rekhta Dictionary, pahu.nchaanaa, vazn 1122
+n:158	پہنچانا	2		پَہُں+چا+نا	sanskrit	base				0		Pritchett & Khaliq handbook glossary, pahuNchaa =x; Pritchett, Ghalib 46,4, metre G14
 e:572	پہنچتے	0				exception		-=-x|-=x		0		
 e:60	پہنچنا	0				exception		-=x		0		
 e:856	پہنچوں	0				exception		=x		0		
 m:69767	پہنچی	0	پَہُنْچی	پَہُن+چی	sanskrit	base				0		
+n:159	پہنچی	1		پَہُں+چی	sanskrit	base				0		Pritchett & Khaliq handbook glossary, pahuNchaa =x, here its feminine
 p:10199	پہنچے	0	پَہُنْچے	پَہُن+چے		plural	m:69764			0		
 e:570	پہنچے	0				exception		-=x|=x		0		
 m:69768	پہنک	0	پَہْنَک	پَہ+نَک	unknown	base				0		

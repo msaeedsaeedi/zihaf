@@ -407,6 +407,7 @@ m:74730	کانا خط	0	کانا خَط	کا+نا+خَط	unknown	base				0
 m:74731	کانجی	0	کانْجی	کاں+جی	prakrit	base				0		
 p:11114	کانجیاں	0	کانْجِیاں	کان+جِیاں		plural	m:74731			0		
 p:11115	کانجیوں	0	کانْجِیوں	کان+جِیوں		plural	m:74731			0		
+n:142	کانجیوں	0		کاں+جِ+یوں		plural	m:74731			0		Platts p. 807, kāṅjī, nasal ā; Thiesen §296, p. 195, a nasal long vowel is long; Platts Grammar §41, p. 40, motī, motiyon
 m:74732	کاندھا	0	کانْدھا	کاں+دھا	prakrit	base				0		
 v:3054	کاندھا	0	کانْدھا	کاں+دھا		variation	m:75913			0		
 p:11117	کاندھوں	0	کانْدھوں	کاں+دھوں		plural	m:74732			0		
@@ -445,6 +446,7 @@ p:11125	کانچ کے پیکر	0	کانْچ کے پَیکَر	کانْچ+کے+پ
 p:11126	کانچ کے پیکروں	0	کانْچ کے پَیکَروں	کانْچ+کے+پَے+کَروں		plural	m:74750			0		
 m:74751	کانچ گری	0	کانْچ گَری	کانْچ+گَری	unknown	base				0		
 p:11124	کانچوں	0	کانْچوں	کان+چوں		plural	m:74749			0		
+n:143	کانچوں	0		کاں+چوں		plural	m:74749			0		Platts p. 807, kāṅć, nasal ā; Thiesen §296, p. 195, a nasal long vowel is long; Platts Grammar §41, p. 40, plural in -on
 v:2987	کانگرس	0	کانْگْرَس	کانْگ+رَس		variation	m:74752			0		
 m:74752	کانگریس	0	کانْگْریس	کانْگ+ریس	english	base				0		
 p:11128	کانگریسوں	0	کانْگْریسوں	کانْگ+رے+سوں		plural	m:74752			0		
@@ -3863,6 +3865,7 @@ m:77198	کھینچ	0	کھَینْچ	کھَینْچ	sanskrit	base				0
 m:77200	کھینچ تان	0	کھَینْچ تان	کھَینْچ+تان	sanskrit	base				0		
 m:77201	کھینچ تان کر	0	کھَینْچ تان کَر	کھَینْچ+تان+کَر	sanskrit	base				0		
 m:77202	کھینچنا	0	کھَینْچْنا	کھَینچ+نا	sanskrit	base				0		
+n:153	کھینچنا	1		کھیںچ+نا	sanskrit	base				0		Platts p. 887, khaiṅćnā, kheṅćnā or khīṅćnā; Thiesen §296, p. 195, a nasal long vowel is long
 m:77203	کھیوا	0	کھیوا	کھے+وا	local	base				0		
 m:77204	کھیوا	1	کھیوا	کھے+وا	sanskrit	base				0		
 m:77205	کھیوٹ	0	کھیوَٹ	کھے+وَٹ	sanskrit	base				0		

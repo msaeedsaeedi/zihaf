@@ -645,6 +645,7 @@ m:42363	مانجا	0	مانْجا	ماں+جا	sanskrit	base				0
 v:1907	مانجا	0	مانْجا	مان+جا		variation	m:42369			0		
 m:42364	مانجمن	0	مانْجَمن	ماں+جھَن	hindi	base				0		
 m:42365	مانجنا	0	مانْجْنا	مانج+نا	sanskrit	base				0		
+n:145	مانجنا	1		ماںج+نا	sanskrit	base				0		Platts p. 985, māṅjnā; Thiesen §296, p. 195, a nasal long vowel is long
 p:8246	مانجوں	0	مانْجوں	ماں+جوں		plural	m:42363			0		
 m:42366	مانجھ	0	مانْجھ	مانْجھ	sanskrit	base				0		
 m:42367	مانجھ دھار	0	مانْجھ دھار	مانْجھ+دھار	hindi	base				0		
@@ -10899,6 +10900,8 @@ m:51709	منڈنا	0	مَنْڈنا	مَنْڈ+نا	unknown	base				0
 m:51710	منڈنا	1	مُنْڈنا	مُنْڈ+نا	sanskrit	base				0		
 m:51711	منڈوا	0	مَنْڈوا	مَنْڈ+وا	prakrit	base				0		
 m:51712	منڈوانا	0	مُنْڈوانا	مُن+وا+نا	sanskrit	base				0		
+n:149	منڈوانا	1		مُںڈ+وا+نا	sanskrit	base				0		Platts p. 1075, muṅḍwānā; Thiesen §296, p. 195
+n:152	منڈوانا	2		مُنڈ+وا+نا	sanskrit	base				0		Platts p. 1075, muṇḍwānā
 m:51713	منڈپ	0	مَنْڈَپ	مَن+ڈَپ	sanskrit	base				0		
 m:51714	منڈھ	0	مُنْڈھ	مُنْڈھ	sanskrit	base				0		
 m:51715	منڈھا	0	مُنْڈھا	مُن+ڈھا	prakrit	base				0		
@@ -10999,6 +11002,7 @@ m:51800	منگنی کی انگوٹھی	0	مَنْگْنی کی اَنْگُوٹ�
 m:51801	منگنیز	0	مَنْگْنِیز	مَنْگ+نِیز	english	base				0		
 m:51802	منگنیشیا	0	مَنْگْنیشْیا	مَنْگ+نیش+یا	english	base				0		
 m:51803	منگوانا	0	مَنْگْوانا	مَنْگ+وا+نا	unknown	base				0		
+n:155	منگوانا	1		مَںگ+وا+نا	unknown	base				0		Platts p. 1081, maṅgwānā
 m:51804	منگول	0	مَنْگول	مَن+گول	persian	base				0		
 m:51805	منگولا	0	مَنْگُولا	مَن+گُو+لا	sanskrit	base				0		
 m:51806	منگولی	0	مَنْگولی	مَن+گو+لی	persian	base				0		
@@ -12456,6 +12460,7 @@ m:53210	مونجی	0	مُونّجی	مُون+جی	prakrit	base				0
 m:53211	موند	0	مُونْد	مُونْد	unknown	base				0		
 m:53212	موندا	0	مُونْدا	مُوں+دا	unknown	base				0		
 m:53213	موندنا	0	مُونْدْنا	مُوْند+نا	sanskrit	base				0		
+n:148	موندنا	1		موںد+نا	sanskrit	base				0		Platts p. 1094, mūṅdnā; Thiesen §296, p. 195, a nasal long vowel is long
 m:53214	موندی	0	مُونْدی	مُوں+دی	unknown	base				0		
 m:53215	مونس	0	مُونِس	مُو+نِس	arabic	base				0		
 m:53216	مونس الجلیس	0	مُونِسُ الْجَلِیس	مُو+نِسُل+جَلِیس	arabic	base				0		
