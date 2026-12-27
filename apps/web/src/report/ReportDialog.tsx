@@ -177,8 +177,13 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
         body: JSON.stringify(body),
       });
       next = outcome(res.status);
-      // Sent all the same if the answer cannot be read; only the number is missing.
-      if (next === "sent") setNumber(reportNumber(await res.json().catch(() => null)));
+      // The report is stored whatever becomes of the answer's body, so the
+      // thanks do not wait for it; unread, only the number is missing.
+      if (next === "sent")
+        void res.json().then(
+          (answer) => setNumber(reportNumber(answer)),
+          () => undefined,
+        );
     } catch {
       next = "offline";
     }

@@ -63,7 +63,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 |------------------------------------------------------------------------|----------------------------|
 | Every MS-4 issue closed, or moved to a later milestone by the maintainer | maintainer |
 | zihaf@msaeedsaeedi.com receives mail and can answer it: the privacy page and `SECURITY.md` give it as the contact | maintainer |
-| The privacy page (`/privacy/`) matches §10's table; the Urdu of the privacy and credits pages read (#190) | maintainer |
+| The privacy page (`/privacy/`) matches §10's table; the Urdu of the privacy and credits pages read (#62) | maintainer |
 | `deploy` green on `main`; `/version.json` names the commit | CI; the maintainer looks |
 | The CSP check (`bun run --cwd apps/web csp --url <production>`) and the offline check (QR-08) on production | agent runs, maintainer reads |
 | A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone (this proves the Turnstile secret) | maintainer |

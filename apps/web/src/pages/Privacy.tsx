@@ -8,7 +8,7 @@
 // (closing and deleting), src/report/ (consent, the report's number),
 // src/taqti/useEditor.ts and prefs.ts (browser storage). The 12 months for
 // emails are the maintainer's to keep: no code deletes them.
-// The Urdu is provisional until the maintainer reads it (#190).
+// The Urdu is provisional until the maintainer reads it (#62).
 import { Prose, type Section, type Words } from "./prose.tsx";
 
 export const PRIVACY_TITLE: Words = { ur: "رازداری کی پالیسی", en: "Privacy policy" };
