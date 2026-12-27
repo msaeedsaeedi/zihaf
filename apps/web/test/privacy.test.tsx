@@ -4,7 +4,7 @@
 // document itself, and the policy's numbers are the code's. The credits
 // page lists every package the build says its scripts carry.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToString } from "react-dom/server";
 import type { Rolldown } from "vite";
@@ -189,6 +189,19 @@ describe("WP-OPS-03 credits page", () => {
     }
     expect(html).toContain("corrected from her edition");
     expect(html).toContain("/data/corpus/corrections.tsv");
+  });
+
+  test("the dictionaries it names are the ones the lexicon cites most", () => {
+    const dir = join(import.meta.dir, "../../../data/lexicon");
+    const rows = readdirSync(dir)
+      .filter((f) => /^u.*\.tsv$/.test(f))
+      .flatMap((f) => readFileSync(join(dir, f), "utf8").split("\n"));
+    const cited = (name: string) => rows.filter((r) => r.includes(name)).length;
+    const least = Math.min(...["Platts", "Rekhta Dictionary", "Urdu Lughat"].map(cited));
+    for (const other of ["Caturvedi", "Steingass"]) {
+      expect(cited(other)).toBeGreaterThan(0);
+      expect(least).toBeGreaterThan(cited(other));
+    }
   });
 
   test("the package list is closed at first, and its label counts every package", () => {

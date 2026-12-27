@@ -4,7 +4,7 @@
 // site's scripts carry. That last list is made by the build from what it
 // bundled (Vite's `build.license`, integrations/static-pages.ts), so it
 // cannot fall behind the dependencies. The Urdu is provisional until the
-// maintainer reads it (#62).
+// maintainer reads it (#62, #190).
 import { formatNumber } from "../i18n/messages.ts";
 import { Both } from "../i18n/T.tsx";
 import { Prose, type Section, type Words } from "./prose.tsx";
@@ -229,8 +229,8 @@ function sections(bundled: readonly Bundled[]): Section[] {
             href: "https://franpritchett.com/00ghalib/",
           },
           {
-            ur: " سے ہیں، جو Frances W. Pritchett کا کام ہے۔ غالب کے متن میں ٹائپ کی کچھ غلطیاں بھی انھی کے نسخے سے درست کی گئیں؛ ",
-            en: ". Some typing errors in the text of Ghalib were also corrected from her edition; ",
+            ur: " سے ہیں، جو Frances W. Pritchett کا کام ہے۔ غالب کے متن کے کچھ مصرعے بھی انھی کے نسخے سے درست کیے گئے؛ ",
+            en: ". Some lines of Ghalib's text were also corrected from her edition; ",
           },
           {
             ur: "ہر تصحیح",
