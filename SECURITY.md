@@ -2,11 +2,12 @@
 
 ## Reporting a vulnerability
 
-Please **do not** open a public issue. Report it privately through
+Please **do not** open a public issue. Write to <zihaf@msaeedsaeedi.com>, or
+report it privately through
 [GitHub security advisories](https://github.com/msaeedsaeedi/zihaf/security/advisories/new).
 
 Include what is affected, how to reproduce it, and the impact you expect. You
-should get a first reply within a week. Once a fix is released, the advisory is
+should get a first reply within a week. Once a fix is released, an advisory is
 published with credit to you, unless you prefer otherwise.
 
 ## Supported versions

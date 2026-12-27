@@ -4,10 +4,12 @@
 //   bun run --cwd apps/worker reports                 the open reports
 //   bun run --cwd apps/worker reports read <ID>       one report, whole
 //   bun run --cwd apps/worker reports close <ID> <fixed|wont_fix|duplicate>
+//   bun run --cwd apps/worker reports delete <ID>     for a reporter who asks
 //
 // They work on production with the maintainer's own Cloudflare login
-// (`wrangler login`). `close` deletes what the reporter typed (ADR-050). Nothing
-// they show may be committed or published (C-05).
+// (`wrangler login`). `close` deletes what the reporter typed (ADR-050),
+// `delete` the whole report but for its number in the audit log. Nothing they
+// show may be committed or published (C-05).
 import { join } from "node:path";
 import { ulid } from "../src/report.ts";
 import { TEXT_DAYS } from "../src/retention.ts";
@@ -15,7 +17,8 @@ import { TEXT_DAYS } from "../src/retention.ts";
 /** The version the deploy pins (.github/workflows/deploy.yml). */
 export const WRANGLER = "wrangler@4.171.1";
 
-const USAGE = "Usage: reports [list] | read <ID> | close <ID> <fixed|wont_fix|duplicate>";
+const USAGE =
+  "Usage: reports [list] | read <ID> | close <ID> <fixed|wont_fix|duplicate> | delete <ID>";
 const CLOSED = ["fixed", "wont_fix", "duplicate"];
 
 type Row = Readonly<Record<string, unknown>>;
@@ -98,6 +101,21 @@ const close = (id: string, status: string, now: Date): Command => {
   };
 };
 
+const remove = (id: string, now: Date): Command => ({
+  // The audit entry first and only once, as for close.
+  sql: [
+    `INSERT INTO audit_log (id, time, actor, action, target)
+     SELECT '${ulid(now.getTime())}', '${now.toISOString()}', 'maintainer', 'report.deleted', id
+     FROM reports WHERE id = '${reportId(id)}' AND NOT EXISTS
+       (SELECT 1 FROM audit_log WHERE target = reports.id AND action = 'report.deleted')`,
+    `DELETE FROM reports WHERE id = '${reportId(id)}' RETURNING id`,
+  ],
+  show: (results) => {
+    if (!results[1]?.length) throw new Error(`no report ${id}; nothing changed`);
+    return `Report ${id} deleted. Backups can hold it for 7 more days.`;
+  },
+});
+
 export function commandFor(args: readonly string[], now: Date): Command {
   const [name = "list", id, status, ...rest] = args;
   if (rest.length === 0) {
@@ -105,6 +123,7 @@ export function commandFor(args: readonly string[], now: Date): Command {
     if (name === "read" && id !== undefined && status === undefined) return read(id);
     if (name === "close" && id !== undefined && status !== undefined && CLOSED.includes(status))
       return close(id, status, now);
+    if (name === "delete" && id !== undefined && status === undefined) return remove(id, now);
   }
   throw new Error(USAGE);
 }
