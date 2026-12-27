@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The hourly triage job (ADR-022, FR-REP-01): opens an issue in the private
 // triage repository for each report that has none yet and records its
-// number. A failed run leaves the rest for the next hour. Reports' own text
-// goes in fenced blocks, so nothing a reporter typed becomes a mention, a
-// link or markup. It resolves reports whose issue was closed (#151,
-// App. B): the close reason sets the status, and what the reporter typed is
-// always cleared here and from the issue's body, which the job rewrites
-// whole; no label keeps it (ADR-050). What the reporter typed goes 90 days
-// after the report was sent all the same, though its issue is still open.
-// First of all, retention: that clearing in D1, and deletion 24 months after
-// resolution.
+// number. A failed run leaves the rest for the next hour. What a reporter
+// typed (the misra, the word, the note) never goes to GitHub, whose edit
+// history would keep it: the issue says that there is some, and the
+// maintainer reads it from D1 (scripts/read-report.ts, ADR-050). The job then
+// resolves reports whose issue was closed (#151, App. B): the close reason
+// sets the status, and what was typed is cleared. Retention comes first: that
+// text goes 90 days after the report was sent, though it is still open, and
+// resolved reports 24 months after resolution.
 import type { Db, Env, Statement } from "./env.ts";
 import { ulid } from "./report.ts";
 
@@ -22,59 +21,35 @@ export const QUERIES_PER_RUN = 5;
  * Calls a run makes to GitHub and D1 together. A Worker invocation on the
  * Free plan may make 50 subrequests, D1 queries included, a `batch()`
  * counting as one (developers.cloudflare.com/workers/platform/limits/ and
- * /d1/platform/limits/, read 14 December 2026). What does not fit waits
- * for the next run.
+ * /d1/platform/limits/, read 14 December 2026). A run cannot reach it:
+ * retention takes 1, opening PER_RUN + 2, resolving 1 and 2 for each query,
+ * 34 in all. What the caps leave out waits for the next run.
  */
 export const CALLS_PER_RUN = 50;
 
-/** Issues whose text is overdue, edited per run at most: the rest of the run keeps its share of the calls. */
-export const EDITS_PER_RUN = 10;
-
-/** The run's calls left. Retention's one call is set aside before the others. */
-class Budget {
-  #left: number;
-  constructor(total: number) {
-    this.#left = total;
-  }
-  /** Takes `n` calls if, with `keep` more still left after, they fit. */
-  take(n: number, keep = 0): boolean {
-    if (this.#left - n < keep) return false;
-    this.#left -= n;
-    return true;
-  }
-}
 /** GitHub's close reason → the report's status. Any other reason counts as fixed. */
 const STATUS_FOR: Record<string, "fixed" | "wont_fix" | "duplicate"> = {
   completed: "fixed",
   not_planned: "wont_fix",
   duplicate: "duplicate",
 };
-/** Said in an issue whose reporter's text was removed at resolution (App. B). */
-export const REMOVED = "_The reporter's text, word and note were removed at resolution (App. B)._";
 /** How long what a reporter typed is kept while the report is open (ADR-050). The privacy page and the report form state it; apps/web/test/privacy.test.tsx reads this line. */
 export const TEXT_DAYS = 90;
-/** Said in an issue whose reporter's text was removed at that age. */
-export const EXPIRED = `_The reporter's text, word and note were removed ${TEXT_DAYS} days after the report was sent (App. B)._`;
+const DAY = 86_400_000;
 
+/** A report as its issue needs it: whether the reporter typed anything, never what. */
 interface Row {
   id: string;
   time: string;
   kind: string;
-  text: string | null;
-  word: string | null;
+  typed: 0 | 1;
   expected: string | null;
-  note: string | null;
   engine_version: string;
   lexicon_version: string;
   catalogue_version: string;
   g2p_version: string | null;
   config_hash: string;
   output: string;
-}
-/** A report that has an issue. */
-interface Filed extends Row {
-  issue: number;
-  uncleared: string | null;
 }
 
 /** A fence longer than any run of backticks in the text. */
@@ -91,13 +66,14 @@ export function issueFor(r: Row): { title: string; body: string } {
     `Versions: engine \`${r.engine_version}\`, lexicon \`${r.lexicon_version}\`, catalogue \`${r.catalogue_version}\`, g2p \`${r.g2p_version ?? "none"}\`, config \`${r.config_hash}\`.`,
     "",
   ];
-  for (const [label, value] of [
-    ["Text (with the reporter's consent)", r.text],
-    ["Word (with the reporter's consent)", r.word],
-    ["Expected", r.expected],
-    ["Note", r.note],
-  ] as const)
-    if (value !== null) parts.push(`**${label}**`, "", fenced(value), "");
+  if (r.expected !== null) parts.push("**Expected**", "", fenced(r.expected), "");
+  if (r.typed) {
+    const until = new Date(Date.parse(r.time) + TEXT_DAYS * DAY).toISOString().slice(0, 10);
+    parts.push(
+      `The reporter also sent a misra, a word or a note. It is not copied here (ADR-050). Read it with \`bun run --cwd apps/worker report ${r.id}\`. It is deleted when this issue is closed, or on ${until}.`,
+      "",
+    );
+  }
   parts.push("**Engine output**", "", fenced(r.output, "json"));
   return { title: `Report ${r.id}: ${r.kind}`, body: parts.join("\n") };
 }
@@ -180,38 +156,16 @@ async function issueStates(
   return out;
 }
 
-/**
- * Rewrites an issue's body whole, without what the reporter typed and with a
- * line that says why. False if GitHub did not do it.
- */
-async function clearBody(
-  repo: string,
-  token: string,
-  r: Filed,
-  why: string,
-  fetcher: NonNullable<TriageDeps["fetch"]>,
-): Promise<boolean> {
-  const cleared = issueFor({ ...r, text: null, word: null, note: null }).body;
-  const res = await fetcher(`${API}/repos/${repo}/issues/${r.issue}`, {
-    method: "PATCH",
-    headers: headers(token),
-    body: JSON.stringify({ body: `${cleared}\n\n${why}` }),
-    signal: AbortSignal.timeout(10_000),
-  }).catch(() => null);
-  return res?.ok === true;
-}
-
 export interface TriageDeps {
   readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
   readonly now?: () => Date;
 }
 
 /**
- * One run: retention, edits of issues whose text is overdue, issues for
- * untriaged reports, then resolutions, within CALLS_PER_RUN. Each stage is
- * guarded on its own: a database or GitHub failure fails the run (the next
- * one tries again), never the Worker. Retention is first, so text past its
- * age is never put in an issue, and it needs nothing from GitHub.
+ * One run: retention, issues for untriaged reports, then resolutions. Each
+ * stage is guarded on its own: a database or GitHub failure fails the run
+ * (the next one tries again), never the Worker. Retention is first and needs
+ * nothing from GitHub, so no failure there keeps a reporter's text.
  */
 export async function triage(
   env: Env,
@@ -228,66 +182,12 @@ export async function triage(
   );
   if (!repo || !token) return { opened: 0, resolved: 0, failed: !kept };
   const fetcher = deps.fetch ?? fetch;
-  // Retention took one call.
-  const budget = new Budget(CALLS_PER_RUN - 1);
   const lost = { opened: 0, resolved: 0, failed: true };
-  const e = await editOverdue(db, repo, token, fetcher, now, budget).catch(() => lost);
-  const o = await openIssues(db, repo, token, fetcher, now, budget).catch(() => lost);
+  const o = await openIssues(db, repo, token, fetcher, now).catch(() => lost);
   // Resolution runs even if an issue could not be opened: one report
   // GitHub refuses must not hold up the others' resolutions.
-  const r = await resolve(db, repo, token, fetcher, now, budget).catch(() => lost);
-  return {
-    opened: o.opened,
-    resolved: r.resolved,
-    failed: !kept || e.failed || o.failed || r.failed,
-  };
-}
-
-/**
- * Takes the text out of the issues of reports that retention cleared in D1,
- * open or closed, longest owed first, EDITS_PER_RUN a run. One GitHub refuses
- * goes to the back, so it holds up no other.
- */
-async function editOverdue(
-  db: Db,
-  repo: string,
-  token: string,
-  fetcher: NonNullable<TriageDeps["fetch"]>,
-  now: Date,
-  budget: Budget,
-): Promise<{ failed: boolean }> {
-  if (!budget.take(1)) return { failed: false };
-  const { results } = await db
-    .prepare(
-      `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
-         catalogue_version, g2p_version, config_hash, output, issue, uncleared
-       FROM reports WHERE uncleared IS NOT NULL AND issue IS NOT NULL
-       ORDER BY uncleared, id LIMIT ?`,
-    )
-    .bind(EDITS_PER_RUN)
-    .all<Filed>();
-  const time = now.toISOString();
-  const writes: Statement[] = [];
-  let failed = false;
-  for (const r of results) {
-    if (!budget.take(1, 1)) break;
-    if (!(await clearBody(repo, token, r, EXPIRED, fetcher))) {
-      failed = true;
-      writes.push(db.prepare("UPDATE reports SET uncleared = ? WHERE id = ?").bind(time, r.id));
-      continue;
-    }
-    writes.push(
-      db.prepare("UPDATE reports SET uncleared = NULL WHERE id = ?").bind(r.id),
-      db
-        .prepare(
-          "INSERT INTO audit_log (id, time, actor, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .bind(ulid(now.getTime()), time, "triage", "issue.cleared", r.id, `#${r.issue}`),
-    );
-  }
-  // The call was set aside with the first edit.
-  if (writes.length > 0 && budget.take(1)) await db.batch(writes);
-  return { failed };
+  const r = await resolve(db, repo, token, fetcher, now).catch(() => lost);
+  return { opened: o.opened, resolved: r.resolved, failed: !kept || o.failed || r.failed };
 }
 
 /**
@@ -300,13 +200,12 @@ async function openIssues(
   token: string,
   fetcher: NonNullable<TriageDeps["fetch"]>,
   now: Date,
-  budget: Budget,
 ): Promise<{ opened: number; failed: boolean }> {
-  if (!budget.take(1)) return { opened: 0, failed: false };
   const { results } = await db
     .prepare(
-      `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
-         catalogue_version, g2p_version, config_hash, output
+      `SELECT id, time, kind, expected, engine_version, lexicon_version, catalogue_version,
+         g2p_version, config_hash, output,
+         (text IS NOT NULL OR word IS NOT NULL OR note IS NOT NULL) AS typed
        FROM reports WHERE issue IS NULL AND status = 'new' ORDER BY time, id LIMIT ?`,
     )
     .bind(PER_RUN)
@@ -314,9 +213,7 @@ async function openIssues(
   const time = now.toISOString();
   const writes: Statement[] = [];
   let failed = false;
-  // Each issue is one call; the batch that records them is one more.
   for (const r of results) {
-    if (!budget.take(1, 1)) break;
     const res = await fetcher(`${API}/repos/${repo}/issues`, {
       method: "POST",
       headers: headers(token),
@@ -325,7 +222,7 @@ async function openIssues(
     }).catch(() => null);
     // At least once: if recording the number fails after GitHub opened the
     // issue, the next run opens another; a maintainer closes one of the two
-    // as a duplicate.
+    // as a duplicate. Neither holds what the reporter typed (#310).
     const issue = res?.ok
       ? await res.json().then(
           (b: unknown) => (b as { number?: unknown }).number,
@@ -346,7 +243,7 @@ async function openIssues(
         .bind(ulid(now.getTime()), time, "triage", "issue.opened", r.id, String(issue)),
     );
   }
-  if (writes.length > 0 && budget.take(1)) await db.batch(writes);
+  if (writes.length > 0) await db.batch(writes);
   return { opened: writes.length / 2, failed };
 }
 
@@ -354,24 +251,20 @@ async function openIssues(
 export const RETENTION_MONTHS = 24;
 /**
  * Retention (App. B), in one batch: what a reporter typed goes TEXT_DAYS after
- * the report was sent, whatever its status, and a report with an issue is
- * marked as owing its edit, by the time it was sent, which is before any
- * refused edit's; resolved reports go 24 months after resolution,
- * audit entries 24 months after they are written. `updated` stays: the 24
- * months count from it.
+ * the report was sent, whatever its status; resolved reports go 24 months
+ * after resolution, audit entries 24 months after they are written. `updated`
+ * stays, since the 24 months count from it.
  */
 async function retain(db: Db, now: Date): Promise<void> {
   const cutoff = new Date(now);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - RETENTION_MONTHS);
-  const typedBefore = new Date(now.getTime() - TEXT_DAYS * 86_400_000);
   await db.batch([
     db
       .prepare(
-        `UPDATE reports SET text = NULL, word = NULL, note = NULL,
-           uncleared = CASE WHEN issue IS NULL THEN NULL ELSE time END
+        `UPDATE reports SET text = NULL, word = NULL, note = NULL
          WHERE time <= ? AND (text IS NOT NULL OR word IS NOT NULL OR note IS NOT NULL)`,
       )
-      .bind(typedBefore.toISOString()),
+      .bind(new Date(now.getTime() - TEXT_DAYS * DAY).toISOString()),
     db
       .prepare(
         "DELETE FROM reports WHERE status IN ('fixed', 'wont_fix', 'duplicate') AND updated < ?",
@@ -385,12 +278,8 @@ async function retain(db: Db, now: Date): Promise<void> {
  * Resolves the open reports whose issue is closed or deleted (#151). Each
  * open report's own issue is asked about by number, least recently
  * checked first, ASK_PER_QUERY to a query; an issue still open is marked
- * checked and goes to the back. The issue's body is rewritten before the
- * report is written resolved, so a report is never resolved while its
- * issue still shows text that should be gone. Each query's resolutions
- * and checks are written in one batch. An issue that cannot be edited is
- * retried later and holds up no other; one the budget does not reach
- * waits at the front for the next run.
+ * checked and goes to the back. Each query's resolutions and checks are
+ * written in one batch.
  */
 async function resolve(
   db: Db,
@@ -398,24 +287,17 @@ async function resolve(
   token: string,
   fetcher: NonNullable<TriageDeps["fetch"]>,
   now: Date,
-  budget: Budget,
 ): Promise<{ resolved: number; failed: boolean }> {
-  if (!budget.take(1)) return { resolved: 0, failed: false };
   const { results: open } = await db
     .prepare(
-      `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
-         catalogue_version, g2p_version, config_hash, output, issue, uncleared
-       FROM reports WHERE issue IS NOT NULL AND status IN ('new', 'triaged')
+      `SELECT id, issue FROM reports WHERE issue IS NOT NULL AND status IN ('new', 'triaged')
        ORDER BY checked IS NOT NULL, checked, id LIMIT ?`,
     )
     .bind(ASK_PER_QUERY * QUERIES_PER_RUN)
-    .all<Filed>();
+    .all<{ id: string; issue: number }>();
   const time = now.toISOString();
   let resolved = 0;
-  let failed = false;
   for (let at = 0; at < open.length; at += ASK_PER_QUERY) {
-    // The query, and the batch that records what it found, both taken now.
-    if (!budget.take(2)) break;
     const batch = open.slice(at, at + ASK_PER_QUERY);
     const states = await issueStates(
       repo,
@@ -431,26 +313,14 @@ async function resolve(
         writes.push(db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, r.id));
         continue;
       }
-      // GitHub says the issue does not exist: there is no body left to clean.
       const reason = state.kind === "missing" ? "deleted" : state.reason;
       const status = state.kind === "missing" ? "wont_fix" : (STATUS_FOR[reason] ?? "fixed");
-      // An issue still owed an edit (editOverdue) holds text that D1 no longer has.
-      const typed = r.text !== null || r.word !== null || r.note !== null || r.uncleared !== null;
-      // Always cleared, whatever the issue's labels (ADR-050).
-      if (state.kind === "closed" && typed) {
-        // Not left checked: it waits at the front for the next run.
-        if (!budget.take(1)) continue;
-        if (!(await clearBody(repo, token, r, REMOVED, fetcher))) {
-          failed = true;
-          writes.push(db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, r.id));
-          continue;
-        }
-      }
+      // The text always goes, whatever the issue's labels (ADR-050).
       writes.push(
         db
           .prepare(
             `UPDATE reports SET status = ?, resolution = ?, updated = ?,
-               text = NULL, word = NULL, note = NULL, uncleared = NULL WHERE id = ?`,
+               text = NULL, word = NULL, note = NULL WHERE id = ?`,
           )
           .bind(status, reason, time, r.id),
         db
@@ -468,8 +338,7 @@ async function resolve(
       );
       resolved++;
     }
-    // Its call was taken with the query's.
     if (writes.length > 0) await db.batch(writes);
   }
-  return { resolved, failed };
+  return { resolved, failed: false };
 }

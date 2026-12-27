@@ -4,7 +4,7 @@
 // test/privacy.test.ts fails if a row of the table has no section here. What
 // each sentence rests on: apps/worker/src/app.ts (rate limit by address,
 // never stored), report.ts and migrations/ (what a report holds),
-// triage.ts (clearing at resolution and after 90 days, 24 months), log.ts and wrangler.jsonc
+// triage.ts (no text in issues, clearing at resolution and after 90 days, 24 months), log.ts and wrangler.jsonc
 // (log lines, request logs off), src/report/ (consent, Turnstile),
 // src/taqti/useEditor.ts and prefs.ts (browser storage), src/offline/.
 // The Urdu is provisional until the maintainer reads it (#190).
@@ -69,14 +69,14 @@ export const PRIVACY: readonly Section[] = [
       ],
       [
         {
-          ur: "اطلاع ہمارے ڈیٹا بیس (Cloudflare D1) میں رکھی جاتی ہے، اور GitHub کے ایک نجی ذخیرے میں issue بن کر جاتی ہے جسے صرف منتظم پڑھ سکتا ہے۔ اطلاع بند ہونے پر مصرع، لفظ اور نوٹ ہمیشہ دونوں جگہ سے مٹا دیے جاتے ہیں، اور کبھی شائع نہیں ہوتے۔ اطلاع کھلی رہے تو بھی یہ بھیجنے کے ۹۰ دن بعد دونوں جگہ سے مٹا دیے جاتے ہیں۔ GitHub اس وقت انھیں نہ مٹانے دے تو issue سے مٹانے کی کوشش کامیابی تک جاری رہتی ہے۔ ڈیٹا بیس کے بیک اپ میں یہ سات دن تک رہ سکتے ہیں۔ issue مٹانے سے بھی اطلاع نمٹ جاتی ہے۔ GitHub کسی issue کے پچھلے نسخے اس کی ترامیم کی تاریخ میں رکھتا ہے، جب تک منتظم انھیں نہ مٹائے۔",
-          en: "The report is stored in our database (Cloudflare D1) and copied to an issue in a private GitHub repository that only the maintainer can read. When the report is closed, the misra, the word and the note are always deleted from both, and never published. If the report is still open, they are deleted from both 90 days after you sent it. If GitHub refuses the change to the issue, we keep trying until it goes through. The database's backups can hold them for 7 more days. Deleting the issue also resolves the report. GitHub keeps earlier versions of an issue in its edit history until the maintainer deletes them.",
+          ur: "مصرع، لفظ اور نوٹ صرف ہمارے ڈیٹا بیس میں رہتے ہیں اور کبھی شائع نہیں ہوتے۔ اطلاع بند ہونے پر، ورنہ بھیجنے کے ۹۰ دن بعد، یہ ہمیشہ مٹا دیے جاتے ہیں؛ ڈیٹا بیس کے بیک اپ میں مزید سات دن تک رہ سکتے ہیں۔",
+          en: "The misra, the word and the note stay in our database only and are never published. They are always deleted when the report is closed, or 90 days after you sent it if it is still open; the database's backups can hold them for 7 more days.",
         },
       ],
       [
         {
-          ur: "اطلاع کا باقی حصہ ڈیٹا بیس میں نمٹنے تک رہتا ہے، اور نمٹنے کے ۲۴ مہینے بعد مٹ جاتا ہے۔ نجی issue میں یہ تب تک رہتا ہے جب تک منتظم issue نہ مٹائے۔",
-          en: "The rest of the report stays in the database until it is resolved, and is deleted 24 months after that. In the private issue it stays until the maintainer deletes the issue.",
+          ur: "اطلاع کا باقی حصہ، جس میں نہ کلام ہے نہ نوٹ، GitHub کے ایک نجی ذخیرے میں بھی جاتا ہے جسے صرف منتظم پڑھ سکتا ہے، اور وہاں تب تک رہتا ہے جب تک منتظم اسے نہ مٹائے۔ ڈیٹا بیس سے یہ اطلاع بند ہونے کے ۲۴ مہینے بعد مٹ جاتا ہے۔",
+          en: "The rest of the report, which holds no verse or note, is also copied to a private GitHub repository that only the maintainer can read, and stays there until the maintainer deletes it. It is deleted from the database 24 months after the report is closed.",
         },
       ],
       [

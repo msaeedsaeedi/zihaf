@@ -82,6 +82,13 @@ describe("R-WGT-050: a nasal ن after a long vowel in a five-letter unit, improv
     expect(parity(key)).toEqual([legacy]);
   });
 
+  test("R-WGT-050: بساند read through its variation بساندھ is corrected too", () => {
+    expect(weights("بساند")).toEqual(["-=-"]); // Platts p. 154, bisānd
+    expect(parity("بساند")).toEqual(["-==", "-=="]);
+    const via = built.readings("بساند").filter((r) => r.viaParent && !r.parityOnly);
+    expect(via.map((r) => [r.weight, r.syllables])).toEqual([["-=-", null]]);
+  });
+
   test("R-LEX-026: a verb's forms follow its corrected infinitive", () => {
     expect(weights("پھلانگتا")).toEqual(["-=-x"]);
   });
@@ -182,11 +189,11 @@ describe("R-WGT-050: the corrected readings in the build", () => {
         key,
         true,
       ]);
-    // The figure rules.md gives: 60 readings, two of them سرہنگ's.
+    // The figure rules.md gives: 61 readings, two each for سرہنگ and بساند.
     const count = corrected.flatMap(([, rs]) =>
       rs.filter((r) => r.parityOnly && rs.some((s) => s.id === r.id && !s.parityOnly)),
     );
-    expect([count.length, corrected.length]).toEqual([60, 59]);
+    expect([count.length, corrected.length]).toEqual([61, 59]);
     const improved = improvedLexicon(built);
     for (const [key] of corrected) {
       expect([key, view(built, key)]).toEqual([key, view(legacyDict, key)]);

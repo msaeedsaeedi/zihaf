@@ -288,6 +288,45 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     expect([...new Set(weights(key))]).toEqual([sourced]);
   });
 
+  // #305: singulars whose 2015 row is wrong, as their source weighs them.
+  test.each([
+    ["بیاج", ["=-"], ["==", "=="]], // byaaj 21
+    ["بیاز", ["=-"], ["=="]], // Platts p. 205, byāz
+    ["ملمع", ["-=="], ["=-="]], // mulamma 122
+    ["اقلیت", ["-=-=", "-==="], ["--==", "==="]], // aqalliyat 1212; aqalliyyat
+    ["آئڈیل", ["==-=", "=--="], ["=-=-", "==-="]], // āʼīḍiyal, āʼiḍiyal
+    ["ٹھونگ", ["=-"], ["=="]], // Tho.ng 21
+    ["ڈانٹھ", ["=-"], ["=="]], // Daa.nTh 21
+    ["جھونٹھ", ["=-"], ["=="]], // jhuu.nTh 21
+  ])("R-LEX-001: %s reads %j (#305); parity keeps %j", (key, sourced, legacy) => {
+    expect([...new Set(weights(key))].sort()).toEqual([...sourced].sort());
+    expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual(legacy);
+  });
+
+  // #305: another row of the word is right, so the wrong one needs no new row.
+  test.each([
+    ["دانت", "=-", ["=="]], // daa.nt 21
+    ["چونچ", "=-", ["=-"]], // cho.nch 21; parity reads e:814 alone
+    ["مانگ", "=-", ["==", "=-", "=-"]], // Platts p. 986, māṅg
+    ["باڑ", "=-", ["=-=-", "=-", "=-"]], // baa.D 21
+    ["آہنگ", "==-", ["==", "==-"]], // Platts p. 111, āhang
+    ["جھونٹ", "=-", ["=-"]], // jhuu.nT 21
+    ["جھونک", "=-", ["=-"]], // jho.nk 21
+    ["لونگ", "=-", ["=-", "=-", "=="]], // lau.ng 21
+  ])("R-LEX-001: %s reads %s only (#305); parity keeps %j", (key, right, legacy) => {
+    expect([...new Set(weights(key))]).toEqual([right]);
+    expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual(legacy);
+  });
+
+  // #305: both readings stay.
+  test.each([
+    ["جمال", ["-=-", "==-"]], // jamaal 121; jammaal, a camel driver
+    ["عظمت", ["--=", "=="]], // Platts p. 762, ʻaz̤amat, vulgarly ʻaz̤mat
+    ["پاژند", ["==", "==-"]], // not settled: Rekhta marks the ن nasal
+  ])("R-LEX-001: %s keeps %j (#305)", (key, both) => {
+    expect([...new Set(weights(key))]).toEqual(both);
+  });
+
   // #246: infinitives whose 2015 split counts a nasal ن. Platts prints ṅ after
   // a long vowel, and a nasal long vowel is long (Thiesen §296, p. 195); the
   // weights are those sources', not the rows'.

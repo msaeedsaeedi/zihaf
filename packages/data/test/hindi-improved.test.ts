@@ -75,7 +75,8 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
     // R-LEX-025 reads 11 lines more, of which 10 fit; R-LEX-026 32 more, of which 25 fit.
     // Read before R-LEX-020, it moves two lines out of these metres and one in.
     // پہنچانا's sourced rows (n:157, n:158) bring one more in, mir:7116:11.
-    expect([mir.length, checked, fit]).toEqual([467, 429, 395]);
+    // آہنگ without e:538's == (#305) takes mir:7125:2 out; it keeps its ramal.
+    expect([mir.length, checked, fit]).toEqual([467, 429, 394]);
   });
 });
 
@@ -123,6 +124,7 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
     // One more since بود is also buwad (n:167): لیکن یہی کہ گیا اور بود تھا, a false fit too.
     // One fewer since typed marks choose (R-LEX-010): مدّت ہوئی کہ آشتئ چشم و گوش سمندر ہے is not
     // read with mudat; two more fit no other metre: رحم کر اپنی تمنّا پر …, مے نے کِیا حلقہ …
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 174, 33]);
+    // One more since مانگ is =- only (#305): مانگے ہے پھر … ہوس loses its two other fits.
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 174, 34]);
   });
 });

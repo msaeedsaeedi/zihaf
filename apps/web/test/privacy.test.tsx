@@ -90,10 +90,10 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
   });
 
   test("ADR-050: it says, as the report form does, that the text is always deleted and never published", () => {
-    expect(en).toContain(
-      "the misra, the word and the note are always deleted from both, and never published",
-    );
-    expect(ur).toContain("ہمیشہ دونوں جگہ سے مٹا دیے جاتے ہیں، اور کبھی شائع نہیں ہوتے");
+    expect(en).toContain("stay in our database only and are never published");
+    expect(en).toContain("They are always deleted when the report is closed,");
+    expect(ur).toContain("صرف ہمارے ڈیٹا بیس میں رہتے ہیں اور کبھی شائع نہیں ہوتے");
+    expect(ur).toContain("یہ ہمیشہ مٹا دیے جاتے ہیں");
     expect(messages.en["report.consentHint"]).toContain(
       "The misra, the word and the note are always deleted when the report is closed,",
     );
