@@ -74,7 +74,7 @@ Performance
 : One MySQL connection and a 13-way `LIKE` query per word; a reading tree enumerated per metre. Both are removed by design (ADR-006, ADR-007).
 
 Web layer
-: A broken like counter, a blacklist check that never fires, dead report code, and five security issues whose details are withheld until the original author confirms they are fixed. The rebuild has none of these components; the security issues are to be reported to him privately.
+: A broken like counter, a blacklist check that never fires, and dead report code. The rebuild has none of these components.
 
 ## Keep, replace, discard
 
