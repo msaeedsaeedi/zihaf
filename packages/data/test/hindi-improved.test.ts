@@ -76,7 +76,8 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
     // Read before R-LEX-020, it moves two lines out of these metres and one in.
     // پہنچانا's sourced rows (n:157, n:158) bring one more in, mir:7116:11.
     // آہنگ without e:538's == (#305) takes mir:7125:2 out; it keeps its ramal.
-    expect([mir.length, checked, fit]).toEqual([467, 429, 394]);
+    // انھوں without v:321's =x (#239) takes mir:6579:45 out; it keeps its khafif.
+    expect([mir.length, checked, fit]).toEqual([467, 429, 393]);
   });
 });
 
