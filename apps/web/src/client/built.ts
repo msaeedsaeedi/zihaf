@@ -5,17 +5,16 @@
 // so a commit in one would announce each deploy as an update. Without the
 // script or the network, the sentence stays hidden.
 
-interface Sentence {
-  hidden: boolean;
-  querySelector(selector: "a"): { textContent: string | null; href: string } | null;
-}
-
-export async function showBuilt(p: Sentence, manifest: () => Promise<unknown>): Promise<void> {
+/** Names the commit `manifest` gives in `link`, and shows the `sentence` around it. */
+export async function showBuilt(
+  sentence: Pick<HTMLElement, "hidden">,
+  link: Pick<HTMLAnchorElement, "textContent" | "href">,
+  manifest: () => Promise<unknown>,
+): Promise<void> {
   const m = await manifest().catch(() => null);
   const commit = typeof m === "object" && m !== null && "commit" in m ? m.commit : null;
-  const a = p.querySelector("a");
-  if (a === null || typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) return;
-  a.textContent = commit.slice(0, 7);
-  a.href = `https://github.com/msaeedsaeedi/zihaf/commit/${commit}`;
-  p.hidden = false;
+  if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) return;
+  link.textContent = commit.slice(0, 7);
+  link.href = `https://github.com/msaeedsaeedi/zihaf/commit/${commit}`;
+  sentence.hidden = false;
 }

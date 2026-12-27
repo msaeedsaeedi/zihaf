@@ -23,6 +23,9 @@ if (notice)
     </Providers>,
   );
 const built = document.querySelector<HTMLElement>("#built");
-if (built)
-  void showBuilt(built, async () => (await fetch("/version.json", { cache: "no-store" })).json());
+const link = built?.querySelector("a");
+if (built && link)
+  void showBuilt(built, link, async () =>
+    (await fetch("/version.json", { cache: "no-store" })).json(),
+  );
 startOfflineUse();

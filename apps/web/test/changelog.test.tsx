@@ -10,7 +10,7 @@ import { Footer } from "../src/pages/frame.tsx";
 /** The page's sentence, as far as the script touches it. */
 function sentence() {
   const a = { textContent: "", href: "" };
-  return { a, p: { hidden: true, querySelector: () => a } };
+  return { a, p: { hidden: true } };
 }
 
 const COMMIT = "869fc583f8356558b708323601167f6c0a6c6716";
@@ -54,7 +54,7 @@ describe("WP-OPS-03 what's new page", () => {
 
   test("in the browser it names the commit version.json gives", async () => {
     const { p, a } = sentence();
-    await showBuilt(p, async () => ({ lexicon: {}, commit: COMMIT }));
+    await showBuilt(p, a, async () => ({ lexicon: {}, commit: COMMIT }));
     expect(p.hidden).toBe(false);
     expect(a.textContent).toBe("869fc58");
     expect(a.href).toBe(`https://github.com/msaeedsaeedi/zihaf/commit/${COMMIT}`);
@@ -71,7 +71,7 @@ describe("WP-OPS-03 what's new page", () => {
     ];
     for (const manifest of bad) {
       const { p, a } = sentence();
-      await showBuilt(p, manifest);
+      await showBuilt(p, a, manifest);
       expect([p.hidden, a.textContent, a.href]).toEqual([true, "", ""]);
     }
   });
