@@ -82,8 +82,8 @@ const unjoined = (w: WordAnalysis): string => w.surface.replace(/\p{Cf}+$/u, "")
 /**
  * The words of a line that may be in izafat with no mark: none is typed on
  * the last letter, the letter takes one (after ا, و and ے izafat is a letter
- * of its own, and ں would be a ن), this word and the next are of an origin
- * that takes izafat, neither is a function word that takes no part in one,
+ * of its own, but not after a sounded و, `vavs`; and ں would be a ن), this
+ * word and the next are of an origin that takes izafat, neither is a function word that takes no part in one,
  * and nothing but space stands between them. The و that joins two words is
  * neither: شوق و ذوق has no izafat. بے, which the lexicon has as Sanskrit
  * alone, follows one as the prefix of a Persian adjective (جذبۂ بے اختیار).
@@ -93,6 +93,7 @@ export function mayBeInIzafat(
   lexicon: Lexicon,
   line: Pick<LineResult, "input" | "words">,
   bases: readonly Bases[] = [],
+  vavs: readonly (boolean | undefined)[] = [],
 ): boolean[] {
   // An improved-profile rule: the rows a source contradicts say nothing (ADR-049).
   const lex = improvedLexicon(lexicon);
@@ -101,7 +102,8 @@ export function mayBeInIzafat(
     const next = words[i + 1];
     return (
       next !== undefined &&
-      /[^\P{L}اآوےںؤئۂۓ]$/u.test(unjoined(w)) &&
+      (/[^\P{L}اآوےںؤئۂۓ]$/u.test(unjoined(w)) ||
+        (vavs[i] === true && unjoined(w).endsWith("و"))) &&
       next.key !== "و" &&
       !TAKES_NONE.has(w.key) &&
       !FOLLOWS_NONE.has(next.key) &&

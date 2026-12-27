@@ -771,6 +771,8 @@ export function createEngine(
     };
     // What each derived word is made from (R-CRW-012).
     const bases: Bases[] = [];
+    // Whether the word may end in a sounded و (R-CRW-012), by word.
+    const vavs: boolean[] = [];
     for (const [at, t] of line.tokens.entries()) {
       const readings: ReadingResult[] = [];
       const codes: PricedCode[] = [];
@@ -793,6 +795,7 @@ export function createEngine(
         );
         if (found.readings.length > 0 && found.readings.every((r) => r.bases !== undefined))
           bases[words.length] = found.readings.flatMap((r) => r.bases ?? []);
+        vavs[words.length] = found.readings.some((r) => r.ends === "vav");
         // For the cross-word rules the hamza is a mark of its own, as legacy
         // rewrites it (R-NRM-900), unless another vowel mark was typed there:
         // a zabar before ال is the article (R-CRW-040), not izafat.
@@ -823,6 +826,7 @@ export function createEngine(
             code: r.weight,
             rules: [...r.rules],
             cost: r.cost,
+            ...(r.ends !== undefined && { ends: r.ends }),
             ...(r.spelling !== undefined && { word: respell(spelt.at(-1) ?? "", r.spelling) }),
           });
         }
@@ -881,7 +885,7 @@ export function createEngine(
     if (priced.some((p) => p.length === 0) || cat.patterns.length === 0)
       return { level: "notChecked", words, matches: [], diagnostics };
     const typed = { input: text, words };
-    const implied = c.impliedIzafat ? mayBeInIzafat(lex, typed, bases) : [];
+    const implied = c.impliedIzafat ? mayBeInIzafat(lex, typed, bases, vavs) : [];
     const built = improvedLattice(
       spelt.map((word, i) => ({ word, readings: priced[i] ?? [] })),
       c.costs.licence,

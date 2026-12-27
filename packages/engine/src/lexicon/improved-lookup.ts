@@ -41,6 +41,7 @@ import { markedGuesses } from "../g2p/guess.ts";
 import type { G2pModel } from "../g2p/model.ts";
 import { derivedReadings } from "./legacy-lookup.ts";
 import { PERSO_ARABIC } from "./origins.ts";
+import type { WordEnd } from "../lattice/improved.ts";
 import { removeAraab } from "../weights/legacy.ts";
 import type { Source } from "./format.ts";
 import type { Mark } from "../text/tokenise.ts";
@@ -134,7 +135,24 @@ export interface LookupReading {
   readonly bases?: readonly (readonly string[])[];
   /** The key this reading spells, where it is not the word's own (R-NRM-013). */
   readonly spelling?: string;
+  /** What its rows say of the last letter before izafat or و (R-CRW-011, R-CRW-013). */
+  readonly ends?: WordEnd;
 }
+
+/** A row's last letter: doubled (محب, حِبّ), or a و after a zabar (پرتو, تَو). */
+function endOf(syllables: readonly string[] | null): WordEnd | undefined {
+  const last = syllables?.at(-1) ?? "";
+  if (/\u0651\p{M}*$/u.test(last)) return "doubled";
+  return /\u064Eو\u0652?$/u.test(last) ? "vav" : undefined;
+}
+
+/**
+ * What two rows of one weight say together. One doubled row is enough, since
+ * the single letter stays beside it; a و must be sounded in every row, or
+ * پہلو, pahlū, would be read as pahlav.
+ */
+const sharedEnd = (a: WordEnd | undefined, b: WordEnd | undefined): WordEnd | undefined =>
+  a === "doubled" || b === "doubled" ? "doubled" : a === b ? a : undefined;
 
 /**
  * The split two rows of one weight share (R-WGT-090). Where they differ
@@ -207,6 +225,7 @@ function fromLexicon(
     rules: string[];
     cost: number;
     syllables: readonly string[] | null;
+    ends?: WordEnd;
   }[] = [];
   // Weights whose rows disagree on the letters: a later row does not settle it.
   const unsettled = new Set<string>();
@@ -217,6 +236,9 @@ function fromLexicon(
     const same = out.find((x) => x.weight === r.weight);
     if (same) {
       same.ids.push(r.id);
+      const ends = sharedEnd(same.ends, endOf(r.syllables));
+      if (ends === undefined) delete same.ends;
+      else same.ends = ends;
       if (!unsettled.has(r.weight)) {
         const shared = sharedSyllables(same.syllables, r.syllables);
         if (shared === null && same.syllables !== null) unsettled.add(r.weight);
@@ -225,6 +247,7 @@ function fromLexicon(
       continue;
     }
     const rule = r.closed ? "R-WGT-030" : SOURCE_RULE[r.source];
+    const ends = endOf(r.syllables);
     out.push({
       weight: r.weight,
       source: r.source,
@@ -237,6 +260,7 @@ function fromLexicon(
             ? costs.alifFinal
             : 0,
       syllables: r.syllables,
+      ...(ends !== undefined && { ends }),
     });
   }
   if (agreed.size === 0) return out;

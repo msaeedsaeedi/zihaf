@@ -6,7 +6,7 @@ The model (R-G2P-001, ADR-009) reads a word's weights from its letters. It learn
 
 ## Accuracy on words it has not seen (BM-ACC-04)
 
-The lexicon's 43,374 words are split 80/10/10 by lemma: forms of one word are in one part (parent rows, derived forms and their stems). This model is trained on 34,613 words; the shipped one on all. A reading is right when its weights are exactly one of the word's in the lexicon.
+The lexicon's 43,375 words are split 80/10/10 by lemma: forms of one word are in one part (parent rows, derived forms and their stems). This model is trained on 34,614 words; the shipped one on all. A reading is right when its weights are exactly one of the word's in the lexicon.
 
 Test words (4,404; looked at once the model was settled):
 
@@ -14,15 +14,15 @@ Test words (4,404; looked at once the model was settled):
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 39.2% | 39.2% | 39.2% |
 | Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.3% | 45.3% |
-| **Model (R-G2P-001)** | 70.8% | 90.6% | 95.1% |
+| **Model (R-G2P-001)** | 70.9% | 90.6% | 95.1% |
 
-Of these, the 3,159 that the rest of the lookup does not read (derivation, compound split), so only the model would:
+Of these, the 3,157 that the rest of the lookup does not read (derivation, compound split), so only the model would:
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 40.3% | 40.3% | 40.3% |
-| Legacy chain (derivation, letter counts, split, `---`) | 43.4% | 43.5% | 43.5% |
-| **Model (R-G2P-001)** | 70.6% | 90.5% | 95.2% |
+| Legacy chain (derivation, letter counts, split, `---`) | 43.3% | 43.5% | 43.5% |
+| **Model (R-G2P-001)** | 70.7% | 90.5% | 95.2% |
 
 Validation words (4,357; the order and alignment were chosen on them):
 
@@ -38,7 +38,7 @@ Lexicon words are not the words poems bring: many are rare Arabic and Persian di
 
 | | Bytes | brotli | Budget |
 |---|--:|--:|--:|
-| Shipped model, 153 graphones, 34,397 trigrams | 283,896 | 65,083 | 300,000 |
+| Shipped model, 153 graphones, 34,395 trigrams | 283,896 | 61,814 | 300,000 |
 
 ## Lines with a guessed word
 
@@ -48,7 +48,7 @@ Development lines in the improved profile with at least one word only the model 
 |---|--:|--:|--:|--:|--:|--:|
 | spot-check | 1 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
 | ghalib | 253 | 75.5% | 88.5% | 93.7% | 94.9% | 96.8% |
-| differential | 2,597 | 71.8% | 87.2% | 90.3% | 92.0% | 95.8% |
+| differential | 2,597 | 71.6% | 87.3% | 90.4% | 92.0% | 95.8% |
 | broken | 78 | 25.6% | 30.8% | 32.1% | 34.6% | 53.8% |
 
 Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 223. Her metre is among the fits for 62.8% (≤ 0), 73.1% (≤ 1), 77.1% (≤ 2), 78.9% (≤ 3), 83.4% (any).
