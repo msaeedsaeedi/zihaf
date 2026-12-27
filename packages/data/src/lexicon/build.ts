@@ -121,18 +121,23 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     r.kind === "variation" && r.parent !== "" ? r.parent : undefined,
   );
 
-  const splits = new Map(rows.map((r) => [r.id, r.syllables]));
+  const byId = new Map(rows.map((r) => [r.id, r]));
   // R-WGT-050: a 2015 reading whose نْ legacy misreads stays for parity
   // alone, with the corrected one after it, hidden from parity. A row the
-  // table lists is not brought back.
+  // table lists is not brought back. A parent read through a variation's row
+  // (بساند by بساندھ) has that spelling's split, so its letters are unknown.
   const renasalised = (key: string, r: BuiltReading): BuiltReading[] => {
-    const right = r.parityOnly ? undefined : nasalCorrection(key, splits.get(r.id) ?? "", r.weight);
-    return right === undefined
-      ? [r]
-      : [
-          { ...r, parityOnly: true },
-          { ...r, ...right, shadowed: true },
-        ];
+    const row = byId.get(r.id);
+    const right =
+      r.parityOnly || row === undefined
+        ? undefined
+        : nasalCorrection(row.key, row.syllables, r.weight);
+    if (right === undefined) return [r];
+    const syllables = row?.key === key ? right.syllables : null;
+    return [
+      { ...r, parityOnly: true },
+      { ...r, weight: right.weight, syllables, shadowed: true },
+    ];
   };
 
   const keys = [...new Set(rows.map((r) => r.key))].filter((k) => !k.includes(" ")).sort();

@@ -13,24 +13,24 @@ Test words (4,404; looked at once the model was settled):
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 39.2% | 39.2% | 39.2% |
-| Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.3% | 45.3% |
+| Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.2% | 45.3% |
 | **Model (R-G2P-001)** | 70.9% | 90.7% | 94.8% |
 
 Of these, the 3,159 that the rest of the lookup does not read (derivation, compound split), so only the model would:
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
-| Legacy letter counts (R-G2P-900) | 40.4% | 40.4% | 40.4% |
-| Legacy chain (derivation, letter counts, split, `---`) | 43.4% | 43.5% | 43.6% |
-| **Model (R-G2P-001)** | 70.8% | 90.5% | 94.9% |
+| Legacy letter counts (R-G2P-900) | 40.3% | 40.3% | 40.3% |
+| Legacy chain (derivation, letter counts, split, `---`) | 43.4% | 43.5% | 43.5% |
+| **Model (R-G2P-001)** | 70.8% | 90.6% | 94.9% |
 
 Validation words (4,357; the order and alignment were chosen on them):
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 40.4% | 40.4% | 40.4% |
-| Legacy chain (derivation, letter counts, split, `---`) | 46.5% | 46.8% | 46.8% |
-| **Model (R-G2P-001)** | 71.0% | 91.6% | 95.7% |
+| Legacy chain (derivation, letter counts, split, `---`) | 46.5% | 46.7% | 46.8% |
+| **Model (R-G2P-001)** | 71.1% | 91.6% | 95.7% |
 
 Lexicon words are not the words poems bring: many are rare Arabic and Persian dictionary entries, and names are few. The line counts below are the check on real text.
 
@@ -38,7 +38,7 @@ Lexicon words are not the words poems bring: many are rare Arabic and Persian di
 
 | | Bytes | brotli | Budget |
 |---|--:|--:|--:|
-| Shipped model, 153 graphones, 34,389 trigrams | 283,792 | 64,966 | 300,000 |
+| Shipped model, 153 graphones, 34,386 trigrams | 283,772 | 64,877 | 300,000 |
 
 ## Lines with a guessed word
 
@@ -51,6 +51,6 @@ Development lines in the improved profile with at least one word only the model 
 | differential | 2,597 | 71.9% | 87.2% | 90.3% | 92.0% | 95.8% |
 | broken | 78 | 25.6% | 30.8% | 32.1% | 34.6% | 53.8% |
 
-Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 223. Her metre is among the fits for 62.8% (≤ 0), 72.6% (≤ 1), 77.1% (≤ 2), 78.9% (≤ 3), 83.4% (any).
+Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 223. Her metre is among the fits for 62.8% (≤ 0), 73.1% (≤ 1), 77.1% (≤ 2), 78.9% (≤ 3), 83.4% (any).
 
 A line is *fits* when some metre needs no guess above 2 bits, *not sure* when every fit does, and *not checked* when nothing fits: the guesses may all be wrong (R-RNK-040). The limit was chosen on this table, so the shares are not a held-out result.

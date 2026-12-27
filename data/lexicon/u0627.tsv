@@ -2958,6 +2958,8 @@ m:3601	اقلام	0	اَقْلام	اَق+لام	arabic	base				0
 m:3602	اقلف	0	اَقْلَف	اَق+لَف	arabic	base				0		
 m:3603	اقلیت	0	اَقَلِیَّت	اَقَلیْ+یَت	arabic	base				0		
 v:281	اقلیت	0	اَقْلِیَّت	اَق+لیْ+یَت		variation	m:3603			0		
+n:211	اقلیت	1		اَ+قَل+لِ+یَت	arabic	base				0		Rekhta Dictionary, aqalliyat, vazn 1212; Urdu Lughat (Urdu Dictionary Board), aqalliyat
+n:212	اقلیت	2		اَ+قَل+لی+یَت	arabic	base				0		Urdu Lughat (Urdu Dictionary Board), aqalliyyat, its second form
 p:841	اقلیتوں	0	اَقْلِیَّتوں	اَقْلیْ+یَتوں		plural	m:3603			0		
 n:183	اقلیتوں	0		اَ+قَل+لِ+یَ+توں		plural	m:3603			0		Rekhta Dictionary, aqalliyat, vazn 1212; Platts Grammar §41, p. 40, plural in -on
 m:3604	اقلیدسی	0	اُقْلَیدِسی	اُق+لَے+دِسی	arabic	base				0		

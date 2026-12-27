@@ -5094,12 +5094,14 @@ p:1878	بیابانوں	0	بِیابانوں	بِیا+با+نوں		plural	m:1024
 m:10244	بیابانی	0	بِیابانی	بِیا+با+نی	persian	base				0		
 e:432	بیاباں	0				exception		-==		0		
 m:10245	بیاج	0	بیاج	بیاج	sanskrit	base				0		
+n:213	بیاج	1		باج	sanskrit	base				0		Rekhta Dictionary, byaaj, vazn 21; Platts p. 204, byāj
 m:10246	بیاج بٹا	0	بِیاج بَٹّا	بِیاج+بَٹ+ٹا	sanskrit	base				0		
 m:10247	بیاج خور	0	بِیاج خور	بِیاج+خور	unknown	base				0		
 p:1879	بیاجوں	0	بیاجوں	بیا+جوں		plural	m:10245			0		
 n:186	بیاجوں	0		با+جوں		plural	m:10245			0		Rekhta Dictionary, byaaj, vazn 21; Platts p. 204, byāj; Platts Grammar §41, p. 40, plural in -on
 m:10248	بیاری	0	بَیاری	بَیا+ری	sanskrit	base				0		
 v:647	بیاز	0	بیاز	بیاز		variation	m:10245			0		
+n:214	بیاز	0		باز	sanskrit	base				0		Platts p. 205, byāz
 m:10249	بیاسی	0	بَیاسی	بَیا+سی	sanskrit	base				0		
 p:1880	بیاسیوں	0	بَیاسِیوں	بَیا+سِیوں		plural	m:10249			0		
 m:10250	بیاض	0	بَیاض	بَیاض	arabic	base				0		
