@@ -11,7 +11,9 @@ import type { LineInPoem } from "./islah.ts";
 /** The word without its izafat mark, or null if it has none; punctuation after it stays. */
 export function unmark(word: string): string | null {
   const [, body = "", after = ""] = /^(.*?)([^\p{L}\p{M}]*)$/su.exec(word) ?? [];
-  if (/.[\u0650\u0654]$/su.test(body)) return body.slice(0, -1) + after;
+  // A shadda on the same letter (محبِّ) goes too: who types no zer types none.
+  const typed = /^(.+)[\u0650\u0654]\u0651?$/su.exec(body);
+  if (typed) return typed[1] + after;
   if (body.length > 1 && body.endsWith("ۂ")) return `${body.slice(0, -1)}ہ${after}`;
   if (body.length > 1 && body.endsWith("ئ")) return `${body.slice(0, -1)}ی${after}`;
   return null;

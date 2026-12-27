@@ -56,6 +56,16 @@ describe("FR-REP-02, R-CRW-012: the phrase as the reporter says it is read", () 
       "زندگیِ دل",
     ]);
   });
+  test("R-CRW-013: a zer with a shadda on the same letter is an izafat too, and is taken off alone", () => {
+    const r = engine.scanLine("خطِّ جامِ مے سراسر رشتۂ گوہر ہوا");
+    expect(engineZers(r)).toEqual(new Set([0, 1, 4]));
+    expect(phrase(r, { from: 0, to: 1 }, new Set())).toBe("خطّ جامِ");
+  });
+  test("R-CRW-012: an izafat the engine supplied is written as it wrote it: پرتوِ, not پرتوئے", () => {
+    const r = engine.scanLine("شب ہم کو میرؔ پرتو مہتاب لے گیا");
+    expect(engineZers(r)).toEqual(new Set([4]));
+    expect(phrase(r, { from: 4, to: 5 }, engineZers(r))).toBe("پرتوِ مہتاب");
+  });
   test("what follows the last word is not asked: it stays as typed", () => {
     const r = engine.scanLine("دلِ ناداں تجھے ہوا کیا ہے");
     expect(phrase(r, one(0), new Set())).toBe("دلِ");

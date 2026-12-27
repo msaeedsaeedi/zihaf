@@ -31,9 +31,10 @@ const unjoined = (words: readonly string[]): string[] =>
 
 /**
  * A word typed in izafat (R-CRW-010): its last mark is the izafat mark, which a
- * diacritic variant must keep, so such a word is not varied (as in run.ts).
+ * diacritic variant must keep, so such a word is not varied. A shadda on the
+ * same letter stands after the zer (محبِّ, R-CRW-013).
  */
-const IZAFAT_END = /(?:\u0650|\u0654|[\u06c2\u0626\u06d3])$/u;
+export const IZAFAT_END = /(?:\u0650|\u0654|[\u06c2\u0626\u06d3])\u0651?$/u;
 
 /**
  * The word with the marks of its chosen reading, when those marks spell the

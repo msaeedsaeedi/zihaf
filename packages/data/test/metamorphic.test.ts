@@ -64,6 +64,8 @@ describe("variant builders", () => {
     expect(vowelled("من", ["مَن"])).toBe("مَن");
     // The lexicon's marks spell a different letter (alif, R-NRM): not a variant of this word.
     expect(vowelled("وائے", ["وااے"])).toBeNull();
+    // In izafat, the shadda on the same letter or not (R-CRW-013): its mark must stay.
+    for (const w of ["حظِ", "حظِّ"]) expect([w, vowelled(w, ["حَظّ"])]).toEqual([w, null]);
     expect(vowelled("دل", [])).toBeNull();
     expect(vowelled("دل", null)).toBeNull();
   });
