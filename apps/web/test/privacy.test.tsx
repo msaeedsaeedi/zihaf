@@ -172,7 +172,13 @@ describe("WP-OPS-03 credits page", () => {
     const html = renderToString(<Credits bundled={list} />);
     const first = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
     expect(first.match(/<p>/g)?.length).toBe(2);
-    expect(first.indexOf("Built by Mohammad Saeed Saeedi")).toBeGreaterThan(0);
+    // The builder's name, in each language, is a link to msaeedsaeedi.com.
+    for (const name of ["Mohammad Saeed Saeedi", "محمد سعید سعیدی"])
+      expect(first).toMatch(
+        new RegExp(
+          `<a[^>]*href="https://msaeedsaeedi\\.com/?"[^>]*>(<span[^>]*>[^<]*</span>)*(<span[^>]*>)?${name}<`,
+        ),
+      );
     expect(first.indexOf("Sayed Zeeshan Asghar")).toBeGreaterThan(first.indexOf("Built by"));
     expect(first).toContain('href="https://github.com/sayedzeeshan/Aruuz"');
   });

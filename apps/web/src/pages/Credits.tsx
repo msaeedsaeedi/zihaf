@@ -135,10 +135,13 @@ function sections(bundled: readonly Bundled[]): Section[] {
       id: "aruuz",
       paras: [
         [
+          { ur: "زحاف ", en: "Built by " },
           {
-            ur: "زحاف محمد سعید سعیدی نے بنایا ہے۔",
-            en: "Built by Mohammad Saeed Saeedi.",
+            ur: "محمد سعید سعیدی",
+            en: "Mohammad Saeed Saeedi",
+            href: "https://msaeedsaeedi.com",
           },
+          { ur: " نے بنایا ہے۔", en: "." },
         ],
         [
           {
