@@ -60,6 +60,23 @@ describe("App. B: closed reports and audit entries go after 24 months", () => {
   });
 });
 
+describe("App. B: 24 months from a day the earlier month lacks", () => {
+  test("on 29 February, the last day of that February counts, not 1 March", async () => {
+    const { db, sqlite } = testDb();
+    insertReport(sqlite, {
+      id: "a",
+      time: SENT,
+      status: "fixed",
+      updated: "2026-02-28T12:00:00.000Z",
+    });
+    const count = () => sqlite.query("SELECT id FROM reports").all().length;
+    await retain({ DB: db }, new Date("2028-02-29T10:00:00Z"));
+    expect(count()).toBe(1);
+    await retain({ DB: db }, new Date("2028-02-29T13:00:00Z"));
+    expect(count()).toBe(0);
+  });
+});
+
 describe("the hourly run", () => {
   const down = {
     prepare: () => ({ bind: () => ({}) }),

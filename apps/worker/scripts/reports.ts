@@ -32,9 +32,9 @@ function reportId(id: string): string {
   return id;
 }
 
-/** Without control characters, which could drive the terminal; line breaks stay. */
+/** Without control characters, which could drive the terminal, or the marks that reorder text; line breaks stay. */
 const plain = (v: unknown): string =>
-  (typeof v === "string" ? v : "none").replace(/[^\P{Cc}\n]/gu, "");
+  (typeof v === "string" ? v : "none").replace(/[^\P{Cc}\n]|[\u202a-\u202e\u2066-\u2069]/gu, "");
 
 const list: Command = {
   sql: [
@@ -81,11 +81,13 @@ const close = (id: string, status: string, now: Date): Command => {
   const time = now.toISOString();
   const open = `id = '${reportId(id)}' AND status IN ('new', 'triaged')`;
   return {
-    // The audit entry first: it is written only while the report is still open.
+    // The audit entry first, only while the report is open, and only once: if the
+    // second statement fails, the command can be run again.
     sql: [
       `INSERT INTO audit_log (id, time, actor, action, target, detail)
        SELECT '${ulid(now.getTime())}', '${time}', 'maintainer', 'report.resolved', id, '${status}'
-       FROM reports WHERE ${open}`,
+       FROM reports WHERE ${open} AND NOT EXISTS
+         (SELECT 1 FROM audit_log WHERE target = reports.id AND action = 'report.resolved')`,
       `UPDATE reports SET status = '${status}', updated = '${time}',
          text = NULL, word = NULL, note = NULL WHERE ${open} RETURNING id`,
     ],
@@ -107,7 +109,7 @@ export function commandFor(args: readonly string[], now: Date): Command {
   throw new Error(USAGE);
 }
 
-/** The statements in one call: D1 runs them as one batch, in order. */
+/** The statements in one call, in order. */
 function onProduction(sql: readonly string[]): Row[][] {
   const run = Bun.spawnSync(
     [
@@ -124,7 +126,7 @@ function onProduction(sql: readonly string[]): Row[][] {
     { cwd: join(import.meta.dir, ".."), stderr: "inherit" },
   );
   const out = run.stdout.toString();
-  if (!run.success) throw new Error(`wrangler failed: ${out}`);
+  if (!run.success) throw new Error(`wrangler failed: ${plain(out)}`);
   return (JSON.parse(out) as { results: Row[] }[]).map((r) => r.results);
 }
 

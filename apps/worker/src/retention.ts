@@ -22,6 +22,8 @@ export async function retain(env: Env, now = new Date()): Promise<{ failed: bool
   if (!db) return { failed: false };
   const cutoff = new Date(now);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - RETENTION_MONTHS);
+  // 29 February less 24 months is no date and becomes 1 March: take 28 February.
+  if (cutoff.getUTCDate() !== now.getUTCDate()) cutoff.setUTCDate(0);
   try {
     await db.batch([
       db

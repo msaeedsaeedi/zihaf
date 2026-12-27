@@ -20,7 +20,7 @@ function seeded() {
     id: A,
     time: "2026-12-13T10:00:00.000Z",
     text: "دل ہی تو ہے",
-    note: "a\u001b[2J\u009bb\r\nc\u200cd",
+    note: "a\u001b[2J\u009bb\r\nc\u200cd\u202ee\u2066",
   });
   insertReport(sqlite, { id: C, time: "2026-12-01T10:00:00.000Z", status: "fixed" });
   /** Runs a command as wrangler does: each statement, with a list of rows for each. */
@@ -55,7 +55,7 @@ describe("ADR-051: read", () => {
     const out = run(commandFor(["read", A], NOW));
     for (const part of [
       "Misra: دل ہی تو ہے",
-      "Note: a[2Jb\nc\u200cd",
+      "Note: a[2Jb\nc\u200cde\nExpected",
       "Expected: ramal-musamman-mahzuf",
       'Engine output: {"level":"noFit"}',
       "Status: new",
@@ -95,6 +95,17 @@ describe("ADR-051 ADR-050: close", () => {
         },
       ]);
     }
+  });
+
+  test("run again after only the audit entry was written, it closes with one entry", () => {
+    const { sqlite, run } = seeded();
+    const [audit] = commandFor(["close", A, "fixed"], NOW).sql;
+    sqlite.run(audit ?? "");
+    run(commandFor(["close", A, "fixed"], NOW));
+    expect(sqlite.query("SELECT status FROM reports WHERE id = ?").get(A)).toEqual({
+      status: "fixed",
+    });
+    expect(sqlite.query("SELECT target FROM audit_log").all()).toEqual([{ target: A }]);
   });
 
   test("a closed or unknown report changes nothing and is an error", () => {
