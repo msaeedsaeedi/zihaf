@@ -78,13 +78,24 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
     expect(ur).toContain(`${urDigits(RETENTION_MONTHS)} مہینے`);
   });
 
+  test("ADR-050: it and the report form give the days after which the text goes, as the code has them", () => {
+    const days = /export const TEXT_DAYS = (\d+);/.exec(read("apps/worker/src/triage.ts"))?.[1];
+    expect(days).toBeDefined();
+    for (const text of [en, messages.en["report.consentHint"]])
+      expect(text).toContain(`${days} days after`);
+    for (const text of [ur, messages.ur["report.consentHint"]])
+      expect(text).toContain(`${urDigits(Number(days))} دن بعد`);
+    const row = tableRows().find((r) => r.data === "Text in a report");
+    expect(row?.rule).toContain(`${days} days after`);
+  });
+
   test("ADR-050: it says, as the report form does, that the text is always deleted and never published", () => {
-    expect(en).toContain(
-      "the misra, the word and the note are always deleted from both, and never published",
-    );
-    expect(ur).toContain("ہمیشہ دونوں جگہ سے مٹا دیے جاتے ہیں، اور کبھی شائع نہیں ہوتے");
+    expect(en).toContain("stay in our database only and are never published");
+    expect(en).toContain("They are always deleted when the report is closed,");
+    expect(ur).toContain("صرف ہمارے ڈیٹا بیس میں رہتے ہیں اور کبھی شائع نہیں ہوتے");
+    expect(ur).toContain("یہ ہمیشہ مٹا دیے جاتے ہیں");
     expect(messages.en["report.consentHint"]).toContain(
-      "The misra, the word and the note are always deleted when the report is closed.",
+      "The misra, the word and the note are always deleted when the report is closed,",
     );
     expect(messages.ur["report.consentHint"]).toContain("ہمیشہ مٹا دیے جاتے ہیں");
     for (const text of [en, messages.en["report.consentHint"]]) {
