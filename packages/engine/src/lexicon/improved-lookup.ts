@@ -28,7 +28,7 @@
 // A ه typed on an Arabic keyboard stands for ہ or ھ: each of steps 1 and 2
 // reads both spellings (R-NRM-013).
 //
-// Marks typed inside a word remove the rows of step 1 they contradict
+// Marks typed inside a word remove the rows of step 1, and the splits and guesses, they contradict
 // (R-LEX-010, ./typed-marks.ts); where they contradict every one, all stay and
 // the result says so (R-NRM-041).
 //
@@ -37,7 +37,7 @@
 //    taken off first here too. کئ, where the lexicon has کئی, is a
 //    misspelling and not guessed.
 
-import { guess } from "../g2p/guess.ts";
+import { markedGuesses } from "../g2p/guess.ts";
 import type { G2pModel } from "../g2p/model.ts";
 import { derivedReadings } from "./legacy-lookup.ts";
 import { PERSO_ARABIC } from "./origins.ts";
@@ -61,6 +61,8 @@ const YEH_HAMZA = "ئ";
 const ALEF = "ا";
 const YEH_BARREE = "ے";
 const SHADDA = "\u0651";
+/** Zabar, pesh and zer. */
+const VOWEL_MARKS = "\u064E\u064F\u0650";
 
 /**
  * Which sources after the lexicon's own rows are read, and which reading
@@ -532,53 +534,94 @@ function fromVerb(
 /** Shortest part of a compound split, in letters. */
 export const MIN_SPLIT_PART = 2;
 
-/** Step 3: the first cut where both parts have readings, at `lex.compound`. */
+/** The marks of the letters from `from` up to `to`, placed as in that part alone. */
+const marksIn = (marks: readonly Mark[], from: number, to: number): Mark[] =>
+  marks.filter((m) => m.at >= from && m.at < to).map((m) => ({ ...m, at: m.at - from }));
+
+/**
+ * Step 3: the first cut where both parts have readings, at `lex.compound`.
+ * Each part is judged by the marks typed in it (R-LEX-010). A short vowel on
+ * the letter before the cut also rules out a first part that ends in a long
+ * syllable: that letter begins a syllable of its own. The marks do not move
+ * the cut, which could add a reading (FR-TAQ-05).
+ */
 function fromSplit(
   lex: Lexicon,
   view: Lexicon,
   key: string,
   joins: readonly number[],
+  marks: readonly Mark[],
   sw: LookupSwitches,
   costs: LookupCosts,
-): LookupReading[] {
+): Found {
   const inside = (i: number): boolean => i >= MIN_SPLIT_PART && key.length - i >= MIN_SPLIT_PART;
   const cuts = [...new Set(joins.filter(inside))];
   for (let i = MIN_SPLIT_PART; inside(i); i++) if (!cuts.includes(i)) cuts.push(i);
   for (const i of cuts) {
     // Each part is read as the word alone, reading rules included (#110).
-    const own = (k: string) => [...readingRules(k, fromLexicon(lex, k, sw, costs), sw, costs)];
-    const head = own(key.slice(0, i));
+    const own = (k: string, check: MarkCheck | null = null) => [
+      ...readingRules(k, fromLexicon(lex, k, sw, costs, check), sw, costs),
+    ];
+    const first = key.slice(0, i);
+    const head = own(first);
     if (head.length === 0) continue;
     const rest = key.slice(i);
     let tail = own(rest);
-    if (tail.length === 0 && sw.derived) tail = fromDerivation(view, rest, costs);
+    const derived = tail.length === 0;
+    if (derived && sw.derived) tail = fromDerivation(view, rest, costs);
     if (tail.length === 0) continue;
-    // One reading per weight, as for the other sources: two pairs of parts
-    // with one joined weight merge their rows into the cheaper pair.
-    const out: LookupReading[] = [];
-    for (const a of head)
-      for (const b of tail) {
-        const r: LookupReading = {
-          weight: a.weight + b.weight,
-          source: "compound",
-          ids: [...a.ids, ...b.ids],
-          rules: [...new Set([...a.rules, ...b.rules]), "R-LEX-030"],
-          cost: a.cost + b.cost + costs.compound,
-          syllables: null,
-        };
-        const k = out.findIndex((x) => x.weight === r.weight);
-        if (k < 0) out.push(r);
-        else {
-          const [first, second] = out[k]!.cost <= r.cost ? [out[k]!, r] : [r, out[k]!];
-          out[k] = {
-            ...first,
-            ids: [...first.ids, ...second.ids.filter((i) => !first.ids.includes(i))],
-          };
-        }
-      }
-    return out;
+    const checks = [
+      markCheck(first, marksIn(marks, 0, i)),
+      markCheck(rest, marksIn(marks, i, key.length)),
+    ] as const;
+    const vowel = marks.some(
+      (m) =>
+        VOWEL_MARKS.includes(m.mark) &&
+        (m.at === i - 1 || (m.at === i - 2 && key[i - 1] === DO_CHASHMI_HE)),
+    );
+    if (checks[0] !== null || checks[1] !== null || vowel) {
+      const a = (checks[0] === null ? head : own(first, checks[0])).filter(
+        (r) => !vowel || r.weight.endsWith("-"),
+      );
+      const b = checks[1] === null || derived ? tail : own(rest, checks[1]);
+      if (a.length > 0 && b.length > 0) return { readings: joined(a, b, costs), unfit: false };
+      return { readings: joined(head, tail, costs), unfit: true };
+    }
+    return { readings: joined(head, tail, costs), unfit: false };
   }
-  return [];
+  return { readings: [], unfit: false };
+}
+
+/** Every pair of the two parts' readings, one for each weight. */
+function joined(
+  head: readonly LookupReading[],
+  tail: readonly LookupReading[],
+  costs: LookupCosts,
+): LookupReading[] {
+  // One reading per weight, as for the other sources: two pairs of parts
+  // with one joined weight merge their rows into the cheaper pair.
+  const out: LookupReading[] = [];
+  for (const a of head)
+    for (const b of tail) {
+      const r: LookupReading = {
+        weight: a.weight + b.weight,
+        source: "compound",
+        ids: [...a.ids, ...b.ids],
+        rules: [...new Set([...a.rules, ...b.rules]), "R-LEX-030"],
+        cost: a.cost + b.cost + costs.compound,
+        syllables: null,
+      };
+      const k = out.findIndex((x) => x.weight === r.weight);
+      if (k < 0) out.push(r);
+      else {
+        const [first, second] = out[k]!.cost <= r.cost ? [out[k]!, r] : [r, out[k]!];
+        out[k] = {
+          ...first,
+          ids: [...first.ids, ...second.ids.filter((i) => !first.ids.includes(i))],
+        };
+      }
+    }
+  return out;
 }
 
 /** Whether two weights are one, a flexible syllable being either. */
@@ -595,7 +638,8 @@ interface Found {
  * The first source that has readings of a key as it is spelt, and with the
  * lexicon's rows the verb forms they do not weigh (R-LEX-001). Typed marks
  * choose among the rows, and among the verb forms beside them by their
- * infinitives (R-LEX-010); the other sources are read as without marks.
+ * infinitives, and among a split's parts (R-LEX-010); a word that only
+ * derives is read as without marks.
  */
 function readingsOf(
   lex: Lexicon,
@@ -647,7 +691,8 @@ function readingsOf(
     );
     if (verb.length + inflected.length > 0) return fits([...verb, ...inflected]);
   }
-  return fits(sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : []);
+  const marks = sw.typedMarks ? word.marks : [];
+  return sw.compound ? fromSplit(lex, view, word.key, word.joins, marks, sw, costs) : fits([]);
 }
 
 /** Most typed ه tried as ھ in one word; a word with more is read with ہ alone. */
@@ -720,35 +765,51 @@ function withAspirates(
  * (مشتاک is not مشت and اک), so the model's guesses go beside the split's
  * readings and the metre decides. One reading per weight, the cheaper, the
  * split's on a tie; cheapest first, so a cap on readings drops the dearest.
+ * Where only one of the two agrees with the typed marks, the other gives way (R-LEX-010).
  */
-function withGuesses(
-  split: readonly LookupReading[],
-  guessed: readonly LookupReading[],
-): readonly LookupReading[] {
-  if (guessed.length === 0) return split;
+function withGuesses(split: Found, guessed: Found): Found {
+  if (guessed.readings.length === 0) return split;
+  if (split.unfit !== guessed.unfit) return split.unfit ? guessed : split;
   const out = new Map<string, LookupReading>();
-  for (const r of [...split, ...guessed]) {
+  for (const r of [...split.readings, ...guessed.readings]) {
     const had = out.get(r.weight);
     if (!had || r.cost < had.cost) out.set(r.weight, r);
   }
-  return [...out.values()].sort((a, b) => a.cost - b.cost);
+  return {
+    readings: [...out.values()].sort((a, b) => a.cost - b.cost),
+    unfit: split.unfit,
+  };
 }
 
 /** Step 4: the model's guesses, each at `lex.model` and its own cost. */
 const fromModel = (
   model: G2pModel,
   key: string,
-  shadda: readonly number[],
+  marks: readonly Mark[],
+  sw: LookupSwitches,
   costs: LookupCosts,
-): LookupReading[] =>
-  guess(model, key, shadda, costs.tashdidDropped).map((g) => ({
-    weight: g.weight,
-    source: "g2p",
-    ids: [],
-    rules: g.rules,
-    cost: g.cost + costs.model,
-    syllables: null,
-  }));
+): Found => {
+  // A guess doubles a letter with a typed shadda (R-WGT-070), and the other marks choose.
+  const shadda = marks.filter((m) => m.mark === SHADDA).map((m) => m.at);
+  const { guesses, unfit } = markedGuesses(
+    model,
+    key,
+    shadda,
+    costs.tashdidDropped,
+    sw.typedMarks ? marks : [],
+  );
+  return {
+    readings: guesses.map((g) => ({
+      weight: g.weight,
+      source: "g2p",
+      ids: [],
+      rules: g.rules,
+      cost: g.cost + costs.model,
+      syllables: null,
+    })),
+    unfit,
+  };
+};
 
 /** A word's readings, and the word as the cross-word rules should see it. */
 export interface ImprovedLookup {
@@ -791,10 +852,10 @@ export function lookupImproved(
   // Rows a published source contradicts are the parity profile's only (ADR-049).
   const lex = improvedLexicon(lexicon);
   const { key, joins, followed = false, marks = [], hehs = [] } = word;
-  // A guess doubles a letter with a typed shadda (R-WGT-070).
-  const shadda = marks.filter((m) => m.mark === SHADDA).map((m) => m.at);
-  const guesses = (k: string): LookupReading[] =>
-    sw.model && model !== null ? fromModel(model, k, shadda, costs) : [];
+  const guesses = (k: string): Found =>
+    sw.model && model !== null
+      ? fromModel(model, k, marks, sw, costs)
+      : { readings: [], unfit: false };
   const read = (k: string): Found =>
     withAspirates(
       lex,
@@ -804,28 +865,28 @@ export function lookupImproved(
       costs,
     );
   // A typed ZWNJ says where the two words part (R-TOK-010), so it is no guess.
-  const weighed = (k: string, rs: readonly LookupReading[]): readonly LookupReading[] =>
-    rs[0]?.source === "compound" && joins.length === 0 ? withGuesses(rs, guesses(k)) : rs;
+  const weighed = (k: string, found: Found): Found =>
+    found.readings[0]?.source === "compound" && joins.length === 0
+      ? withGuesses(found, guesses(k))
+      : found;
   const plain = read(key);
   const last = key[key.length - 1];
   const heh = last === HEH_GOAL_HAMZA;
-  if (plain.readings.length > 0)
-    return { readings: weighed(key, plain.readings), izafatOn: null, unfit: plain.unfit };
+  if (plain.readings.length > 0) return { ...weighed(key, plain), izafatOn: null };
   if (key.length < 2 || !(heh || (last === YEH_HAMZA && followed)))
-    return { readings: guesses(key), izafatOn: null, unfit: false };
+    return { ...guesses(key), izafatOn: null };
   if (!heh && fromLexicon(lex, `${key}${YEH}`, sw, costs).length > 0)
     return { readings: [], izafatOn: null, unfit: false };
   const base = key.slice(0, -1) + (heh ? HEH_GOAL : YEH);
   const own = read(base);
-  const readings = (own.readings.length > 0 ? weighed(base, own.readings) : guesses(base)).map(
-    (r) => ({
-      ...r,
-      rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
-    }),
-  );
+  const found = own.readings.length > 0 ? weighed(base, own) : guesses(base);
+  const readings = found.readings.map((r) => ({
+    ...r,
+    rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
+  }));
   return {
     readings,
     izafatOn: readings.length > 0 && followed ? base : null,
-    unfit: own.unfit,
+    unfit: found.unfit,
   };
 }

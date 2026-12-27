@@ -29,8 +29,13 @@ export const BEAM = 16;
 /** Longest word read: the longest the lexicon has is 14 letters. */
 export const MAX_LETTERS = 20;
 
-/** What a letter must do: end a long syllable or a short one, or add no weight. */
-export type LetterRule = "long" | "short" | "silent";
+/**
+ * What a letter must do: end a long syllable or a short one, or add no weight;
+ * or, by its typed mark (R-LEX-010), have a short vowel or none. A weight is
+ * on the letter that ends its syllable (packages/data/src/g2p/align.ts), so
+ * these two also depend on the letter before.
+ */
+export type LetterRule = "long" | "short" | "silent" | "vowel" | "jazm";
 
 export interface GuessedWeight {
   readonly weight: string;
@@ -199,9 +204,38 @@ export function openG2p(bytes: Uint8Array): G2pModel {
 
   const order = (x: { p: number; weight: string }, y: { p: number; weight: string }): number =>
     y.p - x.p || (x.weight < y.weight ? -1 : x.weight > y.weight ? 1 : 0);
-  const allowed = (rule: LetterRule | undefined, chunk: string): boolean =>
-    rule === undefined ||
-    (rule === "silent" ? chunk === "" : chunk.endsWith(rule === "long" ? "=" : "-"));
+  const chunkOf = (id: number): string =>
+    chunks[(graphone[id - FIRST_GRAPHONE] ?? 0) % MAX_CHUNKS] ?? "";
+  /** Whether a letter with this chunk obeys its rule, after the partial word `s`. */
+  const allowed = (
+    rule: LetterRule | undefined,
+    chunk: string,
+    letter: string,
+    s: State,
+  ): boolean => {
+    if (rule === undefined) return true;
+    if (rule === "silent") return chunk === "";
+    if (rule === "long") return chunk.endsWith("=");
+    if (rule === "short") return chunk.endsWith("-");
+    // An aspirate and its ھ are one letter.
+    const aspirate = letter === "ھ" && s.b >= FIRST_GRAPHONE;
+    const own = aspirate ? chunkOf(s.b) + chunk : chunk;
+    const before = aspirate ? s.a : s.b;
+    const starts = before < FIRST_GRAPHONE;
+    const last = starts ? "" : chunkOf(before).slice(-1);
+    // A vowel begins a syllable: the one before is over, and this one ends
+    // here only if it is short.
+    if (rule === "vowel") return (starts || last !== "") && (own === "" || own === "-");
+    // No vowel: the letter closes a long syllable, or is one more consonant
+    // after it (دوسْت), or the second such (چونْچْلا).
+    const extra = own === "" || own === "-";
+    if (last !== "") return last !== "-" && extra;
+    if (starts) return false;
+    const earlier = aspirate ? START : s.a;
+    return (
+      own.startsWith("=") || (extra && earlier >= FIRST_GRAPHONE && chunkOf(earlier).endsWith("="))
+    );
+  };
 
   return {
     graphones: counts.graphones,
@@ -214,7 +248,7 @@ export function openG2p(bytes: Uint8Array): G2pModel {
         const next = new Map<string, State>();
         for (const s of beam)
           for (const o of options) {
-            if (!allowed(rules.get(i), o.chunk)) continue;
+            if (!allowed(rules.get(i), o.chunk, letter, s)) continue;
             const p = s.p * probability(s.a, s.b, o.id);
             const weight = s.weight + o.chunk;
             const key = `${s.b},${o.id},${weight}`;

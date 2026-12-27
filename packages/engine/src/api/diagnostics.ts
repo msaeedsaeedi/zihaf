@@ -61,7 +61,7 @@ export const DIAGNOSTICS = {
   "lex.mark_unfit": {
     severity: "info",
     rule: "R-NRM-041",
-    en: "No reading in the lexicon agrees with the marks typed on the word, so they are ignored.",
+    en: "None of the readings found for the word agrees with the marks typed on it, so they are ignored.",
   },
   "lex.spell_short": {
     severity: "info",
