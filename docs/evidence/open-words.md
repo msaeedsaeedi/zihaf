@@ -2,7 +2,7 @@
 
 Status: 27 December 2026 (#239, R-LEX-001, ADR-049). Words that kept sound lines from their poem's metre, and that #240 left without a row because no source settled them. The improved profile reads the corrections; the parity profile reads the 2015 rows as before.
 
-This list is kept by hand. The rows themselves are in `data/lexicon/` (`n:219` to `n:225`) and `data/lexicon/superseded.tsv`. Everything here was copied from the pages, not recalled (C-08). "Vazn" is the weight Rekhta Dictionary prints on a word's page: 1 is short, 2 long. "Lines" are the development lines with the word whose readings include their poem's metre, before and after.
+This list is kept by hand. The rows themselves are in `data/lexicon/` (`n:219` to `n:241`) and `data/lexicon/superseded.tsv`. Everything here was copied from the pages, not recalled (C-08). "Vazn" is the weight Rekhta Dictionary prints on a word's page: 1 is short, 2 long. "Lines" are the development lines with the word whose readings include their poem's metre, before and after.
 
 ## Corrected by a new row
 
@@ -20,6 +20,23 @@ This list is kept by hand. The rows themselves are in `data/lexicon/` (`n:219` t
 | روپے | `=x` (Rekhta ruupe, vazn 22) | `-x` | 1 → 4 of 4 | Platts p. 586, rupai, the plural of rupayā, whose و "is inserted merely to indicate that the vowel of ر is u" | `n:225` |
 
 نشے, پیالے, پکے and ہندسے take a second weight from their singular by rule (R-LEX-025), and ملو is read as a verb form (R-LEX-026). They have no row here.
+
+## A last consonant doubled before izafat
+
+R-CRW-013 doubles it for a word whose row ends in a shadda. The 2015 rows of these words have none. Each new row (`n:226` to `n:241`) has the weight of the old one, and the shadda as Platts prints it. Platts calls the single letter vulgar in most of them; it can still be read before izafat, and is all that is heard elsewhere.
+
+| Word | Platts | Word | Platts |
+|---|---|---|---|
+| محب | p. 1007, muḥibb | مخل | p. 1012, muḵẖill |
+| محل | p. 1010, maḥall | مقر | p. 1055, maqarr; muqirr |
+| مستحق | p. 1031, mustaḥaqq, mustaḥiqq | ممد | p. 1068, mumidd |
+| مستعد | p. 1032, mustaʻidd | اہم | p. 110, ahamm, ahamm-ĕ-umūr |
+| مستقر | p. 1032, mustaqarr, mustaqirr | اخص | p. 30, aḵẖaṣṣ |
+| مستقل | p. 1032, mustaqill | اشد | p. 56, ashadd |
+| مشتق | p. 1038, mushtaqq | اقل | p. 63, aqall, aqall-i-darja |
+| مضر | p. 1043, muẓirr | | |
+
+پرتو needs no row: its 2015 row, پَر+تَو, already has the zabar that makes it *partav* in izafat (Platts p. 242; R-CRW-011).
 
 ## Not settled
 

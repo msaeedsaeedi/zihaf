@@ -25,6 +25,7 @@ import { izafatRule } from "./legacy.ts";
 const ZER = "ِ";
 const ZABAR = "َ";
 const PESH = "ُ";
+const SHADDA = "\u0651";
 const HAMZA = "ٔ";
 const HEH_GOAL_HAMZA = "ۂ";
 
@@ -38,7 +39,15 @@ export interface PricedCode {
   readonly word?: string;
   /** A weight the user gave (R-LEX-070): no rule sets one of its own in its place. */
   readonly own?: true;
+  /** What its lexicon rows say of the word's last letter before izafat or و. */
+  readonly ends?: WordEnd;
 }
+
+/**
+ * A last letter that sounds otherwise before a vowel: a consonant that Arabic
+ * doubles (muḥibb, R-CRW-013), or a و after a zabar (partau, partav).
+ */
+export type WordEnd = "doubled" | "vav";
 
 export interface WordReadings {
   /** The word as tokenised, marks included. */
@@ -71,9 +80,12 @@ export const PROVISIONAL_COSTS: LicenceCosts = {
 /** The rule of an edge read in izafat with no mark typed. */
 export const IMPLIED_RULE = "R-CRW-012";
 
-/** A word ending in zer, hamza or ۂ (R-CRW-010, `isIzafat` Scansion.cs:253). */
+/**
+ * A word ending in zer, hamza or ۂ (R-CRW-010, `isIzafat` Scansion.cs:253). A
+ * shadda on the same letter stands after the zer in normalised text (محبِّ).
+ */
 const typedIzafat = (word: string): boolean => {
-  const c = word[word.length - 1];
+  const c = word.replaceAll(SHADDA, "").at(-1);
   return c === ZER || c === HAMZA || c === HEH_GOAL_HAMZA;
 };
 
@@ -125,10 +137,27 @@ function beforeArticle(word: string, code: string, own = false): string {
   return end === "-" ? `${head}=` : `${head}-=`;
 }
 
+/** A shadda typed on the word's last letter. */
+const typedDoubled = (word: string): boolean => /\u0651\p{M}*$/u.test(word);
+
+/**
+ * R-CRW-013: the last consonant doubled before izafat or و, `=x` (muḥib-be),
+ * or undefined where neither the word's row nor a typed shadda doubles it.
+ */
+function doubledCode(word: string, r: Pick<PricedCode, "code" | "ends">): string | undefined {
+  if (!r.code.endsWith("=") || /[اویےہ]/u.test(lastLetter(word))) return undefined;
+  return r.ends === "doubled" || typedDoubled(word) ? `${r.code}x` : undefined;
+}
+
 /** R-CRW-010/011 on a word with a typed izafat mark; may give two codes. */
-function izafatCodes(word: string, code: string, own = false): string[] {
+function izafatCodes(word: string, r: PricedCode): string[] {
+  const { code, own = false } = r;
+  const doubled = doubledCode(word, r);
+  // A typed shadda settles it: خطِّ is `=x` alone.
+  if (doubled !== undefined && typedDoubled(word)) return [doubled];
   if (!own && removeAraab(word).length === 2) return ["xx"];
   const head = code.slice(0, -1);
+  if (doubled !== undefined) return [`${head}-x`, doubled];
   if (code.endsWith("-")) return [`${head}x`];
   const t = lastLetter(word);
   if (t === "ا" || t === "و") return [`${head}=x`];
@@ -136,23 +165,43 @@ function izafatCodes(word: string, code: string, own = false): string[] {
   return [`${head}-x`];
 }
 
-/** R-CRW-020 on the word before و, or undefined where legacy leaves it as it is. */
-function atafCode(word: string, code: string, own = false): string | undefined {
+/** R-CRW-020 on the word before و; none where legacy leaves it as it is, two where R-CRW-013 doubles. */
+function atafCodes(word: string, r: PricedCode): string[] {
+  const { code, own = false } = r;
   const t = lastLetter(word);
-  if (t === "ا" || t === "ی" || code === "") return undefined;
+  if (t === "ا" || t === "ی" || code === "") return [];
+  const doubled = doubledCode(word, r);
+  if (doubled !== undefined && typedDoubled(word)) return [doubled];
   const bare = removeAraab(word);
-  if (!own && !isVowelPlusH(t) && bare.length === 2 && twoConsonants(bare)) return "xx";
-  return code.endsWith("-") ? `${code.slice(0, -1)}x` : `${code.slice(0, -1)}-x`;
+  if (!own && !isVowelPlusH(t) && bare.length === 2 && twoConsonants(bare)) return ["xx"];
+  const single = code.endsWith("-") ? `${code.slice(0, -1)}x` : `${code.slice(0, -1)}-x`;
+  return doubled === undefined ? [single] : [single, doubled];
 }
+
+/** The rules of a word that takes the vowel of izafat or و: with R-CRW-013 where it doubles. */
+const joinRules = (word: string, r: PricedCode, code: string, rule: string): string[] =>
+  code === doubledCode(word, r) ? [...r.rules, rule, "R-CRW-013"] : [...r.rules, rule];
 
 /**
  * A final long vowel read as a consonant before و or izafat, `-x`: ی before و
  * (shā-di-yo, handbook §3.3) and و before izafat (ja-ve, §3.2). Both happen
- * only sometimes, so the caller adds it beside the usual reading, at a cost.
+ * only sometimes, so the caller adds it beside the usual reading, at a cost;
+ * but "usually" where a zabar stands before the و, and there it is the و read
+ * as a vowel that costs.
  */
 function joinedVowel(word: string, code: string, vowel: "ی" | "و"): string | undefined {
   if (lastLetter(word) !== vowel || !/[=x]$/.test(code)) return undefined;
   return `${code.slice(0, -1)}-x`;
+}
+
+/**
+ * R-CRW-012: the codes of an izafat no mark is typed for. After a long vowel
+ * it is a letter of its own (ئے), so a final و takes one only as -ve.
+ */
+function impliedCodes(word: string, r: PricedCode): string[] {
+  if (lastLetter(word) !== "و") return izafatCodes(word, r);
+  const joined = r.ends === "vav" ? joinedVowel(word, r.code, "و") : undefined;
+  return joined === undefined ? [] : [joined];
 }
 
 /** R-CRW-030 on a consonant-final word: the final consonant opens the next word. */
@@ -246,10 +295,12 @@ export function improvedLattice(
       const rule = (word: string): string =>
         removeAraab(word).length === 2 ? "R-CRW-010" : izafatRule(word);
       const withJoin = (r: (typeof rs)[number], word: string, id: string): typeof rs => {
-        const out = izafatCodes(word, r.code, r.own).map((code) => ({
+        const vav = r.ends === "vav" ? costs.izafatLong : 0;
+        const out = izafatCodes(word, r).map((code) => ({
           ...r,
           code,
-          rules: [...r.rules, id],
+          cost: r.cost + (code === "xx" ? 0 : vav),
+          rules: joinRules(word, r, code, id),
         }));
         const joined = joinedVowel(word, r.code, "و");
         // A two-letter word is `xx` already, which holds the joined weights.
@@ -257,7 +308,7 @@ export function improvedLattice(
           out.push({
             ...r,
             code: joined,
-            cost: r.cost + costs.izafatLong,
+            cost: r.cost + costs.izafatLong - vav,
             rules: [...r.rules, id],
           });
         return out;
@@ -308,22 +359,21 @@ export function improvedLattice(
         });
       else out.push({ ...r, reading, to: PLAIN });
       if (implied[i] && next !== undefined && r.code !== "")
-        for (const code of izafatCodes(word, r.code, r.own))
+        for (const code of impliedCodes(word, r))
           out.push({
             code,
             reading,
-            rules: [...r.rules, IMPLIED_RULE],
+            rules: joinRules(word, r, code, IMPLIED_RULE),
             cost: r.cost + costs.izafatImplied,
             to: VOWEL_CARRIED,
             longCost: costs.izafatLong,
           });
       if (ataf[i + 1]) {
-        const code = atafCode(word, r.code, r.own);
-        if (code !== undefined)
+        for (const code of atafCodes(word, r))
           out.push({
             code,
             reading,
-            rules: [...r.rules, "R-CRW-020"],
+            rules: joinRules(word, r, code, "R-CRW-020"),
             cost: r.cost,
             to: VOWEL_CARRIED,
             longCost: costs.atafLong,

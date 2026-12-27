@@ -8,6 +8,7 @@ import type { Metre } from "../catalogue/model.ts";
 import { mulberry32 } from "../corpus/broken.ts";
 import { seedOf } from "../eval/stats.ts";
 import { acceptedForms, corruptLine, formsOf, type Op, tile, type Word } from "./index.ts";
+import { IZAFAT_END } from "./metamorphic.ts";
 
 /**
  * Words the generators may use, in one profile: those the engine reads alone
@@ -19,7 +20,7 @@ export function vocabulary(engine: Engine, words: Iterable<string>, profile: Pro
   const out: Word[] = [];
   for (const w of [...new Set(words)].sort()) {
     if (!/^\p{L}[\p{L}\p{M}]*$/u.test(w) || /^[اآ]/u.test(w) || w === "و") continue;
-    if (/(?:\u0650|\u0654|[\u06c2\u0626\u06d3])$/u.test(w)) continue;
+    if (IZAFAT_END.test(w)) continue;
     const r = engine.scanLine(w, { profile });
     const [word] = r.words;
     if (r.words.length !== 1 || word === undefined || word.readings.length !== 1) continue;

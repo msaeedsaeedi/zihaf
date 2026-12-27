@@ -287,10 +287,10 @@ const letters = (text: string): string => text.normalize("NFD").replace(/\p{M}/g
 /** Whether only marks differ: what is open on a misra stays while one is put in or taken out. */
 export const sameWords = (a: string, b: string): boolean => letters(a) === letters(b);
 
-/** A word's izafat mark: a zer on its last letter, or a hamza above. */
-const MARK = /[\u0650\u0654]+$/u;
+/** A word's izafat mark: a zer on its last letter, or a hamza above; a shadda may share the letter (محبِّ). */
+export const MARK = /[\u0650\u0654]+(?=\u0651?$)/u;
 /** The izafat marks on a word's last letter taken off: دلِ is دل, and موجۂ موجہ. */
-const unmarked = (surface: string): string =>
+export const unmarked = (surface: string): string =>
   surface.normalize("NFD").replace(MARK, "").normalize("NFC");
 
 /** What the page knows of a misra's izafats beside its scan. */

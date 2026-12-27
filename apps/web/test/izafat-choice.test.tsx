@@ -42,6 +42,7 @@ beforeAll(async () => {
     ...metreModule(loadMetres(catalogueDir())),
   };
 });
+const RAMAL = "ramal-musamman-mahzuf";
 const KHAFIF = "khafif-musaddas-makhbun-mahzuf";
 const HAZAJ = "hazaj-musamman-salim";
 const A = "دل ناداں تجھے ہوا کیا ہے";
@@ -250,6 +251,14 @@ describe("R-CRW-012: words joined by izafat open together", () => {
       [4, 5],
       [4, 5],
       [6],
+    ]);
+  });
+  test("R-CRW-013: one typed with a shadda on the same letter is there, answered yes", () => {
+    const { zers } = show("خطِّ جامِ مے سراسر رشتۂ گوہر ہوا", RAMAL);
+    expect(zers.map((z) => [z.word, z.answer])).toEqual([
+      [0, true],
+      [1, true],
+      [4, true],
     ]);
   });
   test("one refused stays in its phrase, where the answer can be changed", () => {

@@ -1124,6 +1124,7 @@ m:2118	اخری	0	اُخْریٰ	اُخ+را	arabic	base				0
 m:2119	اخس	0	اَخَس	اَخَس	arabic	base				0		
 m:2120	اخشم	0	اَخْشَم	اَخ+شَم	arabic	base				0		
 m:2121	اخص	0	اَخَص	اَخَص	arabic	base				0		
+n:239	اخص	1		اَ+خَصّ	arabic	base				0		Platts p. 30, aḵẖaṣṣ
 m:2122	اخصا	0	اِخْصا	اِخ+صا	arabic	base				0		
 m:2123	اخضر	0	اَخْضَر	اَخ+ضَر	arabic	base				0		
 m:2124	اخضری	0	اَخْضَری	اَخ+ضَری	arabic	base				0		
@@ -2227,6 +2228,7 @@ p:5970	اشجار	0	اَشْجار	اَش+جار		plural	m:32727			0
 m:2994	اشجع	0	اَشْجَع	اَش+جَع	arabic	base				0		
 p:5976	اشخاص	0	اَشْخاص	اَش+خاص		plural	m:32756			0		
 m:2995	اشد	0	اَشَد	اَشَد	arabic	base				0		
+n:240	اشد	1		اَ+شَدّ	arabic	base				0		Platts p. 56, ashadd
 m:2996	اشد شدید	0	اَشَدِّ شَدِید	اَشَد+دے+شَدِید	unknown	base				0		
 m:2997	اشدھ	0	اَشُدھ	اَشُدھ	sanskrit	base				0		
 m:2998	اشر	0	اَشِر	اَشِر	arabic	base				0		
@@ -2950,6 +2952,7 @@ m:3592	اقطار	0	اَقْطار	اَق+طار	arabic	base				0
 m:3593	اقطاع	0	اَقْطاع	اَق+طاع	arabic	base				0		
 m:3594	اقطاع دار	0	اَقْطاع دار	اَق+طاع+دار	unknown	base				0		
 m:3595	اقطح	0	اَقْطَح	اَق+طَح	arabic	base				0		
+n:241	اقل	0		اَ+قَلّ	arabic	base				0		Platts p. 63, aqall; in izafat aqall-i-darja, and aqall-o-aks̤ar
 m:3596	اقل درجہ	0	اَقَلِّ دَرْجَہ	اَقَل+لے+دَرْ+جَہ	unknown	base				0		
 m:3597	اقل قلیل	0	اَقَلِّ قَلِیل	اَقَل+لے+قَلِیل	unknown	base				0		
 m:3598	اقلا	0	اَقَلاًّ	اَقَل+لَن	arabic	base				0		
@@ -5577,6 +5580,7 @@ p:1058	اہلیتوں	0	اَہْلِیَّتوں	اہ+لیْ+یَتوں		plural	
 m:5810	اہلیہ	0	اَہْلِیَہ	اَہ+لِیَہ	arabic	base				0		
 v:399	اہلیہ	0	اَہْلِیَّہ	اَہ+لیْ+یَہ		variation	m:5810			0		
 m:5811	اہم	0	اَہَم	اَہَم	arabic	base				0		
+n:238	اہم	1		اَ+ہَمّ	arabic	base				0		Platts p. 110, ahamm; in izafat ahamm-ĕ-umūr
 m:5812	اہمال	0	اِہْمال	اِہ+کسرہ+ا+مجہول)+مال	arabic	base				0		
 m:5813	اہمیت	0	اَہَمِیَّت	اَہَمی+یَت	arabic	base				0		
 m:5814	اہو	0	اُہو	اُہو	local	base				0		

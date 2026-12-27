@@ -79,6 +79,8 @@ describe("R-CRW-010 R-CRW-011 R-CRW-020 R-CRW-030 R-CRW-040: improved weights ar
         w.ids !== "" &&
         w.length === removeAraab(w.word).length &&
         w.codes.every((x) => x !== "") &&
+        // Legacy does not hear a typed final shadda before a vowel (R-CRW-013).
+        !/\u0651\p{M}*$/u.test(w.word) &&
         !(izafat(w.word) && next === undefined) &&
         !((izafat(w.word) || article(w.word, next)) && next === "و") &&
         !(article(w.word, next) && izafat(w.word)) &&
@@ -281,6 +283,47 @@ describe("R-CRW-011: izafat may make a final و a consonant", () => {
   test("R-CRW-011: پرتوِ: a syllable of its own, or و joins it at a cost", () => {
     expect(scan("پرتوِ:== دل:=")).toEqual(
       set("==-= 0 carried@3", "==== 1 carried@3", "=--= 1 carried@3", "=-== 2 carried@3"),
+    );
+  });
+});
+
+describe("R-CRW-013: a last consonant doubled before izafat and و", () => {
+  /** `scan`, the first word's row ending as said. */
+  const ending = (ends: "doubled" | "vav", s: string): string[] => {
+    const [first, ...rest] = line(s);
+    const readings = (first?.readings ?? []).map((r) => ({ ...r, ends }));
+    return paths(improvedLattice([{ word: first?.word ?? "", readings }, ...rest]));
+  };
+  // Platts muḥibb, vulgarly muḥib; Thiesen §110: single or double as the metre requires.
+  test("R-CRW-013: محبِ وطن: mu-ḥi-be or mu-ḥib-be", () => {
+    expect(ending("doubled", "محبِ:-= وطن:-=")).toEqual(
+      set("----= 0 carried@3", "--=-= 1 carried@3", "-=--= 0 carried@3", "-==-= 1 carried@3"),
+    );
+  });
+  test("R-CRW-013: a typed shadda leaves the doubled one alone, whatever the row says", () => {
+    for (const w of ["محبِّ", "محب\u0651\u0650"])
+      expect(scan(`${w}:-= وطن:-=`)).toEqual(set("-=--= 0 carried@3", "-==-= 1 carried@3"));
+    // خطِ may be xa-te or xat-te (handbook §3.2); خطِّ is xat-te.
+    expect(scan("خطِّ:= دل:=")).toEqual(set("=-= 0 carried@2", "=== 1 carried@2"));
+  });
+  test("R-CRW-013: before و: اقل و اکثر (Platts aqall-o-aks̤ar)", () => {
+    expect(ending("doubled", "اقل:-= و:- اکثر:==")).toEqual(
+      set(
+        "-=-== 0",
+        "---== 0 carried@3",
+        "--=== 1 carried@3",
+        "-=-== 0 carried@3",
+        "-==== 1 carried@3",
+      ),
+    );
+  });
+  test("R-CRW-013: nothing doubles without a vowel after it, or a vowel letter at all", () => {
+    expect(ending("doubled", "محب:-= دل:=")).toEqual(["-== 0"]);
+    expect(ending("doubled", "ہواِ:-= دل:=")).toEqual(scan("ہواِ:-= دل:="));
+  });
+  test("R-CRW-011: after a zabar the و is usually a consonant (partav), and ū-e costs", () => {
+    expect(ending("vav", "پرتوِ:=x دل:=")).toEqual(
+      set("=--= 0 carried@3", "=-== 1 carried@3", "==-= 1 carried@3", "==== 2 carried@3"),
     );
   });
 });
