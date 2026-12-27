@@ -8,6 +8,8 @@
 // Single source: meta/document.yml.
 #let doc-info = yaml("../meta/document.yml")
 #let meta(key) = doc-info.at(key)
+// The commit the PDF is built from, written by scripts/pdf.ts.
+#let build-info = json("../meta/build.json")
 
 // ------------------------------------------------------------------ colour
 #let ink = rgb("#16202B")
@@ -226,6 +228,7 @@
   #grid(columns: (auto, 1fr), column-gutter: 10mm, row-gutter: 9.5pt,
     hd[Document], [#meta("id")#sep;version #meta("version")#sep#meta("status")],
     hd[Date], meta("date"),
+    hd[Built from], [commit #build-info.commit#sep#build-info.date],
     hd[Owner], meta("owner"),
     hd[Structure], meta("structure"),
     hd[Licence], meta("licence"))

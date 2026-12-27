@@ -102,7 +102,7 @@ Work a PR leaves for later needs an owner: an open issue, a work package in chap
 
 ## CI
 
-One check gates every PR: **`ci`** (`.github/workflows/ci.yml`). It passes only if the two jobs that run side by side on each push do. `checks` checks the PR title against Conventional Commits, runs `bun run check` (each package's type check, lint, format check and tests, through Turborepo) if code or workspace config changed, and the test that deferred work names its owner if only `docs/` changed. `pdf` builds the PDF if `docs/` changed. A PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. The checks do not run again after the merge, because the squash merge puts the tested tree on `main`; only `deploy` runs then, if the site, packages or data changed. The PDF is not rebuilt: to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
+One check gates every PR: **`ci`** (`.github/workflows/ci.yml`). It passes only if the two jobs that run side by side on each push do. `checks` checks the PR title against Conventional Commits, runs `bun run check` (each package's type check, lint, format check and tests, through Turborepo) if code or workspace config changed, and, if only `docs/` changed, the tests that deferred work names its owner and that no ADR, rule or reference number is taken twice. `pdf` builds the PDF if `docs/` changed. A PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. The checks do not run again after the merge, because the squash merge puts the tested tree on `main`; only `deploy` runs then, if the site, packages or data changed. The PDF is not rebuilt: to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
 
 Editing the PR title re-runs just the title check (`.github/workflows/pr-title.yml`).
 
@@ -116,7 +116,7 @@ Use the issue forms: **Bug or wrong scansion** or **Feature or design proposal**
 bun run --cwd docs pdf    # needs Docker; output: docs/build/main.pdf
 ```
 
-The document is Markdown, rendered to PDF by Quarto and Typst with the theme in `docs/theme/`. Architecture decisions are one file each in [`docs/adr/`](docs/adr/). See [docs/README.md](docs/README.md) for the layout, writing rules and Markdown conventions.
+The document is Markdown, rendered to PDF by Quarto and Typst with the theme in `docs/theme/`. Architecture decisions are one file each in [`docs/adr/`](docs/adr/). A pull request adds no row to the revision history in `docs/index.md` and does not change the document's version: both change only at a release or a milestone. See [docs/README.md](docs/README.md) for the layout, writing rules and Markdown conventions.
 
 ## Conduct and security
 

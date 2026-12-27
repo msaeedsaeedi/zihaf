@@ -2,6 +2,8 @@
 
 ## Revision history {.unnumbered}
 
+A row is added at a release or a milestone, not for each change. Up to 1.0.156 each pull request added one; since then a change is recorded by its pull request, and the title page names the commit this document was built from.
+
 | Version | Date | Change |
 |--------------|----------------------|------------------------------------------------------------------------------------------------------------------------|
 | 0.1.0 | 2 Dec 2026 | First complete draft (working title "Qalam"). |
@@ -173,7 +175,7 @@
 
 ## Status {.unnumbered}
 
-Baseline (version 1.0, MS-0). The design is fixed; a change to it needs an ADR, and every release adds a row above. Items marked [TBD]{.badge} need a decision from a named person ([Chapter @sec-open]). Numbers marked [Target]{.badge} are planning estimates; each becomes binding only when the first benchmark run measures a baseline and an ADR records the budget.
+Baseline (version 1.0, MS-0). The design is fixed; a change to it needs an ADR, and every release or milestone adds a row above. Items marked [TBD]{.badge} need a decision from a named person ([Chapter @sec-open]). Numbers marked [Target]{.badge} are planning estimates; each becomes binding only when the first benchmark run measures a baseline and an ADR records the budget.
 
 ## Basis of facts {#sec-basis .unnumbered}
 

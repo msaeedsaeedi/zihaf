@@ -114,11 +114,12 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: bun run check
 
-      # A change to docs/ alone skips the tests above, but one of them reads
-      # docs/: deferred work names its owner (CONTRIBUTING.md, #109).
-      - name: Check deferred work in the docs
+      # A change to docs/ alone skips the tests above, but two of them read
+      # docs/: deferred work names its owner (CONTRIBUTING.md, #109), and no
+      # ADR, rule or reference number is taken twice (docs/README.md).
+      - name: Check owners and numbers in the docs
         if: steps.changes.outputs.docs == 'true' && steps.changes.outputs.code != 'true'
-        run: bun run --cwd packages/data test owners
+        run: bun run --cwd packages/data test owners docs-ids
 
       # The site build: the lexicon artefact within QR-06, then the static
       # site, whose build fails on the site check, including the file budget
