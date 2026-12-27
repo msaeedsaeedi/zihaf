@@ -33,7 +33,7 @@ The public launch (MS-4) needs no rule *disputed*. Engine code may be built agai
 
 ### R-NRM: normalisation
 
-Legacy cleans a few characters but does not unify letter forms (LD-04). The full character table is in the Unicode appendix of the architecture document.
+Legacy cleans a few characters but does not unify letter forms. The full character table is in the Unicode appendix of the architecture document.
 
 | ID | Title | Status | Source | Question |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-NRM-032 | Remove direction marks | proposed | Unicode appendix | – |
 | R-NRM-033 | Remove honorific signs | proposed | Unicode appendix; legacy removes some, `HelperClasses.cs:546` | – |
 | R-NRM-034 | Skip honorific ligature tokens | legacy-only | `HelperClasses.cs:546`, `:556` | – |
-| R-NRM-040 | Diacritics become constraints at their letter | proposed | §6 "Normaliser"; legacy strips 11 marks, `HelperClasses.cs:520–538` (LD-03) | – |
+| R-NRM-040 | Diacritics become constraints at their letter | proposed | §6 "Normaliser"; legacy strips 11 marks, `HelperClasses.cs:520–538` | – |
 | R-NRM-041 | Drop a mark that fits no reading, with a diagnostic | built (improved) | §6 "Normaliser" | – |
 | R-NRM-900 | Legacy line cleaning (parity profile) | legacy-only | `HelperClasses.cs:544–576` | – |
 
@@ -179,7 +179,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | proposed |
 | Profiles | both |
-| Source | Unicode appendix, letter-form table. Legacy has no such mapping (LD-04). |
+| Source | Unicode appendix, letter-form table. Legacy has no such mapping. |
 | Statement | ي (U+064A) becomes ی (U+06CC) after NFC. |
 | Applies | Every occurrence, in lookup keys and in the displayed text. |
 | Effect | None on weights; the lookup finds the Urdu entry. |
@@ -389,7 +389,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | proposed |
 | Profiles | improved (parity: R-NRM-900) |
-| Source | §6 "Normaliser"; Unicode appendix, "Kept with special meaning". Legacy strips 11 marks before lookup, `HelperClasses.cs:520–538`, and misses U+0657 and U+064C (LD-03). |
+| Source | §6 "Normaliser"; Unicode appendix, "Kept with special meaning". Legacy strips 11 marks before lookup, `HelperClasses.cs:520–538`, and misses U+0657 and U+064C. |
 | Statement | Each mark in U+064B–U+065F and U+0670 is separated from its base letter and kept as a constraint at that letter's position. |
 | Applies | Every mark left after NFC. Hamza above or below and madda may first compose with their letter (ئ، آ، ۂ، ؤ، إ) and so change the key; vowel marks never do (property test). A mark at the start of a token is reported (`nrm.orphan_mark`); other combining marks, such as Quranic annotation signs, are ignored and reported (`nrm.mark_ignored`). |
 | Effect | None by itself; R-LEX-010 uses the constraints to remove readings. |
@@ -503,7 +503,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | proposed |
 | Profiles | improved |
-| Source | §6 "Stages 1–2", step 4 (work budget). Legacy has no limit, and its reading tree grows exponentially with line length (LD-07). |
+| Source | §6 "Stages 1–2", step 4 (work budget). Legacy has no limit, and its reading tree grows exponentially with line length. |
 | Statement | A line with more than 120 scannable words is reported and not scanned. |
 | Applies | After tokenisation; digits and Latin tokens do not count. |
 | Effect | The line gets no readings; the diagnostic `tok.line_too_long` covers the whole line. |

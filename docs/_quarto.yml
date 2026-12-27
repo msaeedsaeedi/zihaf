@@ -44,7 +44,6 @@ book:
     - reference/b-data-formats.md
     - reference/c-interface-reference.md
     - appendices/a-glossary.md
-    - appendices/b-legacy-defects.md
     - appendices/c-unicode-normalisation.md
     - appendices/d-traceability.md
     - appendices/e-references.md

@@ -47,7 +47,7 @@ const DELETED = new Set([
   "’",
 ]);
 
-/** The 11 marks of `Araab.characters` (`HelperClasses.cs:520`); LD-03. */
+/** The 11 marks of `Araab.characters` (`HelperClasses.cs:520`). */
 export const LEGACY_MARKS = new Set([
   "\u0651",
   "\u0650",
