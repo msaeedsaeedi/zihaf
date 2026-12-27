@@ -164,7 +164,8 @@
 | 1.0.148 | 27 Dec 2026 | What a reporter typed stays in D1 and never goes to the triage issue, since GitHub keeps an issue's earlier versions; it is cleared when the report is closed, or 90 days after it was sent (ADR-050 and ADR-012 amended, FR-REP-02, #62). §4, §9, §10, App. B. |
 | 1.0.149 | 27 Dec 2026 | Reports stay in D1 and no report data goes to GitHub: the triage repository, its token and the job that opened issues are dropped, and the maintainer lists, reads and closes reports with a script (ADR-051, superseding ADR-012 and ADR-022, #62). §4, §5, §7, §9, §10, App. B. |
 | 1.0.150 | 27 Dec 2026 | Legacy defect register and open questions tidied. §3, §16, App. E. |
-| 1.0.151 | 27 Dec 2026 | A plural in ے has its singular's second weight too (#239; R-LEX-025), improved profile: نشے `=x` beside `-x`, پیالے `=x` beside `-=x`, as the handbook has نشہ and پیالہ, and so پکے and ہندسے. تیشہ is `=x` only (Rekhta Dictionary, vazn 22): the 2015 exception `=-x` is left out (ADR-049). The parity profile reads as before. |
+| 1.0.151 | 27 Dec 2026 | The legacy defect register is removed: Zihaf is an independent rebuild, and each rule states the legacy behaviour it needs. §3 says that it describes the 2015 repository, not aruuz.com today. |
+| 1.0.152 | 27 Dec 2026 | A plural in ے has its singular's second weight too (#239; R-LEX-025), improved profile: نشے `=x` beside `-x`, پیالے `=x` beside `-=x`, as the handbook has نشہ and پیالہ, and so پکے and ہندسے. تیشہ is `=x` only (Rekhta Dictionary, vazn 22): the 2015 exception `=-x` is left out (ADR-049). The parity profile reads as before. |
 
 ## Status {.unnumbered}
 
@@ -207,7 +208,6 @@ IDs are stable and never reused; withdrawn items keep their ID with status [Supe
 | ADR | Architecture decision | [Ch. @sec-decisions] |
 | RSK, OQ | Risk, open question | [Ch. @sec-risks], -@sec-open |
 | WP, MS | Work package, milestone | [Ch. @sec-wbs] |
-| LD | Legacy defect | [App. @sec-defects] |
 
 ::: {#contents}
 :::

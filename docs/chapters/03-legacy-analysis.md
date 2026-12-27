@@ -7,7 +7,7 @@ All statements about the legacy code in this chapter were checked against `sayed
 Aruuz was written in 2014–15 by Sayed Zeeshan Asghar, with contributions from Sawood Alam, and published under GPL version 2 (licence text without an "or later" grant). Zihaf takes its rules, metre catalogue and lexicon from that repository, not its code ([Ch. @sec-intro]).
 
 ::: {.warnbox title="The public code is not the live product"}
-aruuz.com is still online and has an Android app [Unverified]{.badge}, so the live engine has probably moved on from the 2015 code. The oracle ([§@sec-oracle]) therefore reproduces the *2015* engine; a difference from the live site may be a later fix, not an oracle error.
+aruuz.com is still online and has an Android app [Unverified]{.badge}. Its site has many features the public repository lacks, while the repository has not changed (seen by the maintainer, 27 December 2026). What this document says about the legacy code is about the 2015 repository only, not about aruuz.com today. The oracle ([§@sec-oracle]) therefore reproduces the *2015* engine; a difference from the live site may be a later fix, not an oracle error.
 :::
 
 ## Components
@@ -33,8 +33,8 @@ Legacy pipeline. Weights are computed at request time from syllable splits fetch
 
 1. **Word lookup**, first hit wins: `exceptions` (weight codes stored directly); `mastertable` (syllable split in `Taqti`, one query with 13 `LIKE` alternatives); `plurals`; `variations`; then suffix derivation from a known stem (13 suffix groups), letter-count heuristics (`lengthOneScan` … `lengthFiveScan`), compound splitting, and finally `---`{.wt}.
 2. **Weight codes** are computed at request time (`assignCode`). A final long vowel becomes flexible (`x`{.wt}) unless the word is marked Arabic, or Persian and ending in alif, in which case it stays long.
-3. **Line rules** for the Arabic article, izafat and ataf overwrite the previous word's codes (LD-17); alif-wasl adds alternative readings (`taqtiWordGraft`).
-4. **Exact matching** walks a tree of every reading combination against each metre in four forms: as written, extra final short, short at the caesura, both. Hindi and zamzama metres are checked separately by small state machines and a total length in morae. The caesura check is partial (LD-18).
+3. **Line rules** for the Arabic article, izafat and ataf overwrite the previous word's codes; alif-wasl adds alternative readings (`taqtiWordGraft`).
+4. **Exact matching** walks a tree of every reading combination against each metre in four forms: as written, extra final short, short at the caesura, both. Hindi and zamzama metres are checked separately by small state machines and a total length in morae. The caesura check is partial.
 5. **Fuzzy matching** (islah) compares reading strings to metre patterns by Levenshtein distance. The threshold `errorParam` is set per call site: 2 in most controllers, 4, 6 or 0 in others, 7 in one path in `Scansion.cs`. There is no qafiya or radif logic.
 6. **Poem level**: fixed-metre mode lists every metre that some line matches. Free verse keeps the foot pattern with the best score; islah keeps the metre with the lowest mean distance and scans again against it with threshold 7.
 
@@ -62,19 +62,6 @@ Legacy pipeline. Weights are computed at request time from syllable splits fetch
 **Provenance.** The source of the dictionary is not stated anywhere in the repository. It is redistributed under the upstream GPL-2.0 (ADR-025); the remaining risk is RSK-02.
 
 **Collation.** The dump was written by MySQL 5.6.12 and declares character set `utf8` without an explicit collation, so the server default (`utf8_general_ci`) applied. Because lookups use `LIKE`, that collation's case and mark folding is part of legacy behaviour and the oracle must reproduce it.
-
-## Defects
-
-[Appendix @sec-defects] lists all known defects. In summary:
-
-Engine
-: Duplicate branches from the de-duplication loop in `Scansion.cs:340--358`; a likely index typo `stripped[2]` for `[1]` at `Scansion.cs:753`; the diacritic table in `HelperClasses.cs` lacks U+0657 and U+064C; no Arabic-to-Urdu letter normalisation; the public API scans only the first line. These become regression tests and rule decisions.
-
-Performance
-: One MySQL connection and a 13-way `LIKE` query per word; a reading tree enumerated per metre. Both are removed by design (ADR-006, ADR-007).
-
-Web layer
-: A broken like counter, a blacklist check that never fires, and dead report code. The rebuild has none of these components.
 
 ## Keep, replace, discard
 

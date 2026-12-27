@@ -33,6 +33,6 @@ Normative content lives in rules R-NRM-\*; this appendix is the reference table 
 | Code points | Treatment | Rule |
 |----------------------------------|------------------------------------------------------------------------------------------------------|--------------------|
 | U+200C (ZWNJ) | In-word boundary marker; does not split a token; removed from the lookup key | R-TOK-010 |
-| U+064B–U+065F, U+0670 | Diacritics: separated from the base letter and kept as constraints at that letter position. Includes U+064C (dammatan), U+0656 (subscript alef), U+0657 (inverted damma) and U+0658 (noon ghunna mark), some of which legacy missed (LD-03) | R-NRM-040 |
+| U+064B–U+065F, U+0670 | Diacritics: separated from the base letter and kept as constraints at that letter position. Includes U+064C (dammatan), U+0656 (subscript alef), U+0657 (inverted damma) and U+0658 (noon ghunna mark), some of which legacy missed | R-NRM-040 |
 | U+060C, U+061B, U+061F, U+06D4 | Urdu comma, semicolon, question mark, full stop: separators | R-TOK-020 |
 | ASCII punctuation, quotes, dashes | separators | R-TOK-021 |

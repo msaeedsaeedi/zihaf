@@ -97,7 +97,7 @@ Added by hand on 6 December 2026. The categories are those of architecture docum
 **Part B: spot-check set.**
 
 - All 15 clean and 10 tricky lines get their expected metre exactly.
-- Two of five noisy lines (N01, N03) fail the exact match and get the right metre only as nearest: the legacy engine does not normalise web noise (LD-04).
+- Two of five noisy lines (N01, N03) fail the exact match and get the right metre only as nearest: the legacy engine does not normalise web noise.
 - Six of 15 broken lines are accepted, four of them in a different metre. One mixed input (P03) is accepted as verse. This over-acceptance is a known legacy weakness and the reason for QR-16. It is not a harness error.
 
 These expectations were set by the maintainer and are unverified (ADR-026). The 50 lines to be chosen with the expert replace this set at MS-3.

@@ -173,7 +173,7 @@ describe("WP-DAT-03: committed catalogue", () => {
     expect([f21?.pattern, f21?.nameUr]).toEqual(["===-", "مفعولاتُ"]);
   });
   test("counts checked independently of the export: usage, caesuras, repeated IDs", () => {
-    // 13 unused metres, 9 with a caesura (rules.md, "Metres"), 14 repeated IDs (LD-16).
+    // 13 unused metres, 9 with a caesura (rules.md, "Metres"), 14 repeated IDs.
     const v = toLegacy(FEET, METRES);
     expect(v.usage.filter((u) => u === 0)).toHaveLength(13);
     expect(v.meters.filter((p) => p.includes("+"))).toHaveLength(9);
