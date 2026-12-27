@@ -70,6 +70,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | `TURNSTILE_SECRET` and `TRIAGE_TOKEN` set on the live version; the token's rotation date written down | maintainer |
 | Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability") | maintainer |
 | The triage repository private, with only the maintainer given access | maintainer |
+| No triage issue holds a reporter's misra, word or note: issues opened before the text stayed in D1 (ADR-050, amended 27 December 2026) are deleted, not closed | maintainer |
 | Private vulnerability reporting turned on for the repository: the privacy page and `SECURITY.md` send private questions to its form, which is off (checked 25 December 2026) | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |

@@ -864,10 +864,12 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
       return gh.fetch(url, init);
     };
     let runs = 0;
+    let most = 0;
     for (;;) {
       calls = 0;
       const r = await triage(counted, { fetch, now: () => LATER });
       runs++;
+      most = Math.max(most, calls);
       expect({ runs, calls: calls <= CALLS_PER_RUN, failed: r.failed }).toEqual({
         runs,
         calls: true,
@@ -882,6 +884,8 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
       if (open.n === 0 && unresolved.n === 0) break;
       expect(runs).toBeLessThan(100);
     }
+    // The full run App. B states: 1 for retention, 22 to open, 11 to resolve.
+    expect(most).toBe(34);
   });
 
   test("GitHub failing to answer fails the run without resolving anything; retention still runs", async () => {

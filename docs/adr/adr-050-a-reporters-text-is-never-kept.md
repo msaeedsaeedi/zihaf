@@ -17,4 +17,6 @@ status: accepted
 
 So the text is in one place, and one statement removes it, with no help from GitHub. D1 Time Travel can still restore it for 7 days. Where this record speaks of the text in the triage issue, it describes the job before this date.
 
+Issues opened before this change can still hold the text, and the job does not edit them. The maintainer deletes those issues before launch (§9, launch checklist, #62). The job then finds the issue gone, resolves its report and clears the text in D1.
+
 **Rejected.** Editing the issue's body and leaving its edit history (the text is still there); deleting the issue to clear it (the record of the fault goes with it). Keeping a reported misra with the reporter's consent: C-05 does not allow it, and the consent the form asks for is for sending, not for publishing.

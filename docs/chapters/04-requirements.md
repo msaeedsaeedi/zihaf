@@ -34,7 +34,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 | FR-MTR-01 | Show each metre's details in the bahr dialog: names, feet with their weights and what each was in the basic form, rukans in a couplet, use, allowed variants, the forms of its family; examples once published sources give them. The page says how many forms the poem's bahr has and lists them (ADR-045, ADR-046, ADR-047, #148). | [Must]{.badge} | Every catalogue entry has its details; a missing field fails the build; they work offline. |
 | FR-MTR-02 | Play the rhythm of a metre. Deferred after v1 (ADR-023, WP-WEB-09). | [Later]{.badge} | Generated schedule matches the pattern. |
 | **Reporting** |  |  |  |
-| FR-REP-01 | Report a wrong result without an account, protected against bots. | [Must]{.badge} | Report stored and mirrored to the triage repository. |
+| FR-REP-01 | Report a wrong result without an account, protected against bots. | [Must]{.badge} | Report stored in D1; an issue opened in the triage repository without what the reporter typed (ADR-050). |
 | FR-REP-02 | Attach versions and engine output to every report; include the input text only with explicit consent, which covers sending only: the text stays in D1 and is deleted when the report is closed, or after 90 days (ADR-050). | [Must]{.badge} | Contract test on the payload; consent required. |
 | **Agents and developers** |  |  |  |
 | FR-AGT-01 | Publish `llms.txt`, `llms-full.txt` (all metres in one Markdown file), the catalogue as JSON and the OpenAPI document. | [Should]{.badge} | Generated on every build; schema-validated; no per-metre copies. |
