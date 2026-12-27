@@ -34,7 +34,7 @@ Containers. Scanning runs entirely on the user's device. One Worker serves the s
 | Engine worker | Runs the engine off the main thread; loads artefacts; caches line results. | Web Worker |
 | `@zihaf/engine` | Pure scansion library: normalise, build lattice, match, rank, islah, explain. No I/O; web-standard APIs only, so it runs unchanged in browsers, Workers, Bun and Node. | TypeScript, no dependencies |
 | Artefacts | Lexicon, catalogue and model files built from `data/`; content-hashed. | `@zihaf/data` |
-| Worker script | Public API, MCP endpoint, report intake, hourly triage job; same engine as the browser, artefacts bundled as data modules. | Hono, MCP SDK v2 |
+| Worker script | Public API, MCP endpoint, report intake, hourly retention job; same engine as the browser, artefacts bundled as data modules. | Hono, MCP SDK v2 |
 | D1 | Operational data only: reports and audit log. | Cloudflare D1 (SQLite) |
 | Repository and CI | Source of truth for code and data; data pipeline; gates; deploys. | GitHub |
 | Oracle harness | Runs the 2015 engine to produce expected results. Never deployed. | Docker, Mono, MySQL 5.6 |

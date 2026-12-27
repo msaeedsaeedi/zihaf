@@ -4,8 +4,8 @@
 // test/privacy.test.ts fails if a row of the table has no section here. What
 // each sentence rests on: apps/worker/src/app.ts (rate limit by address,
 // never stored), report.ts and migrations/ (what a report holds),
-// triage.ts (no text in issues, clearing at resolution and after 90 days, 24 months), log.ts and wrangler.jsonc
-// (log lines, request logs off), src/report/ (consent, Turnstile),
+// retention.ts (90 days, 24 months) and scripts/reports.ts (deleting at closing),
+// log.ts and wrangler.jsonc (log lines, request logs off), src/report/ (consent, Turnstile),
 // src/taqti/useEditor.ts and prefs.ts (browser storage), src/offline/.
 // The Urdu is provisional until the maintainer reads it (#190).
 import { Prose, type Section, type Words } from "./prose.tsx";
@@ -75,8 +75,8 @@ export const PRIVACY: readonly Section[] = [
       ],
       [
         {
-          ur: "اطلاع کا باقی حصہ، جس میں نہ کلام ہے نہ نوٹ، GitHub کے ایک نجی ذخیرے میں بھی جاتا ہے جسے صرف منتظم پڑھ سکتا ہے، اور وہاں تب تک رہتا ہے جب تک منتظم اسے نہ مٹائے۔ ڈیٹا بیس سے یہ اطلاع بند ہونے کے ۲۴ مہینے بعد مٹ جاتا ہے۔",
-          en: "The rest of the report, which holds no verse or note, is also copied to a private GitHub repository that only the maintainer can read, and stays there until the maintainer deletes it. It is deleted from the database 24 months after the report is closed.",
+          ur: "اطلاع کا باقی حصہ، جس میں نہ کلام ہے نہ نوٹ، اطلاع بند ہونے کے ۲۴ مہینے بعد مٹ جاتا ہے۔",
+          en: "The rest of the report, which holds no verse or note, is deleted 24 months after the report is closed.",
         },
       ],
       [
@@ -117,8 +117,8 @@ export const PRIVACY: readonly Section[] = [
       ],
       [
         {
-          ur: "کچھ ناکام ہو تو سرور صرف غلطی کی قسم اور سائٹ کا وہ حصہ لکھتا ہے جہاں یہ ہوئی، کبھی وہ نہیں جو آپ نے بھیجا؛ اور ہر گھنٹے کا اطلاعات کا کام یہ لکھتا ہے کہ اس نے کتنی اطلاعات پر کام کیا۔ یہ سطریں زیادہ سے زیادہ سات دن رہتی ہیں۔",
-          en: "When something fails, the server logs the kind of error and the part of the site, never what you sent; the hourly report job logs how many reports it handled. These lines are kept for up to 7 days.",
+          ur: "کچھ ناکام ہو تو سرور صرف غلطی کی قسم اور سائٹ کا وہ حصہ لکھتا ہے جہاں یہ ہوئی، کبھی وہ نہیں جو آپ نے بھیجا؛ اور پرانی اطلاعات مٹانے والا ہر گھنٹے کا کام صرف یہ لکھتا ہے کہ وہ ناکام ہوا یا نہیں۔ یہ سطریں زیادہ سے زیادہ سات دن رہتی ہیں۔",
+          en: "When something fails, the server logs the kind of error and the part of the site, never what you sent; the hourly job that deletes old reports logs only whether it failed. These lines are kept for up to 7 days.",
         },
       ],
     ],
@@ -181,7 +181,7 @@ export const PRIVACY_ROWS: Readonly<Record<string, string>> = {
   "Text in a report": "reports",
   "Rest of a report": "reports",
   "Unknown words": "local",
-  "Worker error and triage lines": "host",
+  "Worker error and hourly job lines": "host",
   "IP address, user agent": "host",
   "Bot check on reports": "reports",
   Analytics: "trackers",

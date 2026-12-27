@@ -2,16 +2,15 @@
 
 ## Security
 
-There are no accounts, no user secrets and no personal data. What remains to protect is the integrity of verdicts, the free-plan quota, and the token used to file triage issues.
+There are no accounts, no user secrets and no personal data. What remains to protect is the integrity of verdicts and the free-plan quota.
 
 | Threat | Impact | Controls |
 |----------------------------------|----------------------------------|----------------------------------------------------------------------------------------|
-| Report spam, quota exhaustion | Daily limit reached; triage flooded | Turnstile; rate limiting; 4 KB body limit; cached API responses |
+| Report spam, quota exhaustion | Daily limit reached; real reports buried | Turnstile; rate limiting; 4 KB body limit; cached API responses |
 | Injection into D1 | Data loss or leak | Parameterised statements only, enforced by a test on every `prepare` call (`apps/worker/test/sql.test.ts`) |
 | Cross-site scripting | Script in the user's page | No raw HTML from data or reports; strict CSP, checked in every build and in Chrome (WP-OPS-07); text rendered as text |
 | Poisoned data PR | Wrong verdicts | Lint; behaviour diff shows every changed result; code owners on `data/` |
 | Supply chain | Compromised build | Lockfile; reviewed updates; dependency audit in CI ([§@sec-verification]); npm provenance; no runtime dependencies in the engine |
-| Leaked triage token | Spam issues | Token limited to issues on one private repository; Worker secret; yearly rotation |
 | Prompt injection via MCP | Agent misled by data text | Structured outputs only; free-text reviewer notes never returned |
 
 **The Content-Security-Policy (WP-OPS-07).** Every path of the site is sent one policy, which the build writes into `_headers` (`apps/web/integrations/csp.ts`):
@@ -33,11 +32,11 @@ The pages are built ahead of time, so no server makes a nonce. The two inline th
 |--------------------------------------|------------------------|----------------------------------------------------------------------------------------------|
 | Poem being scanned | no | Scanning is local (QR-10). |
 | Verse and settings on this device | no | The verse, up to 20 verses put away and the settings in local storage, the verse open in each tab in session storage; pages, scripts, fonts and artefacts in Cache Storage, for offline use. Removed with the site's data in the browser. |
-| Text in a report | with consent | Consent per report, for sending only. In D1 only, never in the triage issue; cleared when the report is closed, and 90 days after it was sent if it is still open (D1 Time Travel can restore it within 7 days); never published (ADR-050). |
-| Rest of a report | with each report | What the reporter marked and chose, the engine's result without text, the versions. In D1 until the report is resolved, deleted 24 months after resolution; audit lines go 24 months after they are written. In the triage issue until the maintainer deletes it. |
+| Text in a report | with consent | Consent per report, for sending only. In D1 only; cleared when the report is closed, and 90 days after it was sent if it is still open (D1 Time Travel can restore it within 7 days); never published (ADR-050). |
+| Rest of a report | with each report | What the reporter marked and chose, the engine's result without text, the versions. In D1 only, deleted 24 months after the report is closed; audit lines go 24 months after they are written (ADR-051). |
 | Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
 | API and MCP input | sent by caller | Not logged; cached results expire with the cache. Not built yet (#56, #58). |
-| Worker error and triage lines | to Cloudflare, which runs the Worker | An error's route label and class name, never its message; the triage job's counts. Nothing a caller sends. Kept for up to 7 days. Cloudflare's own log of each request is off (QR-10). |
+| Worker error and hourly job lines | to Cloudflare, which runs the Worker | An error's route label and class name, never its message; whether the hourly job failed. Nothing a caller sends. Kept for up to 7 days. Cloudflare's own log of each request is off (QR-10). |
 | IP address, user agent | transient | Used by Cloudflare for delivery and rate limiting only; never stored by us. |
 | Bot check on reports | when the report form opens | Cloudflare Turnstile checks the browser before a report is sent; its script is loaded only when the form is opened. |
 | Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02, #61). |
@@ -67,7 +66,7 @@ The saved pages, scripts and fonts come first, and a new version is installed be
 
 ## Observability
 
-**Built (WP-OPS-02, #61).** The Worker writes two kinds of log line (`apps/worker/src/log.ts`), which Workers Logs keeps for up to 7 days: an error's route label and class name, never its message, which can carry what the request sent; and each triage run's counts. Cloudflare can also log each request by itself, with its URL, headers, status and CPU time. That log can hold the IP address, which QR-10 rules out, so it is off in `apps/worker/wrangler.jsonc`, and CPU time per request is not logged. `redact_query_string` hides the values after `?` in any URL that is logged all the same. `apps/worker/test/log.test.ts` checks the lines and the configuration.
+**Built (WP-OPS-02, #61).** The Worker writes two kinds of log line (`apps/worker/src/log.ts`), which Workers Logs keeps for up to 7 days: an error's route label and class name, never its message, which can carry what the request sent; and whether each run of the hourly job failed. Cloudflare can also log each request by itself, with its URL, headers, status and CPU time. That log can hold the IP address, which QR-10 rules out, so it is off in `apps/worker/wrangler.jsonc`, and CPU time per request is not logged. `redact_query_string` hides the values after `?` in any URL that is logged all the same. `apps/worker/test/log.test.ts` checks the lines and the configuration.
 
 **Open, each with its owner:**
 

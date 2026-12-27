@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The lines the Worker itself writes to its logs (WP-OPS-02): one JSON line per
-// error and per triage run, with a fixed set of fields. Nothing a caller
+// error and per run of the hourly job, with a fixed set of fields. Nothing a caller
 // sends reaches a line: no body, query, note, address, header or user agent,
 // and no error message, which can carry input (§10, "Privacy"). A line type
 // that is not in the table below is refused, so a new kind of line is a
@@ -12,17 +12,12 @@ export type Route = "/api/v1/reports" | "/api/*" | "asset";
 
 export type LogLine =
   | { readonly event: "error"; readonly route: Route; readonly name: string }
-  | {
-      readonly event: "triage";
-      readonly opened: number;
-      readonly resolved: number;
-      readonly failed: boolean;
-    };
+  | { readonly event: "retention"; readonly failed: boolean };
 
 /** The fields each line type keeps, in order. Anything else is dropped. */
 const FIELDS = {
   error: ["event", "route", "name"],
-  triage: ["event", "opened", "resolved", "failed"],
+  retention: ["event", "failed"],
 } as const satisfies Record<LogLine["event"], readonly string[]>;
 
 const NAME_MAX = 40;

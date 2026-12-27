@@ -29,9 +29,9 @@ describe("WP-OPS-02: each log line has a fixed shape", () => {
     expect(parse(logLine(extra))).toEqual({ event: "error", route: "asset", name: "TypeError" });
   });
 
-  test("a scheduled triage run logs its counts and nothing else", () => {
-    const line = logLine({ event: "triage", opened: 2, resolved: 1, failed: false });
-    expect(parse(line)).toEqual({ event: "triage", opened: 2, resolved: 1, failed: false });
+  test("the hourly job logs whether it failed and nothing else", () => {
+    const line = logLine({ event: "retention", failed: false, note: NOTE } as never);
+    expect(parse(line)).toEqual({ event: "retention", failed: false });
   });
 
   test("an error line carries the error's class name, sanitised, never its message", () => {

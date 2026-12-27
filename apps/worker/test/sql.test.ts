@@ -29,7 +29,8 @@ describe("§10: SQL is parameterised", () => {
     const all = readdirSync(SRC)
       .filter((f) => f.endsWith(".ts"))
       .flatMap((f) => preparedSql(readFileSync(join(SRC, f), "utf8")));
-    expect(all.length).toBeGreaterThan(5);
+    // Two of intake, three of retention.
+    expect(all.length).toBeGreaterThanOrEqual(5);
     for (const sql of all) {
       expect(sql.startsWith("<not a literal")).toBe(false);
       expect(sql.includes("${")).toBe(false);

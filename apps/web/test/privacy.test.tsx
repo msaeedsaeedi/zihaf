@@ -71,7 +71,9 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
     expect(en).toContain(`up to ${MAX_RECENT} verses`);
     expect(ur).toContain(`${urDigits(MAX_RECENT)} کلام`);
     // Read from the source: the dependency rules keep the site's tests out of the Worker (§5).
-    const months = /export const RETENTION_MONTHS = (\d+);/.exec(read("apps/worker/src/triage.ts"));
+    const months = /export const RETENTION_MONTHS = (\d+);/.exec(
+      read("apps/worker/src/retention.ts"),
+    );
     expect(months).not.toBeNull();
     const RETENTION_MONTHS = Number(months?.[1]);
     expect(en).toContain(`${RETENTION_MONTHS} months`);
@@ -79,7 +81,7 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
   });
 
   test("ADR-050: it and the report form give the days after which the text goes, as the code has them", () => {
-    const days = /export const TEXT_DAYS = (\d+);/.exec(read("apps/worker/src/triage.ts"))?.[1];
+    const days = /export const TEXT_DAYS = (\d+);/.exec(read("apps/worker/src/retention.ts"))?.[1];
     expect(days).toBeDefined();
     for (const text of [en, messages.en["report.consentHint"]])
       expect(text).toContain(`${days} days after`);

@@ -15,7 +15,7 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"],
   },
-  // The hourly triage job (ADR-022).
+  // The hourly retention job (App. B, ADR-051).
   "triggers": { "crons": ["0 * * * *"] },
   // Workers Logs (WP-OPS-02) stores the lines the script writes (src/log.ts).
   // Cloudflare's own log of each request is off: it holds the URL and the
@@ -30,9 +30,8 @@
   "ratelimits": [
     { "name": "REPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
   ],
-  "vars": { "TRIAGE_REPO": "msaeedsaeedi/zihaf-triage" },
   // Reports and the audit log (§7); migrations in ./migrations, applied
-  // before deploy. The secrets TURNSTILE_SECRET and TRIAGE_TOKEN are set with
+  // before deploy. The secret TURNSTILE_SECRET is set with
   // `wrangler secret put` on the live Worker, never committed (ch. 9).
   "d1_databases": [
     {
