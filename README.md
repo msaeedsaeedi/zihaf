@@ -8,19 +8,18 @@
 [![Deploy](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml)
 [![Status: before first release](https://img.shields.io/badge/status-before%20first%20release-b7791f)](#status)
 
-[Features](#features) | [Quick start](#quick-start) | [How it works](#how-it-works) | [Status](#status) | [Documentation](#documentation)
+**[Open Zihaf](https://zihaf.msaeedsaeedi.com)** | [Features](#features) | [Quick start](#quick-start) | [How it works](#how-it-works) | [Status](#status) | [Documentation](#documentation)
 
 </div>
 
-<!-- Screenshot: put docs/images/taqti-light.png and docs/images/taqti-dark.png in
-     place, then uncomment.
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/taqti-dark.png">
-    <img src="docs/images/taqti-light.png" alt="A sher in Zihaf: each foot over its syllables, with the bahr's name" width="760">
-  </picture>
+  <a href="https://zihaf.msaeedsaeedi.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/write-dark.png">
+      <img src="docs/images/write-light.png" alt="A sher by Ghalib in Zihaf: the poem's bahr, and under each misra its feet, syllables and weights" width="680">
+    </picture>
+  </a>
 </p>
--->
 
 Zihaf is a free, open tool for Urdu **taqti'** (metrical scansion) and **islah** (finding what breaks a misra's metre). Write or paste a verse, and it shows the syllables and their weights, the bahr, and the place where a misra leaves it.
 
@@ -37,7 +36,7 @@ It is made for poets, students and readers who want to see *why* a misra fits, a
 
 ## Quick start
 
-You need [Bun](https://bun.sh) 1.4.
+To use Zihaf, open [zihaf.msaeedsaeedi.com](https://zihaf.msaeedsaeedi.com); there is nothing to install. To run it on the command line, you need [Bun](https://bun.sh) 1.4.
 
 ```bash
 git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
@@ -100,7 +99,7 @@ The [benchmark](docs/evidence/benchmark.md) reports how often the engine finds t
 
 ## Status
 
-The engine, the site and the command line work. The first release is being prepared, and there is no published version yet.
+The engine, the site and the command line work. The site is open to try while the first release is being prepared; there is no published version yet.
 
 **Known limits**
 
