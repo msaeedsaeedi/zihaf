@@ -22,6 +22,21 @@ Using an AI coding agent? Point it at [`AGENTS.md`](AGENTS.md); its rules apply 
 
 Your editor picks up formatting from [`.editorconfig`](.editorconfig) (UTF-8, LF, 2 spaces, final newline). Most editors support it natively or with a plugin.
 
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| [`packages/engine/`](packages/engine/) | The engine (`@zihaf/engine`): text, weights, metre matching, ranking, poems and islah. It has no dependencies |
+| [`packages/data/`](packages/data/) | Data models, the artefact build, the data lint and evaluation (`@zihaf/data`) |
+| [`data/`](data/) | The lexicon, the metre catalogue and the corpora |
+| [`apps/`](apps/) | The site (`web`), the Worker that serves it and takes reports (`worker`) and the `zihaf` command (`cli`) |
+| [`docs/`](docs/) | The architecture document, the decisions (ADRs) and the prosody rules; see [docs/README.md](docs/README.md) |
+| [`research/`](research/) | Research papers; see [research/README.md](research/README.md) |
+| [`tools/`](tools/) | The 2015 Aruuz engine run unchanged in Docker, to compare results with; the corpus fetcher; review sheets; the check of dependencies between packages |
+| [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
+
+The code is a Bun workspace; each package has its own scripts, and Turborepo runs them (ADR-032).
+
 ## Branches
 
 Zihaf uses **trunk-based development** (ADR-024 in the architecture document).
