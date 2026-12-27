@@ -53,7 +53,7 @@ end
 
 -- ---------------------------------------------------------------- inline notation
 
-local ID_PREFIX = { FR = 1, QR = 1, ADR = 1, RSK = 1, WP = 1, LD = 1, OQ = 1, BM = 1, R = 1, MS = 1 }
+local ID_PREFIX = { FR = 1, QR = 1, ADR = 1, RSK = 1, WP = 1, OQ = 1, BM = 1, R = 1, MS = 1 }
 
 local BADGE = { must = 'must', should = 'should', could = 'could', later = 'later',
   accepted = 'accepted', proposed = 'proposed', superseded = 'superseded',

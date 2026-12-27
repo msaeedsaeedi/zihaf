@@ -64,7 +64,7 @@ cross-references.
 - Every factual claim about the legacy system, platform limits or prices is
   marked Verified, Unverified or Target and listed under "Basis of facts"
   in document control, together with its source.
-- IDs (`FR-`, `QR-`, `ADR-`, `RSK-`, `WP-`, `LD-`, `OQ-`) are stable and never
+- IDs (`FR-`, `QR-`, `ADR-`, `RSK-`, `WP-`, `OQ-`) are stable and never
   reused. A withdrawn item stays in place, marked superseded.
 - For each release, bump `version` in `meta/document.yml` and add a row to the
   revision history: patch for corrections, minor for a new or amended ADR,

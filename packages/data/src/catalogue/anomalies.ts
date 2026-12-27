@@ -43,7 +43,7 @@ export function renderAnomalies(r: ReportInput): string {
       (byId.get(m.legacyId) ?? byId.set(m.legacyId, []).get(m.legacyId))?.push(m);
   const repeated = [...byId].filter(([, ms]) => ms.length > 1).sort((a, b) => a[0] - b[0]);
   out.push(
-    "## Repeated metre IDs (LD-16)",
+    "## Repeated metre IDs",
     "",
     `${repeated.length} values of \`Meters.id\` occur more than once, on ${repeated.reduce((n, [, ms]) => n + ms.length - 1, 0)} extra rows. Legacy groups results by this ID, so rows that share it act as variants of one metre. The catalogue keeps the value in \`legacy_id\` for parity and derives \`family\` from it, except where noted.`,
     "",
