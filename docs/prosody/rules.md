@@ -92,7 +92,7 @@ Legacy cleans a few characters but does not unify letter forms (LD-04). The full
 | R-WGT-040 | Overlong syllables | legacy-only | `Scansion.cs:444–451`, `:698–1516` | A9 |
 | R-WGT-050 | Noon ghunna adds no weight; ں-final variant of a ن entry | legacy-only (ں, and ن with jazm); variant proposed | `Scansion.cs:413–414`, `:521–667`, `:1884–1920` | – |
 | R-WGT-060 | Do-chashmi he adds no weight | legacy-only | `Scansion.cs:413–414`, `:3647` | – |
-| R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional confirmed; built for guessed words | `Scansion.cs:3261–3305`, `:3647`; handbook §2.4, §7 | A6, C1 |
+| R-WGT-070 | Optional tashdid | legacy-only (always doubled, unknown words); optional confirmed; built (improved) | `Scansion.cs:3261–3305`, `:3647`; handbook §2.4, §7 | A6, C1 |
 | R-WGT-080 | Glides (ہوئی `-x`) and silent و after خ | confirmed; built for guessed words | Handbook §4.2–4.3; Faruqi 6.18.2.3; Thiesen §305 | A9 |
 | R-WGT-090 | The letters under each weight | proposed; built | The lexicon's `syllables` column; R-WGT-010 | – |
 | R-WGT-091 | Letters shared out by the weights alone, marked as such | proposed; built | R-WGT-090's letter counts; the maintainer's decision, 17 Dec 2026 | – |
@@ -743,15 +743,15 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 
 | Field | Content |
 |---|---|
-| Status | legacy-only (always doubled, unknown words only); optional doubling confirmed (A6) |
+| Status | legacy-only (always doubled, unknown words only); optional doubling confirmed (A6); built (improved) |
 | Profiles | both |
 | Source | `Scansion.cs:3261–3305` (`removeTashdid`), called from `:3647`. Handbook §2.4: the mark is often not written and must still be assumed (رکھا, دکان, شکر); §7 has it among the things to try. Thiesen §312: elsewhere, doubling for the metre is "very rare". |
 | Statement | A letter with typed shadda is doubled: the first copy closes the syllable (jazm), the second opens the next (zabar). |
-| Applies | Parity: unknown words weighed by the letter-count scans. Improved: any word with typed shadda; the undoubled reading stays at a cost. |
+| Applies | Parity: unknown words weighed by the letter-count scans. Improved, a word of the lexicon: its rows say whether a letter is doubled. A word that verse uses both ways has a row for each (رکھا, دکان, شکر), so no mark is needed for the doubled one; a typed shadda removes the rows that show its letter undoubled, keeps those that do not say (R-LEX-010), and adds no reading (FR-TAQ-05). Improved, a guessed word: the letter is doubled, and the undoubled reading stays at a cost. |
 | Effect | One more closed syllable. |
-| Cost | Parity: 0. Improved: `licence.tashdid_dropped` for the undoubled reading. |
-| Examples | محبّت with shadda: مح-بت. |
-| Tests | WP-ENG-03; names contain `R-WGT-070`. Improved, two parts. (1) A known word with typed shadda keeps its lexicon reading (doubled) and should also get the undoubled reading at `licence.tashdid_dropped`, not built (#110): a typed shadda removes a row that does not double the letter (R-LEX-010). The artefact has kept syllables since format 3 (R-WGT-090), which show where a letter is doubled. (2) Built (WP-ENG-10): in a guessed word the model reads the letter twice, the first copy ending a long syllable, and the readings without the doubling are added at `licence.tashdid_dropped`; `packages/data/test/g2p.test.ts`. |
+| Cost | Parity: 0. Improved: `licence.tashdid_dropped` for the undoubled reading of a guessed word; none for a word of the lexicon. |
+| Examples | محبّت with shadda: مح-بت. Improved: محبت is `-==` with the shadda typed or not; دکان is `-=-` or `==-`. |
+| Tests | Names contain `R-WGT-070`. Parity: `packages/engine/test/weights.test.ts`. Words of the lexicon: `packages/data/test/typed-marks.test.ts`. Guessed words (WP-ENG-10): the model reads the letter twice, the first copy ending a long syllable, and the readings without the doubling are added at `licence.tashdid_dropped`; `packages/data/test/g2p.test.ts`. No undoubled reading is added to a word of the lexicon: the sources let an unwritten shadda be read, not a written one be left out (maintainer, 26 December 2026). |
 
 #### R-WGT-080 Glides and silent و
 
