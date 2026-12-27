@@ -12,5 +12,5 @@ published with credit to you, unless you prefer otherwise.
 
 ## Supported versions
 
-Zihaf is in the design phase and has no releases yet. Once it does, only the
-latest release on `main` gets security fixes.
+There is no published version yet. Fixes go to `main`, which the site is
+deployed from; no older version gets them.

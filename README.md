@@ -1,46 +1,133 @@
+<div align="center">
+
 # Zihaf · زحاف
 
-An open, explainable engine for Urdu **taqti'** (scansion) and **islah** (diagnosis of metre errors), rebuilt from [Aruuz](https://github.com/sayedzeeshan/Aruuz) by Sayed Zeeshan Asghar.
+**Find the metre of Urdu verse, and the word that breaks it.**
 
-> **Status:** architecture baseline done (document 1.0, MS-0). Engine development has started; nothing is released yet.
+[![Licence: GPL-2.0-only](https://img.shields.io/badge/licence-GPL--2.0--only-1a6b5a)](LICENSE)
+[![Deploy](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml)
+[![Status: before first release](https://img.shields.io/badge/status-before%20first%20release-b7791f)](#status)
 
-## What it will do
+**[Open Zihaf](https://zihaf.msaeedsaeedi.com)** | [Features](#features) | [Quick start](#quick-start) | [How it works](#how-it-works) | [Status](#status) | [Documentation](#documentation)
 
-- **Taqti'**: split each line into syllables and weights, and find the metres it fits, with feet aligned to syllables.
-- **Islah**: for a line that fits no metre, find the nearest metre, and point to the word that breaks it. Explaining why and suggesting what would fit come after v1.
-- **Metre reference**: every metre with its feet, weights and family, in the bahr dialog.
-- Runs in the browser and works offline. Also available as an npm package, a CLI, an HTTP API and an MCP server for AI agents.
+</div>
 
-## Repository
+<p align="center">
+  <a href="https://zihaf.msaeedsaeedi.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/write-dark.png">
+      <img src="docs/images/write-light.png" alt="A sher by Ghalib in Zihaf: the poem's bahr, and under each misra its feet, syllables and weights" width="680">
+    </picture>
+  </a>
+</p>
 
-| Path | Contents |
-|---|---|
-| [`packages/engine/`](packages/engine/) | The engine (`@zihaf/engine`): so far the matching kernel prototype and its reference matcher |
-| [`apps/`](apps/) | The site (`web`), the Worker (`worker`) and the `zihaf` command (`cli`) |
-| [`packages/data/`](packages/data/) | Data models, the artefact build, the data lint and evaluation (`@zihaf/data`) |
-| [`tools/oracle/`](tools/oracle/) | The 2015 Aruuz engine run unchanged in Docker, as the parity oracle; the legacy migration and the parity generators |
-| [`tools/corpus/`](tools/corpus/) | Fetches the corpora from their pinned sources |
-| [`docs/`](docs/) | Software architecture document (Markdown → PDF with Quarto, built in Docker); see [docs/README.md](docs/README.md) |
-| [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
+Zihaf is a free, open tool for Urdu **taqti'** (metrical scansion) and **islah** (finding what breaks a misra's metre). Write or paste a verse, and it shows the syllables and their weights, the bahr, and the place where a misra leaves it.
 
-The code is a Bun workspace; each package has its own scripts, and Turborepo runs them (ADR-032). To check everything: `bun install && bun run check`. `bun install` also installs the commit-message hook (Lefthook and commitlint).
+It is made for poets, students and readers who want to see *why* a misra fits, and for developers who need Urdu scansion in the open. Results come from [written, numbered rules](docs/prosody/rules.md), not from a language model, so the same version always gives the same answer for the same verse.
 
-## Read the architecture document
+## Features
 
-Every change under `docs/` is built in CI, and the PDF is attached to the workflow run as an artifact. To build it locally (needs Docker):
+- **Taqti'**: splits each misra into syllables and weights, and lines them up with the feet of every metre it fits.
+- **The poem's bahr**: finds the metre the misras share, and marks the ones that do not fit it.
+- **Islah**: points to the word where a misra breaks, and says whether the metre needs a long or a short syllable there.
+- **Metre catalogue**: regular, rubai, Hindi and zamzama metres, each with its feet and weights.
+- **Private and offline**: the site runs the engine in the browser. There are no accounts, and verse stays on the device unless its writer includes it in a report.
+- **Urdu and English**: the whole site in both languages, with an on-screen Urdu keyboard.
+
+## Quick start
+
+To use Zihaf, open [zihaf.msaeedsaeedi.com](https://zihaf.msaeedsaeedi.com); there is nothing to install. To run it on the command line, you need [Bun](https://bun.sh) 1.4.
 
 ```bash
-bun run --cwd docs pdf    # output: docs/build/main.pdf
+git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
+bun install
+bun run zihaf build-data        # once, and after a change to data/
 ```
 
-## Credit
+Put a sher by Ghalib in `poem.txt`, one misra on each line:
 
-Zihaf is an independent rebuild of **Aruuz** (2014–15), created by **Sayed Zeeshan Asghar**. The prosody model, the metre catalogue and the lexicon come from his work. See [NOTICE](NOTICE) for details. This repository is not a fork and does not carry the upstream history. The original code stays credited at its source.
+```text
+ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے
+بہت نکلے مرے ارمان لیکن پھر بھی کم نکلے
+```
+
+```bash
+bun run zihaf scan poem.txt
+```
+
+```text
+1: fits  ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے
+   Hazaj musamman salim (hazaj-musamman-salim)  -=x=-x=x-===-==x
+   Hazaj musamman mahzuf (hazaj-musamman-mahzuf, finalShort)  -=x=-x=x-===-==x
+   Hazaj murabba mahzuf muzaaf (hazaj-murabba-mahzuf-muzaaf, both)  -=x=-x=x-===-==x
+2: fits  بہت نکلے مرے ارمان لیکن پھر بھی کم نکلے
+   Hazaj musamman salim (hazaj-musamman-salim)  -==x-x==-===x==x
+   Hazaj musamman mahzuf (hazaj-musamman-mahzuf, finalShort)  -==x-x==-===x==x
+poem: Hazaj musamman salim (hazaj-musamman-salim)
+```
+
+`=` is a long syllable, `-` a short one, and `x` one that can be read either way. `bun run zihaf islah` diagnoses a misra that does not fit, `--format json` gives the full result, and `bun run zihaf --help` lists the rest.
+
+## How it works
+
+```mermaid
+flowchart LR
+  verse([Verse]) --> text[Clean and split into words]
+  text --> weights[Readings and weights]
+  lexicon[(Lexicon)] --> weights
+  weights --> match[Match every metre]
+  metres[(Metre catalogue)] --> match
+  match --> rank[Rank the matches]
+  rank --> poem[The poem's bahr]
+  poem --> islah[Islah for a misra that does not fit]
+```
+
+The engine is one TypeScript package with no dependencies. The site runs it in a web worker, and the command line runs the same code. A word the lexicon lacks is read by a small model of spelling and sound, and marked as a guess. The [engine design](docs/chapters/06-engine-design.md) has the detail.
+
+## In numbers
+
+| | | Source |
+|---|--:|---|
+| Metres | 154 | [catalogue](data/catalogue/) |
+| Feet they use | 27 | [catalogue](data/catalogue/) |
+| Words and word forms in the lexicon | over 43,000 | [report](docs/evidence/lexicon-artefact.md) |
+| Lines of public-domain verse used for testing, by 11 poets | over 22,000 | [corpora](data/corpus/README.md) |
+| Engine download, compressed, without its data | 34 KB | [measurements](docs/evidence/browser-performance.md) |
+| First visit to first result, median, on simulated 4G with the page slowed four times | 2.0 s | [measurements](docs/evidence/browser-performance.md) |
+
+The [benchmark](docs/evidence/benchmark.md) reports how often the engine finds the right metre. Those lines were also used to build it, so they do not show how it does on verse it has not seen; the [held-out test](docs/evidence/eval-protocol.md) has not been run yet.
+
+## Status
+
+The engine, the site and the command line work. The site is open to try while the first release is being prepared; there is no published version yet.
+
+**Known limits**
+
+- It can be wrong: a word may be missing from the lexicon, or be read another way. Diacritics help it choose.
+- It reads Urdu script only, not Roman Urdu.
+- It says where a misra breaks but does not suggest a repair. That comes [after the first version](docs/adr/adr-048-repairs-and-explanations-come-after-v1.md).
+- With the page slowed four times, results while typing a 24-line ghazal are sometimes slower than our target ([measurements](docs/evidence/browser-performance.md)).
+
+**Planned, not available yet:** an npm package ([#194](https://github.com/msaeedsaeedi/zihaf/issues/194)), an HTTP API ([#56](https://github.com/msaeedsaeedi/zihaf/issues/56)) and an MCP server for AI agents ([#58](https://github.com/msaeedsaeedi/zihaf/issues/58)).
+
+## Documentation
+
+- [Prosody rules](docs/prosody/rules.md): what the engine does, rule by rule, with sources
+- [Architecture document](docs/README.md) and the [decisions](docs/adr/) behind it
+- [Evidence](docs/evidence/README.md): benchmarks and measurements
+- [Research](research/README.md): papers in progress
+- [Repository layout](CONTRIBUTING.md#repository-layout)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and commit conventions, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+Reports of a wrong scansion, corrections with a source, and code are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the workflow; please follow the [code of conduct](CODE_OF_CONDUCT.md). Report a security problem privately, as [SECURITY.md](SECURITY.md) describes.
+
+## Credit
+
+Zihaf is an independent rebuild of [Aruuz](https://github.com/sayedzeeshan/Aruuz) (2014–15), created by **Sayed Zeeshan Asghar**. Its prosody rules, metre catalogue and lexicon started from his work. Zihaf is not a fork: the code was written anew, and the original stays credited at its source. See [NOTICE](NOTICE).
+
+The verse in `data/corpus/` is in the public domain; most of its text comes from [Urdu Wikisource](https://ur.wikisource.org).
 
 ## Licence
 
-[GPL-2.0-only](LICENSE), the same as Aruuz.
+The code is [GPL-2.0-only](LICENSE), the same as Aruuz. The corpus text from Wikisource is CC BY-SA 4.0, and the bundled fonts are under the SIL Open Font License; [NOTICE](NOTICE) has the detail.
