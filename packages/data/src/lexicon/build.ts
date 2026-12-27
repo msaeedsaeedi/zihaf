@@ -20,7 +20,7 @@ import {
 } from "@zihaf/engine";
 import { brotliCompressSync, constants } from "node:zlib";
 import type { LexRow } from "./model.ts";
-import { noonGhunnaSyllables, weightSyllables } from "./syllables.ts";
+import { nasalCorrection, noonGhunnaSyllables, weightSyllables } from "./syllables.ts";
 import { weigh, weighInputs } from "./weights.ts";
 
 export interface BuiltReading {
@@ -32,8 +32,9 @@ export interface BuiltReading {
   readonly viaParent: boolean;
   readonly shadowed: boolean;
   /**
-   * A published source contradicts the row (superseded.tsv, ADR-049): the
-   * parity profile reads it as legacy does, the improved profile leaves it out.
+   * A published source contradicts the row (superseded.tsv) or its weight
+   * (R-WGT-050, a misread نْ), ADR-049: the parity profile reads it as
+   * legacy does, the improved profile leaves it out.
    */
   readonly parityOnly: boolean;
   /** One text per weight (R-WGT-090), or null. */
@@ -120,6 +121,20 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     r.kind === "variation" && r.parent !== "" ? r.parent : undefined,
   );
 
+  const splits = new Map(rows.map((r) => [r.id, r.syllables]));
+  // R-WGT-050: a 2015 reading whose نْ legacy misreads stays for parity
+  // alone, with the corrected one after it, hidden from parity. A row the
+  // table lists is not brought back.
+  const renasalised = (key: string, r: BuiltReading): BuiltReading[] => {
+    const right = r.parityOnly ? undefined : nasalCorrection(key, splits.get(r.id) ?? "", r.weight);
+    return right === undefined
+      ? [r]
+      : [
+          { ...r, parityOnly: true },
+          { ...r, ...right, shadowed: true },
+        ];
+  };
+
   const keys = [...new Set(rows.map((r) => r.key))].filter((k) => !k.includes(" ")).sort();
   const out = new Map<string, BuiltReading[]>();
   for (const key of keys) {
@@ -179,7 +194,9 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         })),
       );
     const visible = tiers.findIndex((t) => t.length > 0);
-    const readings = tiers.flatMap((t, i) => t.map((r) => ({ ...r, shadowed: i !== visible })));
+    const readings = tiers.flatMap((t, i) =>
+      t.flatMap((r) => renasalised(key, { ...r, shadowed: i !== visible })),
+    );
     const extra = alifFinal(key, readings[0]?.weight ?? "");
     if (extra !== undefined && readings.length > 0)
       readings.push({

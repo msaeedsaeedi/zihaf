@@ -107,6 +107,52 @@ export function weightSyllables(key: string, split: string, weight: string): str
   return out;
 }
 
+/** و, ہ or ی as a consonant with a short vowel, then نْ and one last consonant: وَنْد, ہَنْگ. */
+const FULL_NOON = /^[وہی][\u064E-\u0650]نْ\p{L}ھ?$/u;
+/** A long vowel, then نْ and one last consonant: لانْگ in چھَلانْگ. */
+const NASAL_NOON = /[اویے]نْ\p{L}ھ?$/u;
+
+/** One unit's weight with its ن read as the handbook has it, or its own. */
+function nasalUnit(unit: string, weight: string, first: boolean): string {
+  // A nasal ن follows a short vowel only in a word's first syllable (§1.2).
+  if (!first && weight === "=" && FULL_NOON.test(unit)) return "=-";
+  // Five letters, the nasal one weighing nothing.
+  if (weight === "-==" && letters(unit)?.length === 5 && NASAL_NOON.test(unit)) return "-=-";
+  return weight;
+}
+
+/**
+ * R-WGT-050, improved profile: a 2015 reading whose نْ the legacy scan
+ * misreads (Scansion.cs:519–667), weighed again. It takes و, ہ and ی before
+ * the ن for vowels, so a full ن is dropped as nasal (خا+وَنْد `==` for
+ * `==-`), and has no case for a nasal ن in a five-letter unit (چھَلانْگ
+ * `-==` for `-=-`). The handbook (§1.2): ن is nasal only after a long vowel,
+ * but for some Indic words, in their first syllable. Undefined where there
+ * is nothing to correct, or the split does not weigh what the reading does.
+ */
+export function nasalCorrection(
+  key: string,
+  split: string,
+  weight: string,
+): { weight: string; syllables: string[] } | undefined {
+  if (!split.includes(`${NOON}${JAZM}`) || !spells(key, split)) return undefined;
+  const units = split.split(/[+ ]/).filter((u) => u !== "");
+  const own = units.map(unitWeight);
+  // The word may leave a final long flexible (R-WGT-020).
+  const flexible = weight.endsWith("x") && own.join("") !== weight;
+  if (own.join("") !== (flexible ? weight.replace(/x$/, "=") : weight)) return undefined;
+  const right = units.map((u, i) => nasalUnit(u, own[i] ?? "", i === 0));
+  if (right.join("") === own.join("")) return undefined;
+  const syllables: string[] = [];
+  for (const [i, u] of units.entries()) {
+    const cells = cut(u, right[i] ?? "");
+    if (cells === null) return undefined;
+    syllables.push(...cells);
+  }
+  const joined = right.join("");
+  return { weight: flexible ? joined.replace(/=$/, "x") : joined, syllables };
+}
+
 /** The split of a ن entry's ں variant (R-WGT-050): خُو + ن `=-` gives خُوں `=`. */
 export function noonGhunnaSyllables(
   syllables: readonly string[] | null,

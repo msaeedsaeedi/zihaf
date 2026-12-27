@@ -65,9 +65,10 @@ describe("ADR-049: the table of superseded rows", () => {
 });
 
 describe("R-LEX-001, ADR-049: a superseded row in the build", () => {
+  // دانت's 2015 split has no jazm on its ن, so R-WGT-050 leaves it to the table.
   const plain = [
-    row("m:9", "پیوند", { syllables: "پَے+وَنْد" }),
-    row("n:2", "پیوند", { sense: 1, syllables: "پَے+وَند" }),
+    row("m:9", "دانت", { syllables: "دانت" }),
+    row("n:2", "دانت", { sense: 1, syllables: "دانْت" }),
   ];
   const marked = plain.map((r) => (r.id === "m:9" ? { ...r, parityOnly: true } : r));
 
@@ -76,15 +77,15 @@ describe("R-LEX-001, ADR-049: a superseded row in the build", () => {
     const b = keyReadings(marked);
     expect([...b.keys()]).toEqual([...a.keys()]);
     for (const k of a.keys()) expect(parityView(b.get(k))).toEqual(parityView(a.get(k)));
-    expect(parityView(b.get("پیوند"))).toEqual(["m:9 =="]);
+    expect(parityView(b.get("دانت"))).toEqual(["m:9 =="]);
   });
 
   test("only the listed row is marked parity-only", () => {
-    const rs = keyReadings(marked).get("پیوند") ?? [];
+    const rs = keyReadings(marked).get("دانت") ?? [];
     expect(rs.map((r) => `${r.id} ${r.parityOnly}`)).toEqual(["m:9 true", "n:2 false"]);
     expect(
       keyReadings(plain)
-        .get("پیوند")
+        .get("دانت")
         ?.some((r) => r.parityOnly),
     ).toBe(false);
   });
@@ -138,12 +139,12 @@ describe("R-LEX-001, ADR-049: a superseded row in the build", () => {
 
   test("the artefact keeps the mark on its record, and the improved view drops it", () => {
     const lex = openLexicon(encodeLexicon(keyReadings(marked)).bytes);
-    expect(lex.readings("پیوند").map((r) => `${r.id} ${r.parityOnly}`)).toEqual([
+    expect(lex.readings("دانت").map((r) => `${r.id} ${r.parityOnly}`)).toEqual([
       "m:9 true",
       "n:2 false",
     ]);
     const view = improvedLexicon(lex);
-    expect(view.readings("پیوند").map((r) => r.id)).toEqual(["n:2"]);
+    expect(view.readings("دانت").map((r) => r.id)).toEqual(["n:2"]);
     expect(improvedLexicon(view)).toBe(view);
     expect(improvedLexicon(lex)).toBe(view);
   });
