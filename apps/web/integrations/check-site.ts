@@ -90,9 +90,9 @@ export function checkSite(files: readonly SiteFile[]): string[] {
     for (const [, to = ""] of f.text.matchAll(LINK))
       if (!paths.has(to) && !paths.has(to === "" ? "index.html" : `${to}index.html`))
         problems.push(`${f.path}: links to /${to}, which is not in the site`);
-    // It is part of the service worker's version (service-worker.ts).
-    if (f.path === "index.html" && /\/commit\/[0-9a-f]{40}/.test(f.text))
-      problems.push("index.html: names a commit, so every deploy would be announced as an update");
+    // Pages are part of the service worker's version (service-worker.ts).
+    if (/\/commit\/[0-9a-f]{40}/.test(f.text))
+      problems.push(`${f.path}: names a commit, so every deploy would be announced as an update`);
     const strings = [...f.text.matchAll(STRING)];
     if (strings.length === 0) problems.push(`${f.path}: no UI strings`);
     if (strings.length % 2 !== 0) problems.push(`${f.path}: UI strings are not in pairs`);

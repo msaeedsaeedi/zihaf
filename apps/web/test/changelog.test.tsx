@@ -3,8 +3,15 @@
 // first, and the version of the site it was built with.
 import { describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
+import { showBuilt } from "../src/client/built.ts";
 import { Changelog, ENTRIES } from "../src/pages/Changelog.tsx";
 import { Footer } from "../src/pages/frame.tsx";
+
+/** The page's sentence, as far as the script touches it. */
+function sentence() {
+  const a = { textContent: "", href: "" };
+  return { a, p: { hidden: true, querySelector: () => a } };
+}
 
 const COMMIT = "869fc583f8356558b708323601167f6c0a6c6716";
 
@@ -30,7 +37,7 @@ describe("WP-OPS-03 what's new page", () => {
   });
 
   test("shows each date in words, in both languages, over its changes", () => {
-    const html = renderToString(<Changelog commit={null} />);
+    const html = renderToString(<Changelog />);
     expect(html).toContain("13 December 2026");
     expect(html).toContain("۱۳ دسمبر، ۲۰۲۶");
     expect(html.match(/<h2>/g)?.length).toBe(ENTRIES.length + 1);
@@ -38,18 +45,34 @@ describe("WP-OPS-03 what's new page", () => {
       for (const c of changes) expect(html).toContain(renderToString(<>{c.en}</>));
   });
 
-  test("names the commit it was built from and links to version.json", () => {
-    const html = renderToString(<Changelog commit={COMMIT} />);
-    expect(html).toContain(`href="https://github.com/msaeedsaeedi/zihaf/commit/${COMMIT}"`);
-    expect(html).toContain(">869fc58<");
+  test("the built page links to version.json and keeps the commit's sentence hidden until it is known", () => {
+    const html = renderToString(<Changelog />);
     expect(html).toContain('href="/version.json"');
+    expect(html).toMatch(/<p id="built" hidden="">/);
+    expect(html).not.toMatch(/[0-9a-f]{40}/);
   });
 
-  test("a build with no commit, or a malformed one, names none", () => {
-    for (const commit of [null, "", "main", '"><script>']) {
-      const html = renderToString(<Changelog commit={commit} />);
-      expect(html).not.toContain("/commit/");
-      expect(html).toContain('href="/version.json"');
+  test("in the browser it names the commit version.json gives", async () => {
+    const { p, a } = sentence();
+    await showBuilt(p, async () => ({ lexicon: {}, commit: COMMIT }));
+    expect(p.hidden).toBe(false);
+    expect(a.textContent).toBe("869fc58");
+    expect(a.href).toBe(`https://github.com/msaeedsaeedi/zihaf/commit/${COMMIT}`);
+  });
+
+  test("with no commit, a malformed one, or no network the sentence stays hidden", async () => {
+    const bad: (() => Promise<unknown>)[] = [
+      async () => ({}),
+      async () => null,
+      async () => ({ commit: "main" }),
+      async () => ({ commit: '"><script>' }),
+      async () => ({ commit: 7 }),
+      () => Promise.reject(new Error("offline")),
+    ];
+    for (const manifest of bad) {
+      const { p, a } = sentence();
+      await showBuilt(p, manifest);
+      expect([p.hidden, a.textContent, a.href]).toEqual([true, "", ""]);
     }
   });
 

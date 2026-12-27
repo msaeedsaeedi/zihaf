@@ -4,11 +4,10 @@
 // what only a developer would notice stays in the repository's history. When
 // an entry is added: CONTRIBUTING.md, "What's new". The Urdu is provisional
 // until the maintainer reads it (#62).
+import { Both } from "../i18n/T.tsx";
 import { Prose, type Section, type Words } from "./prose.tsx";
 
 export const CHANGELOG_TITLE: Words = { ur: "نیا کیا ہے", en: "What's new" };
-
-const REPO = "https://github.com/msaeedsaeedi/zihaf";
 
 export interface Entry {
   /** The day the changes went live, `YYYY-MM-DD` in UTC. */
@@ -30,8 +29,8 @@ export const ENTRIES: readonly Entry[] = [
         en: "The last letter of an Arabic word such as محب can be read once or twice before an izafat. If you type the shadda, it is read twice.",
       },
       {
-        ur: "اگر کسی لفظ کی ایک سے زیادہ قراءتیں ہوں تو آپ کے لکھے ہوئے زیر، زبر اور پیش سے طے ہوتا ہے کہ کون سی لی جائے۔",
-        en: "Where a word can be read in more than one way, the zer, zabar and pesh you type now decide which reading is used.",
+        ur: "اگر کسی لفظ کی ایک سے زیادہ قراءتیں ہوں تو آپ کے لکھے ہوئے زیر، زبر اور پیش اب صحیح قراءت چننے میں مدد دیتے ہیں۔",
+        en: "Where a word can be read in more than one way, the zer, zabar and pesh you type now help to choose the reading.",
       },
       {
         ur: "رازداری کی پالیسی آسان لفظوں میں دوبارہ لکھی گئی ہے۔ آپ کی بھیجی ہوئی اطلاعات اب صرف ہمارے ڈیٹابیس میں رہتی ہیں۔",
@@ -115,34 +114,30 @@ const day = (date: string, locale: string): string =>
     timeZone: "UTC",
   });
 
-/** The version: the commit, where the build knows it, and the data files. */
-function version(commit: string | null): Section {
-  const known = commit !== null && /^[0-9a-f]{40}$/.test(commit) ? commit : undefined;
-  const short = known?.slice(0, 7) ?? "";
-  return {
-    id: "version",
-    heading: { ur: "نسخہ", en: "Version" },
-    paras: [
-      [
-        ...(known === undefined
-          ? []
-          : [
-              { ur: "یہ سائٹ کوڈ کے نسخے ", en: "This site was built from version " },
-              { ur: short, en: short, href: `${REPO}/commit/${known}` },
-              { ur: " سے بنی ہے۔ ", en: " of the code. " },
-            ]),
-        {
-          ur: "لغت اور بحروں کی فائلوں کے نسخے ",
-          en: "The versions of its dictionary and metre files are in ",
-        },
-        { ur: "version.json", en: "version.json", href: "/version.json" },
-        { ur: " میں ہیں۔", en: "." },
-      ],
+/** The version: the commit, filled in by the page's script (client/built.ts), and the data files. */
+const VERSION: Section = {
+  id: "version",
+  heading: { ur: "نسخہ", en: "Version" },
+  paras: [
+    [
+      {
+        ur: "لغت اور بحروں کی فائلوں کے نسخے ",
+        en: "The versions of the site's dictionary and metre files are in ",
+      },
+      { ur: "version.json", en: "version.json", href: "/version.json" },
+      { ur: " میں ہیں۔", en: "." },
     ],
-  };
-}
+  ],
+  body: (
+    <p id="built" hidden>
+      <Both ur="یہ سائٹ کوڈ کے نسخے " en="This site was built from version " />
+      <a dir="ltr" translate="no" />
+      <Both ur=" سے بنی ہے۔" en=" of the code." />
+    </p>
+  ),
+};
 
-export const Changelog = (p: { readonly commit: string | null }) => (
+export const Changelog = () => (
   <Prose
     title={CHANGELOG_TITLE}
     sections={[
@@ -152,7 +147,7 @@ export const Changelog = (p: { readonly commit: string | null }) => (
         paras: e.changes.map((c) => [c]),
         list: true,
       })),
-      version(p.commit),
+      VERSION,
     ]}
   />
 );

@@ -5,6 +5,7 @@ import { startOfflineUse } from "../offline/register.ts";
 import { UpdateNotice } from "../offline/UpdateNotice.tsx";
 import { PageHeader } from "../pages/frame.tsx";
 import { Providers } from "../ui/Providers.tsx";
+import { showBuilt } from "./built.ts";
 
 const top = document.getElementById("top");
 if (top)
@@ -21,4 +22,7 @@ if (notice)
       <UpdateNotice />
     </Providers>,
   );
+const built = document.querySelector<HTMLElement>("#built");
+if (built)
+  void showBuilt(built, async () => (await fetch("/version.json", { cache: "no-store" })).json());
 startOfflineUse();

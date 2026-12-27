@@ -76,12 +76,12 @@ describe("WP-WEB-01 site check", () => {
     ]);
   });
 
-  test("WP-WEB-07: the writing page names no commit, or every deploy would be an update", () => {
+  test("WP-WEB-07: no page names a commit, or every deploy would be announced as an update", () => {
     const link = `<a href="https://github.com/msaeedsaeedi/zihaf/commit/${"a1".repeat(20)}">${pair("a", "b")}</a>`;
-    expect(checkSite(site({ "changelog/index.html": { text: page(link) } }))).toEqual([]);
-    expect(checkSite(site({ "index.html": { text: page(link) } }))).toEqual([
-      "index.html: names a commit, so every deploy would be announced as an update",
-    ]);
+    for (const path of ["index.html", "changelog/index.html"])
+      expect(checkSite(site({ [path]: { text: page(link) } }))).toEqual([
+        `${path}: names a commit, so every deploy would be announced as an update`,
+      ]);
   });
 
   test("#254: a link to a page the site does not have is reported; a query is no part of it", () => {
