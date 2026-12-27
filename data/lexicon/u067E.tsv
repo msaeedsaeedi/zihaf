@@ -2001,6 +2001,7 @@ m:67332	پروردۂ نمک	0	پَرْوَرْدَۂِ نَمَک	پَر+وَر+
 m:67333	پرورش	0	پَرْوَرِش	پَر+وَرِش	persian	base				0		
 m:67334	پرورش یافتہ	0	پَرْوَرِش یافْتَہ	پَر+وَرِش+یاف+تَہ	persian	base				0		
 p:9861	پرورشوں	0	پَرْوَرِشوں	پَر+وَرِ+شوں		plural	m:67333			0		
+n:200	پرورشوں	0		پَر+وَ+رِ+شوں		plural	m:67333			0		Platts p. 256, parwarish; Rekhta Dictionary, parvarish; Platts Grammar §41, p. 40, plural in -on
 p:9860	پرورشیں	0	پَرْوَرِشیں	پَر+وَرِشیں		plural	m:67333			0		
 m:67335	پرورندہ	0	پَرْوَرِنْدَہ	پَر+وَرِن+دَہ	persian	base				0		
 m:67336	پروری	0	پَرْوَری	پَر+وَری	persian	base				0		
@@ -4097,6 +4098,7 @@ m:69063	پگمنٹ	0	پِگْمِنْٹ	پِگ+مِنْٹ	english	base				0
 m:69064	پگن	0	پَگَن	پَگَن	sanskrit	base				0		
 m:69065	پگوڈا	0	پَگوڈا	پَگو+ڈا	prakrit	base				0		
 p:10124	پگوں	0	پَگّوں	پَگ+گوں		plural	m:69049			0		
+n:201	پگوں	0		پَ+گوں		plural	m:69049			0		Rekhta Dictionary, pag, vazn 2; Platts p. 266, pag; Platts Grammar §41, p. 40, plural in -on
 m:69066	پگڑ	0	پَگَّڑ	پَگ+گَڑ	sanskrit	base				0		
 m:69067	پگڑی	0	پَگْڑِی	پَگ+ڑی	sanskrit	base				0		
 m:69068	پگڑی بدل بھائی	0	پَگْڑی بَدَل بھائی	پَگ+ڑی+بَدَل+بھا+ای	unknown	base				0		

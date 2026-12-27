@@ -4358,6 +4358,7 @@ m:9701	بڑھ کر	0	بَڑھ کَر	بَڑھ+کر	sanskrit	base				0
 m:9702	بڑھئی	0	بَڑھَئی	بَڑھَئ	sanskrit	base				0		
 p:1714	بڑھئیوں	0	بَڑھَئِیوں	بَڑھَئِیوں		plural				0		parent m:9452 is held for review
 p:1751	بڑھئیوں	0	بَڑھَئِیوں	بَڑھَئِیوں		plural	m:9702			0		
+n:176	بڑھئیوں	0		بَ+ڑھَ+ئِ+یوں		plural	m:9702			0		Rekhta Dictionary, badhaii, vazn 112; Platts p. 153, baṛhaʼī; Platts Grammar §41, p. 40, motī, motiyon
 m:9703	بڑھا چڑھا کر	0	بَڑھْا چَڑھْا کر	بَڑْ+ھا+چَڑ+ھا+کَر	sanskrit	base				0		
 m:9704	بڑھاؤ	0	بَڑھْاؤ	بَڑ+ھا+او	sanskrit	base				0		
 m:9705	بڑھانا	0	بَڑھانا	بَڑھا+نا	sanskrit	base				0		
@@ -5040,6 +5041,7 @@ v:637	بہتر	0	بِہْتَر	بِہ+تَر		variation	m:10181			0
 v:638	بہتری	0	بِہْتَری	بِہ+تَری		variation	m:10182			0		
 v:639	بہترین	0	بِہْتَرین	بِہ+تَرین		variation	m:10183			0		
 p:1868	بہتوں	0	بَہُتوں	بَہُو+توں		plural	m:10202			0		
+n:208	بہتوں	0		بَ+ہُ+توں		plural	m:10202			0		Rekhta Dictionary, bahut, vazn 12; Platts p. 182, bahut; Platts Grammar §41, p. 40, plural in -on
 m:10210	بہتیرا	0	بَہُتیرا	بَہُتے+را	sanskrit	base				0		
 m:10211	بہرا	0	بَہْرا	بَہ+را	sanskrit	base				0		
 m:10212	بہرام	0	بَہْرام	بَہ+رام	persian	base				0		
@@ -5095,6 +5097,7 @@ m:10245	بیاج	0	بیاج	بیاج	sanskrit	base				0
 m:10246	بیاج بٹا	0	بِیاج بَٹّا	بِیاج+بَٹ+ٹا	sanskrit	base				0		
 m:10247	بیاج خور	0	بِیاج خور	بِیاج+خور	unknown	base				0		
 p:1879	بیاجوں	0	بیاجوں	بیا+جوں		plural	m:10245			0		
+n:186	بیاجوں	0		با+جوں		plural	m:10245			0		Rekhta Dictionary, byaaj, vazn 21; Platts p. 204, byāj; Platts Grammar §41, p. 40, plural in -on
 m:10248	بیاری	0	بَیاری	بَیا+ری	sanskrit	base				0		
 v:647	بیاز	0	بیاز	بیاز		variation	m:10245			0		
 m:10249	بیاسی	0	بَیاسی	بَیا+سی	sanskrit	base				0		

@@ -212,6 +212,81 @@ describe("R-LEX-001, ADR-049: the committed table", () => {
     },
   );
 
+  // #280: the plurals #242 left open. Each weight is the singular's, as its
+  // source gives it (Rekhta's vazn, or the vowels Platts, the Urdu Lughat or
+  // Caturvedi print), with the plural -on after its last consonant (Platts,
+  // Grammar §41, p. 40). A short a in a second syllable drops before -on after
+  // an open first syllable with a short vowel (§34 Rem. c, p. 36). The page
+  // for each word is in docs/evidence/plural-rows.md.
+  test.each([
+    ["ڈھینگوں", ["=x"], ["=-x"]], // Dhii.ng 21
+    ["درماندگیوں", ["==--x"], ["==--=-"]], // dar-maa.ndagii
+    ["ہنسلیوں", ["=-x"], ["=--x"]], // hanslii 22
+    ["رفتاریوں", ["==-x"], ["==-=-"]], // raftaarii 222
+    ["لنگوروں", ["==x"], ["==-x"]], // languur 221
+    ["بڑھئیوں", ["---x"], ["--=-", "--=-"]], // badhaii 112
+    ["ڈانسوں", ["=x"], ["=-x"]], // Daans, nasal
+    ["جپسموں", ["=-x"], ["=-=x"]], // jipsam
+    ["آستینوں", ["=-=x"], ["=--x"]], // aastiin 2121
+    ["آشوبیتوں", ["==--x"], ["==-=-"]], // aashobayat 2212
+    ["آفروں", ["=-x"], ["-x"]], // āfar
+    ["آقائیتوں", ["==--x"], ["==-=-"]], // aaqaaiyat 2212
+    ["اقلیتوں", ["-=--x"], ["==-x"]], // aqalliyat 1212
+    ["انجینیروں", ["==--x"], ["==-=-"]], // injīniyar
+    ["اچلوں", ["=x"], ["-=x"]], // achal 12, Rem. c
+    ["بیاجوں", ["=x"], ["-=x"]], // byaaj 21
+    ["بہتوں", ["--x"], ["-=x"]], // bahut 12, u does not drop
+    ["جمہوریتوں", ["==--x"], ["==-=-"]], // jamhuuriyat 2212
+    ["رئیسوں", ["-=x"], ["=-x"]], // raiis 121
+    ["روشوں", ["--x"], ["-=-"]], // ravish 12, i does not drop
+    ["سوروں", ["=x"], ["-=-"]], // suvar 12, Rem. c
+    ["سپروائزروں", ["-==--x"], ["-===x"]], // suparvāʼizar
+    ["عظمتوں", ["---x", "=-x"], ["--=-"]], // ʻaz̤amat, and azmat 22
+    ["عوضوں", ["=x"], ["-=-"]], // ivaz 12, Rem. c
+    ["لٹروں", ["=x"], ["-=-"]], // liṭar, Rem. c
+    ["مرضوں", ["=x"], ["--x"]], // maraz 12, Rem. c
+    ["مسمطوں", ["-=-x"], ["=-x"]], // musammat 122
+    ["مشککوں", ["-=-x"], ["=--x"]], // mushakkik 122
+    ["پرورشوں", ["=--x"], ["==x"]], // parwarish
+    ["پگوں", ["-x"], ["=x"]], // pag 2
+    ["کرکٹوں", ["=-x"], ["==-"]], // kirkiṭ
+    ["کمشنوں", ["---x"], ["--=-"]], // kamishan(ar)
+    ["آئڈیلوں", ["=---x"], ["=--=-"]], // āʼiḍiyal
+  ])("R-LEX-001: the plural %s reads %j (#280); parity keeps %j", (key, sourced, legacy) => {
+    expect(weights(key)).toEqual(sourced);
+    expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual(legacy);
+  });
+
+  // #280: the 2015 row is right for one form of the word and a source has another.
+  test.each([
+    ["فوقیتوں", "==-x", "=--x"], // Platts fauqīyat; Rekhta fauqiyat 212
+    ["ڈھکنوں", "=x", "=-x"], // ḍhaknā; ḍhakkan 22
+    ["ککڑوں", "=x", "=-x"], // Platts p. 840, kukaṛ and kukkaṛ
+    ["چمچوں", "=x", "=-x"], // ćamća and ćammać
+  ])("R-LEX-001: the plural %s reads %s and %s (#280)", (key, legacy, sourced) => {
+    expect(weights(key)).toEqual([legacy, sourced]);
+  });
+
+  // #280: a second 2015 row of the word is right, so the wrong one needs no new row.
+  test.each([
+    ["دیکھوں", "=x", ["=x"]], // parity reads the exception e:403 alone
+    ["روموں", "=x", ["=x", "==x"]],
+    ["صرافوں", "==x", ["=x", "==x"]],
+  ])("R-LEX-001: %s reads %s only (#280); parity keeps %j", (key, right, legacy) => {
+    expect([...new Set(weights(key))]).toEqual([right]);
+    expect(lookupParity(built, key).readings.map((r) => r.code)).toEqual(legacy);
+  });
+
+  // #280: rows that differ from their singular and are right; they stay.
+  test.each([
+    ["خبروں", "=x"], // khabar: Platts, Grammar §34 Rem. c
+    ["خاوندوں", "==x"], // khaavind 221
+    ["چاپلوسیوں", "=-=-x"], // chaapluusii 2122
+    ["لواحقوں", "-=-x"], // lavaahiq 122
+  ])("R-LEX-001: the 2015 plural %s keeps %s (#280)", (key, sourced) => {
+    expect([...new Set(weights(key))]).toEqual([sourced]);
+  });
+
   // #246: infinitives whose 2015 split counts a nasal ن. Platts prints ṅ after
   // a long vowel, and a nasal long vowel is long (Thiesen §296, p. 195); the
   // weights are those sources', not the rows'.

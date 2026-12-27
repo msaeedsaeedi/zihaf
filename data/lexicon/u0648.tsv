@@ -410,6 +410,7 @@ p:9344	ولیموں	0	وَلِیموں	وَلی+موں		plural	m:64561			0
 m:64561	ولیمہ	0	وَلِیمَہ	وَلی+مَہ	arabic	base				0		
 p:9343	ولیمے	0	وَلِیمے	وَلی+مے		plural	m:64561			0		
 p:9342	ولیوں	0	وَلْیوں	وَل+یوں		plural	m:64560			0		
+n:209	ولیکن	0		وَ+لے+کِن	persian	base				0		Platts p. 1201, wa-lekin; Rekhta Dictionary, valekin, vazn 122
 e:701	ولے	0				exception		-x		0		
 n:78	وو	0	وو	وو	hindi	base				0		Platts p. 1204 #1 (DSAL); Rekhta Dictionary, vo, vazn 2; checked: add (maintainer, 2026-12-13)
 m:64562	وکالت	0	وَکالَت	وَکا+لَت	arabic	base				0		
