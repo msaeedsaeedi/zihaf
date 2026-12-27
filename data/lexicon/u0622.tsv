@@ -36,6 +36,7 @@ m:25	آئڈیل	0	آئِڈِیَل	آ+اِڈِیَل	english	base				0
 v:7	آئڈیلزم	0	آئِڈِیَلِزْم	آ+اِڈ+یَلِزْم		variation	m:77			0		
 v:8	آئڈیلسٹ	0	آئِڈْیَلِسْٹ	آ+اِڈ+یَلِسْٹ		variation	m:78			0		
 p:6	آئڈیلوں	0	آئِڈِیَلوں	آ+اِڈِیَلوں		plural	m:25			0		
+n:204	آئڈیلوں	0		آ+ئِ+ڈِ+یَ+لوں		plural	m:25			0		Urdu Lughat (Urdu Dictionary Board), āʼiḍiyal; Platts Grammar §41, p. 40, plural in -on
 m:26	آئی	0	آئی	آ+ای	sanskrit	base				0		
 e:459	آئی	0				exception		=x		0		
 m:27	آئی	1	آئی	آ+ای	english	base				0		
@@ -844,6 +845,7 @@ p:183	آستکوں	0	آسْتِکوں	آس+تِکوں		plural	m:596			0
 m:597	آستین	0	آسْتِین	آس+تِین	persian	base				0		
 m:598	آستین کا سانپ	0	آسْتِین کا سانْپ	آس+تِین+کا+سانْپ	unknown	base				0		
 p:185	آستینوں	0	آسْتِینوں	آس+تِنوں		plural	m:597			0		
+n:179	آستینوں	0		آس+تی+نوں		plural	m:597			0		Rekhta Dictionary, aastiin, vazn 2121; Platts p. 51, āstīn; Platts Grammar §41, p. 40, plural in -on
 p:184	آستینیں	0	آسْتِینیں	آس+تی+نیں		plural	m:597			0		
 m:599	آسرا	0	آسْرا	آس+را	sanskrit	base				0		
 p:187	آسروں	0	آسْروں	آس+روں		plural	m:599			0		
@@ -970,6 +972,7 @@ p:223	آشوبوں	0	آشوبوں	آ+شو+بوں		plural	m:661			0
 m:674	آشوبی	0	آشوبی	آ+شو+بی	persian	base				0		
 m:675	آشوبیت	0	آشوبِیَت	آ+شو+بِیَت	persian	base				0		
 p:226	آشوبیتوں	0	آشوبِیَتوں	آ+شو+بِیَتوں		plural	m:675			0		
+n:180	آشوبیتوں	0		آ+شو+بَ+یَ+توں		plural	m:675			0		Rekhta Dictionary, aashobayat, vazn 2212; Platts Grammar §41, p. 40, plural in -on
 p:225	آشوبیتیں	0	آشوبِیَتیں	آ+شو+بِیَتیں		plural	m:675			0		
 p:224	آشوبیوں	0	آشوبِیوں	آ+شو+بِیوں		plural	m:674			0		
 m:676	آشور	0	آشُور	آ+شُور	english	base				0		
@@ -1071,6 +1074,7 @@ p:249	آفتیوں	0	آفَتِیوں	آ+فَتِیوں		plural	m:738			0
 p:237	آفتیں	0	آفَتیں	آ+فَتیں		plural	m:709			0		
 m:739	آفر	0	آفَر	آ+فَر	english	base				0		
 p:251	آفروں	0	آفَروں	فَروں		plural	m:739			0		
+n:181	آفروں	0		آ+فَ+روں		plural	m:739			0		Urdu Lughat (Urdu Dictionary Board), āfar, an offer; Platts Grammar §41, p. 40, plural in -on
 p:254	آفریدوں	0	آفْرِیدوں	آف+ری+دوں		plural	m:741			0		
 m:740	آفریدگار	0	آفْرِیدَگار	آف+ری+دَگار	persian	base				0		
 p:252	آفریدگاروں	0	آفْرِیدَگاروں	آف+ری+دَگا+روں		plural	m:740			0		
@@ -1098,6 +1102,7 @@ m:753	آقائی	0	آقائی	آ+قا+ای	persian	base				0
 p:262	آقائیاں	0	آقائِیاں	آ+قا+اِیاں		plural	m:753			0		
 m:754	آقائیت	0	آقائِیَت	آ+قا+اِیَت	persian	base				0		
 p:265	آقائیتوں	0	آقائِیَتوں	آ+قا+اِیَتوں		plural	m:754			0		
+n:182	آقائیتوں	0		آ+قا+ئِ+یَ+توں		plural	m:754			0		Rekhta Dictionary, aaqaaiyat, vazn 2212; Platts Grammar §41, p. 40, plural in -on
 p:264	آقائیتیں	0	آقائِیَتیں	آ+قا+اِیَتیں		plural	m:754			0		
 p:263	آقائیوں	0	آقائِیوں	آ+قا+اِیوں		plural	m:753			0		
 m:755	آل	0	آل	آل	english	base				0		

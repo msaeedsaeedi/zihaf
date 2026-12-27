@@ -2335,6 +2335,7 @@ m:31116	سورنجان شیریں	0	سُورَنْجان شِیریں	سُو+ر�
 m:31117	سورنگی	0	سَورَنْگی	سَو+رَن+گی	sanskrit	base				0		
 m:31118	سورنی	0	سُوَرْنی	سُوَر+نی	local	base				0		
 p:5756	سوروں	0	سُوَروں	سُوَروں		plural	m:31102			0		
+n:190	سوروں	0		سُو+روں		plural	m:31102			0		Rekhta Dictionary, suvar, vazn 12; Platts p. 696, suwar; Platts Grammar §34 Rem. c, p. 36, the short a drops before the plural ending
 m:31119	سورگ	0	سوَرْگ	سوَرْگ	sanskrit	base				0		
 m:31120	سورگ باشی	0	سوَرْگ باشی	سَوَرْگ+با+شی	sanskrit	base				0		
 m:31121	سوز	0	سوز	سوز	persian	base				0		
@@ -2624,6 +2625,7 @@ m:31329	سپردگی کے ساتھ	0	سُپُرْدَگی کے ساتھ	سُپُ
 m:31330	سپرنٹنڈنٹ	0	سُپْرِنْٹِنْڈِنْٹ	سُپ+رِن+ٹِن+ڈِنْٹ	english	base				0		
 m:31331	سپروائزر	0	سُپَرْوائِزَر	سُپَر+وا+اِزَر	english	base				0		
 p:5819	سپروائزروں	0	سُپَرْوائِزَرْوں	سُپَرْوا+اِز+روں		plural	m:31331			0		
+n:191	سپروائزروں	0		سُ+پَر+وا+ئِ+زَ+روں		plural	m:31331			0		Urdu Lughat (Urdu Dictionary Board), suparvāʼizar; Platts Grammar §41, p. 40, plural in -on
 m:31332	سپروائزری	0	سُپَروائِزَری	سُپَر+وا+اِزَ+ری+ری	english	base				0		
 m:31333	سپرٹ	0	سِپْرِٹ	سِپ+رِٹ	english	base				0		
 m:31334	سپرٹ پمپ	0	سِپْرِٹ پَمْپ	سِپ+رِٹ+پَمْپ	unknown	base				0		

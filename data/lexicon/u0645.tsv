@@ -4005,6 +4005,7 @@ m:45290	مرض مہلک	0	مَرَضِ مُہْلِک	مَرَضے+مُہ+لِک
 m:45291	مرض نوبتی	0	مَرَضِ نَوبَتی	مَرَضے+نَو+بَتی	arabic	base				0		
 m:45292	مرض وبائی	0	مَرَضِ وَبائی	مَرَضے+وَبا+ای	arabic	base				0		
 p:8602	مرضوں	0	مَرَضوں	مَرَضوں		plural	m:45196			0		
+n:197	مرضوں	0		مَر+ضوں		plural	m:45240			0		Rekhta Dictionary, maraz, vazn 12; Platts p. 1023, maraẓ, vulgarly marẓ; Platts Grammar §34 Rem. c, p. 36, the short a drops before the plural ending
 m:45293	مرضی	0	مَرْضی	مَر+ضی	arabic	base				0		
 m:45294	مرضی	1	مَرَضی	مَرَ+ضی	arabic	base				0		
 m:45295	مرضی	2	مَرَضٰی	مَر+ضا	arabic	base				0		
@@ -5137,6 +5138,7 @@ m:46267	مسمسی صورت	0	مُسْمُسی صُورَت	مُس+مُسی+صُ
 m:46268	مسمط	0	مُسَمَّط	مُسَمْ+مَط	arabic	base				0		
 p:8743	مسمطات	0	مُسَمَّطات	مُسَم+مَطات		plural	m:46268			0		
 p:8744	مسمطوں	0	مُسَمَّطوں	مُس+مَطوں		plural	m:46268			0		
+n:198	مسمطوں	0		مُ+سَم+مَ+طوں		plural	m:46268			0		Rekhta Dictionary, musammat, vazn 122; Platts Grammar §41, p. 40, plural in -on
 m:46269	مسمم	0	مُسَمَّم	مُسَم+مَم	arabic	base				0		
 m:46270	مسمن	0	مُسْمِن	مُس+مِن	arabic	base				0		
 m:46271	مسموج	0	مَسْمُوج	مَس+مُوج	arabic	base				0		
@@ -5772,6 +5774,7 @@ v:2042	مشکوۃ	0	مِشکٰوۃ	مِش+کاۃ		variation	m:46789			0
 m:46818	مشکوۃ شریف	0	مِشْکوٰۃ شَرِیف	مِش+کاۃ+شَرِیف	arabic	base				0		
 m:46819	مشکک	0	مُشَکِّک	مُشَک+کِک	arabic	base				0		
 p:8802	مشککوں	0	مُشْکِّکوں	مُشْک+کِکوں		plural	m:46819			0		
+n:199	مشککوں	0		مُ+شَک+کِ+کوں		plural	m:46819			0		Rekhta Dictionary, mushakkik, vazn 122; Platts Grammar §41, p. 40, plural in -on
 m:46820	مشکیزہ	0	مَشْکِیزَہ	مَش+کی+زَہ	persian	base				0		
 m:46821	مشکیں	0	مُشْکِیں	مُش+کِیں	persian	base				0		
 m:46822	مشگر	0	مِشْگَر	مِش+گَر	unknown	base				0		

@@ -177,6 +177,11 @@ describe("R-LEX-001: words weighed from published sources", () => {
     expect(look("ممنوں").map((r) => r.weight)).toEqual(["=="]); // from n:74 alone
   });
 
+  test("R-LEX-001: ولیکن is a word of its own, not a split or a guess (#280)", () => {
+    // Platts p. 1201, wa-lekin; Rekhta, valekin, vazn 122.
+    expect(look("ولیکن").map((r) => [r.weight, r.cost, r.ids])).toEqual([["-==", 0, ["n:209"]]]);
+  });
+
   test("the parity profile does not see the rows", () => {
     for (const [key, legacy] of [
       ["ذہن", "="],
@@ -190,12 +195,14 @@ describe("R-LEX-001: words weighed from published sources", () => {
   test("every row added cites a source with a place in it", () => {
     const added = rows.filter((r) => r.id.startsWith("n:") && Number(r.id.slice(2)) >= 97);
     // 43 rows from #240, five plurals from #242, nine rows from #246, six from #245, two from #285,
-    // eight from #268, one from #290.
-    expect(added.length).toBe(74);
+    // eight from #268, one from #290, 39 from #280.
+    expect(added.length).toBe(113);
     for (const r of added)
       expect([
         r.key,
-        /(?:handbook (?:§|glossary)|(?:Platts|Steingass) p\. \d|Rekhta Dictionary, )/.test(r.note),
+        /(?:handbook (?:§|glossary)|(?:Platts|Steingass) p\. \d|Rekhta Dictionary, |Urdu Lughat \(Urdu Dictionary Board\), )/.test(
+          r.note,
+        ),
       ]).toEqual([r.key, true]);
   });
 });

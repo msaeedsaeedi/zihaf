@@ -1062,6 +1062,8 @@ m:36974	عظمت	0	عَظَمَت	عَظَمَت	arabic	base				0
 v:1678	عظمت	0	عَظْمَت	عَظ+مَت		variation	m:36974			0		
 m:36975	عظمت رفتہ	0	عَظَمَتِ رَفْتَہ	عَظَمَتے+رَف+تَہ	unknown	base				0		
 p:6685	عظمتوں	0	عَظَمَتوں	عَظَمَتوں		plural	m:36974			0		
+n:192	عظمتوں	0		عَ+ظَ+مَ+توں		plural	m:36974			0		Platts p. 762, ʻaz̤amat; Urdu Lughat (Urdu Dictionary Board), the same; Platts Grammar §41, p. 40, plural in -on
+n:193	عظمتوں	0		عَظ+مَ+توں		plural	m:36974			0		Rekhta Dictionary, azmat, vazn 22; Platts p. 762, vulgarly ʻaz̤mat; Platts Grammar §41, p. 40, plural in -on
 m:36976	عظمی	0	عُظْمٰی	عُظ+ما	arabic	base				0		
 m:36977	عظیم	0	عَظِیم	عَظِیم	arabic	base				0		
 m:36978	عظیم الاثر	0	عَظِیمُ الْاَثَر	عَظی+مُل+اَثَر	arabic	base				0		
@@ -1668,6 +1670,7 @@ p:6797	عورتوں کے راج	0	عَورَتوں کے راج	عَو+رَتوں
 p:6793	عورتیں	0	عَورَتیں	عَو+رَتیں		plural	m:37454			0		
 m:37460	عوض	0	عِوَض	عِوَض	arabic	base				0		
 p:6798	عوضوں	0	عِوَضوں	عِوَضوں		plural	m:37460			0		
+n:194	عوضوں	0		عِو+ضوں		plural	m:37460			0		Rekhta Dictionary, ivaz, vazn 12; Platts p. 766, ʻiwaẓ, and ʻěwẓī before a vowel; Platts Grammar §34 Rem. c, p. 36, the short a drops before the plural ending
 m:37461	عون	0	عَون	عَون	arabic	base				0		
 m:37462	عون الہی	0	عَونِ اِلٰہی	عَو+نے+اِلا+ہی	arabic	base				0		
 m:37463	عکاس	0	عَکّاس	عَک+کاس	arabic	base				0		

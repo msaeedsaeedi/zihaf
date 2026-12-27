@@ -2959,6 +2959,7 @@ m:3602	اقلف	0	اَقْلَف	اَق+لَف	arabic	base				0
 m:3603	اقلیت	0	اَقَلِیَّت	اَقَلیْ+یَت	arabic	base				0		
 v:281	اقلیت	0	اَقْلِیَّت	اَق+لیْ+یَت		variation	m:3603			0		
 p:841	اقلیتوں	0	اَقْلِیَّتوں	اَقْلیْ+یَتوں		plural	m:3603			0		
+n:183	اقلیتوں	0		اَ+قَل+لِ+یَ+توں		plural	m:3603			0		Rekhta Dictionary, aqalliyat, vazn 1212; Platts Grammar §41, p. 40, plural in -on
 m:3604	اقلیدسی	0	اُقْلَیدِسی	اُق+لَے+دِسی	arabic	base				0		
 m:3605	اقلیم	0	اِقْلِیم	اِق+لِیم	arabic	base				0		
 m:3606	اقلیمی	0	اَقْلِیمی	اَق+لی+می	arabic	base				0		
@@ -3951,6 +3952,7 @@ m:4467	انجیل	0	اِنْجِیل	اِن+جِیل	arabic	base				0
 m:4468	انجینیر	0	اِنْجِینِیَر	اِن+جی+نِیَر	english	base				0		
 m:4469	انجینیرنگ	0	اِنْجِینِیَرِنْگ	اِن+جی+نِیَرِنْگ	english	base				0		
 p:907	انجینیروں	0	اِنْجِینِیَروں	اِن+جی+نِیَروں		plural	m:4468			0		
+n:184	انجینیروں	0		اِن+جی+نِ+یَ+روں		plural	m:4468			0		Urdu Lughat (Urdu Dictionary Board), injīniyar; Caturvedi p. 77, iñjīniyar; Platts Grammar §41, p. 40, plural in -on
 m:4470	انحراف	0	اِنْحِراف	اِن+حِراف	arabic	base				0		
 m:4471	انحراف قطب نما	0	اِنْحِرافِ قُطْب نُما	اِن+حِرا+فے+قُطْب+نُما	unknown	base				0		
 m:4472	انحراف ورزی	0	اِنْحِراف ورْزی	اِن+حِراف+ور+زی	unknown	base				0		
@@ -5091,6 +5093,7 @@ m:5424	اچل	0	اَچَل	اَچَل	sanskrit	base				0
 m:5425	اچل سر	0	اَچَل سُر	اَچَل+سُر	sanskrit	base				0		
 m:5426	اچل ٹھاٹھ	0	اَچَل ٹھاٹھ	اَچَل+ٹھاٹھ	sanskrit	base				0		
 p:1004	اچلوں	0	اُچَلّوں	اُچَل+لوں		plural	m:5424			0		
+n:185	اچلوں	0		اَچ+لوں		plural	m:5424			0		Rekhta Dictionary, achal, vazn 12; Platts p. 26, aćal; Platts Grammar §34 Rem. c, p. 36, the short a drops before the plural ending
 v:357	اچمبا	0	اَچَمْبا	اَچَم+با		variation	m:5427			0		
 v:358	اچمبھا	0	اَچَمْبھا	اَچَم+بھا		variation	m:5427			0		
 v:360	اچنبا	0	اَچَنْبا	اَچَنْب+بھا		variation	m:5427			0		
