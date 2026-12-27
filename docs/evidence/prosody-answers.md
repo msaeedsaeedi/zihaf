@@ -389,6 +389,17 @@ Handbook §1.2 names 11 consonants that commonly take ھ (ب پ ت ٹ ج چ د �
 
 **Answered: as ت.** Platts §1 (p. 8, scan 32): with two points over it the letter "is then sounded like ت t, into which letter it is sometimes changed". Handbook §4.4 agrees for words in ۃً, which end in the syllable *tan*.
 
+## R-NRM-041. May typed marks give a word a new weight?
+
+**Answered: not a word the lexicon knows.** The question came from بَنَجر (#203), typed with a zabar the lexicon does not have.
+
+- A word is weighed as it is said, not as one line needs it. Handbook §1.4: the division into syllables "must follow normal standard (prose) pronunciation as closely as possible", and a doubtful word is looked up, in Platts for one. Thiesen §11: poetic licence does not allow a poet "to change the words at will whenever the rhythm requires it". §115: the changes poets do make are older forms, dialect forms or their own, and studying them "belongs to lexicography rather than prosody"; §315 says the same holds for Urdu, where poets use them less.
+- بنجر has one form in Platts, *banjar*, which is `==`.
+- No source was found that speaks of typed marks as such. The answer is drawn from what they say of pronunciation.
+- In the development verse 421 marked word forms were counted; 22 agree with no row. In 15 only the vowel differs and the weight is the same (اُسے, نُمو); in 7 the mark is on the wrong letter (تصّور, عرَبدہ). None supports a new weight.
+
+**Decided by the maintainer, 27 December 2026:** typed marks give a known word no new weight, and FR-TAQ-05 stays as it is. A word the lexicon lacks has no known pronunciation, so there the marks choose among the guesses and the splits (R-LEX-010).
+
 ## Verse seen while reading
 
 The evaluation protocol keeps pages that scan held-out Ghalib poems unread until the systems are frozen. Some pages cited here quote Ghalib with a scansion. At least one line, in Thiesen §298, is held out. No answer above rests on a line of Ghalib. Faruqi's pages on single metres, which are full of examples, were left unread after p. 101 for this reason. Hasrat's chapter quotes many lines of Ghalib as examples of faults, and says which letter is pressed in some. The three couplets read at full size (pp. 147 and 149) were compared with the held-out hashes: none matched, though most match no line of the corpus as typed. The exposure is recorded in §8 of [`eval-protocol.md`](eval-protocol.md).

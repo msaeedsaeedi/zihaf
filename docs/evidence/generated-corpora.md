@@ -1,6 +1,6 @@
 # Generated corpora
 
-Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at 209fd3c; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
+Written by `packages/data/scripts/generated-corpora.ts --report` (WP-QA-03, architecture document §11 "Generated corpora") at 8d02d8a; do not edit by hand. Seed `zihaf-generated-1`, 10 tiled lines per form of each metre, one corruption of each base-form line. The parity profile tiles the regular and rubai metres only: it matches Hindi and zamzama metres with legacy's machines, which the oracle tests check (R-MTR-020).
 
 - **Tiling:** words that the engine reads alone with one lexicon reading, taken from the development Ghalib text, tile a metre's pattern, or one of the variant forms its catalogue entry lists (R-MTR-002..004). The intended metre must be among the matches. A miss is a matcher or catalogue error.
 - **Metamorphic:** an in-metre line (tiled, or a development line in its poem's metre) with its words given extra or doubled spaces, a ZWNJ at the end of each word, or diacritics from the reading the engine chose, keeps its verdict (level and set of metres), or the intended metre among its matches for diacritics (R-TOK-010, R-NRM-040).
@@ -18,12 +18,12 @@ The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broke
 | Lines | Count | Word first | Word named | Words named | Metre first | Metre in top 3 | Metre in top 3, lines that fit no metre |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | Generated | 1540 | 64.8% | 88.8% | 1.8 of 6.7 | 25.5% | 53.9% | 66.6% (1028) |
-| Ghalib | 1712 | 65.4% | 90.8% | 1.9 of 8.2 | 24.1% | 55.4% | 72.1% (999) |
-| Ghalib, with the guesser | 1712 | 65.3% | 90.7% | 1.9 of 8.2 | 23.8% | 55.1% | 72.5% (959) |
+| Ghalib | 1712 | 65.4% | 90.8% | 1.9 of 8.2 | 24.1% | 55.4% | 72.1% (1000) |
+| Ghalib, with the guesser | 1712 | 65.3% | 90.7% | 1.9 of 8.2 | 23.9% | 55.1% | 72.5% (959) |
 
 **In the poem.** The same 1712 Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for 97.7% of them, clear and of another for 7, and not settled for 33, where the result is hedged. The true metre is in the first three listed on 98.5% of all 1712 (FR-ISL-01 asks for 95%). Over all 1712, a hedged line counting as a miss, the broken word is among the words named on 88.6% and first on 64.1%; 1.9 words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.
 
-**In a sher.** 1710 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 94.4% of them. The first metre listed is of the true family on 88.1%, and the words its fixes name include the broken one on 83.5%. Without the other misra the figures are 25.2% and 33.9%.
+**In a sher.** 1710 of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on 94.4% of them. The first metre listed is of the true family on 88.2%, and the words its fixes name include the broken one on 83.5%. Without the other misra the figures are 25.3% and 34.0%.
 
 **What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain 47.3% of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about 86.0% of them (`wordBound`, `packages/data/src/generated/islah.ts`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.
 
