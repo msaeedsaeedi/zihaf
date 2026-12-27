@@ -121,6 +121,8 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
     // One more since a row does not hide a verb form (R-LEX-001): بوسہ نہیں، نہ دیجیے ہی سہی,
     // a false fit, in a zamzama metre only; مانگے ہے پھر … ہوس now fits others beside its two.
     // One more since بود is also buwad (n:167): لیکن یہی کہ گیا اور بود تھا, a false fit too.
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 175, 31]);
+    // One fewer since typed marks choose (R-LEX-010): مدّت ہوئی کہ آشتئ چشم و گوش سمندر ہے is not
+    // read with mudat; two more fit no other metre: رحم کر اپنی تمنّا پر …, مے نے کِیا حلقہ …
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 174, 33]);
   });
 });

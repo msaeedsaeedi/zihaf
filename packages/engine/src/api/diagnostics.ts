@@ -58,6 +58,11 @@ export const DIAGNOSTICS = {
     rule: "R-G2P-001",
     en: "The word is not in the lexicon; its weights are a guess.",
   },
+  "lex.mark_unfit": {
+    severity: "info",
+    rule: "R-NRM-041",
+    en: "No reading in the lexicon agrees with the marks typed on the word, so they are ignored.",
+  },
   "lex.spell_short": {
     severity: "info",
     rule: "R-LEX-040",

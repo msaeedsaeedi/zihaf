@@ -71,6 +71,7 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
       lookup: {
         speltFull: 1,
         hehAspirate: 1,
+        unvowelled: 1,
         loanFinalShort: 1,
         shortListedLong: 1,
         longListedShort: 1,

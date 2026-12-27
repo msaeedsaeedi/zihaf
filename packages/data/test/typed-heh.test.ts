@@ -31,6 +31,7 @@ const ON: LookupSwitches = {
   finalCluster: true,
   spelling: true,
   hehAspirate: true,
+  typedMarks: true,
 };
 const OFF: LookupSwitches = { ...ON, hehAspirate: false };
 const COSTS: LookupCosts = { ...FLOOR_COSTS.lookup, derived: 3, compound: 4, hehAspirate: 5 };

@@ -231,8 +231,8 @@ describe("R-LEX-070: a weight the user gives a word", () => {
   test("the configuration hash is as before without own weights, and tells them apart", () => {
     const hash = (o: Parameters<Engine["scanLine"]>[1]): string =>
       engine.scanLine("دل", o).versions.config;
-    // Of the default configuration on main at 894f47c.
-    expect(hash({})).toBe("000fc23cf42e32");
+    // Of the default configuration, with typedMarks (R-LEX-010) and lex.unvowelled in it.
+    expect(hash({})).toBe("1e527c0c2f8b43");
     expect(hash({ ownWords: [] })).toBe(hash({}));
     const a = hash({ ownWords: [{ word: "دل", weights: "=" }] });
     expect(a).not.toBe(hash({}));

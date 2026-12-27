@@ -5,8 +5,9 @@
 // ZWNJ is removed from the lookup key (R-TOK-010). A diacritic that agrees
 // with the reading the engine chose may only remove readings, so the metre
 // stays among the matches (R-NRM-040, R-LEX-010). That shows that correct
-// marks do no harm, not that marks choose a reading: until R-LEX-010 is built
-// (#110), marks that contradict the reading pass too.
+// marks do no harm; that marks choose a reading is a check of its own
+// (`checkWrongMarks`): the marks of another reading of a word must take away
+// the one the engine chose, or make it dearer.
 
 import type { Engine, LineResult, Profile } from "@zihaf/engine";
 
@@ -188,6 +189,67 @@ export function checkMetamorphic(
   };
 }
 
+/** The short vowel or jazm on each letter of a vowelled word, empty for none. */
+const vowels = (word: string): string[] =>
+  word.split(/(?=\P{M})/u).map((c) => /[\u064E-\u0650\u0652]/u.exec(c)?.[0] ?? "");
+
+/** Whether two vowelled forms of one word give a letter two different vowels; the last is left out. */
+export const atOdds = (a: string, b: string): boolean => {
+  const [x, y] = [vowels(a), vowels(b)];
+  return x.slice(0, -1).some((v, i) => v !== "" && y[i] !== "" && v !== y[i]);
+};
+
+export interface WrongMarks {
+  /** Words typed with the marks of another of their readings, one to a line at most. */
+  readonly words: number;
+  /** Those that lost the reading the engine had chosen. */
+  readonly removed: number;
+  /** Those that kept it at a higher cost: a row of its weight has no marks to contradict. */
+  readonly dearer: number;
+  readonly failures: readonly { readonly id: string; readonly typed: string }[];
+}
+
+/**
+ * R-LEX-010 on the in-metre lines: the first word whose chosen reading and
+ * another one have marks at odds is typed with the other's. It fails if the
+ * chosen reading stays as cheap as it was, if a reading is there that was not
+ * before, or if the marks are said to fit none.
+ */
+export function checkWrongMarks(engine: Engine, sources: readonly MetamorphicSource[]): WrongMarks {
+  let removed = 0;
+  let dearer = 0;
+  const failures: { id: string; typed: string }[] = [];
+  for (const src of sources) {
+    const ws = unjoined(src.words);
+    const base = engine.scanLine(ws.join(" "));
+    const marks = chosenMarks(base, src.metre, ws);
+    const path = base.matches.find((m) => m.metreId === src.metre)?.path;
+    if (marks === null || !path) continue;
+    for (const [i, chosen] of marks.entries()) {
+      const before = base.words[i]?.readings ?? [];
+      const own = before[path[i] ?? -1];
+      const typed = before
+        .filter((r) => r !== own)
+        .map((r) => vowelled(ws[i] ?? "", r.syllables))
+        .find((v) => v !== null && chosen !== null && atOdds(chosen, v));
+      if (own === undefined || typed === undefined || typed === null) continue;
+      const r = engine.scanLine(ws.with(i, typed).join(" "));
+      const after = r.words[i]?.readings ?? [];
+      const still = after.find((x) => x.weights === own.weights);
+      if (
+        after.some((x) => !before.some((y) => y.weights === x.weights)) ||
+        r.diagnostics.some((d) => d.code === "lex.mark_unfit") ||
+        (still !== undefined && still.cost <= own.cost)
+      )
+        failures.push({ id: src.id, typed });
+      else if (still === undefined) removed++;
+      else dearer++;
+      break;
+    }
+  }
+  return { words: removed + dearer + failures.length, removed, dearer, failures };
+}
+
 /** Each failure on a line of its own: profile, check and line ID. Any failure fails the check. */
 export const failureLines = (m: Metamorphic): string[] =>
   m.failures.map((f) => `${m.profile} ${f.check} ${f.id}: ${f.expected}, got ${f.got}`);
@@ -196,7 +258,7 @@ export const failureLines = (m: Metamorphic): string[] =>
  * The report's section (docs/evidence/generated-corpora.md): per profile, the
  * lines checked and how many kept their verdict in each check.
  */
-export function metamorphicReport(runs: readonly Metamorphic[]): string[] {
+export function metamorphicReport(runs: readonly Metamorphic[], wrong: WrongMarks): string[] {
   const rows = runs.map((m) => {
     const kept = (c: MetamorphicCheck, of: number): string => {
       const n = of - m.failures.filter((f) => f.check === c).length;
@@ -215,7 +277,7 @@ export function metamorphicReport(runs: readonly Metamorphic[]): string[] {
     "",
     "A line that is not in its metre to begin with is left out, since it has no verdict to keep. A word gets no diacritics when its reading has none that spell the word's own letters, or when it is in izafat; a line where no word gets any has no diacritic variant.",
     "",
-    "The diacritics column shows that correct marks do no harm. It does not show that marks choose a reading: the engine does not use them for that yet (R-LEX-010, #110), so marks that contradict the reading would pass too.",
+    `The diacritics column shows that correct marks do no harm. That marks choose a reading (R-LEX-010, improved profile) is checked with wrong ones: in ${wrong.words} of these lines a word was typed with the marks of another of its readings. The reading the engine had chosen was removed in ${wrong.removed}, stayed at a higher cost in ${wrong.dearer}, where a lexicon row of its weight has no marks, and stayed as it was in ${wrong.failures.length}.`,
     "",
   ];
 }

@@ -29,6 +29,7 @@ const SWITCHES = {
   finalCluster: false,
   spelling: false,
   hehAspirate: false,
+  typedMarks: false,
 };
 
 describe("R-WGT-090: a split cut by its weights", () => {

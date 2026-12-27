@@ -29,6 +29,10 @@
 // A ه typed on an Arabic keyboard stands for ہ or ھ: each of steps 1 and 2
 // reads both spellings (R-NRM-013).
 //
+// Marks typed inside a word remove the rows of step 1 they contradict
+// (R-LEX-010, ./typed-marks.ts); where they contradict every one, all stay and
+// the result says so (R-NRM-041).
+//
 // 4. The unknown-word model (R-G2P-001, WP-ENG-10) at `lex.model` and the
 //    guess's own cost, when the engine has a model. A hamza of izafat is
 //    taken off first here too. کئ, where the lexicon has کئی, is a
@@ -40,6 +44,8 @@ import { derivedReadings } from "./legacy-lookup.ts";
 import { PERSO_ARABIC } from "./origins.ts";
 import { removeAraab } from "../weights/legacy.ts";
 import type { Source } from "./format.ts";
+import type { Mark } from "../text/tokenise.ts";
+import { type MarkCheck, markCheck } from "./typed-marks.ts";
 import { improvedLexicon, type Lexicon, type Reading } from "./read.ts";
 import {
   closedCluster,
@@ -55,6 +61,7 @@ const YEH = "ی";
 const YEH_HAMZA = "ئ";
 const ALEF = "ا";
 const YEH_BARREE = "ے";
+const SHADDA = "\u0651";
 
 /**
  * Which sources after the lexicon's own rows are read, and which reading
@@ -66,6 +73,8 @@ export interface LookupSwitches extends ReadingSwitches {
   readonly noonVariant: boolean;
   /** R-NRM-013: a ه typed for ھ. */
   readonly hehAspirate: boolean;
+  /** R-LEX-010: marks typed inside a word remove the rows they contradict. */
+  readonly typedMarks: boolean;
   /** The unknown-word model; without an artefact for it this does nothing. */
   readonly model: boolean;
 }
@@ -86,6 +95,8 @@ export interface LookupCosts extends ReadingCosts {
   readonly alifFinal: number;
   /** `lex.heh_aspirate`: the ھ spelling of a word typed with ه whose ہ spelling is a word too (R-NRM-013). */
   readonly hehAspirate: number;
+  /** `lex.unvowelled`: a reading silent on a typed mark that another agrees with (R-LEX-010). */
+  readonly unvowelled: number;
 }
 
 /** A floor of 1 for each until WP-ENG-09 learns the costs. */
@@ -102,6 +113,7 @@ export const PROVISIONAL_LOOKUP_COSTS: LookupCosts = {
   loanFinalShort: 1,
   speltFull: 1,
   hehAspirate: 1,
+  unvowelled: 1,
 };
 
 export type LookupSource = Source | "derived" | "compound" | "g2p";
@@ -175,14 +187,18 @@ function rows(lex: Lexicon, key: string, sw: LookupSwitches): readonly Row[] {
 
 /**
  * Step 1: the key's rows, one reading per weight in lexicon order, the rows
- * of a repeated weight merged into the first (R-LEX-001).
+ * of a repeated weight merged into the first (R-LEX-001). With `check`, the
+ * rows the typed marks contradict are left out, before any merge: rows of one
+ * weight are often other words (عالِم, عالَم).
  */
 function fromLexicon(
   lex: Lexicon,
   key: string,
   sw: LookupSwitches,
   costs: LookupCosts,
+  check: MarkCheck | null = null,
 ): LookupReading[] {
+  const agreed = new Set<string>();
   const out: {
     weight: string;
     source: Source;
@@ -194,6 +210,9 @@ function fromLexicon(
   // Weights whose rows disagree on the letters: a later row does not settle it.
   const unsettled = new Set<string>();
   for (const r of rows(lex, key, sw)) {
+    const said = check === null ? "silent" : check(r.syllables);
+    if (said === "contradicts") continue;
+    if (said === "agrees") agreed.add(r.weight);
     const same = out.find((x) => x.weight === r.weight);
     if (same) {
       same.ids.push(r.id);
@@ -219,7 +238,12 @@ function fromLexicon(
       syllables: r.syllables,
     });
   }
-  return out;
+  if (agreed.size === 0) return out;
+  return out.map((r) =>
+    agreed.has(r.weight)
+      ? r
+      : { ...r, cost: r.cost + costs.unvowelled, rules: [...r.rules, "R-LEX-010"] },
+  );
 }
 
 /**
@@ -445,7 +469,9 @@ function verbWeights(root: string, e: VerbEnding, vowel: boolean): string[] {
  * own is weighed by them: کھینچ is `=-`. Other roots are not, since a row
  * spelt like the root may be another word: کِہ, that, is not کہنا's کہ.
  * For the same reason the root alone is no form (`bareRoot` false) of a word
- * that has rows.
+ * that has rows. With `marks`, an infinitive whose root they contradict gives
+ * no form (R-LEX-010): چھُٹی is of چھُٹنا, not چھَٹنا. The root's last letter
+ * is checked for a shadda only, since the ending changes its syllable.
  */
 function fromVerb(
   lex: Lexicon,
@@ -453,6 +479,7 @@ function fromVerb(
   sw: LookupSwitches,
   costs: LookupCosts,
   bareRoot = true,
+  marks: readonly Mark[] = [],
 ): LookupReading[] {
   if (UNINFLECTED.has(key)) return [];
   const out: LookupReading[] = [];
@@ -485,7 +512,12 @@ function fromVerb(
       // With no ending the root is the word, and it has no row here.
       const own =
         !vowel && e.end !== "" && root.includes("ن") ? fromLexicon(lex, root, sw, costs) : [];
-      for (const r of fromLexicon(lex, infinitive, sw, costs)) {
+      const last = root.length - (root.endsWith(DO_CHASHMI_HE) ? 2 : 1);
+      const check = markCheck(
+        infinitive,
+        marks.filter((m) => m.at < last || (m.at < root.length && m.mark === SHADDA)),
+      );
+      for (const r of fromLexicon(lex, infinitive, sw, costs, check)) {
         // The last syllable is نا itself.
         if (!/.[x=]$/u.test(r.weight)) continue;
         const roots = own.length
@@ -554,39 +586,69 @@ function fromSplit(
 const sameWeight = (a: string, b: string): boolean =>
   a.length === b.length && Array.from(a).every((c, i) => c === b[i] || c === "x" || b[i] === "x");
 
+/** Readings, and whether they are all there only because none agrees with the typed marks (R-NRM-041). */
+interface Found {
+  readonly readings: readonly LookupReading[];
+  readonly unfit: boolean;
+}
+
 /**
  * The first source that has readings of a key as it is spelt, and with the
- * lexicon's rows the verb forms they do not weigh (R-LEX-001).
+ * lexicon's rows the verb forms they do not weigh (R-LEX-001). Typed marks
+ * choose among the rows, and among the verb forms beside them by their
+ * infinitives (R-LEX-010); the other sources are read as without marks.
  */
 function readingsOf(
   lex: Lexicon,
-  word: { readonly key: string; readonly joins: readonly number[] },
+  word: {
+    readonly key: string;
+    readonly joins: readonly number[];
+    readonly marks: readonly Mark[];
+  },
   sw: LookupSwitches,
   costs: LookupCosts,
-): LookupReading[] {
+): Found {
+  const fits = (readings: readonly LookupReading[]): Found => ({ readings, unfit: false });
   const own = fromLexicon(lex, word.key, sw, costs);
   if (own.length > 0) {
-    const ruled = [...readingRules(word.key, own, sw, costs)];
+    const ruled = readingRules(word.key, own, sw, costs);
+    const check = sw.typedMarks ? markCheck(word.key, word.marks) : null;
+    const left = check === null ? own : fromLexicon(lex, word.key, sw, costs, check);
+    const kept =
+      check === null ? ruled : left.length === 0 ? [] : readingRules(word.key, left, sw, costs);
     // A row from a published source (ADR-049) has settled what the word is:
     // دوتا, doubled, is no form of دونا, which is no verb.
-    if (!sw.derived || own.some((r) => r.ids.some((id) => id.startsWith("n:")))) return ruled;
-    const verb = fromVerb(lex, word.key, sw, costs, false);
-    return [...ruled, ...verb.filter((v) => !ruled.some((r) => sameWeight(r.weight, v.weight)))];
+    if (!sw.derived || own.some((r) => r.ids.some((id) => id.startsWith("n:"))))
+      return left.length > 0 ? fits(kept) : { readings: ruled, unfit: true };
+    const verbs = (marks: readonly Mark[], beside: readonly LookupReading[]): LookupReading[] =>
+      fromVerb(lex, word.key, sw, costs, false, marks).filter(
+        (v) => !beside.some((r) => sameWeight(r.weight, v.weight)),
+      );
+    if (check !== null) {
+      // Where a removed row had the weight the form comes in its place, and adds no reading (FR-TAQ-05).
+      const forms = verbs(word.marks, kept).map((v) => {
+        const row = ruled.find((r) => sameWeight(r.weight, v.weight));
+        return row ? { ...v, weight: row.weight } : v;
+      });
+      // مِلو is no row's (مَلّو), but may be the verb's.
+      if (kept.length + forms.length > 0) return fits([...kept, ...forms]);
+    }
+    return { readings: [...ruled, ...verbs([], ruled)], unfit: check !== null };
   }
   const view = improvedView(lex, sw);
   if (sw.derived) {
     const verb = fromVerb(lex, word.key, sw, costs);
     if (verb.length === 0) {
       const d = fromDerivation(view, word.key, costs);
-      if (d.length > 0) return d;
+      if (d.length > 0) return fits(d);
     }
     // A form can be of a verb and of a word in ـا: ملیے of ملنا and of ملیا.
     const inflected = fromInflection(lex, word.key, sw, costs).filter(
       (r) => !verb.some((v) => v.weight === r.weight),
     );
-    if (verb.length + inflected.length > 0) return [...verb, ...inflected];
+    if (verb.length + inflected.length > 0) return fits([...verb, ...inflected]);
   }
-  return sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : [];
+  return fits(sw.compound ? fromSplit(lex, view, word.key, word.joins, sw, costs) : []);
 }
 
 /** Most typed ه tried as ھ in one word; a word with more is read with ہ alone. */
@@ -598,27 +660,45 @@ const MAX_HEHS = 4;
  * can tell: each ه is tried as ھ too, and a spelling counts if the lexicon
  * has it or it derives. Where the ہ spelling is a word as well both are
  * kept, ھ at `lex.heh_aspirate`; where ہ only derives, ھ costs no more than
- * its own source; a split of the ہ spelling gives way to it.
+ * its own source; a split of the ہ spelling gives way to it. A spelling the
+ * typed marks contradict gives way to one they do not (R-LEX-010).
  */
 function withAspirates(
   lex: Lexicon,
-  word: { readonly key: string; readonly hehs: readonly number[] },
-  own: readonly LookupReading[],
+  word: {
+    readonly key: string;
+    readonly hehs: readonly number[];
+    readonly marks: readonly Mark[];
+  },
+  asTyped: Found,
   sw: LookupSwitches,
   costs: LookupCosts,
-): readonly LookupReading[] {
-  const { key, hehs } = word;
-  if (!sw.hehAspirate || hehs.length === 0 || hehs.length > MAX_HEHS) return own;
+): Found {
+  const { key, hehs, marks } = word;
+  if (!sw.hehAspirate || hehs.length === 0 || hehs.length > MAX_HEHS) return asTyped;
+  let { readings: own, unfit } = asTyped;
   const known = own.length > 0 && own[0]?.source !== "derived" && own[0]?.source !== "compound";
-  const found: LookupReading[] = [];
+  let found: LookupReading[] = [];
   for (let chosen = 1; chosen < 1 << hehs.length; chosen++) {
     const letters = key.split("");
     hehs.forEach((at, i) => {
       if (chosen & (1 << i)) letters[at] = DO_CHASHMI_HE;
     });
     const spelling = letters.join("");
-    const rs = readingsOf(lex, { key: spelling, joins: [] }, { ...sw, compound: false }, costs);
-    for (const r of rs)
+    const rs = readingsOf(
+      lex,
+      { key: spelling, joins: [], marks },
+      { ...sw, compound: false },
+      costs,
+    );
+    if (rs.readings.length === 0) continue;
+    if (rs.unfit && !unfit && own.length + found.length > 0) continue;
+    if (!rs.unfit && unfit) {
+      own = [];
+      found = [];
+    }
+    unfit = rs.unfit;
+    for (const r of rs.readings)
       found.push({
         ...r,
         spelling,
@@ -626,14 +706,14 @@ function withAspirates(
         cost: r.cost + (known ? costs.hehAspirate : 0),
       });
   }
-  if (found.length === 0) return own;
+  if (found.length === 0) return { readings: own, unfit };
   const out: LookupReading[] = [];
   for (const r of own[0]?.source === "compound" ? found : [...own, ...found]) {
     const k = out.findIndex((x) => x.weight === r.weight);
     if (k < 0) out.push(r);
     else if (r.cost < (out[k] as LookupReading).cost) out[k] = r;
   }
-  return out;
+  return { readings: out, unfit };
 }
 
 /**
@@ -679,6 +759,8 @@ export interface ImprovedLookup {
    * the hamza joins it to a next word: the izafat rules (R-CRW-011) apply.
    */
   readonly izafatOn: string | null;
+  /** No reading agrees with the marks typed, so they are ignored (R-NRM-041). */
+  readonly unfit: boolean;
 }
 
 /**
@@ -698,8 +780,8 @@ export function lookupImproved(
     readonly joins: readonly number[];
     /** Whether another word follows on the line. */
     readonly followed?: boolean;
-    /** Letters of the key with a typed shadda, by index (R-WGT-070). */
-    readonly shadda?: readonly number[];
+    /** The marks typed on the key's letters (R-NRM-040). */
+    readonly marks?: readonly Mark[];
     /** Letters of the key typed ه that may be ھ, by index (R-NRM-013). */
     readonly hehs?: readonly number[];
   },
@@ -709,27 +791,42 @@ export function lookupImproved(
 ): ImprovedLookup {
   // Rows a published source contradicts are the parity profile's only (ADR-049).
   const lex = improvedLexicon(lexicon);
-  const { key, joins, followed = false, shadda = [], hehs = [] } = word;
+  const { key, joins, followed = false, marks = [], hehs = [] } = word;
+  // A guess doubles a letter with a typed shadda (R-WGT-070).
+  const shadda = marks.filter((m) => m.mark === SHADDA).map((m) => m.at);
   const guesses = (k: string): LookupReading[] =>
     sw.model && model !== null ? fromModel(model, k, shadda, costs) : [];
-  const read = (k: string): readonly LookupReading[] =>
-    withAspirates(lex, { key: k, hehs }, readingsOf(lex, { key: k, joins }, sw, costs), sw, costs);
+  const read = (k: string): Found =>
+    withAspirates(
+      lex,
+      { key: k, hehs, marks },
+      readingsOf(lex, { key: k, joins, marks }, sw, costs),
+      sw,
+      costs,
+    );
   // A typed ZWNJ says where the two words part (R-TOK-010), so it is no guess.
   const weighed = (k: string, rs: readonly LookupReading[]): readonly LookupReading[] =>
     rs[0]?.source === "compound" && joins.length === 0 ? withGuesses(rs, guesses(k)) : rs;
   const plain = read(key);
   const last = key[key.length - 1];
   const heh = last === HEH_GOAL_HAMZA;
-  if (plain.length > 0) return { readings: weighed(key, plain), izafatOn: null };
+  if (plain.readings.length > 0)
+    return { readings: weighed(key, plain.readings), izafatOn: null, unfit: plain.unfit };
   if (key.length < 2 || !(heh || (last === YEH_HAMZA && followed)))
-    return { readings: guesses(key), izafatOn: null };
+    return { readings: guesses(key), izafatOn: null, unfit: false };
   if (!heh && fromLexicon(lex, `${key}${YEH}`, sw, costs).length > 0)
-    return { readings: [], izafatOn: null };
+    return { readings: [], izafatOn: null, unfit: false };
   const base = key.slice(0, -1) + (heh ? HEH_GOAL : YEH);
   const own = read(base);
-  const readings = (own.length > 0 ? weighed(base, own) : guesses(base)).map((r) => ({
-    ...r,
-    rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
-  }));
-  return { readings, izafatOn: readings.length > 0 && followed ? base : null };
+  const readings = (own.readings.length > 0 ? weighed(base, own.readings) : guesses(base)).map(
+    (r) => ({
+      ...r,
+      rules: [...r.rules, heh ? "R-NRM-014" : "R-NRM-016"],
+    }),
+  );
+  return {
+    readings,
+    izafatOn: readings.length > 0 && followed ? base : null,
+    unfit: own.unfit,
+  };
 }

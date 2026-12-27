@@ -30,6 +30,7 @@ const ON: LookupSwitches = {
   finalCluster: true,
   spelling: true,
   hehAspirate: true,
+  typedMarks: true,
 };
 const look = (key: string, sw: Partial<LookupSwitches> = {}, lex: Lexicon = built) =>
   lookupImproved(lex, { key, joins: [] }, { ...ON, ...sw }, PROVISIONAL_LOOKUP_COSTS, model)
