@@ -104,7 +104,11 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     r: LexRow,
     via: "own" | "parent",
   ): { weight: string; syllables: string[] | null } => {
-    const weight = weightOf(r.id, via);
+    const legacy = weightOf(r.id, via);
+    // R-WGT-020, for a sourced row: a final ہ sounded with the consonant
+    // before it (مینہ, مِنھ) is no vowel, so its long is not flexible.
+    const aspirate = r.id.startsWith("n:") && key.endsWith("ہ") && /ھ\p{M}*$/u.test(r.syllables);
+    const weight = aspirate ? legacy.replace(/x$/, "=") : legacy;
     return { weight, syllables: weightSyllables(key, r.syllables, weight) };
   };
   const exceptions = group(rows, (r) => (r.kind === "exception" ? r.key : undefined));

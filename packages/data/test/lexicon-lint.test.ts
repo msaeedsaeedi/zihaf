@@ -173,12 +173,15 @@ describe("WP-DAT-02: L-04 syllables spell the key", () => {
       ["انبار", "اَم+بار"], // ن → م before ب
       ["ذکر", "زِکْر"], // ذ by its sound
       ["قاضی", "قا+زی"], // ض by its sound
+      ["انہوں", "اُ+نھوں"], // نہ and مہ for نھ and مھ
+      ["کمہار", "کُمھار"],
     ];
     for (const [k, s] of ok) expect(spells(k, s)).toBe(true);
   });
   test("a wrong consonant, a missing or extra consonant, a language in the column", () => {
     const bad: [string, string][] = [
       ["کما", "گَما"],
+      ["ذہن", "ذھِن"], // no aspirate: only نہ and مہ
       ["پشپ", "پُشْت"],
       ["عدم ثبوت", "عَدَم+ثُبُوب"],
       ["آتشی گولے", "آ+تَشی+گو"],

@@ -74,6 +74,9 @@ const REKHTA = [
   ["دھندلا", "=="],
   ["استادہ", "==="],
   ["بحر", "=-"],
+  ["انہوں", "-="], // unho.n and inho.n
+  ["مینہ", "=-"],
+  ["روپے", "=="],
 ] as const;
 
 /** Every way to read a printed weight, `=x` being `==` and `=-`. */
@@ -129,6 +132,9 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["بود", "=-"], // būd
       ["بود", "-="], // Steingass p. 206, buwad
       ["دھندلے", "=="], // of dhundlā
+      ["مینہ", "="], // miṅh, meṅh
+      ["مہندی", "=="], // meṅhdī
+      ["روپے", "-="], // Platts p. 586, rupai, the plural of rupayā
       ["نیستان", "-==-"], // handbook nayastaaN -==, and the short of a final ن for ں (R-WGT-050)
     ] as const)
       expect([key, look(key).some((r) => agree(r.weight, weight))]).toEqual([key, true]);
@@ -149,6 +155,9 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["دھندلا", "=-="], // vazn 22, the ن not a letter of its own
       ["دھندلے", "=-="],
       ["استادہ", "=-=="], // istāda, not īstāda
+      ["انہوں", "=="], // not in-hoñ
+      ["مہندی", "=-="], // meṅhdī, the ن not a letter of its own
+      ["مہندیوں", "=--="],
     ] as const)
       expect([key, look(key).filter((r) => agree(r.weight, wrong))]).toEqual([key, []]);
   });
@@ -158,6 +167,25 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["=", 0],
       ["-", PROVISIONAL_LOOKUP_COSTS.flexUnlisted],
     ]);
+  });
+
+  test("R-WGT-020: a final ہ that is part of an aspirate is no vowel, so مینہ is not short (#239)", () => {
+    const own = look("مینہ").map((r) => [r.weight, r.cost]);
+    expect(own).toEqual([
+      ["=-", 0], // Rekhta, vazn 21
+      ["=", 0], // Platts, miṅh
+    ]);
+    // A silent ہ stays flexible, in a sourced row too.
+    expect(look("استادہ").map((r) => r.weight)).toContain("==x");
+  });
+
+  test("R-WGT-090: the added rows give the letters of each weight, as sounded (#239)", () => {
+    for (const [key, weight, letters] of [
+      ["انہوں", "-x", ["ا", "نھوں"]], // اُنھوں and اِنھوں: without the marks they differ in
+      ["مہندی", "=x", ["مِہں", "دی"]],
+      ["روپے", "-x", ["رُ", "پے"]], // the و only shows the vowel, Platts p. 586
+    ] as const)
+      expect([key, look(key).find((r) => r.weight === weight)?.syllables]).toEqual([key, letters]);
   });
 
   test("another word with the same letters keeps its own reading", () => {
@@ -188,6 +216,9 @@ describe("R-LEX-001: words weighed from published sources", () => {
       ["دانت", "=="],
       ["بلائیں", "==x"],
       ["سنور", "=="],
+      ["انہوں", "=x"],
+      ["مہندی", "=-x"],
+      ["روپے", "=x"],
     ] as const)
       expect([key, lookupParity(built, key).readings.map((r) => r.code)]).toEqual([key, [legacy]]);
   });
@@ -195,8 +226,8 @@ describe("R-LEX-001: words weighed from published sources", () => {
   test("every row added cites a source with a place in it", () => {
     const added = rows.filter((r) => r.id.startsWith("n:") && Number(r.id.slice(2)) >= 97);
     // 43 rows from #240, five plurals from #242, nine rows from #246, six from #245, two from #285,
-    // eight from #268, one from #290, 39 from #280, nine from #305.
-    expect(added.length).toBe(122);
+    // eight from #268, one from #290, 39 from #280, nine from #305, seven from #239.
+    expect(added.length).toBe(129);
     for (const r of added)
       expect([
         r.key,

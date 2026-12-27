@@ -10,6 +10,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `prosody-answers.md` | The answers to those questions from published work (WP-QA-07, #183), each with its outcome, the page cited and what it means for the rules. Parts A to C are complete. |
 | `plural-rows.md` | The 124 plurals in وں of #280, whose 2015 weight differs from the singular's: which are corrected, right or not settled, each with its source. |
 | `singular-rows.md` | The singulars of #305 whose 2015 row is wrong, or was doubted: corrected by rule, by a row, or right, each with its source. |
+| `open-words.md` | The words of #239 that the 2015 rows and the sources weigh otherwise: corrected by a row, given a second weight, or not settled, each with its sources. |
 | `tools/ub_load.mjs`, `tools/ub_run.mjs` | Run urdubahr.com's engine locally over a corpus (the engine file itself is not included; see the comment in `ub_load.mjs`). |
 | `eval-protocol.md` | The pre-registered evaluation protocol (WP-RES-01, ADR-027): hypotheses, test sets, systems, metrics, cutoffs, statistics, procedure and what is reported if a claim fails. Frozen by the tag `eval-protocol-v1`; later changes go in its change log. |
 | `second-look-audit.md` | Second-look audit of 11 Dec 2026: rule examples rerun on the oracle, closed issues checked against their acceptance criteria, rule status against code and tests, requirements against work packages; each finding with its fix or issue. Hand-written. |
