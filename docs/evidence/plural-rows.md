@@ -6,9 +6,9 @@ This list is kept by hand. The rows themselves are in `data/lexicon/` (`n:171` t
 
 ## How a weight is found
 
-1. **The singular** comes from a source someone opened: Platts' *Dictionary* (by page), Rekhta Dictionary (its word page, with its weight, "vazn", where it gives one: 1 is short, 2 long), or the Urdu Lughat of the Urdu Dictionary Board (udb.gov.pk), which prints the vowel signs. Mahendra Caturvedi's *A Practical Hindi-English Dictionary* (1970) supports one English loan. The Urdu Lughat's site stopped answering during the work, so some loans below may still be found there.
+1. **The singular** comes from a source someone opened: Platts' *Dictionary* (by page), Rekhta Dictionary (its word page, with its weight, "vazn", where it gives one: 1 is short, 2 long), or the Urdu Lughat of the Urdu Dictionary Board (udb.gov.pk), which prints the vowel signs. Mahendra Caturvedi's *A Practical Hindi-English Dictionary* (1970) supports one English loan. The Urdu Lughat's site stopped answering during the work: the words cited from it were read before that, and some loans that are not settled may still be found there.
 2. **The plural** adds -on to the last consonant (Platts, *Grammar*, §41, p. 40), so that consonant opens the last syllable.
-3. **The short *a* drops** when a word has a short vowel in an open first syllable and *a* in the second: *jagah*, *jagheṅ* (Platts, *Grammar*, §34 Rem. c, p. 36: "generally"). So خبر `-=` gives خبروں `=x`. The handbook has *naz̤roṅ* `=x` (ch. 3). The rule names only *a*, so روش (*ravish*) and بہت (*bahut*) keep their second vowel.
+3. **The short *a* drops** when a word of two syllables has a short vowel in an open first syllable and *a* in the second: *jagah*, *jagheṅ* (Platts, *Grammar*, §34 Rem. c, p. 36: "generally"). So خبر `-=` gives خبروں `=x`. The consonant before the lost *a* closes the first syllable, which is then long: *iwaẓ*, *iw-ẓoṅ*. Longer words, such as بڑھئی, مسمط and سپروائزر, keep their *a*. The handbook has *naz̤roṅ* `=x` (ch. 3). The rule names only *a*, so روش (*ravish*) and بہت (*bahut*) keep their second vowel.
 4. **A nasal long vowel is long**, not overlong (Thiesen, §296, p. 195): دانت, دانتوں `=x`.
 
 A last وں may be long or short, `x`. Everything here was copied from the pages, not recalled (C-08).
