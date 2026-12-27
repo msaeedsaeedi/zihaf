@@ -13,8 +13,8 @@ Test words (4,404; looked at once the model was settled):
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 39.2% | 39.2% | 39.2% |
-| Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.2% | 45.3% |
-| **Model (R-G2P-001)** | 70.9% | 90.7% | 94.8% |
+| Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.3% | 45.3% |
+| **Model (R-G2P-001)** | 71.0% | 90.7% | 94.8% |
 
 Of these, the 3,159 that the rest of the lookup does not read (derivation, compound split), so only the model would:
 
@@ -29,7 +29,7 @@ Validation words (4,357; the order and alignment were chosen on them):
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 40.4% | 40.4% | 40.4% |
-| Legacy chain (derivation, letter counts, split, `---`) | 46.5% | 46.7% | 46.8% |
+| Legacy chain (derivation, letter counts, split, `---`) | 46.5% | 46.8% | 46.8% |
 | **Model (R-G2P-001)** | 71.1% | 91.6% | 95.7% |
 
 Lexicon words are not the words poems bring: many are rare Arabic and Persian dictionary entries, and names are few. The line counts below are the check on real text.
@@ -38,7 +38,7 @@ Lexicon words are not the words poems bring: many are rare Arabic and Persian di
 
 | | Bytes | brotli | Budget |
 |---|--:|--:|--:|
-| Shipped model, 153 graphones, 34,386 trigrams | 283,772 | 64,877 | 300,000 |
+| Shipped model, 153 graphones, 34,391 trigrams | 283,888 | 61,758 | 300,000 |
 
 ## Lines with a guessed word
 
