@@ -118,15 +118,61 @@ describe("ADR-051 ADR-050: close", () => {
   });
 });
 
+describe("ADR-051: delete, for a reporter who asks", () => {
+  test("open or closed, the whole report goes; one entry says when, and nothing else changes", () => {
+    for (const id of [A, C]) {
+      const { sqlite, run, rows } = seeded();
+      const before = rows() as { id: string }[];
+      expect(run(commandFor(["delete", id], NOW))).toContain("deleted");
+      expect(rows()).toEqual(before.filter((r) => r.id !== id));
+      expect(
+        sqlite.query("SELECT time, actor, action, target, detail FROM audit_log").all(),
+      ).toEqual([
+        {
+          time: NOW.toISOString(),
+          actor: "maintainer",
+          action: "report.deleted",
+          target: id,
+          detail: null,
+        },
+      ]);
+    }
+  });
+
+  test("an unknown report changes nothing and is an error", () => {
+    const { sqlite, run, rows } = seeded();
+    const before = rows();
+    expect(() => run(commandFor(["delete", `${A.slice(0, -1)}9`], NOW))).toThrow("no report");
+    expect(rows()).toEqual(before);
+    expect(sqlite.query("SELECT * FROM audit_log").all()).toEqual([]);
+  });
+
+  test("run again after only the audit entry was written, it deletes with one entry", () => {
+    const { sqlite, run } = seeded();
+    sqlite.run(commandFor(["delete", A], NOW).sql[0] ?? "");
+    run(commandFor(["delete", A], NOW));
+    expect(sqlite.query("SELECT id FROM reports WHERE id = ?").all(A)).toEqual([]);
+    expect(sqlite.query("SELECT target FROM audit_log").all()).toEqual([{ target: A }]);
+  });
+});
+
 describe("ADR-051: what is refused before any SQL is built", () => {
   test("anything but a report ID, a known status or a known command", () => {
     for (const bad of ["", "1", `${A}'`, `${A} OR 1=1`, A.toLowerCase(), `${A}\n`, `x${A}`]) {
       expect(() => commandFor(["read", bad], NOW)).toThrow("not a report ID");
       expect(() => commandFor(["close", bad, "fixed"], NOW)).toThrow("not a report ID");
+      expect(() => commandFor(["delete", bad], NOW)).toThrow("not a report ID");
     }
     for (const bad of [[A], [A, "new"], [A, "fixed'"], [A, "toString"], [A, "fixed", "x"]])
       expect(() => commandFor(["close", ...bad], NOW)).toThrow("Usage");
-    for (const bad of [["read"], ["read", A, "x"], ["list", "x"], ["delete", A], [A]])
+    for (const bad of [
+      ["read"],
+      ["read", A, "x"],
+      ["list", "x"],
+      ["delete"],
+      ["delete", A, "x"],
+      [A],
+    ])
       expect(() => commandFor(bad, NOW)).toThrow("Usage");
   });
 

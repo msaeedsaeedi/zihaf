@@ -12,8 +12,7 @@ import { fontLicences, licencesOf, licencesText } from "../integrations/static-p
 import { messages } from "../src/i18n/messages.ts";
 import { Credits, groupPackages } from "../src/pages/Credits.tsx";
 import { Footer } from "../src/pages/frame.tsx";
-import { PRIVACY, PRIVACY_ROWS } from "../src/pages/Privacy.tsx";
-import { MAX_RECENT } from "../src/taqti/useEditor.ts";
+import { Privacy, PRIVACY, PRIVACY_ROWS, UPDATED } from "../src/pages/Privacy.tsx";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -58,44 +57,40 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
     const names = new Set(rows.map((r) => r.data));
     for (const [row, id] of Object.entries(PRIVACY_ROWS)) {
       expect({ row, inTable: names.has(row) }).toEqual({ row, inTable: true });
-      expect({ row, id, exists: ids.has(id) }).toEqual({ row, id, exists: true });
+      if (id !== null) expect({ row, id, exists: ids.has(id) }).toEqual({ row, id, exists: true });
     }
+    // Only a row that holds nothing about a visitor is left out of the policy, and §10 says so.
+    const out = Object.entries(PRIVACY_ROWS).filter(([, id]) => id === null);
+    expect(out.map(([row]) => row)).toEqual(["Worker error and hourly job lines"]);
+    expect(rows.find((r) => r.data === out[0]?.[0])?.rule).toContain("Nothing a caller sends");
   });
 
   test("its numbers are the code's, in both languages", () => {
-    const wrangler = read("apps/worker/wrangler.jsonc");
-    const limit = /"REPORT_LIMIT"[^}]*"limit":\s*(\d+),\s*"period":\s*60\b/.exec(wrangler)?.[1];
-    expect(limit).toBeDefined();
-    expect(en).toContain(`${limit} reports a minute`);
-    expect(ur).toContain(`${["", "ایک", "دو", "تین", "چار", "پانچ"][Number(limit)]} سے زیادہ`);
-    expect(en).toContain(`up to ${MAX_RECENT} verses`);
-    expect(ur).toContain(`${urDigits(MAX_RECENT)} کلام`);
     // Read from the source: the dependency rules keep the site's tests out of the Worker (§5).
     const months = /export const RETENTION_MONTHS = (\d+);/.exec(
       read("apps/worker/src/retention.ts"),
     );
     expect(months).not.toBeNull();
     const RETENTION_MONTHS = Number(months?.[1]);
-    expect(en).toContain(`${RETENTION_MONTHS} months`);
-    expect(ur).toContain(`${urDigits(RETENTION_MONTHS)} مہینے`);
+    expect(en).toContain(`The rest of the report: ${RETENTION_MONTHS} months after it is closed.`);
+    expect(en).toContain(`by its number only: ${RETENTION_MONTHS} months.`);
+    expect(ur.split(`${urDigits(RETENTION_MONTHS)} مہینے`).length - 1).toBe(2);
   });
 
   test("ADR-050: it and the report form give the days after which the text goes, as the code has them", () => {
     const days = /export const TEXT_DAYS = (\d+);/.exec(read("apps/worker/src/retention.ts"))?.[1];
     expect(days).toBeDefined();
-    for (const text of [en, messages.en["report.consentHint"]])
-      expect(text).toContain(`${days} days after`);
-    for (const text of [ur, messages.ur["report.consentHint"]])
-      expect(text).toContain(`${urDigits(Number(days))} دن بعد`);
+    expect(en).toContain(`until the report is closed, or ${days} days at most`);
+    expect(ur).toContain(`زیادہ سے زیادہ ${urDigits(Number(days))} دن`);
+    expect(messages.en["report.consentHint"]).toContain(`${days} days after`);
+    expect(messages.ur["report.consentHint"]).toContain(`${urDigits(Number(days))} دن بعد`);
     const row = tableRows().find((r) => r.data === "Text in a report");
     expect(row?.rule).toContain(`${days} days after`);
   });
 
   test("ADR-050: it says, as the report form does, that the text is always deleted and never published", () => {
-    expect(en).toContain("stay in our database only and are never published");
-    expect(en).toContain("They are always deleted when the report is closed,");
-    expect(ur).toContain("صرف ہمارے ڈیٹا بیس میں رہتے ہیں اور کبھی شائع نہیں ہوتے");
-    expect(ur).toContain("یہ ہمیشہ مٹا دیے جاتے ہیں");
+    expect(en).toContain("we never publish your misra or note");
+    expect(ur).toContain("کبھی شائع نہیں کرتے");
     expect(messages.en["report.consentHint"]).toContain(
       "The misra, the word and the note are always deleted when the report is closed,",
     );
@@ -106,6 +101,38 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
     }
     for (const text of [ur, messages.ur["report.consentHint"]])
       expect(text).not.toContain("شائع ہو");
+  });
+
+  test("it names who runs the site, how to write to them and when it was last changed", () => {
+    const html = renderToString(<Privacy />);
+    expect(en).toContain("Mohammad Saeed Saeedi");
+    expect(html).toContain('href="mailto:zihaf@msaeedsaeedi.com"');
+    const [y, m, d] = UPDATED.split("-").map(Number) as [number, number, number];
+    const month = new Date(Date.UTC(y, m - 1, d)).toLocaleString("en-GB", {
+      month: "long",
+      timeZone: "UTC",
+    });
+    expect(en).toContain(`Last updated: ${d} ${month} ${y}`);
+    expect(ur).toContain(`آخری تبدیلی: ${urDigits(d)} `);
+    expect(ur).toContain(` ${urDigits(y)}`);
+  });
+
+  test("emails are kept as long as §10 says", () => {
+    const row = tableRows().find((r) => r.data === "Email to us");
+    expect(row?.rule).toContain("12 months after the last reply");
+    expect(en).toContain("Emails: 12 months after the last reply");
+    expect(ur).toContain("آخری جواب کے بعد ۱۲ مہینے");
+  });
+
+  test("it reads as a policy: no word of how the site is built", () => {
+    for (const word of ["D1", "GitHub", "Turnstile", "metre ID", "script", "log line", "Worker"])
+      expect({ word, said: `${en} ${ur}`.includes(word) }).toEqual({ word, said: false });
+  });
+
+  test("a report can be found by its number: the form gives it, the policy asks for it", () => {
+    expect(en).toContain("include its number");
+    expect(messages.en["report.numberHint"]).toContain("delete");
+    expect(messages.ur["report.numberHint"]).toContain("مٹوا");
   });
 
   test("no middle dot, and both languages in every run", () => {

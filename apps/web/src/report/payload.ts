@@ -134,3 +134,12 @@ export function outcome(status: number): SendOutcome {
   if (status === 503) return "closed";
   return "malformed";
 }
+
+/**
+ * The stored report's number (a ULID), from the Worker's answer: the only way
+ * to ask for that report to be deleted (ADR-051). Null if it is not one.
+ */
+export function reportNumber(answer: unknown): string | null {
+  const id = (answer as { id?: unknown } | null | undefined)?.id;
+  return typeof id === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(id) ? id : null;
+}

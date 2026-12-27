@@ -165,6 +165,7 @@
 | 1.0.149 | 27 Dec 2026 | Reports stay in D1 and no report data goes to GitHub: the triage repository, its token and the job that opened issues are dropped, and the maintainer lists, reads and closes reports with a script (ADR-051, superseding ADR-012 and ADR-022, #62). §4, §5, §7, §9, §10, App. B. |
 | 1.0.150 | 27 Dec 2026 | Legacy defect register and open questions tidied. §3, §16, App. E. |
 | 1.0.151 | 27 Dec 2026 | The legacy defect register is removed: Zihaf is an independent rebuild, and each rule states the legacy behaviour it needs. §3 says that it describes the 2015 repository, not aruuz.com today. |
+| 1.0.152 | 27 Dec 2026 | The privacy policy is rewritten in plain words, with who runs the site, a contact address and the date it last changed. The report form shows the report's ID, and the maintainer can delete one report whole for a reporter who asks (ADR-051 amended, WP-OPS-03, #62). §9, §10, App. B. |
 
 ## Status {.unnumbered}
 

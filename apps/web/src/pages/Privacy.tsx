@@ -1,112 +1,145 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// The privacy policy (WP-OPS-03). It states the table in §10 "Privacy" and
-// nothing more; a new data flow changes both in the same pull request, and
-// test/privacy.test.ts fails if a row of the table has no section here. What
-// each sentence rests on: apps/worker/src/app.ts (rate limit by address,
-// never stored), report.ts and migrations/ (what a report holds),
-// retention.ts (90 days, 24 months) and scripts/reports.ts (deleting at closing),
-// log.ts and wrangler.jsonc (log lines, request logs off), src/report/ (consent, Turnstile),
-// src/taqti/useEditor.ts and prefs.ts (browser storage), src/offline/.
+// The privacy policy (WP-OPS-03), in plain words: what is received, why, who
+// handles it, how long it is kept. The detail is the table in §10 "Privacy";
+// a new data flow changes both in the same pull request, and
+// test/privacy.test.tsx fails if a row of the table has no section here. What
+// each sentence rests on: apps/worker/src/report.ts and migrations/ (what a
+// report holds), retention.ts (90 days, 24 months), scripts/reports.ts
+// (closing and deleting), src/report/ (consent, the report's number),
+// src/taqti/useEditor.ts and prefs.ts (browser storage). The 12 months for
+// emails are the maintainer's to keep: no code deletes them.
 // The Urdu is provisional until the maintainer reads it (#190).
 import { Prose, type Section, type Words } from "./prose.tsx";
 
-export const PRIVACY_TITLE: Words = { ur: "رازداری", en: "Privacy" };
+export const PRIVACY_TITLE: Words = { ur: "رازداری کی پالیسی", en: "Privacy policy" };
 
-const REPO = "https://github.com/msaeedsaeedi/zihaf";
+/** The day the policy last changed: set it with any change to the text below. */
+export const UPDATED = "2026-12-27";
+
+const day = (locale: string): string =>
+  new Date(UPDATED).toLocaleDateString(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+const EMAIL = "zihaf@msaeedsaeedi.com";
+const email: Words = { ur: EMAIL, en: EMAIL, href: `mailto:${EMAIL}` };
 
 export const PRIVACY: readonly Section[] = [
   {
-    id: "local",
+    id: "short",
     paras: [
       [
         {
-          ur: "زحاف میں نہ کھاتے ہیں نہ کوکیز۔ تقطیع آپ کے براؤزر میں ہوتی ہے: جو کلام آپ لکھتے ہیں وہ کہیں نہیں بھیجا جاتا، اور جو الفاظ انجن نہیں جانتا وہ بھی جمع نہیں کیے جاتے۔",
-          en: "Zihaf has no accounts and sets no cookies. Scansion runs in your browser: the verse you type is not sent anywhere, and the words the engine does not know are not collected either.",
+          ur: `آخری تبدیلی: ${day("ur-PK-u-nu-arabext")}`,
+          en: `Last updated: ${day("en-GB")}`,
+        },
+      ],
+      [
+        {
+          ur: "آپ کا کلام آپ کے آلے پر رہتا ہے۔ ہمیں یہ صرف تب ملتا ہے جب آپ خود اسے کسی اطلاع میں شامل کریں۔ زحاف میں نہ کھاتے ہیں، نہ اشتہار، نہ تعاقب، نہ کوکیز۔",
+          en: "Your poetry stays on your device. We receive it only if you choose to include it in a report. Zihaf has no accounts, no advertising and no tracking, and sets no cookies.",
         },
       ],
     ],
   },
   {
-    id: "device",
-    heading: { ur: "اس آلے پر", en: "On this device" },
+    id: "who",
+    heading: { ur: "ہم کون ہیں", en: "Who we are" },
     paras: [
       [
         {
-          ur: "آپ کا کلام، الگ رکھے ہوئے زیادہ سے زیادہ ۲۰ کلام، اور آپ کی ترتیبات (زبان، رنگ، علامتیں، کی بورڈ) اسی براؤزر میں رہتے ہیں۔ یہ آلے سے باہر نہیں جاتے۔ انھیں مٹانے کے لیے براؤزر میں اس سائٹ کا ڈیٹا صاف کریں۔",
-          en: "Your verse, up to 20 verses you put away, and your settings (language, theme, notation, keyboard) are kept in this browser. They do not leave the device. To remove them, clear this site's data in your browser.",
+          ur: "زحاف کے منتظم محمد سعید سعیدی ہیں۔ رازداری کے بارے میں کوئی بھی سوال ہو تو ",
+          en: "Zihaf is run by Mohammad Saeed Saeedi. For any question about privacy, write to ",
         },
+        email,
+        { ur: " پر لکھیں۔", en: "." },
       ],
+    ],
+  },
+  {
+    id: "device",
+    heading: { ur: "آپ کے آلے پر", en: "On your device" },
+    paras: [
       [
         {
-          ur: "سائٹ کے صفحے، اسکرپٹ، فونٹ اور ڈیٹا کی فائلیں بھی براؤزر میں رکھی جاتی ہیں، تاکہ سائٹ انٹرنیٹ کے بغیر بھی چلے۔",
-          en: "The site's pages, scripts, fonts and data files are also kept in the browser, so that the site works offline.",
+          ur: "آپ کا کلام اور ترتیبات آپ کے اپنے براؤزر میں محفوظ ہوتی ہیں، اور ہمیں نہیں بھیجی جاتیں۔ انھیں مٹانے کے لیے براؤزر میں اس سائٹ کا ڈیٹا صاف کریں۔",
+          en: "Your verses and settings are saved in your own browser, and are not sent to us. To remove them, clear this site's data in your browser.",
         },
       ],
     ],
   },
   {
     id: "reports",
-    heading: { ur: "اطلاعات", en: "Reports" },
-    list: true,
+    heading: { ur: "جب آپ اطلاع بھیجتے ہیں", en: "When you send a report" },
     paras: [
       [
         {
-          ur: "اطلاع صرف تب جاتی ہے جب آپ اطلاع کے فارم میں ”بھیجیں“ دبائیں۔",
-          en: "A report is sent only when you press Send in the report form.",
+          ur: "ہمیں یہ ملتا ہے: آپ نے کیا غلط بتایا، آپ کی تجویز کی ہوئی درستی، جو نتیجہ آپ کو دکھایا گیا، وقت، اور اطلاع کا ایک بے ترتیب نمبر۔ آپ کا مصرع، چنے ہوئے لفظ اور نوٹ صرف تب شامل ہوتے ہیں جب آپ چاہیں۔ ہم اطلاعات صرف غلطیاں درست کرنے کے لیے استعمال کرتے ہیں، اور آپ کا مصرع یا نوٹ کبھی شائع نہیں کرتے۔",
+          en: "We receive what you marked as wrong, your suggested correction, the result you were shown, the time and a random report number. Your misra, the words you marked and your note are included only if you choose. We use reports only to correct mistakes, and we never publish your misra or note.",
         },
-      ],
-      [
-        {
-          ur: "ہر اطلاع میں: آپ نے کیا غلط بتایا، اگر چنی ہو تو درست بحر یا اوزان، مصرع کے متن کے بغیر انجن کا نتیجہ (اوزان اور بحروں کی شناخت)، اور انجن اور اس کے ڈیٹا کے نسخے۔",
-          en: "Every report holds what you marked as wrong, the right bahr or weights if you chose them, the engine's result without the text (weights and metre IDs), and the versions of the engine and its data.",
-        },
-      ],
-      [
-        {
-          ur: "صرف ”مصرع اور نوٹ بھی بھیجیں“ کھولنے پر: مصرع، چنے ہوئے لفظ اور آپ کا نوٹ۔",
-          en: "Only if you turn on “Send the misra and a note too”: the misra, the words you chose and your note.",
-        },
-      ],
-      [
-        {
-          ur: "مصرع، لفظ اور نوٹ صرف ہمارے ڈیٹا بیس میں رہتے ہیں اور کبھی شائع نہیں ہوتے۔ اطلاع بند ہونے پر، ورنہ بھیجنے کے ۹۰ دن بعد، یہ ہمیشہ مٹا دیے جاتے ہیں؛ ڈیٹا بیس کے بیک اپ میں مزید سات دن تک رہ سکتے ہیں۔",
-          en: "The misra, the word and the note stay in our database only and are never published. They are always deleted when the report is closed, or 90 days after you sent it if it is still open; the database's backups can hold them for 7 more days.",
-        },
-      ],
-      [
-        {
-          ur: "اطلاع کا باقی حصہ، جس میں نہ کلام ہے نہ نوٹ، اطلاع بند ہونے کے ۲۴ مہینے بعد مٹ جاتا ہے۔",
-          en: "The rest of the report, which holds no verse or note, is deleted 24 months after the report is closed.",
-        },
-      ],
-      [
-        {
-          ur: "اطلاع میں آپ کی پہچان کی کوئی چیز نہیں: نہ IP پتا، نہ براؤزر کی تفصیل، نہ کھاتا۔ اس لیے کسی اطلاع کو اس کے بھیجنے والے سے نہیں ڈھونڈا جا سکتا۔",
-          en: "A report holds nothing that identifies you: no IP address, no browser details, no account. So a report cannot be found by who sent it.",
-        },
-      ],
-      [
-        {
-          ur: "بھیجنے سے پہلے Cloudflare Turnstile جانچتا ہے کہ براؤزر بوٹ نہیں۔ اس کا اسکرپٹ Cloudflare سے صرف اطلاع کا فارم کھلنے پر لوڈ ہوتا ہے۔ Turnstile جو پڑھتا ہے اس پر ",
-          en: "Before a report is sent, Cloudflare Turnstile checks that the browser is not a bot. Its script loads from Cloudflare only when the report form opens. What Turnstile reads is covered by ",
-        },
-        {
-          ur: "Cloudflare کی Turnstile کی رازداری کی پالیسی",
-          en: "Cloudflare's Turnstile privacy policy",
-          href: "https://www.cloudflare.com/turnstile-privacy-policy/",
-        },
-        { ur: " لاگو ہوتی ہے۔", en: "." },
       ],
     ],
   },
   {
-    id: "host",
-    heading: { ur: "میزبان", en: "The host" },
+    id: "email",
+    heading: { ur: "جب آپ ہمیں ای میل کرتے ہیں", en: "When you email us" },
     paras: [
       [
         {
-          ur: "سائٹ Cloudflare پر چلتی ہے۔ صفحے پہنچانے کے لیے Cloudflare ہر آنے والے کا IP پتا اور براؤزر کی تفصیل دیکھتا ہے؛ اطلاعات میں IP پتا یہ حد بھی رکھتا ہے کہ کوئی ایک منٹ میں پانچ سے زیادہ اطلاعات نہ بھیجے۔ ہم انھیں محفوظ نہیں کرتے، اور Cloudflare کا ہر درخواست کا لاگ بند ہے۔ ",
-          en: "The site runs on Cloudflare. To deliver the pages, Cloudflare sees each visitor's IP address and browser details; for reports, the IP address also keeps each visitor to 5 reports a minute. We do not store them, and Cloudflare's log of each request is off. See ",
+          ur: "ہمیں آپ کا پتا اور پیغام ملتا ہے۔ ہم انھیں صرف جواب دینے اور بات آگے بڑھانے کے لیے استعمال کرتے ہیں۔",
+          en: "We receive your address and your message, and use them only to reply and follow up.",
+        },
+      ],
+    ],
+  },
+  {
+    id: "keep",
+    heading: { ur: "ہم کتنی دیر رکھتے ہیں", en: "How long we keep it" },
+    list: true,
+    paras: [
+      [
+        {
+          ur: "آپ کا مصرع، چنے ہوئے لفظ اور نوٹ: اطلاع بند ہونے تک، یا زیادہ سے زیادہ ۹۰ دن۔",
+          en: "Your misra, words and note: until the report is closed, or 90 days at most.",
+        },
+      ],
+      [
+        {
+          ur: "اطلاع کا باقی حصہ: اطلاع بند ہونے کے بعد ۲۴ مہینے۔",
+          en: "The rest of the report: 24 months after it is closed.",
+        },
+      ],
+      [
+        {
+          ur: "اطلاع کب ملی، کب بند ہوئی یا کب مٹائی گئی، اس کا اندراج، صرف اس کے نمبر کے ساتھ: ۲۴ مہینے۔",
+          en: "A log of when each report was received, closed or deleted, by its number only: 24 months.",
+        },
+      ],
+      [
+        {
+          ur: "ای میل: آخری جواب کے بعد ۱۲ مہینے۔",
+          en: "Emails: 12 months after the last reply.",
+        },
+      ],
+      [
+        {
+          ur: "اطلاعات کا مٹایا ہوا ڈیٹا بیک اپ میں مزید ۷ دن تک رہ سکتا ہے۔",
+          en: "Deleted report data can remain in backups for up to 7 more days.",
+        },
+      ],
+    ],
+  },
+  {
+    id: "others",
+    heading: { ur: "اور کون ڈیٹا سنبھالتا ہے", en: "Who else handles data" },
+    paras: [
+      [
+        {
+          ur: "Cloudflare سائٹ چلاتا ہے، اطلاعات محفوظ رکھتا ہے اور جانچتا ہے کہ اطلاع کوئی انسان بھیج رہا ہے۔ اس کے لیے وہ آپ کا IP پتا اور براؤزر کی تفصیل دیکھتا ہے؛ ہم انھیں محفوظ نہیں کرتے۔ ہماری ای میل ایک بیرونی ادارہ سنبھالتا ہے۔ ہم ڈیٹا نہ بیچتے ہیں، نہ کسی اور کو دیتے ہیں۔ ",
+          en: "Cloudflare hosts the site, stores the reports and checks that they come from people. To do this it processes your IP address and browser details; we do not store them. An outside provider handles our email. We do not sell data or share it with anyone else. See ",
         },
         {
           ur: "Cloudflare کی رازداری کی پالیسی",
@@ -115,55 +148,28 @@ export const PRIVACY: readonly Section[] = [
         },
         { ur: " دیکھیں۔", en: "." },
       ],
-      [
-        {
-          ur: "کچھ ناکام ہو تو سرور صرف غلطی کی قسم اور سائٹ کا وہ حصہ لکھتا ہے جہاں یہ ہوئی، کبھی وہ نہیں جو آپ نے بھیجا؛ اور پرانی اطلاعات مٹانے والا ہر گھنٹے کا کام صرف یہ لکھتا ہے کہ وہ ناکام ہوا یا نہیں۔ یہ سطریں زیادہ سے زیادہ سات دن رہتی ہیں۔",
-          en: "When something fails, the server logs the kind of error and the part of the site, never what you sent; the hourly job that deletes old reports logs only whether it failed. These lines are kept for up to 7 days.",
-        },
-      ],
     ],
   },
   {
-    id: "trackers",
-    heading: { ur: "نہ شماریات، نہ تعاقب", en: "No analytics, no trackers" },
+    id: "choices",
+    heading: { ur: "آپ کا اختیار", en: "Your choices" },
     paras: [
       [
         {
-          ur: "سائٹ پر نہ شماریات ہیں، نہ اشتہار، نہ کسی اور کے ٹریکر۔",
-          en: "The site has no analytics, no advertising and no third-party trackers.",
+          ur: "آپ ہمیں کچھ بھیجے بغیر زحاف استعمال کر سکتے ہیں۔ کوئی اطلاع یا ای میل مٹوانی ہو تو ہمیں لکھیں۔ اطلاع کے لیے اس کا نمبر ضرور لکھیں، کیونکہ ہم اسے آپ کے نام سے نہیں ڈھونڈ سکتے۔",
+          en: "You can use Zihaf without sending us anything. To have a report or an email deleted, write to us. For a report, include its number, because we cannot find it by your name.",
         },
       ],
     ],
   },
   {
     id: "changes",
-    heading: { ur: "تبدیلیاں اور سوالات", en: "Changes and questions" },
+    heading: { ur: "تبدیلیاں", en: "Changes" },
     paras: [
       [
         {
-          ur: "ڈیٹا کا کوئی نیا بہاؤ اسی تبدیلی میں یہ صفحہ بھی بدلتا ہے۔ ",
-          en: "Any new data flow changes this page in the same change. ",
-        },
-        {
-          ur: "اس صفحے کی تاریخ",
-          en: "The history of this page",
-          href: `${REPO}/commits/main/apps/web/src/pages/Privacy.tsx`,
-        },
-        { ur: " عوامی ذخیرے میں ہے۔", en: " is in the public repository." },
-      ],
-      [
-        {
-          ur: "رازداری کے بارے میں سوال نجی طور پر ",
-          en: "Ask about privacy privately through ",
-        },
-        {
-          ur: "GitHub کے نجی فارم",
-          en: "GitHub's private reporting form",
-          href: `${REPO}/security/advisories/new`,
-        },
-        {
-          ur: " سے پوچھیں (اس کے لیے GitHub کا کھاتا چاہیے)۔",
-          en: " (it needs a GitHub account).",
+          ur: "جب کچھ بدلتا ہے تو ہم یہ صفحہ اور اس کی تاریخ بدل دیتے ہیں۔",
+          en: "When something changes, we update this page and its date.",
         },
       ],
     ],
@@ -172,19 +178,21 @@ export const PRIVACY: readonly Section[] = [
 
 /**
  * The rows of the table in §10 "Privacy", by their first cell, and the
- * section that states each. A row whose rule says "Not built yet" may be
- * left out until it is built.
+ * section that states each; null for a row that holds nothing about a
+ * visitor. A row whose rule says "Not built yet" may be left out until it is
+ * built.
  */
-export const PRIVACY_ROWS: Readonly<Record<string, string>> = {
-  "Poem being scanned": "local",
+export const PRIVACY_ROWS: Readonly<Record<string, string | null>> = {
+  "Poem being scanned": "short",
   "Verse and settings on this device": "device",
   "Text in a report": "reports",
   "Rest of a report": "reports",
-  "Unknown words": "local",
-  "Worker error and hourly job lines": "host",
-  "IP address, user agent": "host",
-  "Bot check on reports": "reports",
-  Analytics: "trackers",
+  "Email to us": "email",
+  "Unknown words": "device",
+  "Worker error and hourly job lines": null,
+  "IP address, user agent": "others",
+  "Bot check on reports": "others",
+  Analytics: "short",
 };
 
 export const Privacy = () => <Prose title={PRIVACY_TITLE} sections={PRIVACY} />;

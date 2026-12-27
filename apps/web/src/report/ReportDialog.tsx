@@ -25,6 +25,7 @@ import {
   outcome,
   type ReportKind,
   reportBytes,
+  reportNumber,
   type SendOutcome,
 } from "./payload.ts";
 import { engineZers, one, phrase, pressed, type Span } from "./phrase.ts";
@@ -114,6 +115,8 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
   const [note, setNote] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
+  /** The sent report's number. */
+  const [number, setNumber] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<{ api: TurnstileApi; id: string } | null>(null);
 
@@ -174,6 +177,8 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
         body: JSON.stringify(body),
       });
       next = outcome(res.status);
+      // Sent all the same if the answer cannot be read; only the number is missing.
+      if (next === "sent") setNumber(reportNumber(await res.json().catch(() => null)));
     } catch {
       next = "offline";
     }
@@ -210,6 +215,15 @@ function Form(p: Omit<Props, "result" | "opener"> & { readonly result: LineResul
         <div className="thanks">
           <CheckCircle weight="fill" aria-hidden="true" />
           <p role="status">{t("report.sent")}</p>
+          {number !== null && (
+            <div className="number">
+              <p>{t("report.number")}</p>
+              <code dir="ltr" translate="no">
+                {number}
+              </code>
+              <p className="hint">{t("report.numberHint")}</p>
+            </div>
+          )}
           <Btn kind="solid" label={t("report.close")} onClick={p.onClose} autoFocus />
         </div>
       )}

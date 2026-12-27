@@ -168,6 +168,7 @@ No table stores IP addresses, user agents or identifiers of people.
 
 - `bun run --cwd apps/worker reports` lists the open reports, oldest first, and says which hold text and until when;
 - `bun run --cwd apps/worker reports read <ID>` shows one report whole;
-- `bun run --cwd apps/worker reports close <ID> <status>` closes it as `fixed`, `wont_fix` or `duplicate`.
+- `bun run --cwd apps/worker reports close <ID> <status>` closes it as `fixed`, `wont_fix` or `duplicate`;
+- `bun run --cwd apps/worker reports delete <ID>` deletes one report whole, open or closed, for a reporter who asks.
 
-Closing clears the text, word and note at once, sets `updated`, from which retention counts, and writes an audit entry `report.resolved`. A closed report cannot be closed again or reopened.
+Closing clears the text, word and note at once, sets `updated`, from which retention counts, and writes an audit entry `report.resolved`. A closed report cannot be closed again or reopened. Deleting writes an audit entry `report.deleted`, which holds the ID and the time only. The form shows the ID after a report is sent, so that a reporter can ask for this; a report cannot be found by who sent it.

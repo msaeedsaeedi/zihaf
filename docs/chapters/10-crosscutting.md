@@ -33,7 +33,8 @@ The pages are built ahead of time, so no server makes a nonce. The two inline th
 | Poem being scanned | no | Scanning is local (QR-10). |
 | Verse and settings on this device | no | The verse, up to 20 verses put away and the settings in local storage, the verse open in each tab in session storage; pages, scripts, fonts and artefacts in Cache Storage, for offline use. Removed with the site's data in the browser. |
 | Text in a report | with consent | Consent per report, for sending only. In D1 only; cleared when the report is closed, and 90 days after it was sent if it is still open (D1 Time Travel can restore it within 7 days); never published (ADR-050). |
-| Rest of a report | with each report | What the reporter marked and chose, the engine's result without text, the versions. In D1 only, deleted 24 months after the report is closed; audit lines go 24 months after they are written (ADR-051). |
+| Rest of a report | with each report | What the reporter marked and chose, the engine's result without text, the versions, the time and a random ID (ULID), which the form shows once the report is sent. In D1 only, deleted 24 months after the report is closed, or sooner if the reporter asks and gives the ID; audit lines, which name the report by its ID only, go 24 months after they are written (ADR-051). |
+| Email to us | sent by the writer | The address and the message, in the maintainer's mailbox at an outside provider. Used to reply and follow up; the maintainer deletes them 12 months after the last reply. |
 | Unknown words | no | Not collected in v1 (ADR-023). If added later: opt-in, words only, no line context. |
 | API and MCP input | sent by caller | Not logged; cached results expire with the cache. Not built yet (#56, #58). |
 | Worker error and hourly job lines | to Cloudflare, which runs the Worker | An error's route label and class name, never its message; whether the hourly job failed. Nothing a caller sends. Kept for up to 7 days. Cloudflare's own log of each request is off (QR-10). |
@@ -41,7 +42,7 @@ The pages are built ahead of time, so no server makes a nonce. The two inline th
 | Bot check on reports | when the report form opens | Cloudflare Turnstile checks the browser before a report is sent; its script is loaded only when the form is opened. |
 | Analytics | aggregate | Cookie-less Cloudflare Web Analytics; no third-party trackers. Not built yet (WP-OPS-02, #61). |
 
-The published privacy policy (`/privacy/`, `apps/web/src/pages/Privacy.tsx`, WP-OPS-03) states exactly this table, except the rows marked not built yet, which join it when they are built; any new data flow changes both in the same PR. `apps/web/test/privacy.test.tsx` fails if a row has no section in the policy, and checks the policy's numbers (verses put away, the report rate limit, retention) against the code.
+The published privacy policy (`/privacy/`, `apps/web/src/pages/Privacy.tsx`, WP-OPS-03) states this table in plain words, without technical detail. Two kinds of row are left out: those marked not built yet, which join it when they are built, and the Worker's own log lines, which hold nothing about a visitor. It names who runs the site, gives zihaf@msaeedsaeedi.com for questions and requests, and carries the date it last changed; any new data flow changes both in the same PR. `apps/web/test/privacy.test.tsx` fails if a row has no section in the policy, and checks the policy's numbers (retention) against the code.
 
 ## Typography, direction and accessibility
 
