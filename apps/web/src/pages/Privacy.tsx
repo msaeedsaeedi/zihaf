@@ -5,7 +5,7 @@
 // test/privacy.test.tsx fails if a row of the table has no section here. What
 // each sentence rests on: apps/worker/src/report.ts and migrations/ (what a
 // report holds), retention.ts (90 days, 24 months), scripts/reports.ts
-// (closing and deleting), src/report/ (consent, the report's number),
+// (closing and deleting), src/report/ (consent),
 // src/taqti/useEditor.ts and prefs.ts (browser storage). The 12 months for
 // emails are the maintainer's to keep: no code deletes them.
 // The Urdu is provisional until the maintainer reads it (#62).
@@ -77,8 +77,8 @@ export const PRIVACY: readonly Section[] = [
     paras: [
       [
         {
-          ur: "ہمیں یہ ملتا ہے: آپ نے کیا غلط بتایا، آپ کی تجویز کی ہوئی درستی، جو نتیجہ آپ کو دکھایا گیا، وقت، اور اطلاع کا ایک بے ترتیب نمبر۔ آپ کا مصرع، چنے ہوئے لفظ اور نوٹ صرف تب شامل ہوتے ہیں جب آپ چاہیں۔ ہم اطلاعات صرف غلطیاں درست کرنے کے لیے استعمال کرتے ہیں، اور آپ کا مصرع یا نوٹ کبھی شائع نہیں کرتے۔",
-          en: "We receive what you marked as wrong, your suggested correction, the result you were shown, the time and a random report number. Your misra, the words you marked and your note are included only if you choose. We use reports only to correct mistakes, and we never publish your misra or note.",
+          ur: "ہمیں یہ ملتا ہے: آپ نے کیا غلط بتایا، آپ کی تجویز کی ہوئی درستی، جو نتیجہ آپ کو دکھایا گیا، وقت، اور ایک بے ترتیب شناخت۔ آپ کا مصرع، چنے ہوئے لفظ اور نوٹ صرف تب شامل ہوتے ہیں جب آپ چاہیں۔ ہم اطلاعات صرف غلطیاں درست کرنے کے لیے استعمال کرتے ہیں، اور آپ کا مصرع یا نوٹ کبھی شائع نہیں کرتے۔",
+          en: "We receive what you marked as wrong, your suggested correction, the result you were shown, the time and a random ID. Your misra, the words you marked and your note are included only if you choose. We use reports only to correct mistakes, and we never publish your misra or note.",
         },
       ],
     ],
@@ -114,8 +114,8 @@ export const PRIVACY: readonly Section[] = [
       ],
       [
         {
-          ur: "اطلاع کب ملی، کب بند ہوئی یا کب مٹائی گئی، اس کا اندراج، صرف اس کے نمبر کے ساتھ: ۲۴ مہینے۔",
-          en: "A log of when each report was received, closed or deleted, by its number only: 24 months.",
+          ur: "اطلاع کب ملی، کب بند ہوئی یا کب مٹائی گئی، اس کا اندراج، صرف اس کی شناخت کے ساتھ: ۲۴ مہینے۔",
+          en: "A log of when each report was received, closed or deleted, by its ID only: 24 months.",
         },
       ],
       [
@@ -156,8 +156,8 @@ export const PRIVACY: readonly Section[] = [
     paras: [
       [
         {
-          ur: "آپ ہمیں کچھ بھیجے بغیر زحاف استعمال کر سکتے ہیں۔ کوئی اطلاع یا ای میل مٹوانی ہو تو ہمیں لکھیں۔ اطلاع کے لیے اس کا نمبر ضرور لکھیں، کیونکہ ہم اسے آپ کے نام سے نہیں ڈھونڈ سکتے۔",
-          en: "You can use Zihaf without sending us anything. To have a report or an email deleted, write to us. For a report, include its number, because we cannot find it by your name.",
+          ur: "آپ ہمیں کچھ بھیجے بغیر زحاف استعمال کر سکتے ہیں۔ اطلاع میں یہ درج نہیں ہوتا کہ کس نے بھیجی، اور آپ کا مصرع اور نوٹ خود بخود مٹ جاتے ہیں۔ انھیں پہلے مٹوانا ہو تو ہمیں مصرع اور اندازاً بھیجنے کا وقت لکھ بھیجیں۔ کوئی ای میل مٹوانی ہو تو بس ہمیں بتا دیں۔",
+          en: "You can use Zihaf without sending us anything. Reports are not linked to you, and your misra and note are deleted automatically. If you want them deleted sooner, write to us with the misra and roughly when you sent it. To have an email deleted, just ask.",
         },
       ],
     ],

@@ -3,7 +3,7 @@
 // on real engine results: the contract FR-REP-02 asks for.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { createEngine, type Engine, type LineResult } from "@zihaf/engine";
-import { MAX_BODY, ReportInput, ulid } from "@zihaf/worker/report";
+import { MAX_BODY, ReportInput } from "@zihaf/worker/report";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import {
   buildReport,
@@ -16,7 +16,6 @@ import {
   REPORT_KINDS,
   type ReportChoice,
   reportBytes,
-  reportNumber,
 } from "../src/report/payload.ts";
 import { BASE, fakeSite, LINES } from "./engine-fakes.ts";
 
@@ -182,22 +181,5 @@ describe("FR-REP-02: the payload is the Worker's contract", () => {
       "closed",
       "malformed",
     ]);
-  });
-});
-
-describe("ADR-051: the report's number, as the Worker answers it", () => {
-  test("shown only when it is one", () => {
-    const id = "01JFABCDEFGHJKMNPQRSTVWXYZ";
-    expect(reportNumber({ id })).toBe(id);
-    for (const bad of [null, undefined, "x", {}, { id: 1 }, { id: "" }, { id: `${id}0` }])
-      expect(reportNumber(bad)).toBeNull();
-    expect(reportNumber({ id: "<b>01JFABCDEFGHJKMNPQRST" })).toBeNull();
-  });
-
-  test("the Worker's own IDs are accepted", () => {
-    for (let i = 0; i < 50; i++) {
-      const id = ulid(Date.UTC(2026, 11, 27) + i);
-      expect(reportNumber({ id })).toBe(id);
-    }
   });
 });

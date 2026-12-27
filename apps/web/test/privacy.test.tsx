@@ -73,7 +73,7 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
     expect(months).not.toBeNull();
     const RETENTION_MONTHS = Number(months?.[1]);
     expect(en).toContain(`The rest of the report: ${RETENTION_MONTHS} months after it is closed.`);
-    expect(en).toContain(`by its number only: ${RETENTION_MONTHS} months.`);
+    expect(en).toContain(`by its ID only: ${RETENTION_MONTHS} months.`);
     expect(ur.split(`${urDigits(RETENTION_MONTHS)} مہینے`).length - 1).toBe(2);
   });
 
@@ -129,10 +129,11 @@ describe("WP-OPS-03 privacy policy states the §10 table", () => {
       expect({ word, said: `${en} ${ur}`.includes(word) }).toEqual({ word, said: false });
   });
 
-  test("a report can be found by its number: the form gives it, the policy asks for it", () => {
-    expect(en).toContain("include its number");
-    expect(messages.en["report.numberHint"]).toContain("delete");
-    expect(messages.ur["report.numberHint"]).toContain("مٹوا");
+  test("nobody has to keep a number: a report is found by its misra", () => {
+    expect(en).toContain("write to us with the misra");
+    expect(ur).toContain("مصرع اور اندازاً بھیجنے کا وقت");
+    expect(en).not.toContain("number");
+    expect(ur).not.toContain("نمبر");
   });
 
   test("no middle dot, and both languages in every run", () => {

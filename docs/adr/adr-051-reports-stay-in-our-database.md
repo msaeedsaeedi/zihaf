@@ -12,6 +12,6 @@ status: accepted
 
 **Rejected.** Keeping the repository for its notifications: too few reports are expected to justify a token and a second copy. An admin page on the site: it would need accounts.
 
-**Amended.** On 27 December 2026: the form shows the report's ID once it is sent, and the script has a fourth command that deletes one report whole, so that a reporter who gives the ID can have it deleted (`/privacy/`, App. B). The audit entries stay, with the ID and the time only.
+**Amended.** On 27 December 2026: the script has a fourth command, which deletes one report whole for a reporter who asks (`/privacy/`, App. B). The reporter gives the misra and roughly when it was sent. The form does not show the report's ID: it would ask people to keep a number for data that is deleted by itself. The audit entries stay, with the ID and the time only.
 
 **Supersedes.** ADR-012 and ADR-022. The hourly Cron Trigger stays.
