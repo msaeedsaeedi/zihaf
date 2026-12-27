@@ -168,6 +168,39 @@ describe("WP-OPS-03 credits page", () => {
     expect(credits).not.toContain("·");
   });
 
+  test("says who built it first, then Aruuz in the same place and size", () => {
+    const html = renderToString(<Credits bundled={list} />);
+    const first = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
+    expect(first.match(/<p>/g)?.length).toBe(2);
+    expect(first.indexOf("Built by Mohammad Saeed Saeedi")).toBeGreaterThan(0);
+    expect(first.indexOf("Sayed Zeeshan Asghar")).toBeGreaterThan(first.indexOf("Built by"));
+    expect(first).toContain('href="https://github.com/sayedzeeshan/Aruuz"');
+  });
+
+  test("names the main dictionaries, each in the references, and the corrected Ghalib text", () => {
+    const html = renderToString(<Credits bundled={list} />);
+    const references = readFileSync(
+      join(import.meta.dir, "../../../docs/appendices/e-references.md"),
+      "utf8",
+    );
+    for (const name of ["Platts", "Rekhta Dictionary", "Urdu Lughat"]) {
+      expect(html).toContain(name);
+      expect(references).toMatch(new RegExp(`^: .*${name}.*[Dd]ictionary`, "m"));
+    }
+    expect(html).toContain("corrected from her edition");
+    expect(html).toContain("/data/corpus/corrections.tsv");
+  });
+
+  test("the package list is closed at first, and its label counts every package", () => {
+    const html = renderToString(<Credits bundled={list} />);
+    expect(html).toMatch(/<details class="pkgs"><summary>/);
+    const summary = html.slice(html.indexOf("<summary>"), html.indexOf("</summary>"));
+    expect(summary).toContain("The 2 packages");
+    expect(summary).toContain("۲ پیکج");
+    const inside = html.slice(html.indexOf("</summary>"), html.indexOf("</details>"));
+    for (const b of list) expect(inside).toContain(b.name);
+  });
+
   test("groups by licence, largest first, unstated last, a scope of two or more as a family", () => {
     const groups = groupPackages([
       { name: "tslib", version: "2.9.1", identifier: "0BSD" },

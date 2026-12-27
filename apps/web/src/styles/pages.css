@@ -52,6 +52,15 @@
 
 /* The credits page's packages: one group per licence, a compact grid of
    names in each, and a scope's packages under its name. */
+.pkgs {
+  margin-block-start: 10px;
+}
+.pkgs > summary {
+  width: fit-content;
+  padding-block: 8px;
+  color: var(--act);
+  cursor: pointer;
+}
 .pkg-group {
   margin-block-start: 18px;
 }

@@ -1,6 +1,6 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R60 on 17 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R60 on 17 December 2026, the pages of dictionaries R63, R64, R66 and R67 on 27 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
@@ -176,4 +176,19 @@ R61
 
 R62
 : T. Naseem and S. Hussain. *Spelling Error Trends in Urdu*. Center for Research in Urdu Language Processing, FAST-NU, Lahore, 2007. <https://www.cle.org.pk/Publication/papers/2007/spelling_error_trends_in_urdu.pdf>
+
+R63
+: J. T. Platts. *A Dictionary of Urdu, Classical Hindi, and English*. W. H. Allen & Co., London, 1884. Digital South Asia Library, <https://dsal.uchicago.edu/dictionaries/platts/>
+
+R64
+: Rekhta Foundation. Rekhta Dictionary, online dictionary; cited by word, with the weight (*vazn*) it gives. <https://www.rekhtadictionary.com/>
+
+R65
+: Urdu Dictionary Board. *Urdu Lughat*, online dictionary. <https://udb.gov.pk>; read in December 2026, not answering on 27 December 2026.
+
+R66
+: M. Caturvedi. *A Practical Hindi-English Dictionary*. National Publishing House, Delhi, 1970. Digital South Asia Library, <https://dsal.uchicago.edu/dictionaries/caturvedi/>
+
+R67
+: F. J. Steingass. *A Comprehensive Persian-English Dictionary*. Routledge & K. Paul, London, 1892. Digital South Asia Library, <https://dsal.uchicago.edu/dictionaries/steingass/>
 :::

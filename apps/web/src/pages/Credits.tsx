@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// The credits page (WP-OPS-03, §10 "Licensing and attribution"): Aruuz and
-// its author, the licence, the sources, the fonts, and the packages the
+// The credits page (WP-OPS-03, §10 "Licensing and attribution"): who built
+// it, Aruuz and its author, the licence, the sources, the fonts, and the packages the
 // site's scripts carry. That last list is made by the build from what it
 // bundled (Vite's `build.license`, integrations/static-pages.ts), so it
 // cannot fall behind the dependencies. The Urdu is provisional until the
-// maintainer reads it (#190).
+// maintainer reads it (#62).
 import { formatNumber } from "../i18n/messages.ts";
 import { Both } from "../i18n/T.tsx";
 import { Prose, type Section, type Words } from "./prose.tsx";
@@ -90,7 +90,14 @@ const Grid = (p: { readonly list: readonly Bundled[]; readonly prefix?: string }
 );
 
 const Packages = (p: { readonly bundled: readonly Bundled[] }) => (
-  <div className="pkgs">
+  // Closed at first: a long list that few come for, open without a script.
+  <details className="pkgs">
+    <summary>
+      <Both
+        ur={`${formatNumber(p.bundled.length, "ur")} پیکج`}
+        en={p.bundled.length === 1 ? "The package" : `The ${p.bundled.length} packages`}
+      />
+    </summary>
     {groupPackages(p.bundled).map((g) => (
       <section key={g.identifier ?? ""} className="pkg-group">
         <h3>
@@ -119,7 +126,7 @@ const Packages = (p: { readonly bundled: readonly Bundled[] }) => (
         ))}
       </section>
     ))}
-  </div>
+  </details>
 );
 
 function sections(bundled: readonly Bundled[]): Section[] {
@@ -129,8 +136,14 @@ function sections(bundled: readonly Bundled[]): Section[] {
       paras: [
         [
           {
-            ur: "زحاف Aruuz کی آزاد، نئی تعمیر ہے، جو Sayed Zeeshan Asghar کا تقطیع کا انجن اور لغت ہے (۲۰۱۴ سے ۲۰۱۵)۔ زحاف کے عروضی قاعدے، بحروں کی فہرست اور لغت ان کے کام سے آئے ہیں۔ زحاف میں Aruuz کا کوئی کوڈ نہیں؛ یہ شروع سے نئے سرے سے لکھا گیا۔ اصل کام کا پورا اعتراف انھی کا ہے: ",
-            en: "Zihaf is an independent rebuild of Aruuz, the scansion engine and dictionary by Sayed Zeeshan Asghar (2014 to 2015). Zihaf's prosody rules, metre catalogue and dictionary come from his work. Zihaf has none of Aruuz's code; it was written again from the start. Full credit for the original work remains with him: ",
+            ur: "زحاف محمد سعید سعیدی نے بنایا ہے۔",
+            en: "Built by Mohammad Saeed Saeedi.",
+          },
+        ],
+        [
+          {
+            ur: "زحاف Aruuz کی آزاد، نئی تعمیر ہے، جو Sayed Zeeshan Asghar کا تقطیع کا انجن اور لغت ہے (۲۰۱۴ سے ۲۰۱۵)۔ زحاف کے عروضی قاعدے، بحروں کی فہرست اور لغت کی بنیاد ان کا کام ہے۔ زحاف میں Aruuz کا کوئی کوڈ نہیں؛ یہ شروع سے نئے سرے سے لکھا گیا۔ اصل کام کا پورا اعتراف انھی کا ہے: ",
+            en: "Zihaf is an independent rebuild of Aruuz, the scansion engine and dictionary by Sayed Zeeshan Asghar (2014 to 2015). Zihaf's prosody rules, metre catalogue and dictionary started from his work. Zihaf has none of Aruuz's code; it was written again from the start. Full credit for the original work remains with him: ",
           },
           {
             ur: "Aruuz کا ذخیرہ",
@@ -177,6 +190,27 @@ function sections(bundled: readonly Bundled[]): Section[] {
         ],
         [
           {
+            ur: "شامل یا درست کیے گئے الفاظ کے لیے سب سے زیادہ حوالہ ان لغات کا ہے: ",
+            en: "The dictionaries cited most for added and corrected words are ",
+          },
+          {
+            ur: "John T. Platts کی A Dictionary of Urdu, Classical Hindi, and English (۱۸۸۴)",
+            en: "John T. Platts, A Dictionary of Urdu, Classical Hindi, and English (1884)",
+            href: "https://dsal.uchicago.edu/dictionaries/platts/",
+          },
+          { ur: "، ", en: "; " },
+          {
+            ur: "ریختہ ڈکشنری",
+            en: "Rekhta Dictionary",
+            href: "https://www.rekhtadictionary.com/",
+          },
+          {
+            ur: "، اور اردو لغت بورڈ کی اردو لغت۔",
+            en: "; and the Urdu Lughat of the Urdu Dictionary Board.",
+          },
+        ],
+        [
+          {
             ur: "زحاف کی جانچ کا کلام عوامی ملکیت میں ہے۔ اس کا متن اردو ویکی ماخذ سے CC BY-SA 4.0 کے تحت لیا گیا ہے، اور ",
             en: "The verse Zihaf is tested on is in the public domain. Its text comes from Urdu Wikisource under CC BY-SA 4.0, and ",
           },
@@ -186,9 +220,24 @@ function sections(bundled: readonly Bundled[]): Section[] {
             href: `${REPO}/blob/main/data/corpus/sources.tsv`,
           },
           {
-            ur: " ذخیرے میں درج ہے۔ غالب کی ہر غزل کی بحر وہ ہے جو Frances W. Pritchett بتاتی ہیں۔",
-            en: " is listed in the repository. The bahr of each of Ghalib's ghazals is the one Frances W. Pritchett gives.",
+            ur: " ذخیرے میں درج ہے۔ غالب کی غزلوں کی بحریں ",
+            en: " is listed in the repository. The bahrs of Ghalib's ghazals are those Frances W. Pritchett gives in ",
           },
+          {
+            ur: "A Desertful of Roses",
+            en: "A Desertful of Roses",
+            href: "https://franpritchett.com/00ghalib/",
+          },
+          {
+            ur: " سے ہیں، جو Frances W. Pritchett کا کام ہے۔ غالب کے متن میں ٹائپ کی کچھ غلطیاں بھی انھی کے نسخے سے درست کی گئیں؛ ",
+            en: ". Some typing errors in the text of Ghalib were also corrected from her edition; ",
+          },
+          {
+            ur: "ہر تصحیح",
+            en: "each correction",
+            href: `${REPO}/blob/main/data/corpus/corrections.tsv`,
+          },
+          { ur: " درج ہے۔", en: " is listed." },
         ],
       ],
     },
