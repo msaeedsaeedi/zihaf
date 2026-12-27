@@ -127,6 +127,7 @@ There is no public API, MCP server or npm package yet.
 - [Source code](${REPO}): GPL-2.0-only, the metre catalogue included
 - [Credits](/credits/): whose work this builds on
 - [Privacy](/privacy/): what the site keeps and sends
+- [What's new](/changelog/): changes a poet would notice, by date
 `;
 
 const GROUP_TITLES: Readonly<Record<Metre["group"], string>> = {

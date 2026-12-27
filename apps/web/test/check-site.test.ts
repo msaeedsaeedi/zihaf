@@ -31,6 +31,11 @@ function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteF
       text: page(pair("اعتراف", "Credits")),
       bytes: 100,
     },
+    "changelog/index.html": {
+      path: "changelog/index.html",
+      text: page(pair("نیا کیا ہے", "What's new")),
+      bytes: 100,
+    },
     "assets/a.css": { path: "assets/a.css", text: 'src: url("/assets/f.woff2")', bytes: 50 },
     "assets/f.woff2": { path: "assets/f.woff2", text: "", bytes: 1000 },
   };
@@ -65,6 +70,17 @@ describe("WP-WEB-01 site check", () => {
     ]);
     expect(checkSite(site({ "credits/index.html": undefined }))).toEqual([
       "credits/index.html: missing",
+    ]);
+    expect(checkSite(site({ "changelog/index.html": undefined }))).toEqual([
+      "changelog/index.html: missing",
+    ]);
+  });
+
+  test("WP-WEB-07: the writing page names no commit, or every deploy would be an update", () => {
+    const link = `<a href="https://github.com/msaeedsaeedi/zihaf/commit/${"a1".repeat(20)}">${pair("a", "b")}</a>`;
+    expect(checkSite(site({ "changelog/index.html": { text: page(link) } }))).toEqual([]);
+    expect(checkSite(site({ "index.html": { text: page(link) } }))).toEqual([
+      "index.html: names a commit, so every deploy would be announced as an update",
     ]);
   });
 

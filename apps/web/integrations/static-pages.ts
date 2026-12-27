@@ -158,7 +158,7 @@ export function staticPages(): Plugin {
           const { root } = builder.config;
           const file = join(root, ".ssr", server.output[0].fileName);
           const { pages } = (await import(pathToFileURL(file).href)) as {
-            pages: (bundled: readonly Bundled[]) => Page[];
+            pages: (bundled: readonly Bundled[], commit: string | null) => Page[];
           };
           const out = join(root, "dist");
           const licences = licencesOf(output);
@@ -168,7 +168,7 @@ export function staticPages(): Plugin {
           );
           await rm(join(out, ".vite"), { recursive: true });
           const html: string[] = [];
-          for (const page of pages(licences)) {
+          for (const page of pages(licences, process.env.GITHUB_SHA ?? null)) {
             const to = join(out, page.file);
             const text = documentOf(page, assetsOf(output, page.entry));
             await mkdir(dirname(to), { recursive: true });

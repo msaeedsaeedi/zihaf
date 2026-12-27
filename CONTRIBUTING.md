@@ -89,6 +89,10 @@ Rules (checked by commitlint, configured in [`commitlint.config.ts`](commitlint.
 - Keep PRs small: one concern each. A large feature lands as several PRs behind a flag.
 - Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md); link the issue with `Closes #…` only if the PR meets every acceptance criterion of the issue. Tick each box in the issue, with the evidence (a test, a measurement, a section) in the PR. If any criterion is left, write `Refs #…` and say what is left and where it goes.
 
+### What's new
+
+The site's what's new page (`/changelog/`, `apps/web/src/pages/Changelog.tsx`) lists what a poet would notice, by the day it went live, in plain Urdu and English. A pull request does not add to it: it says in its description what changed for a poet, so parallel branches do not conflict. The maintainer decides when entries are added, in a pull request of their own, from those descriptions.
+
 ### Deferred work
 
 Work a PR leaves for later needs an owner: an open issue, a work package in chapter 15, or an open question. "Later" with no owner is how the improved profile's lookup sources went unbuilt (#109).

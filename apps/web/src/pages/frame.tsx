@@ -80,8 +80,8 @@ export const Footer = () => (
     <a href="https://github.com/msaeedsaeedi/zihaf">
       <T k="footer.source" />
     </a>
-    <a href="/version.json">
-      <T k="footer.version" />
+    <a href="/changelog/">
+      <T k="footer.changelog" />
     </a>
     <a href="/privacy/">
       <T k="footer.privacy" />

@@ -3,6 +3,7 @@
 // server, never in the browser.
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
+import { Changelog, CHANGELOG_TITLE } from "./pages/Changelog.tsx";
 import { type Bundled, Credits, CREDITS_TITLE } from "./pages/Credits.tsx";
 import { Footer, PageHeader, Skip } from "./pages/frame.tsx";
 import { Home } from "./pages/Home.tsx";
@@ -44,8 +45,13 @@ function plain(file: string, title: string, main: ReactNode): Page {
   return { file, entry: "page", title: `${title} | زحاف`, before: BEFORE, body };
 }
 
-/** The pages; `bundled` is what the browser build carries, for the credits page. */
-export function pages(bundled: readonly Bundled[] = []): Page[] {
+/**
+ * The pages; `bundled` is what the browser build carries, for the credits
+ * page, and `commit` is what CI builds from, for the what's new page. No other
+ * page may hold the commit: the writing page is part of the service worker's
+ * version, so each deploy would be announced as an update.
+ */
+export function pages(bundled: readonly Bundled[] = [], commit: string | null = null): Page[] {
   return [
     {
       file: "index.html",
@@ -60,6 +66,11 @@ export function pages(bundled: readonly Bundled[] = []): Page[] {
       "credits/index.html",
       `${CREDITS_TITLE.ur} | ${CREDITS_TITLE.en}`,
       <Credits bundled={bundled} />,
+    ),
+    plain(
+      "changelog/index.html",
+      `${CHANGELOG_TITLE.ur} | ${CHANGELOG_TITLE.en}`,
+      <Changelog commit={commit} />,
     ),
   ];
 }
