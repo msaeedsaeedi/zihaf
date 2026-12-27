@@ -169,6 +169,7 @@
 | 1.0.153 | 27 Dec 2026 | The privacy policy is rewritten in plain words, with who runs the site, a contact address and the date it last changed. The maintainer can delete one report whole for a reporter who asks (ADR-051 amended, WP-OPS-03, #62). §9, §10, App. B. |
 | 1.0.154 | 27 Dec 2026 | Four words weighed from published sources (#239; R-LEX-001), improved profile: انہوں `-x`, مہندی `=x` (its 2015 rows left out, ADR-049), and a second weight for مینہ `=` and روپے `-x`; what no source settles is listed in `docs/evidence/open-words.md`. In a sourced row a final ہ that is part of an aspirate is no vowel (R-WGT-020). نہ and مہ may be split as نھ and مھ (L-04, R-WGT-090). The parity profile reads as before. |
 | 1.0.155 | 27 Dec 2026 | The last letter before izafat and و (#239), improved profile. New rule R-CRW-013: an Arabic word whose last consonant is doubled may have both before izafat and و, محبِ `-=x` beside `--x` (Platts, Thiesen §110), and must where the shadda is typed (محبِّ, خطِّ); 16 words have a sourced row that says so. R-CRW-011 and R-CRW-012: after a zabar the و is usually a consonant, پرتوِ `=-x`, and there an izafat with no mark typed is supplied too (رہروِ راہ). |
+| 1.0.156 | 27 Dec 2026 | The credits page names who built Zihaf, the main dictionaries and the corrected Ghalib text, and keeps the package list closed at first; the dictionaries the lexicon cites are in the references, R63–R67 (WP-OPS-03, #62). §10, App. E. |
 
 ## Status {.unnumbered}
 
