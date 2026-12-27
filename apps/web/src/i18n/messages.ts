@@ -45,7 +45,7 @@ const ur = {
   "report.weightsHint": "وزن لکھیں، جیسے 2 1 2",
   "report.checking": "بوٹ کی جانچ ہو رہی ہے…",
   "report.consentHint":
-    "اس کے بغیر چنے ہوئے لفظ نہیں بھیجے جاتے، صرف یہ کہ غلطی لفظ میں ہے، مصرعے میں یا بحر میں، آپ کا بتایا وزن یا بحر، نتیجہ (اوزان اور بحروں کی شناخت) اور نسخے۔ اطلاع بند ہونے پر مصرع، لفظ اور نوٹ ہمیشہ مٹا دیے جاتے ہیں۔",
+    "اس کے بغیر چنے ہوئے لفظ نہیں بھیجے جاتے، صرف یہ کہ غلطی لفظ میں ہے، مصرعے میں یا بحر میں، آپ کا بتایا وزن یا بحر، نتیجہ (اوزان اور بحروں کی شناخت) اور نسخے۔ اطلاع بند ہونے پر مصرع، لفظ اور نوٹ ہمیشہ مٹا دیے جاتے ہیں، اور بند نہ ہو تو بھیجنے کے ۹۰ دن بعد۔",
   "report.note": "نوٹ لکھیں",
   "report.noteOff": "نوٹ کے لیے اوپر والا بٹن کھولیں",
   "report.botCheck":
@@ -264,7 +264,7 @@ const en: Record<MessageKey, string> = {
   "report.weightsHint": "Write the weights, such as 2 1 2",
   "report.checking": "Checking that you are not a bot…",
   "report.consentHint":
-    "Without it the words you chose are not sent: only whether a word, the misra or the bahr is wrong, the weights or bahr you gave, the result (weights and metre IDs) and the versions. The misra, the word and the note are always deleted when the report is closed.",
+    "Without it the words you chose are not sent: only whether a word, the misra or the bahr is wrong, the weights or bahr you gave, the result (weights and metre IDs) and the versions. The misra, the word and the note are always deleted when the report is closed, or 90 days after you send it if it is still open.",
   "report.note": "Write a note",
   "report.noteOff": "Turn on the switch above to write a note",
   "report.botCheck": "The bot check is Cloudflare Turnstile; it loads only when this form opens.",

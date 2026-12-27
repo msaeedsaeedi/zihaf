@@ -16,6 +16,8 @@ import {
   issueFor,
   PER_RUN,
   QUERIES_PER_RUN,
+  EDITS_PER_RUN,
+  TEXT_DAYS,
   triage,
 } from "../src/triage.ts";
 import { REPORT_ACTION, TURNSTILE_TEST_SECRETS, verifyTurnstile } from "../src/turnstile.ts";
@@ -407,7 +409,7 @@ describe("ADR-022: the hourly triage job", () => {
     expect((await triage(s.env, { fetch: github().fetch, now: () => NOW })).opened).toBe(PER_RUN);
   });
 
-  test("without the repository or the token, the job does nothing", async () => {
+  test("without the repository or the token, the job asks GitHub nothing", async () => {
     const s = await stored(1);
     const gh = github();
     const { TRIAGE_TOKEN: _token, ...noToken } = s.env;
@@ -1028,9 +1030,9 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
       ...s.env,
       DB: {
         prepare: (sql) => db.prepare(sql),
-        // The first batch is the resolution's; retention's comes after.
+        // The first batch is retention's; the resolution's comes after.
         batch: async (statements) => {
-          if (++batches === 1) throw new Error("D1 is down");
+          if (++batches === 2) throw new Error("D1 is down");
           return db.batch(statements);
         },
       },
@@ -1066,5 +1068,247 @@ describe("App. B, #151: a closed triage issue resolves its report", () => {
     expect(s.sqlite.query("SELECT count(*) AS n FROM reports").get()).toEqual({ n: 1 });
     await triage(s.env, { fetch: gh.fetch, now: () => new Date("2029-01-14T10:00:00Z") });
     expect(s.sqlite.query("SELECT count(*) AS n FROM reports").get()).toEqual({ n: 0 });
+  });
+
+  describe("ADR-050: the text goes 90 days after a report is sent, even while it is open", () => {
+    const DAY = 86_400_000;
+    const DUE = new Date(NOW.getTime() + TEXT_DAYS * DAY);
+    const typed = ["دل ہی تو ہے", "a note", "**Word"];
+    const uncleared = (s: ReturnType<typeof setup>) =>
+      s.sqlite.query("SELECT issue FROM reports WHERE uncleared IS NOT NULL ORDER BY issue").all();
+    const patched = (gh: ReturnType<typeof repo>) =>
+      gh.calls.filter((c) => c.method === "PATCH").map((c) => Number(c.url.split("/").at(-1)));
+
+    test("kept until the 90th day, then cleared here and in the issue; the report stays open", async () => {
+      expect(TEXT_DAYS).toBe(90);
+      const { s, gh } = await opened(1);
+      await triage(s.env, { fetch: gh.fetch, now: () => new Date(DUE.getTime() - 1) });
+      expect(rows(s)[0]).toMatchObject({ text: "دل ہی تو ہے", word: "دل", note: "a note" });
+      expect(gh.issues.get(1)?.body).toContain("دل ہی تو ہے");
+
+      expect(await triage(s.env, { fetch: gh.fetch, now: () => DUE })).toEqual({
+        opened: 0,
+        resolved: 0,
+        failed: false,
+      });
+      expect(rows(s)).toEqual([
+        {
+          status: "new",
+          resolution: null,
+          text: null,
+          word: null,
+          note: null,
+          updated: NOW.toISOString(),
+        },
+      ]);
+      const body = gh.issues.get(1)?.body ?? "";
+      for (const t of typed) expect(body).not.toContain(t);
+      expect(body).toContain("Report `");
+      expect(body).toContain("ramal-musamman-mahzuf");
+      expect(body).toContain("**Engine output**");
+      expect(body).toContain("removed 90 days after the report was sent");
+      expect(gh.issues.get(1)?.state).toBe("OPEN");
+      expect(
+        s.sqlite
+          .query("SELECT actor, action, detail FROM audit_log WHERE action = 'issue.cleared'")
+          .all(),
+      ).toEqual([{ actor: "triage", action: "issue.cleared", detail: "#1" }]);
+
+      // Edited once; closing it later resolves it with no second edit.
+      gh.close(1, "COMPLETED");
+      expect((await triage(s.env, { fetch: gh.fetch, now: () => DUE })).resolved).toBe(1);
+      expect(patched(gh)).toEqual([1]);
+    });
+
+    test("each of the three alone is cleared; a report without text is not edited", async () => {
+      for (const over of [{ text: "دل ہی تو ہے" }, { word: "دل" }, { note: "a note" }]) {
+        const { s, gh } = await opened(1, { consent: true, ...over });
+        await triage(s.env, { fetch: gh.fetch, now: () => DUE });
+        expect(rows(s)[0]).toMatchObject({ text: null, word: null, note: null });
+        expect(patched(gh)).toEqual([1]);
+      }
+      const { s, gh } = await opened(1, {});
+      await triage(s.env, { fetch: gh.fetch, now: () => DUE });
+      expect(patched(gh)).toEqual([]);
+    });
+
+    test("GitHub refusing the edit does not keep the text in D1; the edit is tried again", async () => {
+      let refuse = true;
+      const gh = repo({ refuseEdit: (n) => refuse && n === 1 });
+      const { s } = await opened(2, consented, gh);
+      expect((await triage(s.env, { fetch: gh.fetch, now: () => DUE })).failed).toBe(true);
+      expect(rows(s).map((r) => [r.text, r.word, r.note])).toEqual([
+        [null, null, null],
+        [null, null, null],
+      ]);
+      expect(gh.issues.get(2)?.body).not.toContain("دل ہی تو ہے");
+      expect(uncleared(s)).toEqual([{ issue: 1 }]);
+      refuse = false;
+      expect((await triage(s.env, { fetch: gh.fetch, now: () => DUE })).failed).toBe(false);
+      expect(gh.issues.get(1)?.body).not.toContain("دل ہی تو ہے");
+      expect(uncleared(s)).toEqual([]);
+    });
+
+    test("closed while its edit is still owed: not resolved until the issue is clean", async () => {
+      let refuse = true;
+      const gh = repo({ refuseEdit: () => refuse });
+      const { s } = await opened(1, consented, gh);
+      await triage(s.env, { fetch: gh.fetch, now: () => DUE });
+      gh.close(1, "COMPLETED");
+      expect((await triage(s.env, { fetch: gh.fetch, now: () => DUE })).resolved).toBe(0);
+      expect(rows(s)[0]?.status).toBe("new");
+      refuse = false;
+      expect((await triage(s.env, { fetch: gh.fetch, now: () => DUE })).resolved).toBe(1);
+      expect(gh.issues.get(1)?.body).not.toContain("دل ہی تو ہے");
+      expect(uncleared(s)).toEqual([]);
+    });
+
+    test("an issue deleted while its edit is owed is owed no more", async () => {
+      const gh = repo({ refuseEdit: () => true });
+      const { s } = await opened(1, consented, gh);
+      await triage(s.env, { fetch: gh.fetch, now: () => DUE });
+      expect(uncleared(s)).toEqual([{ issue: 1 }]);
+      gh.issues.delete(1);
+      expect((await triage(s.env, { fetch: gh.fetch, now: () => DUE })).resolved).toBe(1);
+      expect(uncleared(s)).toEqual([]);
+    });
+
+    test("issues that refuse every edit do not hold up the others", async () => {
+      const gh = repo({ refuseEdit: (n) => n <= EDITS_PER_RUN });
+      const { s } = await opened(EDITS_PER_RUN + 3, consented, gh);
+      for (let hour = 0; hour < 2; hour++)
+        await triage(s.env, {
+          fetch: gh.fetch,
+          now: () => new Date(DUE.getTime() + hour * 3_600_000),
+        });
+      expect(uncleared(s)).toEqual(
+        Array.from({ length: EDITS_PER_RUN }, (_, i) => ({ issue: i + 1 })),
+      );
+    });
+
+    test("a report no issue was opened for is cleared, and its late issue has no text", async () => {
+      const s = setup(env);
+      expect((await s.send(report(consented))).status).toBe(201);
+      const { TRIAGE_TOKEN: _token, ...noToken } = s.env;
+      const gh = repo();
+      // Without the token too: clearing D1 needs nothing from GitHub.
+      expect((await triage(noToken, { fetch: gh.fetch, now: () => DUE })).failed).toBe(false);
+      expect(rows(s)[0]).toMatchObject({ text: null, word: null, note: null });
+      expect(gh.calls).toEqual([]);
+
+      const late = setup(env);
+      expect((await late.send(report(consented))).status).toBe(201);
+      expect((await triage(late.env, { fetch: gh.fetch, now: () => DUE })).opened).toBe(1);
+      for (const t of typed) expect(gh.issues.get(1)?.body).not.toContain(t);
+      expect(patched(gh)).toEqual([]);
+    });
+
+    test("D1 is cleared when GitHub is down, and again after a failed record of the edit", async () => {
+      const { s, gh } = await opened(1);
+      const down = async () => new Response("down", { status: 502 });
+      expect((await triage(s.env, { fetch: down, now: () => DUE })).failed).toBe(true);
+      expect(rows(s)[0]?.text).toBeNull();
+      const db = s.env.DB as NonNullable<Env["DB"]>;
+      let batches = 0;
+      const broken: Env = {
+        ...s.env,
+        DB: {
+          prepare: (sql) => db.prepare(sql),
+          batch: async (statements) => {
+            if (++batches === 2) throw new Error("D1 is down");
+            return db.batch(statements);
+          },
+        },
+      };
+      expect((await triage(broken, { fetch: gh.fetch, now: () => DUE })).failed).toBe(true);
+      expect(uncleared(s)).toEqual([{ issue: 1 }]);
+      expect((await triage(s.env, { fetch: gh.fetch, now: () => DUE })).failed).toBe(false);
+      expect(uncleared(s)).toEqual([]);
+    });
+
+    /** A run's calls to GitHub and D1 together, as CALLS_PER_RUN counts them. */
+    function counting(s: ReturnType<typeof setup>, gh: ReturnType<typeof repo>) {
+      const db = s.env.DB as NonNullable<Env["DB"]>;
+      const count = { calls: 0 };
+      const env: Env = {
+        ...s.env,
+        DB: {
+          prepare: (sql) => {
+            const st = db.prepare(sql);
+            const wrap = (x: typeof st, raw: typeof st): typeof st =>
+              Object.assign(Object.create(raw) as typeof st, {
+                bind: (...v: (string | number | null)[]) => {
+                  const b = x.bind(...v);
+                  return wrap(b, b);
+                },
+                all: <T>() => {
+                  count.calls++;
+                  return x.all<T>();
+                },
+              });
+            return wrap(st, st);
+          },
+          batch: (statements) => {
+            count.calls++;
+            return db.batch(statements);
+          },
+        },
+      };
+      const fetch = (url: string, init: RequestInit) => {
+        count.calls++;
+        return gh.fetch(url, init);
+      };
+      return { count, env, fetch };
+    }
+
+    test("a backlog of due and closed reports stays within CALLS_PER_RUN", async () => {
+      const { s, gh } = seeded(120, { text: "دل" });
+      for (let n = 61; n <= 120; n++) gh.close(n, "COMPLETED");
+      const { count, env: counted, fetch } = counting(s, gh);
+      let runs = 0;
+      do {
+        count.calls = 0;
+        const r = await triage(counted, {
+          fetch,
+          now: () => new Date(DUE.getTime() + runs * 3_600_000),
+        });
+        expect({ runs, within: count.calls <= CALLS_PER_RUN, failed: r.failed }).toEqual({
+          runs,
+          within: true,
+          failed: false,
+        });
+        expect(++runs).toBeLessThan(40);
+      } while (uncleared(s).length > 0);
+      expect([...gh.issues.values()].filter((i) => i.body.includes("دل"))).toEqual([]);
+    });
+
+    test("refused edits, new reports and closed issues in one run stay within CALLS_PER_RUN", async () => {
+      const refused = EDITS_PER_RUN;
+      const { s, gh } = seeded(470, { text: "دل" });
+      // Ten owe an edit that GitHub refuses; the others are not due yet. Few are closed,
+      // so the run goes on to all five queries, each with a batch of its own.
+      s.sqlite.query("UPDATE reports SET time = ?").run(DUE.toISOString());
+      s.sqlite
+        .query("UPDATE reports SET time = ? WHERE issue <= ?")
+        .run(NOW.toISOString(), refused);
+      for (let n = refused + 1; n <= refused + 8; n++) gh.close(n, "COMPLETED");
+      const insert = s.sqlite.query(
+        `INSERT INTO reports (id, time, kind, engine_version, lexicon_version, catalogue_version,
+           config_hash, output, updated, consent) VALUES (?, ?, 'line', 'e', 'l', 'c', 'h', '{}', ?, 0)`,
+      );
+      for (let i = 0; i < PER_RUN; i++) insert.run(`N${i}`, DUE.toISOString(), DUE.toISOString());
+      const { count, env: counted, fetch } = counting(s, gh);
+      const refusing = (url: string, init: RequestInit) => {
+        if (init.method === "PATCH" && Number(url.split("/").at(-1)) <= refused) {
+          count.calls++;
+          return Promise.resolve(new Response("refused", { status: 403 }));
+        }
+        return fetch(url, init);
+      };
+      const r = await triage(counted, { fetch: refusing, now: () => DUE });
+      expect({ opened: r.opened, failed: r.failed }).toEqual({ opened: PER_RUN, failed: true });
+      expect(r.resolved).toBeGreaterThan(0);
+      expect(count.calls).toBeLessThanOrEqual(CALLS_PER_RUN);
+    });
   });
 });

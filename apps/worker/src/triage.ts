@@ -3,11 +3,13 @@
 // triage repository for each report that has none yet and records its
 // number. A failed run leaves the rest for the next hour. Reports' own text
 // goes in fenced blocks, so nothing a reporter typed becomes a mention, a
-// link or markup. It then resolves reports whose issue was closed (#151,
+// link or markup. It resolves reports whose issue was closed (#151,
 // App. B): the close reason sets the status, and what the reporter typed is
 // always cleared here and from the issue's body, which the job rewrites
-// whole; no label keeps it (ADR-050). Last, retention: 24 months
-// after resolution.
+// whole; no label keeps it (ADR-050). What the reporter typed goes 90 days
+// after the report was sent all the same, though its issue is still open.
+// First of all, retention: that clearing in D1, and deletion 24 months after
+// resolution.
 import type { Db, Env, Statement } from "./env.ts";
 import { ulid } from "./report.ts";
 
@@ -24,6 +26,9 @@ export const QUERIES_PER_RUN = 5;
  * for the next run.
  */
 export const CALLS_PER_RUN = 50;
+
+/** Issues whose text is overdue, edited per run at most: the rest of the run keeps its share of the calls. */
+export const EDITS_PER_RUN = 10;
 
 /** The run's calls left. Retention's one call is set aside before the others. */
 class Budget {
@@ -46,6 +51,10 @@ const STATUS_FOR: Record<string, "fixed" | "wont_fix" | "duplicate"> = {
 };
 /** Said in an issue whose reporter's text was removed at resolution (App. B). */
 export const REMOVED = "_The reporter's text, word and note were removed at resolution (App. B)._";
+/** How long what a reporter typed is kept while the report is open (ADR-050). The privacy page and the report form state it; apps/web/test/privacy.test.tsx reads this line. */
+export const TEXT_DAYS = 90;
+/** Said in an issue whose reporter's text was removed at that age. */
+export const EXPIRED = `_The reporter's text, word and note were removed ${TEXT_DAYS} days after the report was sent (App. B)._`;
 
 interface Row {
   id: string;
@@ -61,6 +70,11 @@ interface Row {
   g2p_version: string | null;
   config_hash: string;
   output: string;
+}
+/** A report that has an issue. */
+interface Filed extends Row {
+  issue: number;
+  uncleared: string | null;
 }
 
 /** A fence longer than any run of backticks in the text. */
@@ -166,16 +180,38 @@ async function issueStates(
   return out;
 }
 
+/**
+ * Rewrites an issue's body whole, without what the reporter typed and with a
+ * line that says why. False if GitHub did not do it.
+ */
+async function clearBody(
+  repo: string,
+  token: string,
+  r: Filed,
+  why: string,
+  fetcher: NonNullable<TriageDeps["fetch"]>,
+): Promise<boolean> {
+  const cleared = issueFor({ ...r, text: null, word: null, note: null }).body;
+  const res = await fetcher(`${API}/repos/${repo}/issues/${r.issue}`, {
+    method: "PATCH",
+    headers: headers(token),
+    body: JSON.stringify({ body: `${cleared}\n\n${why}` }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  return res?.ok === true;
+}
+
 export interface TriageDeps {
   readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
   readonly now?: () => Date;
 }
 
 /**
- * One run: issues for untriaged reports, resolutions, then retention,
- * within CALLS_PER_RUN. Each stage is guarded on its own: a database or
- * GitHub failure fails the run (the next one tries again), never the
- * Worker, and retention runs whatever happened before it.
+ * One run: retention, edits of issues whose text is overdue, issues for
+ * untriaged reports, then resolutions, within CALLS_PER_RUN. Each stage is
+ * guarded on its own: a database or GitHub failure fails the run (the next
+ * one tries again), never the Worker. Retention is first, so text past its
+ * age is never put in an issue, and it needs nothing from GitHub.
  */
 export async function triage(
   env: Env,
@@ -184,21 +220,74 @@ export async function triage(
   const db: Db | undefined = env.DB;
   const repo = env.TRIAGE_REPO;
   const token = env.TRIAGE_TOKEN;
-  if (!db || !repo || !token) return { opened: 0, resolved: 0, failed: false };
-  const fetcher = deps.fetch ?? fetch;
+  if (!db) return { opened: 0, resolved: 0, failed: false };
   const now = (deps.now ?? (() => new Date()))();
-  // One call kept back for retention.
-  const budget = new Budget(CALLS_PER_RUN - 1);
-  const lost = { opened: 0, resolved: 0, failed: true };
-  const o = await openIssues(db, repo, token, fetcher, now, budget).catch(() => lost);
-  // Resolution runs even if an issue could not be opened: one report
-  // GitHub refuses must not hold up the others' resolutions.
-  const r = await resolve(db, repo, token, fetcher, now, budget).catch(() => lost);
   const kept = await retain(db, now).then(
     () => true,
     () => false,
   );
-  return { opened: o.opened, resolved: r.resolved, failed: o.failed || r.failed || !kept };
+  if (!repo || !token) return { opened: 0, resolved: 0, failed: !kept };
+  const fetcher = deps.fetch ?? fetch;
+  // Retention took one call.
+  const budget = new Budget(CALLS_PER_RUN - 1);
+  const lost = { opened: 0, resolved: 0, failed: true };
+  const e = await editOverdue(db, repo, token, fetcher, now, budget).catch(() => lost);
+  const o = await openIssues(db, repo, token, fetcher, now, budget).catch(() => lost);
+  // Resolution runs even if an issue could not be opened: one report
+  // GitHub refuses must not hold up the others' resolutions.
+  const r = await resolve(db, repo, token, fetcher, now, budget).catch(() => lost);
+  return {
+    opened: o.opened,
+    resolved: r.resolved,
+    failed: !kept || e.failed || o.failed || r.failed,
+  };
+}
+
+/**
+ * Takes the text out of the issues of reports that retention cleared in D1,
+ * open or closed, longest owed first, EDITS_PER_RUN a run. One GitHub refuses
+ * goes to the back, so it holds up no other.
+ */
+async function editOverdue(
+  db: Db,
+  repo: string,
+  token: string,
+  fetcher: NonNullable<TriageDeps["fetch"]>,
+  now: Date,
+  budget: Budget,
+): Promise<{ failed: boolean }> {
+  if (!budget.take(1)) return { failed: false };
+  const { results } = await db
+    .prepare(
+      `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
+         catalogue_version, g2p_version, config_hash, output, issue, uncleared
+       FROM reports WHERE uncleared IS NOT NULL AND issue IS NOT NULL
+       ORDER BY uncleared, id LIMIT ?`,
+    )
+    .bind(EDITS_PER_RUN)
+    .all<Filed>();
+  const time = now.toISOString();
+  const writes: Statement[] = [];
+  let failed = false;
+  for (const r of results) {
+    if (!budget.take(1, 1)) break;
+    if (!(await clearBody(repo, token, r, EXPIRED, fetcher))) {
+      failed = true;
+      writes.push(db.prepare("UPDATE reports SET uncleared = ? WHERE id = ?").bind(time, r.id));
+      continue;
+    }
+    writes.push(
+      db.prepare("UPDATE reports SET uncleared = NULL WHERE id = ?").bind(r.id),
+      db
+        .prepare(
+          "INSERT INTO audit_log (id, time, actor, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .bind(ulid(now.getTime()), time, "triage", "issue.cleared", r.id, `#${r.issue}`),
+    );
+  }
+  // The call was set aside with the first edit.
+  if (writes.length > 0 && budget.take(1)) await db.batch(writes);
+  return { failed };
 }
 
 /**
@@ -263,11 +352,26 @@ async function openIssues(
 
 /** Retention (App. B), in months. The privacy page states it; apps/web/test/privacy.test.tsx reads this line. */
 export const RETENTION_MONTHS = 24;
-/** Retention (App. B): resolved reports go 24 months after resolution, audit entries 24 months after they are written. */
+/**
+ * Retention (App. B), in one batch: what a reporter typed goes TEXT_DAYS after
+ * the report was sent, whatever its status, and a report with an issue is
+ * marked as owing its edit, by the time it was sent, which is before any
+ * refused edit's; resolved reports go 24 months after resolution,
+ * audit entries 24 months after they are written. `updated` stays: the 24
+ * months count from it.
+ */
 async function retain(db: Db, now: Date): Promise<void> {
   const cutoff = new Date(now);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - RETENTION_MONTHS);
+  const typedBefore = new Date(now.getTime() - TEXT_DAYS * 86_400_000);
   await db.batch([
+    db
+      .prepare(
+        `UPDATE reports SET text = NULL, word = NULL, note = NULL,
+           uncleared = CASE WHEN issue IS NULL THEN NULL ELSE time END
+         WHERE time <= ? AND (text IS NOT NULL OR word IS NOT NULL OR note IS NOT NULL)`,
+      )
+      .bind(typedBefore.toISOString()),
     db
       .prepare(
         "DELETE FROM reports WHERE status IN ('fixed', 'wont_fix', 'duplicate') AND updated < ?",
@@ -300,18 +404,18 @@ async function resolve(
   const { results: open } = await db
     .prepare(
       `SELECT id, time, kind, text, word, expected, note, engine_version, lexicon_version,
-         catalogue_version, g2p_version, config_hash, output, issue
+         catalogue_version, g2p_version, config_hash, output, issue, uncleared
        FROM reports WHERE issue IS NOT NULL AND status IN ('new', 'triaged')
        ORDER BY checked IS NOT NULL, checked, id LIMIT ?`,
     )
     .bind(ASK_PER_QUERY * QUERIES_PER_RUN)
-    .all<Row & { issue: number }>();
+    .all<Filed>();
   const time = now.toISOString();
   let resolved = 0;
   let failed = false;
   for (let at = 0; at < open.length; at += ASK_PER_QUERY) {
-    // The query, and the batch that records what it found.
-    if (!budget.take(1, 1)) break;
+    // The query, and the batch that records what it found, both taken now.
+    if (!budget.take(2)) break;
     const batch = open.slice(at, at + ASK_PER_QUERY);
     const states = await issueStates(
       repo,
@@ -330,19 +434,13 @@ async function resolve(
       // GitHub says the issue does not exist: there is no body left to clean.
       const reason = state.kind === "missing" ? "deleted" : state.reason;
       const status = state.kind === "missing" ? "wont_fix" : (STATUS_FOR[reason] ?? "fixed");
-      const typed = r.text !== null || r.word !== null || r.note !== null;
+      // An issue still owed an edit (editOverdue) holds text that D1 no longer has.
+      const typed = r.text !== null || r.word !== null || r.note !== null || r.uncleared !== null;
       // Always cleared, whatever the issue's labels (ADR-050).
       if (state.kind === "closed" && typed) {
         // Not left checked: it waits at the front for the next run.
-        if (!budget.take(1, 1)) continue;
-        const cleared = issueFor({ ...r, text: null, word: null, note: null }).body;
-        const res = await fetcher(`${API}/repos/${repo}/issues/${r.issue}`, {
-          method: "PATCH",
-          headers: headers(token),
-          body: JSON.stringify({ body: `${cleared}\n\n${REMOVED}` }),
-          signal: AbortSignal.timeout(10_000),
-        }).catch(() => null);
-        if (!res?.ok) {
+        if (!budget.take(1)) continue;
+        if (!(await clearBody(repo, token, r, REMOVED, fetcher))) {
           failed = true;
           writes.push(db.prepare("UPDATE reports SET checked = ? WHERE id = ?").bind(time, r.id));
           continue;
@@ -352,7 +450,7 @@ async function resolve(
         db
           .prepare(
             `UPDATE reports SET status = ?, resolution = ?, updated = ?,
-               text = NULL, word = NULL, note = NULL WHERE id = ?`,
+               text = NULL, word = NULL, note = NULL, uncleared = NULL WHERE id = ?`,
           )
           .bind(status, reason, time, r.id),
         db
@@ -370,7 +468,7 @@ async function resolve(
       );
       resolved++;
     }
-    // The call was set aside when the query was taken.
+    // Its call was taken with the query's.
     if (writes.length > 0) await db.batch(writes);
   }
   return { resolved, failed };
