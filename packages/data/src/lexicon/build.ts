@@ -140,6 +140,21 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     ];
   };
 
+  // The exceptions of a plural's singular, where the plural only changes its
+  // last letter to ے. The limits are R-LEX-025's: a ہ after ا, و or ی is
+  // sounded, and a Persian or Arabic noun in ا does not change.
+  const exceptionsOf = (id: string): LexRow[] => {
+    const plural = byId.get(id);
+    const singular = byId.get(plural?.parent ?? "");
+    if (plural === undefined || singular === undefined) return [];
+    const { key, language } = singular;
+    const changes = key.endsWith("ا")
+      ? language !== "persian" && language !== "arabic"
+      : /[^اوی]ہ$/u.test(key);
+    if (!changes || `${key.slice(0, -1)}ے` !== plural.key) return [];
+    return (exceptions.get(key) ?? []).filter((e) => e.parityOnly !== true);
+  };
+
   const keys = [...new Set(rows.map((r) => r.key))].filter((k) => !k.includes(" ")).sort();
   const out = new Map<string, BuiltReading[]>();
   for (const key of keys) {
@@ -244,6 +259,7 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         parityOnly: false,
         syllables: null,
       });
+    readings.push(...singularWeights(key, readings, exceptionsOf));
     out.set(key, readings);
   }
   // A snapshot: the loop adds keys to `out`.
@@ -303,6 +319,41 @@ function noonGhunna(
       };
     }),
   };
+}
+
+/** Every weight without `x` that a weight stands for. */
+const fixedWeights = (weight: string): string[] =>
+  Array.from(weight).reduce<string[]>(
+    (all, w) => all.flatMap((a) => (w === "x" ? [`${a}-`, `${a}=`] : [a + w])),
+    [""],
+  );
+
+/**
+ * R-LEX-025, improved profile: a plural in ے with a row of its own has the
+ * weights the exceptions give its singular in ا or silent ہ too (نشے `=x`, as
+ * نشہ), where its rows do not have them. As for a form without a row, the
+ * weight must end flexible: a ہ that does not is sounded (کلہ `-=`, kulah).
+ */
+function singularWeights(
+  key: string,
+  readings: readonly BuiltReading[],
+  exceptionsOf: (id: string) => readonly LexRow[],
+): BuiltReading[] {
+  if (!key.endsWith("ے")) return [];
+  const has = new Set(readings.filter((r) => !r.parityOnly).flatMap((r) => fixedWeights(r.weight)));
+  const out: BuiltReading[] = [];
+  for (const r of readings) {
+    if (r.source !== "plural" || r.parityOnly) continue;
+    for (const e of exceptionsOf(r.id))
+      for (const weight of e.codes.split("|")) {
+        const fixed = fixedWeights(weight);
+        if (!weight.endsWith("x") || fixed.every((w) => has.has(w))) continue;
+        for (const w of fixed) has.add(w);
+        // The row's own split is of its own weight.
+        out.push({ ...r, weight, shadowed: true, syllables: null });
+      }
+  }
+  return out;
 }
 
 interface Node {
