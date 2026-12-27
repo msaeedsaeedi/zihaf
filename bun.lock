@@ -25,10 +25,8 @@
         "zihaf": "./src/main.ts",
       },
       "dependencies": {
-        "@zihaf/engine": "workspace:*",
-      },
-      "devDependencies": {
         "@zihaf/data": "workspace:*",
+        "@zihaf/engine": "workspace:*",
       },
     },
     "apps/web": {
@@ -110,6 +108,14 @@
       "name": "@zihaf/oracle",
       "version": "0.0.0",
       "dependencies": {
+        "@zihaf/data": "workspace:*",
+        "@zihaf/engine": "workspace:*",
+      },
+    },
+    "tools/release": {
+      "name": "@zihaf/release",
+      "version": "0.0.0",
+      "devDependencies": {
         "@zihaf/data": "workspace:*",
         "@zihaf/engine": "workspace:*",
       },
@@ -424,6 +430,8 @@
     "@zihaf/engine": ["@zihaf/engine@workspace:packages/engine"],
 
     "@zihaf/oracle": ["@zihaf/oracle@workspace:tools/oracle"],
+
+    "@zihaf/release": ["@zihaf/release@workspace:tools/release"],
 
     "@zihaf/research": ["@zihaf/research@workspace:research"],
 

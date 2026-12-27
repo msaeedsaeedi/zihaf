@@ -22,10 +22,12 @@ import {
 } from "@zihaf/engine";
 import { catalogueArtefact, readFeet, readMetres } from "@zihaf/data/catalogue";
 import { encodeLexicon, keyReadings, readLexicon } from "@zihaf/data/lexicon";
-import { loadArtefacts } from "../src/artefacts.ts";
-import { EXIT, type Io, run, USAGE } from "../src/cli.ts";
+import { loadArtefacts } from "@zihaf/data";
+import { EXIT, type Io, run, usageText } from "../src/cli.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
+const SCRIPTS = join(ROOT, "packages", "data", "scripts");
+const USAGE = usageText(true);
 let dir = "";
 let artefacts: EngineArtefacts;
 let engine: Engine;
@@ -77,6 +79,7 @@ async function zihaf(
   stdin = "",
   files: Record<string, string> = {},
   scriptCode = 0,
+  repository: string | null = SCRIPTS,
 ): Promise<Ran> {
   let out = "";
   let err = "";
@@ -89,6 +92,7 @@ async function zihaf(
       const f = files[p];
       return f === undefined ? Promise.reject(new Error("ENOENT")) : Promise.resolve(f);
     },
+    scripts: repository,
     runScript: (s, a) => {
       scripts.push([s, [...a]]);
       return Promise.resolve(scriptCode);
@@ -435,6 +439,22 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
     expect([failed.code, failed.scripts.length]).toEqual([1, 1]);
   });
 
+  test("WP-OPS-06: outside the repository the commands of its scripts are unknown, and nothing names them", async () => {
+    for (const c of ["lint", "diff", "bench", "build-data", "mcp"]) {
+      const r = await zihaf([c], "", {}, 0, null);
+      expect([r.code, r.scripts, r.err]).toEqual([
+        EXIT.usage,
+        [],
+        `zihaf: unknown command "${c}"\n(zihaf --help for usage)\n`,
+      ]);
+    }
+    const help = (await zihaf(["--help"], "", {}, 0, null)).out;
+    expect(help).toBe(usageText(false));
+    expect(help).not.toContain("build-data");
+    const none = await zihaf(["scan", "--data", join(dir, "none")], C03, {}, 0, null);
+    expect(none.err).toBe(`zihaf: no artefacts in ${join(dir, "none")}\n`);
+  });
+
   test("missing, mismatched or corrupt artefacts fail before scanning", async () => {
     const empty = await mkdtemp(join(tmpdir(), "zihaf-cli-empty-"));
     try {
@@ -464,7 +484,7 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
       const changed = await zihaf(["scan", "--data", empty], C03);
       expect([changed.code, changed.err]).toEqual([
         EXIT.failed,
-        `zihaf: ${lexiconFile} does not match version.json; run \`zihaf build-data\`\n`,
+        `zihaf: ${lexiconFile} does not match version.json; run \`zihaf build-data\` or pass --data\n`,
       ]);
       // With a matching manifest, the engine's own check refuses the corrupt lexicon.
       await write({

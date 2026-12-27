@@ -6,6 +6,7 @@
   "license": "GPL-2.0-only",
   "type": "module",
   "exports": {
+    ".": "./src/artefacts.ts",
     "./behaviour": "./src/behaviour.ts",
     "./bench": "./src/bench.ts",
     "./catalogue": "./src/catalogue/index.ts",

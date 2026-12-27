@@ -110,6 +110,10 @@ Shared CI runners vary in speed by tens of percent between runs, so time-based g
 
 After v1 (ADR-023), the golden lines, labelled divans, corruption generator and scoring script are released as an open benchmark that any tool producing the result schema (or a simple metre-per-line file) can be scored against. Peer projects are invited; proprietary services are compared only by hand on small samples (C-07).
 
+## Published packages
+
+`tools/release/test/install.test.ts` (WP-OPS-06) packs the three npm packages, installs them offline in an empty folder outside the repository, and checks that the command gives the same bytes in Node and in Bun and the workspace engine's result (QR-07 for those two; the browser and the Worker are #112). It also runs the examples in the readmes, type-checks a strict user's code, and holds the engine's public names to a list.
+
 ## Release readiness
 
 A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog (WP-OPS-06), and benchmark results are attached. The first public release also needs an outcome for every open prosody question (#183), no disputed rule, *provisional* and the question's ID on each rule that rests on an unanswered default, and golden v0 at its target ([Ch. @sec-data]) (ADR-036). The first release with explanations also needs the maintainer's check of their sample (QR-12, ADR-048).

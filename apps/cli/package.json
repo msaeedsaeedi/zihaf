@@ -17,9 +17,7 @@
     "start": "bun src/main.ts"
   },
   "dependencies": {
+    "@zihaf/data": "workspace:*",
     "@zihaf/engine": "workspace:*"
-  },
-  "devDependencies": {
-    "@zihaf/data": "workspace:*"
   }
 }
