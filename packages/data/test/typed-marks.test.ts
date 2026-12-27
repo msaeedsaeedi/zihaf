@@ -65,6 +65,16 @@ describe("R-LEX-010: a typed mark removes the readings it contradicts", () => {
     expect(word("محبّت").notes).toEqual([]);
   });
 
+  test("R-WGT-070: verse's undoubled reading is a row, never added for a typed shadda", () => {
+    expect(weights("رکھا").sort()).toEqual(["-x", "=x"]);
+    expect(weights("دکان").sort()).toEqual(["-=-", "==-"]);
+    for (const w of ["محبّت", "مدّت", "رسّا"]) {
+      const { readings } = word(w);
+      expect(readings.map((r) => r.weights)).toEqual([w === "محبّت" ? "-==" : "=="]);
+      expect(readings.flatMap((r) => r.rules)).not.toContain("R-WGT-070");
+    }
+  });
+
   test("the mark of an aspirate may be on either letter", () => {
     for (const typed of ["دُھول", "دھُول"]) {
       expect([typed, word(typed).notes]).toEqual([typed, []]);

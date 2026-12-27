@@ -156,6 +156,7 @@
 | 1.0.140 | 26 Dec 2026 | A report can be about a phrase (FR-REP-02, R-CRW-012): words side by side are chosen together, with whether an izafat is read between each two, so one the engine missed can be reported. The words are sent only with consent, as before. Ch. 9. |
 | 1.0.141 | 26 Dec 2026 | CI (ADR-024): the data package's test files run in parallel, and the PDF builds in a job of its own beside the checks; the required check `ci` passes only if both do. Ch. 12. |
 | 1.0.142 | 26 Dec 2026 | Marks typed inside a word choose its reading (WP-ENG-16, #110; R-LEX-010, R-NRM-041, FR-TAQ-05), improved profile, switch `typedMarks`: سِحر is `=-` only, and عالِم is no longer also عالَم. A lexicon row silent on the mark stays, at `lex.unvowelled` where another agrees; marks that fit no row are ignored, with the diagnostic `lex.mark_unfit`. No line of verse loses its metre, and one broken line no longer fits. A check with wrong marks joins the metamorphic ones (BM-ACC-08). Rules, ch. 6, 11, App. C; `cost-learning.md` and `generated-corpora.md` rerun, which also brings them up to date with earlier changes. |
+| 1.0.143 | 27 Dec 2026 | R-WGT-070: a word of the lexicon gets no extra reading without its typed shadda, as the sources let an unwritten shadda be read, not a written one be left out. No result changes. This was the last rule of WP-ENG-16 (#110). |
 
 ## Status {.unnumbered}
 

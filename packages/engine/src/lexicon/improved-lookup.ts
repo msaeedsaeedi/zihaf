@@ -19,8 +19,7 @@
 //    readings (the second may derive, at its cost too) and each has at least
 //    two letters. A one-letter part found in the lexicon gave junk such as
 //    پ + ہنے; measured, it fitted fewer of Ghalib's checked lines. Unlike
-//    legacy, a short part is never weighed by letter count (R-LEX-050's
-//    lists are #110).
+//    legacy, a short part is never weighed by letter count (R-LEX-050).
 //
 // A word with izafat written as a hamza on its last letter (بادۂ, شوخئ) is
 // looked up without it (R-NRM-014, R-NRM-016): the lexicon has بادہ, شوخی.

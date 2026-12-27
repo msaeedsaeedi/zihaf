@@ -202,7 +202,7 @@ No source gives a cost, or says where a reader should not supply one.
 
 **Decided by the maintainer, 17 December 2026:** read them short at a cost, and tell the writer to spell اک or مرا. Both sources agree on what the line scans as; they differ on whom to blame. No such reading for وہاں، یہاں. The lexicon had ایک as `=` at no cost and without a word (its variation rows), and میرا only as `=x`. Built as R-LEX-040 (#110). **Decided by the maintainer, 20 December 2026:** the inflected forms میری، میرے، تیری، تیرے too; نہیں stays `-x`, though the sources allow `=`; the note to the writer only where the best match reads the word short.
 
-The lexicon already has both weights for رکھا، دکان and شکر.
+The lexicon already has both weights for رکھا، دکان and شکر. Both sources speak of a doubling that is not written; neither has a written tashdid left out. **Decided by the maintainer, 26 December 2026:** a word of the lexicon gets no extra reading without its typed tashdid (R-WGT-070).
 
 ## B1. Mir's Hindi metre
 
