@@ -39,11 +39,20 @@ describe("WP-OPS-03: the README's numbers", () => {
   });
 
   test("the verse is the lines and poets of the corpora", () => {
-    const lines = ["ghalib.tsv", "test/ghalib.tsv", "differential.tsv"].flatMap((f) =>
-      rows(`data/corpus/${f}`),
+    // Counted by the corpora's README: only the fetch script and the data lint
+    // may open the held-out file (§7).
+    const table = read("data/corpus/README.md");
+    const parts = ["Ghalib's Urdu ghazals", "Ghalib, held-out", "Unlabelled lines by ten"];
+    const lines = parts.map((what) => {
+      const row = table.split("\n").find((l) => l.split("|")[2]?.trim().startsWith(what));
+      return Number(row?.split("|")[3]?.trim().replaceAll(",", ""));
+    });
+    expect(stated("Lines of public-domain verse")).toBe(over(lines.reduce((a, b) => a + b, 0)));
+    const poets = new Set(
+      ["ghalib.tsv", "differential.tsv"].flatMap((f) =>
+        rows(`data/corpus/${f}`).map((l) => l["poem"]?.split(":")[0]),
+      ),
     );
-    expect(stated("Lines of public-domain verse")).toBe(over(lines.length));
-    const poets = new Set(lines.map((l) => l["poem"]?.split(":")[0]));
     expect(read("README.md")).toContain(`by ${poets.size} poets |`);
   });
 });
