@@ -1,7 +1,7 @@
 ---
 id: ADR-022
 title: "Reports reach triage by scheduled batch"
-status: accepted
+status: superseded
 ---
 
 **Decision.** The report request only validates and stores. An hourly Cron Trigger on the same Worker opens issues for untriaged reports and records the issue number.
@@ -13,3 +13,5 @@ status: accepted
 **Amended (ADR-050).** No label keeps the text: the job always clears it, and no longer reads labels. Since 27 December 2026 the text is in D1 only, so the job edits no issue.
 
 **Amends.** ADR-012: how issues are created.
+
+**Superseded.** By ADR-051 on 27 December 2026.

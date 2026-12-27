@@ -70,7 +70,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-WEB-08 | Report flow | Form, consent, bot check | API-01 | FR-REP-01/02 |
 | WP-WEB-09 | Rhythm playback | After v1 (ADR-023): plays a metre's pattern from its details; no milestone yet (#201) | WEB-05, MS-4 | FR-MTR-02 |
 | **API and agents** |  |  |  |  |
-| WP-API-01 | Worker and reports | Static assets routing, router, migrations, bot check, limits, hourly triage job | ENG-12 | FR-REP-01/02 |
+| WP-API-01 | Worker and reports | Static assets routing, router, migrations, bot check, limits, hourly retention job | ENG-12 | FR-REP-01/02 |
 | WP-API-02 | Public API | Endpoints, OpenAPI, CPU measurements | API-01 | FR-DEV-02, FR-AGT-01 |
 | WP-AGT-01 | Static agent files | llms.txt, llms-full.txt, metres.json | DAT-03 | FR-AGT-01 |
 | WP-AGT-02 | Remote MCP | Tools, contract tests; the same tools over stdio in the CLI (`zihaf mcp`, INT-08, ADR-013) | API-01 | FR-AGT-02 |
