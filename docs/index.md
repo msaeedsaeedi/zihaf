@@ -167,6 +167,7 @@
 | 1.0.151 | 27 Dec 2026 | The legacy defect register is removed: Zihaf is an independent rebuild, and each rule states the legacy behaviour it needs. §3 says that it describes the 2015 repository, not aruuz.com today. |
 | 1.0.152 | 27 Dec 2026 | A plural in ے has its singular's second weight too (#239; R-LEX-025), improved profile: نشے `=x` beside `-x`, پیالے `=x` beside `-=x`, as the handbook has نشہ and پیالہ, and so پکے and ہندسے. تیشہ is `=x` only (Rekhta Dictionary, vazn 22): the 2015 exception `=-x` is left out (ADR-049). The parity profile reads as before. |
 | 1.0.153 | 27 Dec 2026 | The privacy policy is rewritten in plain words, with who runs the site, a contact address and the date it last changed. The maintainer can delete one report whole for a reporter who asks (ADR-051 amended, WP-OPS-03, #62). §9, §10, App. B. |
+| 1.0.154 | 27 Dec 2026 | Four words weighed from published sources (#239; R-LEX-001), improved profile: انہوں `-x`, مہندی `=x` (its 2015 rows left out, ADR-049), and a second weight for مینہ `=` and روپے `-x`; what no source settles is listed in `docs/evidence/open-words.md`. In a sourced row a final ہ that is part of an aspirate is no vowel (R-WGT-020). نہ and مہ may be split as نھ and مھ (L-04, R-WGT-090). The parity profile reads as before. |
 
 ## Status {.unnumbered}
 

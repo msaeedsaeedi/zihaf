@@ -35,6 +35,9 @@ export const SUBSTITUTIONS: readonly (readonly [string, string])[] = [
   ["ة", "ت"],
   ["ہ", "ا"],
   ["ا", "ن"],
+  // One sound typed with ہ (R-WGT-091): انہوں, sounded انھوں.
+  ["نہ", "نھ"],
+  ["مہ", "مھ"],
   // Noon ghunna and assimilation.
   ["ن", "ں"],
   ["ن", "م"],

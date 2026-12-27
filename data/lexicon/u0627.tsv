@@ -4441,6 +4441,8 @@ m:4898	انہضام	0	اِنْہِضام	اِن+ہِضام	arabic	base				0
 m:4899	انہضامی	0	اِنْہِضامی	اِن+ہِضا+می	arabic	base				0		
 m:4900	انہماک	0	اِنْہِماک	اِن+ہِماک	arabic	base				0		
 v:321	انہوں	0	اِنْہوں	اِن+ہوں		variation	m:4890			0		
+n:219	انہوں	0		اُ+نھوں	hindi	base				0		Rekhta Dictionary, unho.n, vazn 12
+n:220	انہوں	1		اِ+نھوں	hindi	base				0		Rekhta Dictionary, inho.n, vazn 12
 e:395	انہی	0				exception		-x|=x		0		
 v:322	انہیں	0	اِنْہیں	اِن+ہیں		variation	m:4891			0		
 e:394	انہیں	0				exception		-x|=x		0		
