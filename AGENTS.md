@@ -84,4 +84,6 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 - TypeScript: strictest settings, erasable syntax only (no enums, namespaces or parameter properties), no `any`, no default exports. SPDX licence header in every source file. Shell scripts are POSIX `sh` (CI parses them with `sh -n`).
 - Comments explain why and cite rule IDs and legacy `file:line`; they do not restate the code.
 - If behaviour or design changes, update the affected part of `docs/` in the same pull request; a design change needs an ADR.
+- Do not add a row to the revision history in `docs/index.md` or change the version in `docs/meta/document.yml`, unless the pull request is a release or milestone (docs/README.md, "Writing rules"). Put the summary in the pull request description.
+- After merging `main` into a branch, check that a new ADR, rule or reference number is still free (`bun run --cwd packages/data test docs-ids`); if not, renumber yours.
 - Write plainly: short sentences, no marketing language, no unverified claims about other tools.

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Document metadata: the only place it is set. Read by theme/zihaf.typ
-# (title page, header, footer, PDF properties). For a release, bump version
-# and add a row to the revision history in index.md.
+# (title page, header, footer, PDF properties). Only a release or a
+# milestone changes the version and date, with a row in the revision history in
+# index.md (README.md).
 project: Zihaf
 title: Software Architecture and Design
 short-title: SAD
@@ -10,9 +11,9 @@ subtitle: |-
   rebuilt from Aruuz by Sayed Zeeshan Asghar (2014–15)
 tagline: شعر کی تقطیع اور اصلاح کا ایک کھلا، قابلِ وضاحت نظام
 id: ZHF-SAD-001
-version: 1.0.91
+version: 1.0.156
 status: Baseline
-date: 17 December 2026
+date: 27 December 2026
 owner: Saeed (maintainer)
 licence: GPL-2.0-only
 structure: arc42 template; views per ISO/IEC/IEEE 42010; requirements per ISO/IEC/IEEE 29148

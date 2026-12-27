@@ -34,7 +34,7 @@ cross-references.
 | A diagram | `figures/*.typ` (Typst), included by the chapter as `![](../figures/….typ)` |
 | A prosody rule (`R-…`) | `prosody/rules.md` (normative; not part of the PDF) |
 | Chapter order and parts | `_quarto.yml` |
-| Title, version, status, date | `meta/document.yml` |
+| Title, version, status, date | `meta/document.yml` (the commit comes from `scripts/pdf.ts`) |
 
 ## Layout
 
@@ -66,9 +66,16 @@ cross-references.
   in document control, together with its source.
 - IDs (`FR-`, `QR-`, `ADR-`, `RSK-`, `WP-`, `OQ-`) are stable and never
   reused. A withdrawn item stays in place, marked superseded.
-- For each release, bump `version` in `meta/document.yml` and add a row to the
-  revision history: patch for corrections, minor for a new or amended ADR,
-  major only for a redesign.
+- A pull request does not change `version` or `date` in `meta/document.yml` and
+  adds no row to the revision history: its title and description record the
+  change. Parallel branches would otherwise all take the next version and
+  conflict. The title page names the commit the PDF was built from.
+- At a release or a milestone, a pull request of its own sets `version` and
+  `date` and adds one row that sums up what changed since the last: patch for
+  corrections, minor for new or amended ADRs, major only for a redesign.
+- A new ADR, rule or reference takes the next free number. If another branch
+  merges the same number first, `packages/data/test/docs-ids.test.ts` fails
+  once `main` is merged in: renumber yours, with every mention of it.
 
 ## Markdown conventions
 

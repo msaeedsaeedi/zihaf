@@ -13,6 +13,23 @@ const dir = join(import.meta.dir, "..");
 const image = "zihaf-docs:local";
 const logFile = join(dir, "build.log");
 
+/** What git prints for `args`, or the end of the build if it fails. */
+function git(...args: string[]): string {
+  const r = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+  if (r.exitCode !== 0) fail(r.stderr.toString(), /./, `git ${args.join(" ")} failed`);
+  return r.stdout.toString().trim();
+}
+
+// The version changes only at a release, so the title page also names the
+// commit the PDF was built from (in a pull request's CI run, GitHub's merge of
+// the branch into main). The theme reads this file; git ignores it.
+const dirty = git("status", "--porcelain", "--", ".") !== "";
+const build = {
+  commit: `${git("rev-parse", "--short=7", "HEAD")}${dirty ? " with uncommitted changes" : ""}`,
+  date: git("log", "-1", "--format=%cd", "--date=format:%-d %B %Y"),
+};
+writeFileSync(join(dir, "meta", "build.json"), `${JSON.stringify(build)}\n`);
+
 dockerBuild(image, dir);
 // .cache keeps Typst's package cache (the diagram libraries) between builds.
 mkdirSync(join(dir, ".cache"), { recursive: true });
