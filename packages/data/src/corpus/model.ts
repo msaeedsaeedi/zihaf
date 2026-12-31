@@ -11,6 +11,24 @@ export const HEADERS = {
   differential: ["poem", "n", "poet", "text", "source"],
   spotCheck: ["id", "group", "text", "metre", "source"],
   broken: ["id", "text", "from", "op", "checked"],
+  regression: [
+    "id",
+    "poet",
+    "text",
+    /** The corpus line the text is (`poem:n`), or a book and page. */
+    "source",
+    /** The metre that must come first (catalogue ID), and who says so. */
+    "metre",
+    "metre_source",
+    /** Words whose weights must be these in that metre, `word:weights` joined by `;`, and who says so. */
+    "words",
+    "words_source",
+    /** What went wrong before the fix. */
+    "fault",
+    "rules",
+    /** The pull request that put it right. */
+    "fix",
+  ],
   corrections: ["line", "kind", "wikisource", "corrected", "source", "checked"],
 } as const;
 

@@ -67,6 +67,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-35 | Every broken line comes from a development line, differs from it and names a known change. | error |
 | L-36 | Every correction is of a known kind and names a development line, which has its corrected text (ADR-030). | error |
 | L-37 | Every golden line: its printed feet are the metre's (with its extra shorts), its weights add up to them, one per word; its text is the corpus line it names; it is not held out and not by Ghalib (ADR-040). | error |
+| L-38 | Every regression line: its text is the corpus line it names, or it cites a known book and page; its metre is in the catalogue and is Pritchett's for that ghazal, or cites a book; the words it names are in it once and cite a book; its rules exist; it is listed once and is not held out (ADR-050). | error |
 
 **Running the lint.** `bun run lint:data` checks the lexicon, the catalogue and the corpora; it is part of `bun run check`, which CI runs on every pull request that touches `packages/` or `data/`.
 
@@ -129,6 +130,8 @@ Line ID; text; metre ID; expected weights per word; rules involved; source (poet
 **Golden tables** (`data/corpus/golden-pilot.tsv` and `data/corpus/golden.tsv`; #116, ADR-040): `id`; `poet`; `text`; `text_source` (the corpus line, `poem:n`, whose text it is, or `book`); `metre` (catalogue ID); `split`, the book's split as printed, `piece=foot` joined by ` | `; `weights`, one per word of the text, `?` where the split does not settle it (with a `note`); `rules`, the rule IDs the printed split shows, joined by `;` (may be empty; empty for the pilot's lines); `book`; `page` (printed); `note`; `checked` (who, and when). The data lint (L-37) checks both tables together, so an ID is used once.
 
 **Golden review sheets** (`data/corpus/review/golden-v0*.tsv`, one per batch, removed once imported): the golden columns but `checked`, then `image` (the page photo the line was copied from), `copies` (where the two blind copies differed and how the page settled it) and `verdict` (`ok` or `drop`, the maintainer's). `bun run --cwd packages/data import:golden <sheet> --checked "maintainer, <date>"` (a relative path is read from the repository root) adds the `ok` rows to `golden.tsv` and refuses the whole sheet while a row has no verdict or the golden checks find anything.
+
+**Regression lines** (`data/corpus/regression.tsv`; WP-QA-08, #199): `id` (`reg:n`); `poet`; `text`; `source` (the corpus line, `poem:n`, or `<book> p. <page>`); `metre` (catalogue ID), which must come first; `metre_source` (`pritchett <ghazal>` or `<book> p. <page>`); `words`, `word:weights` joined by `;`, for words whose weights the fault changed (may be empty); `words_source` (a book and page, given with `words`); `fault`, what went wrong; `rules`, rule IDs joined by `;`; `fix`, the pull request that put it right. `packages/data/test/regression.test.ts` scans every line.
 
 ## Explanation template
 

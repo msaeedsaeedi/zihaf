@@ -337,3 +337,19 @@ export function readMetreLabels(tsv: string): Map<string, string> {
   }
   return labels;
 }
+
+/** Her ghazals by number: the poem each is (empty when none is matched) and its metre. */
+export function readGhazals(
+  tsv: string,
+): Map<string, { readonly poem: string; readonly metre: string }> {
+  const [header = "", ...rows] = tsv.replace(/\n$/u, "").split("\n");
+  const at = ["ghazal", "poem", "metre"].map((h) => header.split("\t").indexOf(h));
+  if (at.includes(-1)) throw new Error("pritchett-ghalib.tsv: no ghazal, poem or metre column");
+  return new Map(
+    rows.map((r) => {
+      const cells = r.split("\t");
+      const [ghazal = "", poem = "", metre = ""] = at.map((i) => cells[i] ?? "");
+      return [ghazal, { poem, metre }] as const;
+    }),
+  );
+}
