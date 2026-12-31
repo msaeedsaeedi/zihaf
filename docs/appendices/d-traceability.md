@@ -31,10 +31,10 @@ Each functional requirement maps to the work packages that implement it and the 
 | FR-AGT-01 | Static agent surfaces | AGT-01, API-02 | schema validation |
 | FR-AGT-02 | Remote MCP | AGT-02 | MCP contract tests |
 | FR-AGT-03 | WebMCP | AGT-03 | feature-detection test |
-| FR-DEV-01 | npm + CLI | ENG-12, OPS-06 | cross-runtime golden run (#112) |
+| FR-DEV-01 | npm + CLI | ENG-12, OPS-06 | cross-runtime golden run |
 | FR-DEV-02 | HTTP API | API-02 | OpenAPI contract tests |
 | FR-UI-01 | RTL bilingual UI | WEB-01 | site check in the build (direction, both languages) |
 | FR-UI-02 | Phonetic keyboard | WEB-06 | key-map parity test |
-| FR-UI-03 | Offline | WEB-07 | service worker tests; offline run checked by hand, automatic one #112 |
+| FR-UI-03 | Offline | WEB-07 | service worker tests; offline run in a browser |
 
 Quality requirements are verified as listed in their own table ([§@sec-qr]); their benchmarks are defined in [Chapter @sec-verification].

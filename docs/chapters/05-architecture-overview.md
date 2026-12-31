@@ -56,7 +56,7 @@ Versions are the current major lines as of December 2026 (basis in document cont
 | Validation | Zod 4 at the API boundary | One schema per operation gives input checks, JSON Schema, OpenAPI and MCP tool schemas (ADR-021). The engine itself stays dependency-free. |
 | Operational data | Cloudflare D1 | Free tier sufficient; SQL migrations in the repo; plain prepared statements, no ORM. |
 | Bot protection | Turnstile, rate limiting | No puzzles; free. |
-| Testing | `bun test` with fast-check; Playwright with axe planned, not built yet (#112) | One unit runner; real browsers only for end-to-end, accessibility and cross-runtime runs. |
+| Testing | `bun test` with fast-check; headless Chrome over the DevTools protocol, with axe, and workerd ([§@sec-promises]) | One unit runner; a real browser only for end-to-end, accessibility and cross-runtime runs. |
 | Benchmarks | The suite in `@zihaf/data` on Bun; headless Chrome over the DevTools protocol | Work counters and times in one run (ADR-028); interactive measures with no automation library ([Ch. @sec-verification]). |
 | Oracle | Docker, Mono, MySQL 5.6 | Reproduces the legacy engine and its collation (ADR-010). |
 
