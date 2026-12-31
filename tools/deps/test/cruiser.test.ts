@@ -69,6 +69,11 @@ const BAD: Readonly<Record<string, readonly [source: string, rule: string]>> = {
   // Rule 4.
   "tools/review/src/bad-web.ts": ['import "@zihaf/web/perf";', "rule-4"],
   // Rule 5.
+  "packages/engine/src/bad-self.ts": ['import "@zihaf/engine/internal";', "rule-5-internal"],
+  "packages/engine/src/bad-self-type.ts": [
+    'import type { x } from "@zihaf/engine/internal";',
+    "rule-5-internal",
+  ],
   "apps/cli/src/bad-internal.ts": ['import "@zihaf/engine/internal";', "rule-5-internal"],
   "packages/data/src/artefacts.ts": ['import "@zihaf/engine/internal";', "rule-5-internal"],
   // Rule 6.

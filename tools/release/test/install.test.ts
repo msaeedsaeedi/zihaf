@@ -241,7 +241,8 @@ describe("WP-OPS-06: what is in a package", () => {
     for (const dependencies of [{ zod: "4.0.0" }, { "@zihaf/web": "workspace:*" }])
       expect(() => made({ ...m, dependencies })).toThrow("not published here");
     expect(() => made({ ...m, description: "" })).toThrow("no description");
-    expect(() => made({ ...m, exports: { ".": "./dist/index.js" } })).toThrow("not a file of src/");
+    for (const file of ["./dist/index.js", "./src/../../x.ts"])
+      expect(() => made({ ...m, exports: { ".": file } })).toThrow("not a file of src/");
   });
 
   test("the workspace's own manifests stay private, so only these folders can be published", async () => {

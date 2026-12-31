@@ -89,7 +89,11 @@ export const INTERNAL = "packages/engine/src/internal.ts";
  * Code that goes to npm, by folder or file: it may not import INTERNAL, which
  * the published engine does not have. Its tests may.
  */
-export const PUBLISHED: readonly string[] = ["apps/cli/", "packages/data/src/artefacts.ts"];
+export const PUBLISHED: readonly string[] = [
+  "packages/engine/src/",
+  "packages/data/src/artefacts.ts",
+  "apps/cli/",
+];
 
 function layerFor(dir: string): Layer | undefined {
   return (

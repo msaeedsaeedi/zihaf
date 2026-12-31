@@ -67,14 +67,16 @@ describe("ADR-052 zihaf-dev", () => {
     );
   });
 
-  test("the entry point runs a real script in the caller's folder and gives its exit code", async () => {
+  test("the entry point runs the real scripts, which refuse an option they do not know", async () => {
     const main = join(import.meta.dir, "..", "src", "main.ts");
-    const p = Bun.spawn(["bun", main, "bench", "--no-such-option"], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const err = await new Response(p.stderr).text();
-    expect(await p.exited).not.toBe(0);
-    expect(err).toContain("--no-such-option");
+    for (const command of ["bench", "lint"]) {
+      const p = Bun.spawn(["bun", main, command, "--no-such-option"], {
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const err = await new Response(p.stderr).text();
+      expect([command, await p.exited]).not.toEqual([command, 0]);
+      expect(err).toContain("Unknown option '--no-such-option'");
+    }
   });
 });

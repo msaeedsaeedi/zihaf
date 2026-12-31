@@ -35,7 +35,7 @@ async function manifestOf({ dir }: Published): Promise<Manifest> {
 
 /** A source path of the manifest, "./src/x.ts", relative to src/. */
 function source(m: Manifest, path: string): string {
-  const file = /^\.\/src\/(.+\.ts)$/.exec(path)?.[1];
+  const file = /^\.\/src\/((?:[\w-]+\/)*[\w-]+\.ts)$/.exec(path)?.[1];
   if (file === undefined) throw new Error(`${m.name}: ${path} is not a file of src/`);
   return file;
 }

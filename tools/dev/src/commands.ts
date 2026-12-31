@@ -21,7 +21,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   lint: {
     scripts: ["lint-data.ts"],
     args: true,
-    help: "lint the lexicon, catalogue and corpus: --warnings",
+    help: "lint the lexicon, catalogue and corpus: --warnings, --write-baseline (needs a reviewer's agreement)",
   },
   diff: {
     scripts: ["behaviour-diff.ts"],
