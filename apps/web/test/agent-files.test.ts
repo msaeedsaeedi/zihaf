@@ -183,11 +183,11 @@ describe("FR-AGT-01: /llms.txt and /llms-full.txt", () => {
 
   test("its links into the site are files a build has", async () => {
     // Made by the build beside these: the manifest, the pages.
-    const pages = ["version.json", "", "credits/", "privacy/", "changelog/"];
+    const pages = ["version.json", "", "credits/", "privacy/", "changelog/", "about/"];
     const have = new Set([...(await readdir(out)), ...pages]);
     const links = [...short.matchAll(/\]\(\/([^)]*)\)/g)].map((m) => m[1] as string);
     expect(links).toContain("metres.json");
-    for (const p of ["credits/", "privacy/", "changelog/"]) expect(links).toContain(p);
+    for (const p of ["credits/", "privacy/", "changelog/", "about/"]) expect(links).toContain(p);
     expect(links.filter((l) => !have.has(l))).toEqual([]);
   });
 

@@ -9,7 +9,8 @@
 // src/taqti/useEditor.ts and prefs.ts (browser storage). The 12 months for
 // emails are the maintainer's to keep: no code deletes them.
 // The Urdu is provisional until the maintainer reads it (#62).
-import { Prose, type Section, type Words } from "./prose.tsx";
+import { email } from "./contact.ts";
+import { Prose, type Section } from "./prose.tsx";
 import { SITE_PAGES } from "./site.ts";
 
 /** The day the policy last changed: set it with any change to the text below. */
@@ -22,9 +23,6 @@ const day = (locale: string): string =>
     year: "numeric",
     timeZone: "UTC",
   });
-
-const EMAIL = "zihaf@msaeedsaeedi.com";
-const email: Words = { ur: EMAIL, en: EMAIL, href: `mailto:${EMAIL}` };
 
 export const PRIVACY: readonly Section[] = [
   {
