@@ -22,8 +22,11 @@
   .bar {
     padding-block: 4px 0;
   }
+  .poem {
+    padding-inline-start: 14px;
+  }
   .nth {
-    inset-inline-end: calc(50% + var(--wide) / 2 - 1px);
+    inset-inline-end: calc(50% + var(--wide) / 2 - 4px);
     font-size: 0.66rem;
   }
   .start {

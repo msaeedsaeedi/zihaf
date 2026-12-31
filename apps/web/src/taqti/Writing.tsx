@@ -378,16 +378,17 @@ export function Writing() {
   }, [verse]);
 
   const known = ready && !drafting && !lone;
+  const hasBahr = ready && !lone && poem.metreId !== null;
   const mixed = known && poem.metreId === null && !poem.free && views.size > 2;
   const title: ReactNode =
     known && poem.free ? (
       poem.free[lang]
-    ) : poem.metreId !== null && (known || poem.basis === "pin") ? (
+    ) : poem.metreId !== null && (hasBahr || poem.basis === "pin") ? (
       nameOf(poem.metreId)
     ) : (
       <T k="bahr.any" />
     );
-  const settledBahr = title !== null && (poem.basis === "pin" || (known && poem.metreId !== null));
+  const settledBahr = title !== null && (poem.basis === "pin" || hasBahr);
   const why: MessageKey =
     !ready && !failed && restored
       ? "home.loading"

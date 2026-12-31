@@ -35,7 +35,7 @@ function segments(cols: readonly Col[]): Segment[] {
 const cellClass = (c: Col, ok: boolean): string => {
   const kind =
     c.word < 0 ? "wait" : c.has === null ? "gap" : c.has === "=" ? "l" : c.has === "-" ? "s" : "x";
-  return `cell ${kind}${c.edit && !ok ? ` bad ${c.edit}` : ""}`;
+  return `cell ${kind}${c.joined ? " joined" : ""}${c.edit && !ok ? ` bad ${c.edit}` : ""}`;
 };
 
 const NO_COLS: ReadonlySet<Col> = new Set();
@@ -132,6 +132,17 @@ export const Rack = memo(function Rack(p: Props) {
       );
     const guessed = w?.confidence === "model" || words[g.word]?.guessed === true;
     const open = phrase.includes(g.word);
+    const rules = words[g.word]?.rules ?? [];
+    // Show a visual link bridge to the next word when a cross-word joining rule applies.
+    const joinsNext = rules.some(
+      (r) =>
+        r === "R-CRW-010" ||
+        r === "R-CRW-011" ||
+        r === "R-CRW-012" ||
+        r === "R-CRW-020" ||
+        r === "R-CRW-030" ||
+        r === "R-CRW-040",
+    );
     const sounds = g.cols
       .filter((c) => c.has !== null)
       .map((c) => t(c.has === "-" ? "sound.short" : c.has === "=" ? "sound.long" : "sound.either"));
@@ -144,13 +155,13 @@ export const Rack = memo(function Rack(p: Props) {
         type="button"
         disabled={!w}
         data-seg={`${p.id}-${g.word}`}
-        className={`seg${spelt ? "" : " whole"}${guessed ? " guess" : ""}${doubt ? " doubt" : ""}${open ? " on" : ""}`}
+        className={`seg${spelt ? "" : " whole"}${guessed ? " guess" : ""}${doubt ? " doubt" : ""}${joinsNext ? " links" : ""}${open ? " on" : ""}`}
         style={style}
         aria-expanded={p.open === g.word}
         aria-haspopup="dialog"
         onClick={() => p.onWord(p.id, g.word)}
       >
-        <span className="vh">{`${surface}: ${sounds.join("، ")}${said === undefined ? "" : `. ${said}`}`}</span>
+        <span className="vh">{`${surface}: ${sounds.join(lang === "ur" ? "، " : ", ")}${said === undefined ? "" : `. ${said}`}`}</span>
         {cells}
         {yours && (
           <span className="who">
