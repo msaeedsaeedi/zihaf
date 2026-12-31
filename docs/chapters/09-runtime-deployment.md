@@ -63,7 +63,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 |------------------------------------------------------------------------|----------------------------|
 | Every MS-4 issue closed, or moved to a later milestone by the maintainer | maintainer |
 | zihaf@msaeedsaeedi.com receives mail and can answer it: the privacy page and `SECURITY.md` give it as the contact | maintainer |
-| The privacy page (`/privacy/`) matches §10's table; the Urdu of the privacy and credits pages read (#62) | maintainer |
+| The privacy page (`/privacy/`) matches §10's table; the Urdu of the privacy, credits and what's new pages read (#62) | maintainer |
 | `deploy` green on `main`; `/version.json` names the commit | CI; the maintainer looks |
 | The CSP check (`bun run --cwd apps/web csp --url <production>`) and the offline check (QR-08) on production | agent runs, maintainer reads |
 | A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone (this proves the Turnstile secret) | maintainer |
@@ -87,11 +87,13 @@ Static sites grow by multiplication: pages × languages × formats. One page per
 
 | Output | Rule | Files |
 |----------------------------------------|--------------------------------------------------------------------------------------------------|------------------|
-| Application pages | Taqti, islah, about, privacy, credits (with its `licences.txt`), offline, 404 | 8 |
+| Application pages | Taqti, islah, about, privacy, credits (with its `licences.txt`), what's new, offline, 404 | 9 |
 | Agent and API files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest | 5 |
 | Artefacts | Lexicon, vowelled forms, catalogue, model, messages; content-hashed | ≈5 |
 | Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
 | Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈60 |
+
+The pages beside the writing page and the 404 are listed once, in `apps/web/src/pages/site.ts`. The build, the footer, the site check and `llms.txt` read that list.
 
 Not generated: pages per metre, word, example, poet, rule or language, and Markdown copies of pages. Anything that needs a view per word or per line is computed in the browser by the engine, which already has the data.
 

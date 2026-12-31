@@ -10,8 +10,7 @@
 // emails are the maintainer's to keep: no code deletes them.
 // The Urdu is provisional until the maintainer reads it (#62).
 import { Prose, type Section, type Words } from "./prose.tsx";
-
-export const PRIVACY_TITLE: Words = { ur: "رازداری کی پالیسی", en: "Privacy policy" };
+import { SITE_PAGES } from "./site.ts";
 
 /** The day the policy last changed: set it with any change to the text below. */
 export const UPDATED = "2026-12-27";
@@ -195,4 +194,4 @@ export const PRIVACY_ROWS: Readonly<Record<string, string | null>> = {
   Analytics: "short",
 };
 
-export const Privacy = () => <Prose title={PRIVACY_TITLE} sections={PRIVACY} />;
+export const Privacy = () => <Prose title={SITE_PAGES.privacy.title} sections={PRIVACY} />;

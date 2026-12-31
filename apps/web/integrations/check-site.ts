@@ -7,6 +7,7 @@
 // inline parts need, and nothing weaker (§10, csp.ts). WOFF2 is brotli
 // inside, so file size is download size.
 
+import { fileOf, SITE_PAGE_LIST } from "../src/pages/site.ts";
 import { TURNSTILE_SCRIPT } from "../src/report/turnstile.ts";
 import { policyProblems } from "./csp.ts";
 
@@ -16,7 +17,7 @@ export const FILE_BUDGET = 400;
 /** ...and refuse any file over 25 MiB. */
 export const FILE_LIMIT = 25 * 1024 * 1024;
 const FONT = /\.(woff2?|ttf|otf)$/i;
-const REQUIRED_PAGES = ["index.html", "404.html", "privacy/index.html", "credits/index.html"];
+const REQUIRED_PAGES = ["index.html", "404.html", ...SITE_PAGE_LIST.map(fileOf)];
 
 export interface SiteFile {
   path: string;
@@ -84,6 +85,9 @@ export function checkSite(files: readonly SiteFile[]): string[] {
     for (const [, to = ""] of f.text.matchAll(LINK))
       if (!paths.has(to) && !paths.has(to === "" ? "index.html" : `${to}index.html`))
         problems.push(`${f.path}: links to /${to}, which is not in the site`);
+    // Pages are part of the service worker's version (service-worker.ts).
+    if (/\/commit\/[0-9a-f]{40}/.test(f.text))
+      problems.push(`${f.path}: names a commit, so every deploy would be announced as an update`);
     const strings = [...f.text.matchAll(STRING)];
     if (strings.length === 0) problems.push(`${f.path}: no UI strings`);
     if (strings.length % 2 !== 0) problems.push(`${f.path}: UI strings are not in pairs`);

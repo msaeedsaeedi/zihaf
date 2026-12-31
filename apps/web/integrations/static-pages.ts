@@ -8,8 +8,11 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin, Rolldown } from "vite";
 import { type Bundled, LICENCES_FILE } from "../src/pages/Credits.tsx";
-import type { Entry, Page } from "../src/render.tsx";
+import type { Entry, Page } from "../src/pages/page.ts";
+import type { Content } from "../src/pages/plain.tsx";
+import { fileOf, SITE_PAGES } from "../src/pages/site.ts";
 import { writeAgentFiles } from "./agent-files.ts";
+import { CHANGELOG_DIR, readChangelog } from "./changelog.ts";
 import { policyFor, withPolicy } from "./csp.ts";
 import { shipArtefacts } from "./data-artefacts.ts";
 import { buildServiceWorker } from "./service-worker.ts";
@@ -158,7 +161,7 @@ export function staticPages(): Plugin {
           const { root } = builder.config;
           const file = join(root, ".ssr", server.output[0].fileName);
           const { pages } = (await import(pathToFileURL(file).href)) as {
-            pages: (bundled: readonly Bundled[]) => Page[];
+            pages: (content: Content) => Page[];
           };
           const out = join(root, "dist");
           const licences = licencesOf(output);
@@ -168,7 +171,8 @@ export function staticPages(): Plugin {
           );
           await rm(join(out, ".vite"), { recursive: true });
           const html: string[] = [];
-          for (const page of pages(licences)) {
+          const changelog = await readChangelog(CHANGELOG_DIR);
+          for (const page of pages({ bundled: licences, changelog })) {
             const to = join(out, page.file);
             const text = documentOf(page, assetsOf(output, page.entry));
             await mkdir(dirname(to), { recursive: true });
@@ -191,8 +195,13 @@ export function staticPages(): Plugin {
         const url = new URL(req.url ?? "/", "http://localhost");
         const file = `${url.pathname.slice(1).replace(/\/?$/, "/")}index.html`.replace(/^\//, "");
         void (async () => {
-          const { pages } = (await server.ssrLoadModule(`/${RENDER}`)) as { pages: () => Page[] };
-          const page = pages().find((p) => p.file === file);
+          const { pages } = (await server.ssrLoadModule(`/${RENDER}`)) as {
+            pages: (content: Content) => Page[];
+          };
+          // Read for its own page only, so a bad entry does not stop every request.
+          const changelog =
+            file === fileOf(SITE_PAGES.changelog) ? await readChangelog(CHANGELOG_DIR) : [];
+          const page = pages({ bundled: [], changelog }).find((p) => p.file === file);
           if (!page) return next();
           const html = documentOf(page, { script: ENTRY[page.entry], imports: [], styles: [] });
           res.setHeader("content-type", "text/html");
