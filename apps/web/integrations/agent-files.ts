@@ -120,9 +120,11 @@ The scansion comes from a deterministic engine that follows written rules, not f
 ## Use
 
 - [The site](/): type or paste verse to see its taqti'
-- [The command line](${REPO}#readme): in a copy of the repository, run \`bun install\` and \`bun run zihaf-dev build-data\` once, then \`bun run zihaf scan poem.txt\`
+- [The command line](https://www.npmjs.com/package/@zihaf/cli): \`npx @zihaf/cli scan poem.txt\`, one misra on each line, in Node 22 or later; \`--format json\` gives the full result
+- [The engine, for a program](https://www.npmjs.com/package/@zihaf/engine): \`@zihaf/engine\`, which needs the data package
+- [The data the engine needs](https://www.npmjs.com/package/@zihaf/data): \`@zihaf/data\`, the lexicon and the metres
 
-There is no public API, MCP server or npm package yet.
+There is no public API or MCP server yet.
 
 ## Source and licence
 

@@ -7,7 +7,12 @@ import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DIST, readManifest } from "@zihaf/data/version";
-import { metresProblems, shippedCatalogue, writeAgentFiles } from "../integrations/agent-files.ts";
+import {
+  llmsText,
+  metresProblems,
+  shippedCatalogue,
+  writeAgentFiles,
+} from "../integrations/agent-files.ts";
 import { headersFor, parseHeaders } from "../integrations/headers.ts";
 import { shellBuild } from "../integrations/service-worker.ts";
 import { catalogueDir } from "../src/metres/catalogue.ts";
@@ -225,4 +230,17 @@ test("INT-07: the files are cached for minutes, sent as UTF-8, and not kept offl
     ["index.html", "llms.txt", "llms-full.txt", "metres.json"].map((path) => ({ path, bytes })),
   );
   expect(kept.precache).toEqual(["/"]);
+});
+
+test("INT-07: llms.txt says how to run the command and use the engine from npm", async () => {
+  const text = llmsText();
+  expect(text).toContain("npx @zihaf/cli scan poem.txt");
+  // The names it gives are the packages' own.
+  for (const dir of ["packages/engine", "packages/data", "apps/cli"]) {
+    const { name } = (await Bun.file(
+      new URL(`../../../${dir}/package.json`, import.meta.url),
+    ).json()) as { name: string };
+    expect(text).toContain(`https://www.npmjs.com/package/${name})`);
+  }
+  expect(text).toContain("no public API or MCP server yet");
 });

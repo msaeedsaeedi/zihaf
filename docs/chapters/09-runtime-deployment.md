@@ -84,6 +84,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | The old triage repository gone, since its issues can hold a reporter's text (ADR-051): the secret `TRIAGE_TOKEN` deleted from the Worker (`wrangler secret delete`), the GitHub token revoked, the repository `zihaf-triage` deleted | maintainer |
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
+| On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]) | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |
 | `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |
 
