@@ -1,6 +1,8 @@
 // One Worker serves the site, artefacts, API and MCP (ADR-019). Static assets
-// (the site build in apps/web/dist) are served without running the script;
-// /api/* runs it (WP-API-01). Previews: .github/workflows/preview.yml.
+// (the site build in apps/web/dist) are served without running the script.
+// It runs for a request no asset answers, unless that is a page's address:
+// /api/* (WP-API-01), and a file this server does not have yet (ADR-054).
+// Previews: .github/workflows/preview.yml.
 {
   "name": "zihaf",
   "main": "src/index.ts",
@@ -12,8 +14,8 @@
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
+    // No `run_worker_first`: with it the script never sees a missing file.
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"],
   },
   // The hourly retention job (App. B, ADR-051).
   "triggers": { "crons": ["0 * * * *"] },
@@ -30,6 +32,9 @@
   "ratelimits": [
     { "name": "REPORT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
   ],
+  // The files of recent deploys, for the moments after one (ADR-054, ch. 9).
+  // The id is of the namespace `zihaf-files`; it is not a secret.
+  "kv_namespaces": [{ "binding": "FILES", "id": "00000000000000000000000000000000" }],
   // Reports and the audit log (§7); migrations in ./migrations, applied
   // before deploy. The secret TURNSTILE_SECRET is set with
   // `wrangler secret put` on the live Worker, never committed (ch. 9).
