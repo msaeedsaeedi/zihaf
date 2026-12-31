@@ -17,10 +17,10 @@ import {
   packWeight,
   PIECE_END,
   type Source,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { brotliCompressSync, constants } from "node:zlib";
 import type { LexRow } from "./model.ts";
-import { noonGhunnaSyllables, weightSyllables } from "./syllables.ts";
+import { nasalCorrection, noonGhunnaSyllables, weightSyllables } from "./syllables.ts";
 import { weigh, weighInputs } from "./weights.ts";
 
 export interface BuiltReading {
@@ -31,6 +31,12 @@ export interface BuiltReading {
   readonly sense: number;
   readonly viaParent: boolean;
   readonly shadowed: boolean;
+  /**
+   * A published source contradicts the row (superseded.tsv) or its weight
+   * (R-WGT-050, a misread نْ), ADR-049: the parity profile reads it as
+   * legacy does, the improved profile leaves it out.
+   */
+  readonly parityOnly: boolean;
   /** One text per weight (R-WGT-090), or null. */
   readonly syllables: readonly string[] | null;
 }
@@ -77,11 +83,15 @@ export function alifFinal(key: string, first: string): string | undefined {
  * artefact (#146). Their rows stay in data/lexicon/.
  */
 export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]> {
-  // Only base rows are kept from parity below (R-LEX-001); lint L-02 says
-  // the same, this guards a build run without the lint.
-  const odd = rows.find((r) => r.id.startsWith("n:") && r.kind !== "base");
-  if (odd !== undefined) throw new Error(`${odd.id}: an n: row must be a base row`);
+  // Only base and plural n: rows are kept from parity below (R-LEX-001,
+  // ADR-049); lint L-02 says the same, this guards a build run without the lint.
+  const odd = rows.find((r) => r.id.startsWith("n:") && r.kind !== "base" && r.kind !== "plural");
+  if (odd !== undefined) throw new Error(`${odd.id}: an n: row must be a base or plural row`);
   const inputs = weighInputs(rows);
+  // A plural or a variant takes its base's language (L-06): R-CRW-012 and R-LEX-025 read it.
+  const languages = new Map(rows.map((r) => [r.id, r.language]));
+  const languageOf = (r: LexRow): string =>
+    r.kind === "plural" || r.kind === "variation" ? (languages.get(r.parent) ?? "") : r.language;
   const weightOf = (id: string, via: "own" | "parent"): string => {
     const i = inputs(id, via);
     if (typeof i === "string") throw new Error(`${id} ${via}: ${i}`);
@@ -94,30 +104,76 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
     r: LexRow,
     via: "own" | "parent",
   ): { weight: string; syllables: string[] | null } => {
-    const weight = weightOf(r.id, via);
+    const legacy = weightOf(r.id, via);
+    // R-WGT-020, for a sourced row: a final ہ sounded with the consonant
+    // before it (مینہ, مِنھ) is no vowel, so its long is not flexible.
+    const aspirate = r.id.startsWith("n:") && key.endsWith("ہ") && /ھ\p{M}*$/u.test(r.syllables);
+    const weight = aspirate ? legacy.replace(/x$/, "=") : legacy;
     return { weight, syllables: weightSyllables(key, r.syllables, weight) };
   };
   const exceptions = group(rows, (r) => (r.kind === "exception" ? r.key : undefined));
   const bases = group(rows, (r) => (r.kind === "base" ? r.key : undefined));
-  const plurals = group(rows, (r) => (r.kind === "plural" ? r.key : undefined));
+  const plurals = group(rows, (r) =>
+    r.kind === "plural" && !r.id.startsWith("n:") ? r.key : undefined,
+  );
+  // A plural from a source (n:), read last with the other n: rows (ADR-049).
+  const addedPlurals = group(rows, (r) =>
+    r.kind === "plural" && r.id.startsWith("n:") ? r.key : undefined,
+  );
   const variations = group(rows, (r) => (r.kind === "variation" ? r.key : undefined));
   const children = group(rows, (r) =>
     r.kind === "variation" && r.parent !== "" ? r.parent : undefined,
   );
 
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  // R-WGT-050: a 2015 reading whose نْ legacy misreads stays for parity
+  // alone, with the corrected one after it, hidden from parity. A row the
+  // table lists is not brought back. A parent read through a variation's row
+  // (بساند by بساندھ) has that spelling's split, so its letters are unknown.
+  const renasalised = (key: string, r: BuiltReading): BuiltReading[] => {
+    const row = byId.get(r.id);
+    const right =
+      r.parityOnly || row === undefined
+        ? undefined
+        : nasalCorrection(row.key, row.syllables, r.weight);
+    if (right === undefined) return [r];
+    const syllables = row?.key === key ? right.syllables : null;
+    return [
+      { ...r, parityOnly: true },
+      { ...r, weight: right.weight, syllables, shadowed: true },
+    ];
+  };
+
+  // The exceptions of a plural's singular, where the plural only changes its
+  // last letter to ے. The limits are R-LEX-025's: a ہ after ا, و or ی is
+  // sounded, and a Persian or Arabic noun in ا does not change.
+  const exceptionsOf = (id: string): LexRow[] => {
+    const plural = byId.get(id);
+    const singular = byId.get(plural?.parent ?? "");
+    if (plural === undefined || singular === undefined) return [];
+    const { key, language } = singular;
+    const changes = key.endsWith("ا")
+      ? language !== "persian" && language !== "arabic"
+      : /[^اوی]ہ$/u.test(key);
+    if (!changes || `${key.slice(0, -1)}ے` !== plural.key) return [];
+    return (exceptions.get(key) ?? []).filter((e) => e.parityOnly !== true);
+  };
+
   const keys = [...new Set(rows.map((r) => r.key))].filter((k) => !k.includes(" ")).sort();
   const out = new Map<string, BuiltReading[]>();
   for (const key of keys) {
     const tiers: Omit<BuiltReading, "shadowed">[][] = [];
+    const parityOnly = (r: LexRow): boolean => r.parityOnly === true;
     tiers.push(
       (exceptions.get(key) ?? []).flatMap((r) =>
         r.codes.split("|").map((weight) => ({
           weight,
           id: r.id,
           source: "exception" as const,
-          language: r.language,
+          language: languageOf(r),
           sense: r.sense,
           viaParent: false,
+          parityOnly: parityOnly(r),
           syllables: null,
         })),
       ),
@@ -131,17 +187,19 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         ...weighed(key, r, "own"),
         id: r.id,
         source: "base" as const,
-        language: r.language,
+        language: languageOf(r),
         sense: r.sense,
         viaParent: false,
+        parityOnly: parityOnly(r),
       })),
       ...(children.get(bs[0]?.id ?? "") ?? []).map((r) => ({
         ...weighed(key, r, "parent"),
         id: r.id,
         source: "variation" as const,
-        language: r.language,
+        language: languageOf(r),
         sense: r.sense,
         viaParent: true,
+        parityOnly: parityOnly(r),
       })),
     ]);
     for (const [m, source] of [
@@ -153,13 +211,16 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
           ...weighed(key, r, "own"),
           id: r.id,
           source,
-          language: r.language,
+          language: languageOf(r),
           sense: r.sense,
           viaParent: false,
+          parityOnly: parityOnly(r),
         })),
       );
     const visible = tiers.findIndex((t) => t.length > 0);
-    const readings = tiers.flatMap((t, i) => t.map((r) => ({ ...r, shadowed: i !== visible })));
+    const readings = tiers.flatMap((t, i) =>
+      t.flatMap((r) => renasalised(key, { ...r, shadowed: i !== visible })),
+    );
     const extra = alifFinal(key, readings[0]?.weight ?? "");
     if (extra !== undefined && readings.length > 0)
       readings.push({
@@ -170,18 +231,39 @@ export function keyReadings(rows: readonly LexRow[]): Map<string, BuiltReading[]
         sense: 0,
         viaParent: false,
         shadowed: false,
+        // Made from the first reading: gone with it in the improved profile.
+        parityOnly: readings[0]?.parityOnly ?? false,
         syllables: null,
       });
-    for (const r of added)
+    for (const r of [...added, ...(addedPlurals.get(key) ?? [])])
       readings.push({
         ...weighed(key, r, "own"),
         id: r.id,
-        source: "base",
-        language: r.language,
+        source: r.kind === "plural" ? "plural" : "base",
+        language: languageOf(r),
         sense: r.sense,
         viaParent: false,
         shadowed: true,
+        parityOnly: false,
       });
+    // R-LEX-060 for the improved profile, where its first reading was left
+    // out (ADR-049): made again from the first reading it keeps.
+    const kept = readings.find((r) => !r.parityOnly && r.source !== "alif-final");
+    const again =
+      readings[0]?.parityOnly === true && kept ? alifFinal(key, kept.weight) : undefined;
+    if (again !== undefined)
+      readings.push({
+        weight: again,
+        id: "",
+        source: "alif-final",
+        language: "",
+        sense: 0,
+        viaParent: false,
+        shadowed: true,
+        parityOnly: false,
+        syllables: null,
+      });
+    readings.push(...singularWeights(key, readings, exceptionsOf));
     out.set(key, readings);
   }
   // A snapshot: the loop adds keys to `out`.
@@ -211,18 +293,21 @@ export function legacyKeys(readings: ReadonlyMap<string, readonly BuiltReading[]
 /**
  * R-WGT-050, improved profile: ں never counts, so a word spelt with final ں
  * that is not in the lexicon reads as its ن entry without the final short
- * (خون =- gives خوں =). Only the readings legacy would see for the ن key
- * are carried. All are shadowed: legacy reaches a ں word only through its
- * lookup-time suffix derivation (R-LEX-020, Scansion.cs:1884–1920), for words
- * of more than three letters, and marks it modified, which can turn a final
- * long flexible (زمیں: oracle -x, here -=). That path stays with R-LEX-020.
+ * (خون =- gives خوں =). The readings legacy would see for the ن key are
+ * carried, and the sourced rows (n:) with them (رمضاں --= beside ==, #268).
+ * All are shadowed: legacy reaches a ں word only through its lookup-time
+ * suffix derivation (R-LEX-020, Scansion.cs:1884–1920), for words of more
+ * than three letters, and marks it modified, which can turn a final long
+ * flexible (زمیں: oracle -x, here -=). That path stays with R-LEX-020.
  */
 function noonGhunna(
   key: string,
   readings: readonly BuiltReading[],
 ): { key: string; readings: BuiltReading[] } | undefined {
   if (!key.endsWith("ن") || key.includes(" ")) return undefined;
-  const from = readings.filter((r) => !r.shadowed && r.source !== "alif-final");
+  const from = readings.filter(
+    (r) => (!r.shadowed || r.id.startsWith("n:")) && r.source !== "alif-final",
+  );
   if (from.length === 0) return undefined;
   return {
     key: `${key.slice(0, -1)}ں`,
@@ -238,6 +323,41 @@ function noonGhunna(
       };
     }),
   };
+}
+
+/** Every weight without `x` that a weight stands for. */
+const fixedWeights = (weight: string): string[] =>
+  Array.from(weight).reduce<string[]>(
+    (all, w) => all.flatMap((a) => (w === "x" ? [`${a}-`, `${a}=`] : [a + w])),
+    [""],
+  );
+
+/**
+ * R-LEX-025, improved profile: a plural in ے with a row of its own has the
+ * weights the exceptions give its singular in ا or silent ہ too (نشے `=x`, as
+ * نشہ), where its rows do not have them. As for a form without a row, the
+ * weight must end flexible: a ہ that does not is sounded (کلہ `-=`, kulah).
+ */
+function singularWeights(
+  key: string,
+  readings: readonly BuiltReading[],
+  exceptionsOf: (id: string) => readonly LexRow[],
+): BuiltReading[] {
+  if (!key.endsWith("ے")) return [];
+  const has = new Set(readings.filter((r) => !r.parityOnly).flatMap((r) => fixedWeights(r.weight)));
+  const out: BuiltReading[] = [];
+  for (const r of readings) {
+    if (r.source !== "plural" || r.parityOnly) continue;
+    for (const e of exceptionsOf(r.id))
+      for (const weight of e.codes.split("|")) {
+        const fixed = fixedWeights(weight);
+        if (!weight.endsWith("x") || fixed.every((w) => has.has(w))) continue;
+        for (const w of fixed) has.add(w);
+        // The row's own split is of its own weight.
+        out.push({ ...r, weight, shadowed: true, syllables: null });
+      }
+  }
+  return out;
 }
 
 interface Node {
@@ -441,6 +561,7 @@ export function encodeLexicon(
         source: x.source,
         viaParent: x.viaParent,
         shadowed: x.shadowed,
+        parityOnly: x.parityOnly,
         sense: x.sense,
         split: packed.has(x),
       });

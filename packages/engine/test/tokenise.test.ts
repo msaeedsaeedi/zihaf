@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from "bun:test";
 import fc from "fast-check";
-import { lexiconKey, MAX_WORDS, normalise, tokenise } from "../src/index.ts";
+import { lexiconKey, MAX_WORDS, normalise, tokenise } from "../src/internal.ts";
 import { SEED, urduText } from "./text-arbitraries.ts";
 
 // Vowel marks only: hamza above or below and madda can form a new letter

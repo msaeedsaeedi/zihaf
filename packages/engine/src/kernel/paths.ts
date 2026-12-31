@@ -60,6 +60,29 @@ const failsLegacyCaesura = (p: Pattern, pos: number, weights: readonly Weight[])
   pos % 2 === 0 &&
   (p.legacyCaesuras ?? []).includes((pos >> 1) - 1);
 
+/**
+ * `advance` over a whole reading, for a pattern with no `L`: a syllable then
+ * has one place to go, or none (-1).
+ */
+function run(p: Pattern, start: number, weights: readonly Weight[]): number {
+  let pos = start;
+  for (let j = 0; j < weights.length; j++) {
+    const w = weights[j];
+    const token = p.tokens[pos >> 1];
+    if (
+      token === undefined ||
+      (token === "=" && w === "-") ||
+      (token === "-" && w === "=") ||
+      (token === "S" && w !== "-") ||
+      (token === "X" && w !== "x")
+    )
+      return -1;
+    pos += 2;
+    if (j < weights.length - 1 && isCaesura(p, pos)) return -1;
+  }
+  return pos;
+}
+
 /** The cheapest exact path for pattern `index`, or undefined if none. */
 export function cheapestPath(
   lattice: Lattice,
@@ -69,6 +92,7 @@ export function cheapestPath(
   const p = patterns[index];
   if (!p) return undefined;
   checkPattern(p, index);
+  const oneWay = !p.tokens.includes("L");
   const k = (carry: number, pos: number): number => pos * 3 + carry;
   let states = new Map<number, Best>([[k(PLAIN, 0), { cost: 0, path: [] }]]);
 
@@ -82,6 +106,21 @@ export function cheapestPath(
         // R-MTR-010: leaving a carried state with a syllable to read crosses
         // a carried boundary, where no caesura may fall.
         if (carry !== PLAIN && e.weights.length > 0 && isCaesura(p, pos0)) return;
+        const reach = (pos: number, splits: number): void => {
+          if (failsLegacyCaesura(p, pos, e.weights)) return;
+          const cost = best.cost + e.cost + splits * (p.splitCost ?? 0);
+          const nk = k(e.to, pos);
+          const prev = next.get(nk);
+          if (prev && cost > prev.cost) return;
+          const path = [...best.path, ei];
+          if (!prev || comparePaths(cost, path, prev.cost, prev.path) < 0)
+            next.set(nk, { cost, path });
+        };
+        if (oneWay) {
+          const pos = run(p, pos0, e.weights);
+          if (pos >= 0) reach(pos, 0);
+          return;
+        }
         // Reachable positions, each with the fewest splits on the way.
         let positions = new Map<number, number>([[pos0, 0]]);
         e.weights.forEach((w, j) => {
@@ -95,15 +134,7 @@ export function cheapestPath(
             }
           positions = next;
         });
-        const path = [...best.path, ei];
-        for (const [pos, splits] of positions) {
-          if (failsLegacyCaesura(p, pos, e.weights)) continue;
-          const cost = best.cost + e.cost + splits * (p.splitCost ?? 0);
-          const nk = k(e.to, pos);
-          const prev = next.get(nk);
-          if (!prev || comparePaths(cost, path, prev.cost, prev.path) < 0)
-            next.set(nk, { cost, path });
-        }
+        for (const [pos, splits] of positions) reach(pos, splits);
       });
     }
     states = next;

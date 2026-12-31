@@ -824,6 +824,7 @@ p:7950	لنگریوں	0	لَنْگْرِیوں	لَنْگ+رِیوں		plural	m:4
 m:41273	لنگم	0	لِنْگَم	لِن+گَم	sanskrit	base				0		
 m:41274	لنگور	0	لَنْگُور	لَن+گُور	prakrit	base				0		
 p:7951	لنگوروں	0	لَنْگُوروں	لَن+گُور+روں		plural	m:41274			0		
+n:175	لنگوروں	0		لَن+گُو+روں		plural	m:41274			0		Rekhta Dictionary, languur, vazn 221; Platts p. 966, laṅgūr; Platts Grammar §41, p. 40, plural in -on
 m:41275	لنگوٹ	0	لَنْگوٹ	لَن+گوٹ	sanskrit	base				0		
 m:41276	لنگوٹ بند	0	لَنْگوٹ بَنْد	لَن+گوٹ+بَنْد	unknown	base				0		
 m:41277	لنگوٹ دار	0	لَنْگوٹ دار	لَن+گوٹ+دار	unknown	base				0		
@@ -848,8 +849,10 @@ m:41286	لنگڑا لولا	0	لَنْگَڑا لُولا	لَن+گَڑا+لُو
 m:41287	لنگڑانا	0	لَنْگْڑانا	لَنْگ+ڑا+نا	prakrit	base				0		
 p:7959	لنگڑوں	0	لَنْگْڑوں	لَنْگ+ڑوں		plural	m:41284			0		
 p:7958	لنگڑے	0	لَنْگْڑے	لَنْگ+ڑے		plural	m:41284			0		
+n:125	لنگڑے	0	لَنگڑے	لَںگ+ڑے	prakrit	base				0		Platts p. 965, langra; Rekhta Dictionary, langdaa, vazn 22
 m:41288	لنگھانا	0	لَنْگھانا	لَن+گھا+نا	sanskrit	base				0		
 m:41289	لنگی	0	لُنْگی	لُن+گی	sanskrit	base				0		
+n:170	لنگی	1		لَن+گی	persian	base				0		Steingass p. 1130, langī, lameness; lungī is another word, m:41289
 p:7960	لنگیاں	0	لُنْگِیاں	لُن+گِیاں		plural	m:41289			0		
 p:7961	لنگیوں	0	لُنْگِیوں	لُن+گِیوں		plural	m:41289			0		
 p:7944	لنگے	0	لَنْگے	لَن+گے		plural	m:41259			0		
@@ -969,6 +972,7 @@ m:41381	لوند کا مہینا	0	لَونْد کا مَہِینا	لوند+ک�
 m:41382	لونڈا	0	لَونْڈا	لَوں+ڈا	sanskrit	base				0		
 m:41383	لونڈا پن	0	لَونْڈا پن	لَوں+ڈا+پَن	unknown	base				0		
 m:41384	لونڈی	0	لَونْڈی	لَون+ڈی	sanskrit	base				0		
+n:126	لونڈی	1	لَونڈی	لَوں+ڈی	sanskrit	base				0		Rekhta Dictionary, laundii, vazn 22
 m:41385	لونڈی باز	0	لَونْڈی باز	لَوں+ڈی+باز	unknown	base				0		
 m:41386	لونڈی بچہ	0	لَونْڈی بَچَّہ	لَوں+ڈی+بَچ+چَہ	unknown	base				0		
 m:41387	لونڈی گری	0	لَونْڈی گَری	لَوں+ڈی+گَری	unknown	base				0		
@@ -1085,6 +1089,7 @@ m:41469	لٹانا	0	لُٹانا	لُٹا+نا	prakrit	base				0
 m:41470	لٹر	0	لِٹَر	لِٹَر	english	base				0		
 m:41471	لٹروانا	0	لِٹْروانا	لِڑ+وا+نا	local	base				0		
 p:7994	لٹروں	0	لِٹروں	لِٹروں		plural	m:41470			0		
+n:196	لٹروں	0		لِٹ+روں		plural	m:41470			0		Rekhta Dictionary, hectoliter, liṭar; Platts Grammar §34 Rem. c, p. 36, the short a drops before the plural ending
 m:41472	لٹریری	0	لِٹْریری	لِٹ+رے+ری	english	base				0		
 m:41473	لٹریچر	0	لِٹْریچَر	لِٹ+رے+چَر	english	base				0		
 p:7995	لٹریچروں	0	لِٹْریچَروں	لِٹ+رے+چَروں		plural	m:41473			0		

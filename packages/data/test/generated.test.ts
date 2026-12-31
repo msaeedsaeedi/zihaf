@@ -6,7 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, PROFILES, patternFeet } from "@zihaf/engine";
+import { createEngine, PROFILES } from "@zihaf/engine";
+import { patternFeet } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { mulberry32, readTable } from "../src/corpus/index.ts";
 import { generate, vocabulary } from "../src/generated/run.ts";
@@ -227,6 +228,7 @@ describe("through the engine (both profiles)", () => {
   ).flatMap((r) => r.text.split(" "));
 
   test("WP-QA-03: every tiled line gets its metre, and no corruption keeps it", () => {
+    // R-CRW-012 can mend a corruption by chance, so the weights are checked as typed.
     const engine = engineWith();
     for (const p of PROFILES) {
       const g = generate(
@@ -241,7 +243,21 @@ describe("through the engine (both profiles)", () => {
       expect(g.tiled.length).toBeGreaterThan(500);
       expect(g.tiled.filter((t) => !t.ok).map((t) => t.id)).toEqual([]);
       expect(g.corrupted.length).toBeGreaterThan(200);
-      expect(g.corrupted.filter((c) => c.accepted).map((c) => c.id)).toEqual([]);
+      const kept = g.corrupted.filter((c) =>
+        engine
+          .scanLine(c.text, { profile: p, impliedIzafat: false })
+          .matches.some((m) => m.metreId === c.metre),
+      );
+      expect(kept.map((c) => c.id)).toEqual([]);
+      // With the rule a few keep it, each by an izafat the match names; in parity none do.
+      const accepted = g.corrupted.filter((c) => c.accepted);
+      expect(accepted.length / g.corrupted.length).toBeLessThan(p === "parity" ? 0.001 : 0.05);
+      for (const c of accepted) {
+        const m = engine
+          .scanLine(c.text, { profile: p })
+          .matches.find((x) => x.metreId === c.metre);
+        expect([c.id, m?.impliedIzafat !== null]).toEqual([c.id, true]);
+      }
     }
   });
 

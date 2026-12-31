@@ -1,15 +1,53 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// @zihaf/engine — pre-release. So far: normaliser and tokeniser (WP-ENG-01),
-// the lexicon artefact reader (WP-ENG-02), the legacy weight port
-// (WP-ENG-03), the matching kernel prototype (WP-ENG-14) and the parity
-// lattice with the legacy cross-word rules (WP-ENG-04), and the catalogue
-// and parity matcher (WP-ENG-05), Hindi and zamzama (WP-ENG-06), and the
-// public API and operation table (WP-ENG-12).
-export * from "./api/index.ts";
-export * from "./catalogue/index.ts";
-export * from "./g2p/index.ts";
-export * from "./kernel/index.ts";
-export * from "./lattice/index.ts";
-export * from "./lexicon/index.ts";
-export * from "./text/index.ts";
-export * from "./weights/index.ts";
+// What @zihaf/engine is, in the workspace and on npm alike (WP-OPS-06,
+// ADR-052): the engine, its operations, and the types of what they take and
+// give (INT-01). A name added here is kept for a whole major version (§7,
+// "Versioning"). The parts it is made of are in internal.ts.
+
+export {
+  DEFAULT_CONFIG,
+  type EngineConfig,
+  LANGUAGES,
+  type Language,
+  MAX_OWN_FEET,
+  MAX_OWN_WORDS,
+  type OwnWord,
+  PROFILES,
+  type Profile,
+} from "./api/config.ts";
+export type { Costs } from "./api/costs.ts";
+export {
+  type ChosenReading,
+  createEngine,
+  type Engine,
+  type EngineArtefacts,
+  ENGINE_VERSION,
+  type FixedReading,
+  type GivenWeights,
+  type PoemFixedReading,
+  type RefusedIzafat,
+} from "./api/engine.ts";
+export {
+  type Channel,
+  CHANNELS,
+  checkLimits,
+  type GetMetreInput,
+  type IslahInput,
+  type Limits,
+  type ListMetresInput,
+  type Operation,
+  type OperationName,
+  OPERATIONS,
+  type ScanInput,
+  type VersionInput,
+  type Violation,
+} from "./api/operations.ts";
+export type * from "./api/result.ts";
+export {
+  METRE_FREQUENCIES,
+  METRE_GROUPS,
+  METRE_VARIANTS,
+  type MetreFrequency,
+  type MetreGroup,
+  type MetreVariant,
+} from "./catalogue/artefact.ts";

@@ -1,15 +1,16 @@
 name: ci
 
-# One job, which is also the required check ("ci"), so every pull request
-# costs one runner. It runs on pull requests only: a squash merge puts exactly
-# the tested tree on main, so nothing is rebuilt after the merge. To build the
-# PDF from main (or any branch), run this workflow by hand (Actions → ci →
-# Run workflow).
+# Two jobs side by side, "checks" and "pdf", behind the required check "ci"
+# (ADR-024): nearly every pull request changes docs/, and the PDF build would
+# otherwise wait for the tests. It runs on pull requests only: a squash merge
+# puts exactly the tested tree on main, so nothing is rebuilt after the merge.
+# To build the PDF from main (or any branch), run this workflow by hand
+# (Actions → ci → Run workflow).
 #
 # Steps run only when their area changed (docs/ builds the PDF; packages/,
 # data/, apps/, tools/ and workspace config run every package's checks and
 # the site build), so a pull request that touches nothing relevant finishes
-# quickly. The secret scan runs on every pull
+# quickly. The secret scan and the dependency audit run on every pull
 # request. The PR title is checked here on every push;
 # pr-title.yml re-checks it only when the title is edited.
 on:
@@ -28,8 +29,8 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
 
 jobs:
-  ci:
-    name: ci
+  checks:
+    name: checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -92,6 +93,14 @@ jobs:
           LEFTHOOK: "0"
         run: bun install --frozen-lockfile
 
+      # Known vulnerabilities in any installed package (WP-OPS-07, §11): an
+      # advisory of any severity fails, in development packages too, since
+      # they build the site. `bun audit` asks the npm registry; an advisory
+      # with no fix yet is let through only by `--ignore=<GHSA id>` here,
+      # with its reason, in a reviewed pull request.
+      - name: Audit dependencies
+        run: bun audit
+
       - name: Check PR title
         if: github.event_name == 'pull_request'
         env:
@@ -105,12 +114,64 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: bun run check
 
-      # The site build: the lexicon artefact within QR-06, then the Astro
+      # A change to docs/ alone skips the tests above, but two of them read
+      # docs/: deferred work names its owner (CONTRIBUTING.md, #109), and no
+      # ADR, rule or reference number is taken twice (docs/README.md).
+      - name: Check owners and numbers in the docs
+        if: steps.changes.outputs.docs == 'true' && steps.changes.outputs.code != 'true'
+        run: bun run --cwd packages/data test owners docs-ids
+
+      # The site build: the lexicon artefact within QR-06, then the static
       # site, whose build fails on the site check, including the file budget
       # (QR-15: at most 400 files, ADR-020).
       - name: Build
         if: steps.changes.outputs.code == 'true'
         run: bun run build
+
+      # The Content-Security-Policy in the runner's Chrome (WP-OPS-07, §11):
+      # first on a site made to break it, which must be caught, then on the
+      # build served with its own _headers, doing what the policy could
+      # refuse. The report form loads Turnstile from challenges.cloudflare.com.
+      - name: Check the CSP in Chrome
+        if: steps.changes.outputs.code == 'true'
+        run: bun run --cwd apps/web csp
+
+  pdf:
+    name: pdf
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          else
+            files="docs/"
+          fi
+          if printf '%s\n' "$files" | grep -qE '^(docs/|\.github/workflows/ci\.yml$)'; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changes.outputs.docs == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The script uses only Bun and Docker: nothing to install.
+      - if: steps.changes.outputs.docs == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
 
       # Same image and script as a local build (docs/Dockerfile,
       # docs/scripts/pdf.ts), which fails on Typst errors and unresolved
@@ -133,3 +194,21 @@ jobs:
           name: zihaf-sad-log-${{ github.sha }}
           path: docs/build.log
           retention-days: 7
+
+  # The required check. It always reports, and passes only if both jobs did:
+  # a job that failed, was cancelled or was skipped fails it.
+  ci:
+    name: ci
+    needs: [checks, pdf]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require both jobs
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          PDF: ${{ needs.pdf.result }}
+        run: |
+          echo "checks: $CHECKS; pdf: $PDF"
+          [ "$CHECKS" = success ] && [ "$PDF" = success ]

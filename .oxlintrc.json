@@ -3,7 +3,7 @@
   "ignorePatterns": [
     "**/dist/**",
     "**/dist-changeover/**",
-    "**/.astro/**",
+    "**/.ssr/**",
     "**/node_modules/**",
     "**/test/fixtures/**"
   ]

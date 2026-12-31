@@ -3,13 +3,16 @@
 // of the choice is seen alone. Real poems: packages/data/test/poem.test.ts.
 
 import { describe, expect, test } from "bun:test";
+import { MAX_CANDIDATES, othersFirst } from "../src/api/islah.ts";
+import { familiesOfMost } from "../src/api/poem.ts";
 import {
+  type Candidate,
   dominantMetre,
   type Level,
   type LineResult,
   type MetreMatchResult,
   poemResult,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 
 const ORDER = new Map(["a1", "a2", "b1", "c1"].map((id, i) => [id, i]));
 
@@ -33,6 +36,7 @@ const line = (matches: string, level?: Level): LineResult => ({
         weights: null,
         feet: null,
         spans: null,
+        impliedIzafat: null,
         cost: Number(cost),
       };
     }),
@@ -137,5 +141,57 @@ describe("R-POEM-010: the metre of a poem", () => {
     });
     expect(r.dominant).toEqual({ metreId: "a2", family: "a1", margin: "clear" });
     expect(r.outliers).toEqual([0]);
+  });
+});
+
+describe("R-ISL-020: the metres the other lines fit", () => {
+  test("every family the most lines fit, with what those lines cost in it", () => {
+    // a2 is a's dearer form on the first line: a family costs its cheapest.
+    expect(familiesOfMost([line("a1:1 a2:5 b1:3"), line("b1:2 a1:4 c1:6")])).toEqual([
+      { family: "a1", cost: 5 },
+      { family: "b1", cost: 5 },
+    ]);
+    expect(familiesOfMost([line("a1:1"), line("a1:1 b1:2"), line("b1:1 a1:2")])).toEqual([
+      { family: "a1", cost: 4 },
+    ]);
+  });
+  test("half the lines are not most of them, and a line not checked has no say", () => {
+    expect(familiesOfMost([line("a1:1"), line("b1:1")])).toEqual([]);
+    expect(familiesOfMost([line("a1:1"), line("")])).toEqual([]);
+    expect(familiesOfMost([line("a1:1"), line("", "notChecked")])).toEqual([
+      { family: "a1", cost: 1 },
+    ]);
+    expect(familiesOfMost([])).toEqual([]);
+  });
+
+  const near = (metreId: string, cost: number): Candidate => ({
+    metreId,
+    cost,
+    edits: 1,
+    variant: "base",
+    path: [],
+    weights: "",
+    spans: [],
+    impliedIzafat: null,
+    alignment: [],
+    read: "",
+    feet: null,
+    deviations: [],
+    ties: [],
+    suggestions: [],
+  });
+  const ids = (cs: readonly Candidate[]): string[] => cs.map((c) => c.metreId);
+  test("they go by the line's cost and the others' together, then the line's own nearest", () => {
+    const own = [near("c1", 1), near("b1", 16), near("a1", 17)];
+    const a = { others: 0, candidates: [near("a1", 17)] };
+    const b = { others: 6, candidates: [near("b1", 16)] };
+    // b is nearer to the line, a to the two lines.
+    expect(ids(othersFirst([b, a], own))).toEqual(["a1", "b1", "c1"]);
+    expect(ids(othersFirst([], own))).toEqual(["c1", "b1", "a1"]);
+  });
+  test("the list stays at its most, and the line's own nearest give way", () => {
+    const own = Array.from({ length: MAX_CANDIDATES }, (_, i) => near(`c${i}`, i));
+    const got = ids(othersFirst([{ others: 0, candidates: [near("a1", 99)] }], own));
+    expect(got).toEqual(["a1", ...ids(own).slice(0, -1)]);
   });
 });

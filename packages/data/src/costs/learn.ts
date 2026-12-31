@@ -13,17 +13,19 @@
 // ceiling. Self-trained metres train costs but are never test truth (C-08).
 
 import {
-  type CatalogueMetre,
-  COST_CEILING,
   type Costs,
   type Engine,
   type EngineConfig,
-  FLOOR_COSTS,
-  type ImprovedTrace,
-  type Licence,
   METRE_FREQUENCIES,
   type MetreFrequency,
 } from "@zihaf/engine";
+import {
+  type CatalogueMetre,
+  COST_CEILING,
+  FLOOR_COSTS,
+  type ImprovedTrace,
+  type Licence,
+} from "@zihaf/engine/internal";
 
 export interface Poem {
   readonly id: string;
@@ -40,7 +42,10 @@ export interface LearnOptions {
 
 export const LEARN_DEFAULTS: LearnOptions = { minLines: 5, minShare: 0.6, maxIterations: 20 };
 
-/** The choices a cost is learned from: one per field of Costs.licence and Costs.metre. */
+/**
+ * The choices a cost is learned from: the fields of Costs.licence but
+ * `izafatImplied`, and of Costs.metre but `finalShortOpen`.
+ */
 export type Choice = Licence | "finalShort" | "caesuraShort" | "hindiSplit";
 export const CHOICES: readonly Choice[] = [
   "izafatLong",
@@ -90,6 +95,8 @@ const LEXICON_ONLY: Partial<EngineConfig> = {
   profile: "improved",
   lookupDerived: false,
   lookupCompound: false,
+  // A cost is learned from what the text says, not from an izafat supplied (R-CRW-012).
+  impliedIzafat: false,
 };
 
 /**
@@ -175,6 +182,8 @@ export function countLine(
     const used = FORM_FINAL.has(m.form);
     add("finalShort", used ? 1 : 0, 1);
     if (used) formCost += costs.metre.finalShort;
+    const last = t.lattice.at(-1)?.[m.path.at(-1) ?? -1];
+    if (used && last?.openFinal) formCost += costs.metre.finalShortOpen;
   }
   if (m.metre.pattern.includes("+") && variants.includes("caesura_short")) {
     const used = FORM_CAESURA.has(m.form);
@@ -256,9 +265,13 @@ export function learnCosts(
         izafatLong: learned("izafatLong"),
         atafLong: learned("atafLong"),
         alifWasl: learned("alifWasl"),
+        // Not learned yet: the floor (#33).
+        izafatImplied: costs.licence.izafatImplied,
       },
       metre: {
         finalShort: learned("finalShort"),
+        // Not learned yet: the floor (#33).
+        finalShortOpen: costs.metre.finalShortOpen,
         caesuraShort: learned("caesuraShort"),
         hindiSplit: learned("hindiSplit"),
       },

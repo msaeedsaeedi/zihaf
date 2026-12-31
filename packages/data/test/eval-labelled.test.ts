@@ -166,7 +166,17 @@ describe("ADR-033: labelled development lines", () => {
     expect(byId.get(found)?.nameEn).not.toBe(byId.get(G5)?.nameEn);
     const own = truth.filter((t) => t.id === id);
     expect(own.map((t) => t.metre)).toEqual([G5]);
-    const r = metreAccuracy(own, [fromLineResult(id, line)], families);
+    const r = metreAccuracy(
+      own,
+      [
+        fromLineResult(
+          id,
+          line,
+          new Map(readMetres(read("catalogue", "metres.tsv")).map((m) => [m.id, m.pattern])),
+        ),
+      ],
+      families,
+    );
     expect(r.all).toEqual({ lines: 1, first: 1, any: 1, wrong: 0, none: 0 });
     expect([...r.misses]).toEqual([]);
   });
@@ -177,10 +187,56 @@ describe("ADR-033: labelled development lines", () => {
     expect(line.matches.map((m) => m.metreId)).toEqual(["ramal-musamman-mahzuf"]);
     const r = metreAccuracy(
       [{ id, unit: "ghalib:29:1", metre: G5 }],
-      [fromLineResult(id, line)],
+      [
+        fromLineResult(
+          id,
+          line,
+          new Map(readMetres(read("catalogue", "metres.tsv")).map((m) => [m.id, m.pattern])),
+        ),
+      ],
       families,
     );
     expect(r.all).toEqual({ lines: 1, first: 0, any: 0, wrong: 1, none: 0 });
     expect([...r.misses]).toEqual([[id, ["ramal-musamman-mahzuf"]]]);
+  });
+});
+
+describe("BM-ACC-09 on real scans: x is settled by the metre", () => {
+  const metres = readMetres(read("catalogue", "metres.tsv"));
+  const engine = createEngine({
+    lexicon: encodeLexicon(keyReadings(rows)).bytes,
+    catalogue: JSON.parse(
+      JSON.stringify(catalogueArtefact(metres, readFeet(read("catalogue", "feet.tsv")))),
+    ) as unknown,
+  });
+  const patterns = new Map(metres.map((m) => [m.id, m.pattern]));
+  const ghalib = readTable("ghalib", read("corpus", "ghalib.tsv"), "ghalib.tsv").slice(0, 60);
+
+  test("the first reading of a regular metre has no x, and one part per word", () => {
+    let flexible = 0;
+    let izafat = 0;
+    for (const r of ghalib) {
+      const line = engine.scanLine(r.text, { profile: "improved" });
+      const least = line.matches[0]?.cost;
+      const first = line.matches.find((m) => m.cost === least);
+      if (first?.weights == null || patterns.get(first.metreId)?.includes("(")) continue;
+      if (first.weights.includes("x")) flexible++;
+      const words = line.words.map((w, i) => w.readings[first.path?.[i] ?? 0]?.weights.length);
+      if (words.reduce((a, b) => (a ?? 0) + (b ?? 0), 0) !== first.weights.length) izafat++;
+      const reading = fromLineResult(r.poem, line, patterns).reading;
+      expect(reading?.weights.join("").includes("x"), `${r.poem}:${r.n}`).toBe(false);
+      expect(reading?.weights.length, `${r.poem}:${r.n}`).toBe(line.words.length);
+      // Every place is the metre's, with the variant's extra short.
+      const v = first.variant;
+      const want =
+        (patterns.get(first.metreId) ?? "").replaceAll(
+          "+",
+          v === "caesuraShort" || v === "both" ? "-" : "",
+        ) + (v === "finalShort" || v === "both" ? "-" : "");
+      expect(reading?.weights.join(""), `${r.poem}:${r.n}`).toBe(want.replaceAll("/", ""));
+    }
+    // The check means something only if such lines were among them.
+    expect(flexible).toBeGreaterThan(10);
+    expect(izafat).toBeGreaterThan(0);
   });
 });

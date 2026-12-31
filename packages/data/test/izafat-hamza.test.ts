@@ -47,8 +47,10 @@ describe("R-NRM-014 R-CRW-011: ۂ is izafat on a word in final ہ", () => {
   });
   test("R-CRW-010: at the line end it links to nothing, so the word is read plain", () => {
     expect(weights("یک صدمۂ", 1)).toEqual(weights("یک صدمہ", 1) ?? []);
-    const t = engine.traceImproved("یک صدمۂ");
-    expect(t?.lattice[1]?.map((e) => e.code)).toEqual(weights("یک صدمہ", 1) ?? []);
+    // The whole line as without the hamza, the izafat it may have before the word too (R-CRW-012).
+    const read = (line: string) =>
+      engine.traceImproved(line)?.lattice.map((col) => col.map((e) => e.code));
+    expect(read("یک صدمۂ")).toEqual(read("یک صدمہ") ?? []);
   });
   test("a word the lexicon lacks without the mark stays unknown", () => {
     expect(weights("ظظظۂ دل")).toEqual([]);

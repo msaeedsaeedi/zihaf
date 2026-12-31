@@ -40,7 +40,7 @@ interface Word {
 
 /**
  * The word's last syllables after izafat or ataf (R-CRW-010, R-CRW-011,
- * R-CRW-020): its last letter opens the added vowel's syllable, `end`. A
+ * R-CRW-012, R-CRW-020): its last letter opens the added vowel's syllable, `end`. A
  * final short becomes that syllable (نگاہِ: نِ, گا, ہِ); a final long gives
  * up its last letter (دلِ: دِ, لِ), or stays whole when the rule adds a
  * syllable after it, `after`.
@@ -84,24 +84,28 @@ function openWith(part: Part, consonant: string): Part {
 /** For each word of the line, one entry per weight it gives in the match. */
 export function lineLetters(
   line: LineResult,
-  match: Pick<MetreMatchResult, "path" | "weights" | "spans">,
+  match: Pick<MetreMatchResult, "path" | "weights" | "spans"> &
+    Partial<Pick<MetreMatchResult, "impliedIzafat">>,
 ): CellLetters[][] {
   const spans = match.spans ?? [];
   const readingOf = (i: number) => line.words[i]?.readings[match.path?.[i] ?? -1];
   const rulesOf = (i: number): readonly string[] => spans[i]?.rules ?? [];
   const isArticle = (i: number): boolean =>
     rulesOf(i).includes("R-CRW-040") && (line.words[i]?.surface.startsWith("ال") ?? false);
+  // An izafat the reading supplies shows as it would be written (R-CRW-012).
+  const spelt = new Map(match.impliedIzafat?.words.map((w) => [w.word, w.spelling]));
   return line.words.map((word, i) => {
+    const surface = spelt.get(i) ?? word.surface;
     const got = match.weights?.slice(spans[i]?.start, spans[i]?.end) ?? "";
     const reading = readingOf(i);
     const rules = rulesOf(i);
     const crossed = rules.some((r) => r.startsWith("R-CRW-"));
-    const letters = clusters(word.surface);
+    const letters = clusters(surface);
     const typed = letters.at(-1) ?? "";
     const opened = rulesOf(i - 1).includes("R-CRW-030");
     // The article's first syllable went to the word before it.
     const article = isArticle(i) && rulesOf(i - 1).includes("R-CRW-040");
-    const joins = /^R-CRW-0(?:10|11|20|30)$/;
+    const joins = /^R-CRW-0(?:10|11|12|20|30)$/;
     const beforeArticle = isArticle(i + 1) && rules.includes("R-CRW-040");
     const ends = rules.some((r) => joins.test(r)) || beforeArticle;
     const own = (reading?.weights.length ?? 0) - (article ? 1 : 0);
@@ -120,18 +124,18 @@ export function lineLetters(
     const whole: readonly Part[] =
       reading.syllables ??
       (reading.weights.length === 1
-        ? [ends ? bare : word.surface]
+        ? [ends ? bare : surface]
         : (reading.ruleSyllables ?? Array.from(reading.weights, () => null)));
     const byRule = Boolean(reading.ruleSyllables);
     const w: Word = {
-      surface: word.surface,
+      surface,
       weights: article ? reading.weights.slice(1) : reading.weights,
       parts: article ? whole.slice(1) : whole,
       got,
     };
     let parts: readonly Part[] | null = w.parts;
     const nasal = typed.includes("ں");
-    if (rules.includes("R-CRW-010") || rules.includes("R-CRW-011")) {
+    if (rules.some((r) => /^R-CRW-01[012]$/.test(r))) {
       // After ا or و the vowel is written with a hamza; ی carries it itself.
       const after = /^[یئ]/u.test(typed) ? typed : "ئِ";
       parts = addVowel(w, nasal ? null : typed, after);

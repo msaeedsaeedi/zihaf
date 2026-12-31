@@ -20,6 +20,8 @@ export interface WordToken {
   readonly marks: readonly Mark[];
   /** Positions in `key` where a ZWNJ stood (R-TOK-010). */
   readonly joins: readonly number[];
+  /** Positions in `key` of a ہ typed ه that may stand for ھ (R-NRM-013). */
+  readonly hehs: readonly number[];
   /** Half-open range of UTF-16 offsets in the original input. */
   readonly from: number;
   readonly to: number;
@@ -38,6 +40,7 @@ export interface TokenisedLine {
 export const MAX_WORDS = 120;
 
 const ZWNJ = "\u200C";
+const HEH_GOAL = "\u06C1";
 /** Separators: white space, punctuation and symbols (R-TOK-020, R-TOK-021). */
 const SEPARATOR = /[\p{White_Space}\p{P}\p{S}]/u;
 const ARABIC_LETTER = /[\p{Script=Arabic}&&\p{L}]/v;
@@ -61,6 +64,9 @@ export function tokenise(input: string): TokenisedLine {
 export function tokeniseNormalised(n: Normalised): TokenisedLine {
   const diagnostics: Diagnostic[] = [...n.diagnostics];
   const tokens: WordToken[] = [];
+  const hehAt = new Set(
+    n.diagnostics.filter((d) => d.code === "nrm.heh_aspirate").map((d) => d.from),
+  );
   const units = Array.from(n.text);
   // Start offset (in UTF-16 units of n.text) of each code point.
   const offset: number[] = [];
@@ -93,6 +99,7 @@ export function tokeniseNormalised(n: Normalised): TokenisedLine {
           key: "",
           marks: [],
           joins: [],
+          hehs: [],
           from,
           to,
           scan: false,
@@ -109,6 +116,7 @@ export function tokeniseNormalised(n: Normalised): TokenisedLine {
     let key = "";
     const marks: Mark[] = [];
     const joins: number[] = [];
+    const hehs: number[] = [];
     for (let i = a; i < b; i++) {
       const ch = units[i] ?? "";
       const at = n.from[offset[i] ?? 0] ?? from;
@@ -124,6 +132,8 @@ export function tokeniseNormalised(n: Normalised): TokenisedLine {
           diagnostics.push({ code: "nrm.mark_ignored", rule: "R-NRM-040", from: at, to: end });
         }
       } else {
+        // With a hamza it is ۂ, which is no aspirate.
+        if (ch === HEH_GOAL && hehAt.has(at)) hehs.push(key.length);
         key += ch === "\u06D3" ? "\u0626\u06D2" : ch; // R-NRM-017
       }
     }
@@ -139,6 +149,7 @@ export function tokeniseNormalised(n: Normalised): TokenisedLine {
       key,
       marks,
       joins: inner,
+      hehs,
       from,
       to,
       scan: true,

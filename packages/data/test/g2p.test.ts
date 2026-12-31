@@ -5,8 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine } from "@zihaf/engine";
 import {
-  createEngine,
   END,
   FIRST_GRAPHONE,
   G2P_HEADER_WORDS,
@@ -22,7 +22,7 @@ import {
   START,
   SURE_GUESS,
   unpackChunk,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import {
   CHUNKS,
@@ -391,20 +391,30 @@ describe("R-G2P-001: the improved profile", () => {
     const r = engine.scanLine(prose);
     expect(r.level).toBe("notChecked");
     expect(r.matches).toEqual([]);
+    // One guess: والے is a form of والا (R-LEX-025).
     expect(r.diagnostics.map((d) => d.code)).toEqual(["lex.guessed_word", "lex.guess_unfit"]);
     const word = r.words.findIndex((w) => w.surface === UNKNOWN);
     expect(engine.scanLine(prose, {}, [{ word, reading: 0 }]).level).toBe("noFit");
   });
 
   test("R-RNK-040: a fit only on an unlikely guess is not sure, unless the user chose it", () => {
-    // Ghalib 34:82:6. It fits only with دیجئے as `=x`, which the model ranks low.
-    const line = "کہ دیجئے آئینۂ انتظار کو پرداز";
+    // Ghalib 40:240. It fits only with جانکاہئ as `==x`, which the model ranks low.
+    const line = "کہیں حقیقتِ جانکاہئِ مرض لکھیے";
     const r = engine.scanLine(line);
     expect(r.level).toBe("notSure");
-    const reading = r.matches[0]?.path?.[1] ?? -1;
-    expect(r.words[1]?.readings[reading]?.weights).toBe("=x");
-    expect((r.words[1]?.readings[reading]?.cost ?? 0) - 1).toBeGreaterThan(SURE_GUESS);
-    expect(engine.scanLine(line, {}, [{ word: 1, reading }]).level).toBe("fits");
+    const reading = r.matches[0]?.path?.[2] ?? -1;
+    expect(r.words[2]?.readings[reading]?.weights).toBe("==x");
+    expect((r.words[2]?.readings[reading]?.cost ?? 0) - 1).toBeGreaterThan(SURE_GUESS);
+    expect(engine.scanLine(line, {}, [{ word: 2, reading }]).level).toBe("fits");
+  });
+
+  test("R-LEX-070 R-RNK-040: a weight the user gives is no guess, in the line or the poem", () => {
+    const line = "کہیں حقیقتِ جانکاہئِ مرض لکھیے";
+    const own = { ownWords: [{ word: "جانکاہئ", weights: "==-" }] };
+    expect(engine.scanLine(line, {}, [{ word: 2, weights: "==-" }]).level).toBe("fits");
+    expect(engine.scanLine(line, own).level).toBe("fits");
+    // A weight that is none settles nothing.
+    expect(engine.scanLine(line, {}, [{ word: 2, weights: "12" }]).level).toBe("notSure");
   });
 
   test("R-WGT-070: a typed shadda is found after letters the key folds", () => {

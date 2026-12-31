@@ -11,7 +11,7 @@ import {
   type Pattern,
   PLAIN,
   type Weight,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 
 interface Path {
   readonly edges: readonly number[];

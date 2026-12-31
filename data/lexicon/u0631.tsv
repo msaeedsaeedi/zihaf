@@ -19,6 +19,7 @@ p:4343	رئیس زادے	0	رَئِیس زادے	رَاِیس+زا+دے		plural	
 m:25401	رئیس قریہ	0	رَئِیسِ قَرْیَہ	رَای+سے+قَر+یَہ	arabic	base				0		
 m:25402	رئیسانہ	0	رَئِیسانَہ	رَای+سا+نَہ	arabic	base				0		
 p:4342	رئیسوں	0	رَئِیسوں	رَای+سوں		plural	m:25389			0		
+n:188	رئیسوں	0		رَ+ئی+سوں		plural	m:25389			0		Rekhta Dictionary, raiis, vazn 121; Platts p. 612, raʼīs; Platts Grammar §41, p. 40, plural in -on
 m:25403	راؤ	0	راؤ	را+او	sanskrit	base				0		
 m:25404	راؤ بہادر	0	راؤ بَہادُر	را+او+بَہا+دُر	sanskrit	base				0		
 m:25405	راؤ چاؤ	0	راؤ چاؤ	را+او+چا+او	sanskrit	base				0		
@@ -62,6 +63,7 @@ m:25435	رائیٹ	0	رائِیٹ	را+اِیٹ	english	base				0
 m:25436	رائیٹ بیک	0	رائِیٹ بَیک	را+اِیٹ+بَیک	english	base				0		
 v:1217	رائیڈنگ	0	رائِیڈِنگ	را+ای+ڈِنْگ		variation	m:25430			0		
 m:25437	رائیگاں	0	رائیگاں	را+اے+گاں	persian	base				0		
+n:120	رائیگاں	1	رائیگاں	را+ئِ+گاں	persian	base				0		Rekhta Dictionary, raaegaan, vazn 212
 m:25438	رائے	0	رائے	را+اے	sanskrit	base				0		
 m:25439	رائے	1	رائے	را+اے	arabic	base				0		
 m:25440	رائے آملہ	0	رائے آمْلَہ	را+اے+آم+لَہ	sanskrit	base				0		
@@ -1612,6 +1614,7 @@ p:4594	رفتاروں	0	رَفْتاروں	رَف+تا+روں		plural	m:26689			
 m:26692	رفتاری	0	رَفْتاری	رَف+تا+ری	persian	base				0		
 m:26693	رفتاری حیطہ	0	رَفْتاری حِیطَہ	رَف+تا+ری+حی+طَہ	persian	base				0		
 p:4596	رفتاریوں	0	رَفْتارِیوں	رَف+تا+رِفیوں		plural	m:26692			0		
+n:174	رفتاریوں	0		رَف+تا+رِ+یوں		plural	m:26692			0		Rekhta Dictionary, raftaarii, vazn 222; Platts Grammar §41, p. 40, motī, motiyon
 p:4593	رفتاریں	0	رَفْتاریں	رَف+تا+ریں		plural	m:26689			0		
 m:26694	رفتن	0	رَفْتَن	رَف+تَن	persian	base				0		
 m:26695	رفتنی	0	رَفْتَنی	رَف+تَنی	persian	base				0		
@@ -1824,6 +1827,7 @@ m:26876	رمص	0	رَمْص	رَمْص	arabic	base				0
 m:26877	رمض	0	رَمْض	رَمْض	arabic	base				0		
 m:26878	رمض الحر	0	رَمْضَ الْحَر	رَم+ضُل+حَر	arabic	base				0		
 m:26879	رمضان	0	رَمْضان	رَم+ضان	arabic	base				0		
+n:162	رمضان	1		رَ+مَ+ضان	arabic	base				0		Platts p. 599, ramaẓān, vulg. ramẓān; Rekhta Dictionary, ramazaan, vazn 1121
 m:26880	رمضانی	0	رَمْضانی	رَم+ضا+نی	arabic	base				0		
 m:26881	رمق	0	رَمَق	رَمَق	arabic	base				0		
 m:26882	رمقنا	0	رَمَقْنا	رَمَق+نا	arabic	base				0		
@@ -2047,6 +2051,7 @@ m:27063	رنگ کوری	0	رَنْگ کوری	رَنْگ+کو+ری	persian	base	
 m:27064	رنگ کٹائی	0	رَنْگ کَٹائی	رَنْگ+کَٹا+ای	persian	base				0		
 m:27065	رنگ گیر	0	رَنْگ گِیر	رَنْگ+گِیر	persian	base				0		
 m:27066	رنگا	0	رَنْگا	رَن+گا	persian	base				0		
+n:121	رنگا	1	رَنگا	رَں+گا	hindi	base				0		Pritchett & Khaliq handbook §1.2, the verb rangnaa has only a nasal n
 m:27067	رنگا رنگی	0	رَنْگا رَنْگی	رَن+گا+رَن+گی	persian	base				0		
 m:27068	رنگا ہوا	0	رَنْگا ہُوا	رَن+گا+ہُوا	persian	base				0		
 m:27069	رنگائی	0	رَنْگائی	رَن+گا+ای	persian	base				0		
@@ -2604,6 +2609,7 @@ m:27497	روشنیء طبع	0	رَوشْنیء طَبَع	رَوش+نی+اے+ط�
 p:4748	روشنیاں	0	روشْنیاں	روش+نِیاں		plural	m:27490			0		
 p:4749	روشنیوں	0	رَوشْنِیوں	رَوش+نِیوں		plural	m:27490			0		
 p:4735	روشوں	0	رَوِشوں	رَوِشوں		plural	m:27448			0		
+n:189	روشوں	0		رَ+وِ+شوں		plural	m:27448			0		Rekhta Dictionary, ravish, vazn 12; Platts p. 605, ravish; Platts Grammar §41, p. 40, plural in -on
 p:4734	روشیں	0	رَوِشیں	رَوِشیں		plural	m:27448			0		
 p:4751	روضوں	0	روضوں	رو+ضوں		plural	m:27498			0		
 m:27498	روضہ	0	رَوضَہ	رو+ضَہ	arabic	base				0		
@@ -2837,6 +2843,7 @@ v:1283	روپیلا	0	رُوپَیلا	رُو+پَے+لا		variation	m:27123			0
 m:27672	روپیہ	0	رُوپِیَہ	رُو+پِیَہ	sanskrit	base				0		
 m:27673	روپے	0	رُوپے	رُو+پے	sanskrit	base				0		
 p:4794	روپے	0	رُوپے	رُو+پے		plural	m:27672			0		
+n:225	روپے	0		رُ+پے		plural	m:27672			0		Platts p. 586, rupai, the plural of rupayā; the و only shows that the vowel of ر is u
 m:27674	روپے والا	0	رُوپے والا	رُو+پے+وا+لا	sanskrit	base				0		
 m:27675	روپے کا بھوکا	0	رُوپے کا بھُوکا	رُو+پے+کا+بھُو+کا	sanskrit	base				0		
 m:27676	روپے کا توڑا	0	رُوپے کا توڑا	رُو+پے+کا+تو+ڑا	sanskrit	base				0		

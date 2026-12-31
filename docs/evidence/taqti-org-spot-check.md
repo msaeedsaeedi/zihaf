@@ -4,7 +4,7 @@
 
 **What the terms say** (read 16 December 2026): the app may be used for "personal, non-commercial purposes"; that permission "does not extend to reverse engineering it". Users must not "hammer the app with automated requests". The rules here are stricter than that, to stay well inside it: type each line by hand, once, at human speed; do not script, paste in bulk, open the developer tools, read its code or network traffic, or save its output outside the sheet. The free version needs no account. Pro features (AI explanations, rewrites) are not tested. A line is never sent to the Pro AI features.
 
-**Method** (the same as [App. F, "Tool spot checks"](../appendices/f-evidence.md), `sec-ev-tools`):
+**Method** (the same as [Evidence appendix, "Tool spot checks"](../appendices/f-evidence.md), `sec-ev-tools`):
 
 - Test set: `r4-testset.json`, the 50 lines, in the order of `taqti-org-sheet.tsv`. Metres are scored at family level: the metre named must be in the same family (`family` in `data/catalogue/metres.tsv`) as the maintainer's expected metre, which no expert has checked.
 - One line per check, one run per line, in the free metre checker, on one device and one date, which are written in this file with the app version (the Mac page showed 1.1.3 on 16 December 2026).

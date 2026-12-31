@@ -3,10 +3,10 @@
 // promise for the operation's result; a newer `run` supersedes the one
 // before it, whose promise rejects with an EngineError of code
 // `superseded`, so a view can keep only the latest answer while the user
-// types. The status signal tells islands whether the engine is loading,
+// types. The status store tells the page whether the engine is loading,
 // ready or failed.
-import { type Signal, signal } from "@preact/signals";
 import type { MetreEntry, Versions } from "@zihaf/engine";
+import { createStore, type Store } from "../store.ts";
 import type { ArtefactHashes, ErrorCode, Op, Operations, Reply, Request } from "./protocol.ts";
 
 export type Status =
@@ -42,7 +42,7 @@ export interface Ran<O extends Op> {
 }
 
 export interface EngineClient {
-  readonly status: Signal<Status>;
+  readonly status: Store<Status>;
   /** Starts the worker and the artefact download; later calls do nothing. */
   start(): void;
   run<O extends Op>(op: O, input: Operations[O]["input"]): Promise<Ran<O>>;
@@ -56,7 +56,7 @@ interface Pending {
 }
 
 export function createEngineClient(open: () => Port, base: string): EngineClient {
-  const status = signal<Status>({ state: "idle" });
+  const status = createStore<Status>({ state: "idle" });
   let port: Port | undefined;
   let next = 1;
   const pending = new Map<number, Pending>();

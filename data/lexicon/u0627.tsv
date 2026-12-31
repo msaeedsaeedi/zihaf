@@ -1124,6 +1124,7 @@ m:2118	اخری	0	اُخْریٰ	اُخ+را	arabic	base				0
 m:2119	اخس	0	اَخَس	اَخَس	arabic	base				0		
 m:2120	اخشم	0	اَخْشَم	اَخ+شَم	arabic	base				0		
 m:2121	اخص	0	اَخَص	اَخَص	arabic	base				0		
+n:239	اخص	1		اَ+خَصّ	arabic	base				0		Platts p. 30, aḵẖaṣṣ
 m:2122	اخصا	0	اِخْصا	اِخ+صا	arabic	base				0		
 m:2123	اخضر	0	اَخْضَر	اَخ+ضَر	arabic	base				0		
 m:2124	اخضری	0	اَخْضَری	اَخ+ضَری	arabic	base				0		
@@ -1690,6 +1691,7 @@ m:2565	استاد لاستاد	0	اُسْتادُ لْاُسْتاد	اُس+تا
 m:2566	استاد کاری	0	اُسْتاد کاری	اُس+تاد+کا+ری	persian	base				0		
 p:703	استادوں	0	اُسْتادوں	اُس+تا+دوں		plural	m:2559			0		
 m:2567	استادہ	0	اِسْتادَہ	اِیس+تا+دَہ	persian	base				0		
+n:166	استادہ	1		اِس+تا+دَہ	persian	base				0		Platts p. 48, istāda; Rekhta Dictionary, istaada, vazn 222
 m:2568	استاذ الاساتذہ	0	اُسْتاذُ الْاَساتِذَہ	اُس+تا+ذُل+اَسا+تِذَہ	arabic	base				0		
 m:2569	استانی	0	اُسْتانی	اُس+تا+نی	persian	base				0		
 m:2570	استانی گری	0	اُسْتانی گَری	اُس+تا+نی+گَری	persian	base				0		
@@ -2226,6 +2228,7 @@ p:5970	اشجار	0	اَشْجار	اَش+جار		plural	m:32727			0
 m:2994	اشجع	0	اَشْجَع	اَش+جَع	arabic	base				0		
 p:5976	اشخاص	0	اَشْخاص	اَش+خاص		plural	m:32756			0		
 m:2995	اشد	0	اَشَد	اَشَد	arabic	base				0		
+n:240	اشد	1		اَ+شَدّ	arabic	base				0		Platts p. 56, ashadd
 m:2996	اشد شدید	0	اَشَدِّ شَدِید	اَشَد+دے+شَدِید	unknown	base				0		
 m:2997	اشدھ	0	اَشُدھ	اَشُدھ	sanskrit	base				0		
 m:2998	اشر	0	اَشِر	اَشِر	arabic	base				0		
@@ -2949,6 +2952,7 @@ m:3592	اقطار	0	اَقْطار	اَق+طار	arabic	base				0
 m:3593	اقطاع	0	اَقْطاع	اَق+طاع	arabic	base				0		
 m:3594	اقطاع دار	0	اَقْطاع دار	اَق+طاع+دار	unknown	base				0		
 m:3595	اقطح	0	اَقْطَح	اَق+طَح	arabic	base				0		
+n:241	اقل	0		اَ+قَلّ	arabic	base				0		Platts p. 63, aqall; in izafat aqall-i-darja, and aqall-o-aks̤ar
 m:3596	اقل درجہ	0	اَقَلِّ دَرْجَہ	اَقَل+لے+دَرْ+جَہ	unknown	base				0		
 m:3597	اقل قلیل	0	اَقَلِّ قَلِیل	اَقَل+لے+قَلِیل	unknown	base				0		
 m:3598	اقلا	0	اَقَلاًّ	اَقَل+لَن	arabic	base				0		
@@ -2957,7 +2961,10 @@ m:3601	اقلام	0	اَقْلام	اَق+لام	arabic	base				0
 m:3602	اقلف	0	اَقْلَف	اَق+لَف	arabic	base				0		
 m:3603	اقلیت	0	اَقَلِیَّت	اَقَلیْ+یَت	arabic	base				0		
 v:281	اقلیت	0	اَقْلِیَّت	اَق+لیْ+یَت		variation	m:3603			0		
+n:211	اقلیت	1		اَ+قَل+لِ+یَت	arabic	base				0		Rekhta Dictionary, aqalliyat, vazn 1212; Urdu Lughat (Urdu Dictionary Board), aqalliyat
+n:212	اقلیت	2		اَ+قَل+لی+یَت	arabic	base				0		Urdu Lughat (Urdu Dictionary Board), aqalliyyat, its second form
 p:841	اقلیتوں	0	اَقْلِیَّتوں	اَقْلیْ+یَتوں		plural	m:3603			0		
+n:183	اقلیتوں	0		اَ+قَل+لِ+یَ+توں		plural	m:3603			0		Rekhta Dictionary, aqalliyat, vazn 1212; Platts Grammar §41, p. 40, plural in -on
 m:3604	اقلیدسی	0	اُقْلَیدِسی	اُق+لَے+دِسی	arabic	base				0		
 m:3605	اقلیم	0	اِقْلِیم	اِق+لِیم	arabic	base				0		
 m:3606	اقلیمی	0	اَقْلِیمی	اَق+لی+می	arabic	base				0		
@@ -3950,6 +3957,7 @@ m:4467	انجیل	0	اِنْجِیل	اِن+جِیل	arabic	base				0
 m:4468	انجینیر	0	اِنْجِینِیَر	اِن+جی+نِیَر	english	base				0		
 m:4469	انجینیرنگ	0	اِنْجِینِیَرِنْگ	اِن+جی+نِیَرِنْگ	english	base				0		
 p:907	انجینیروں	0	اِنْجِینِیَروں	اِن+جی+نِیَروں		plural	m:4468			0		
+n:184	انجینیروں	0		اِن+جی+نِ+یَ+روں		plural	m:4468			0		Urdu Lughat (Urdu Dictionary Board), injīniyar; Caturvedi p. 77, iñjīniyar; Platts Grammar §41, p. 40, plural in -on
 m:4470	انحراف	0	اِنْحِراف	اِن+حِراف	arabic	base				0		
 m:4471	انحراف قطب نما	0	اِنْحِرافِ قُطْب نُما	اِن+حِرا+فے+قُطْب+نُما	unknown	base				0		
 m:4472	انحراف ورزی	0	اِنْحِراف ورْزی	اِن+حِراف+ور+زی	unknown	base				0		
@@ -4053,6 +4061,7 @@ m:4560	اندھیری	0	اَنْدھیری	اَن+دھے+ری	sanskrit	base				0
 e:434	اندھیری	0				exception		-=x		0		
 m:4561	اندھیرے	0	اَنْدھیرے	اَن+دھے+رے	sanskrit	base				0		
 p:911	اندھیرے	0	اَنْدھیرے	اَن+دھے+رے		plural	m:4557			0		
+n:99	اندھیرے	1	اَندھیرے	اَں+دھے+رے	sanskrit	base				0		Pritchett & Khaliq handbook §1.2, the n of andheraa is nasal only; Rekhta Dictionary, andheraa, vazn 122
 m:4562	اندھیرے منہ	0	اَنْدھیرے مُنْہ	اَن+دھے+رے+مُنْہ	unknown	base				0		
 m:4563	اندھیرے ہی	0	اَنْدھیرے ہی	اَن+دھے+رے+ہی	unknown	base				0		
 p:909	اندھے	0	اَنْدھے	اَن+دھے		plural	m:4529			0		
@@ -4435,6 +4444,8 @@ m:4898	انہضام	0	اِنْہِضام	اِن+ہِضام	arabic	base				0
 m:4899	انہضامی	0	اِنْہِضامی	اِن+ہِضا+می	arabic	base				0		
 m:4900	انہماک	0	اِنْہِماک	اِن+ہِماک	arabic	base				0		
 v:321	انہوں	0	اِنْہوں	اِن+ہوں		variation	m:4890			0		
+n:219	انہوں	0		اُ+نھوں	hindi	base				0		Rekhta Dictionary, unho.n, vazn 12
+n:220	انہوں	1		اِ+نھوں	hindi	base				0		Rekhta Dictionary, inho.n, vazn 12
 e:395	انہی	0				exception		-x|=x		0		
 v:322	انہیں	0	اِنْہیں	اِن+ہیں		variation	m:4891			0		
 e:394	انہیں	0				exception		-x|=x		0		
@@ -5089,6 +5100,7 @@ m:5424	اچل	0	اَچَل	اَچَل	sanskrit	base				0
 m:5425	اچل سر	0	اَچَل سُر	اَچَل+سُر	sanskrit	base				0		
 m:5426	اچل ٹھاٹھ	0	اَچَل ٹھاٹھ	اَچَل+ٹھاٹھ	sanskrit	base				0		
 p:1004	اچلوں	0	اُچَلّوں	اُچَل+لوں		plural	m:5424			0		
+n:185	اچلوں	0		اَچ+لوں		plural	m:5424			0		Rekhta Dictionary, achal, vazn 12; Platts p. 26, aćal; Platts Grammar §34 Rem. c, p. 36, the short a drops before the plural ending
 v:357	اچمبا	0	اَچَمْبا	اَچَم+با		variation	m:5427			0		
 v:358	اچمبھا	0	اَچَمْبھا	اَچَم+بھا		variation	m:5427			0		
 v:360	اچنبا	0	اَچَنْبا	اَچَنْب+بھا		variation	m:5427			0		
@@ -5341,6 +5353,7 @@ m:5615	اکٹا پانچی	0	اُکْٹا پانْچی	اُک+ٹا+پاں+چی	u
 m:5616	اکٹوپس	0	اُکُٹوُپَس	اُک+ٹُو+پَس	english	base				0		
 m:5617	اکچھر	0	اَکْچھَر	اَک+چھَر	sanskrit	base				0		
 m:5618	اکڑ	0	اَکَّڑ	اَک+کَڑ	sanskrit	base				0		
+n:100	اکڑ	1	اَکَڑ	اَ+کَڑ	sanskrit	base				0		Platts p. 66, akar, verbal noun of akarna; Rekhta Dictionary, akadnaa, vazn 122
 m:5619	اکڑ باز	0	اَکَڑ باز	اَکَڑ+باز	unknown	base				0		
 m:5620	اکڑ بازی	0	اَکَڑ بازی	اَکَڑ+با+زی	unknown	base				0		
 m:5621	اکڑ تکڑ	0	اَکَڑ تَکَڑ	اَکَڑ+تَکَڑ	unknown	base				0		
@@ -5380,6 +5393,7 @@ m:5644	اکھوٹ	0	اَکھوٹ	اَکھوٹ	sanskrit	base				0
 v:394	اکھوٹا	0	اَکھوٹا	اَکھو+ٹا		variation	m:5644			0		
 m:5645	اکھوی	0	اَکھْوی	اَکھ+وی	sanskrit	base				0		
 m:5646	اکھڑ	0	اَکھَّڑ	اَک+کھَڑ	sanskrit	base				0		
+n:101	اکھڑ	1	اُکھَڑ	اُ+کھَڑ	sanskrit	base				0		Platts p. 68, ukharna; Rekhta Dictionary, ukhadnaa, vazn 122
 m:5647	اکھڑا	0	اُکھْڑا	اُکھ+ڑا	sanskrit	base				0		
 m:5648	اکھڑا پکھڑا	0	اُکھْڑا پُکھْڑا	اُکھ+ڑا+پُکھ+ڑا	sanskrit	base				0		
 m:5649	اکھڑنا	0	اُکھَڑْنا	اُکھَڑ+نا	sanskrit	base				0		
@@ -5566,6 +5580,7 @@ p:1058	اہلیتوں	0	اَہْلِیَّتوں	اہ+لیْ+یَتوں		plural	
 m:5810	اہلیہ	0	اَہْلِیَہ	اَہ+لِیَہ	arabic	base				0		
 v:399	اہلیہ	0	اَہْلِیَّہ	اَہ+لیْ+یَہ		variation	m:5810			0		
 m:5811	اہم	0	اَہَم	اَہَم	arabic	base				0		
+n:238	اہم	1		اَ+ہَمّ	arabic	base				0		Platts p. 110, ahamm; in izafat ahamm-ĕ-umūr
 m:5812	اہمال	0	اِہْمال	اِہ+کسرہ+ا+مجہول)+مال	arabic	base				0		
 m:5813	اہمیت	0	اَہَمِیَّت	اَہَمی+یَت	arabic	base				0		
 m:5814	اہو	0	اُہو	اُہو	local	base				0		

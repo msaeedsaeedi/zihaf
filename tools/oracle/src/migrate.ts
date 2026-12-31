@@ -4,7 +4,7 @@
 // Reconciliation is enforced: for every table, rows read = rows written +
 // rows dropped + rows held, or migrate() throws.
 
-import { LEGACY_MARKS, lexiconKey, normalise, removeLegacyMarks } from "@zihaf/engine";
+import { LEGACY_MARKS, lexiconKey, normalise, removeLegacyMarks } from "@zihaf/engine/internal";
 import type { Row, Value } from "./dump.ts";
 import { mapLanguage } from "./language.ts";
 import { compareRows, type Kind, type LexRow } from "@zihaf/data/lexicon";

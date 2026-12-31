@@ -165,6 +165,8 @@ p:12309	ہرنوں	0	ہَرْنوں	ہَر+نوں		plural	m:79746			0
 v:995	ہریسہ	0	ہَرِیسہ	ہَری+سَہ		variation	m:18310			0		
 m:79749	ہزار	0	ہَزار	ہَزار	persian	base				0		
 p:12310	ہزاروں	0	ہَزاروں	ہَزا+روں		plural	m:79749			0		
+n:150	ہزبر	0		ہِز+بَر	arabic	base				0		Platts p. 1229, hizbar
+n:151	ہزبر	1		ہِ+زَبر	arabic	base				0		Platts p. 1229, hizabr
 m:79750	ہستی	0	ہَسْتی	ہَس+تی	persian	base				0		
 p:12311	ہستیاں	0	ہَسْتِیاں	ہَس+تِیاں		plural	m:79750			0		
 p:12312	ہستیوں	0	ہَسْتِیوں	ہَس+تِیوں		plural	m:79750			0		
@@ -213,6 +215,7 @@ p:12321	ہندسے	0	ہنْدْسے	ہِنْد+سے		plural	m:79767			0
 m:79768	ہندو	0	ہِنْدُو	ہِن+دُو	persian	base				0		
 p:12323	ہندوؤں	0	ہِنْدُوؤں	ہِن+دُو+اوں		plural	m:79768			0		
 e:415	ہندوستان	0				exception		==-=-		0		
+n:139	ہندوستان	0	ہِندُوستان	ہِن+دُس+تان	persian	base				0		Platts p. 1236, hindustan; Rekhta Dictionary, hindustaan, vazn 2221
 m:79769	ہندوستانی	0	ہِنْدُوسْتانی	ہِن+دُس+تا+نی	persian	base				0		
 e:414	ہندوستاں	0				exception		==-x		0		
 m:79770	ہندی	0	ہِنْدی	ہِن+دی	persian	base				0		
@@ -222,6 +225,7 @@ e:483	ہنسا	0				exception		-x		0
 m:79771	ہنسلی	0	ہَنْسْلی	ہَنْس+لی	hindi	base				0		
 p:12324	ہنسلیاں	0	ہَنسلِیاں	ہَنس+لِیاں		plural	m:79771			0		
 p:12325	ہنسلیوں	0	ہَنسلِیوں	ہَنس+لِیوں		plural	m:79771			0		
+n:173	ہنسلیوں	0		ہَںس+لِ+یوں		plural	m:79771			0		Rekhta Dictionary, hanslii, vazn 22; Platts p. 1238, haṅslī; Platts Grammar §41, p. 40, motī, motiyon
 e:482	ہنسنا	0				exception		=x		0		
 e:369	ہنسو	0				exception		-x		0		
 e:438	ہنسی	0				exception		-x		0		

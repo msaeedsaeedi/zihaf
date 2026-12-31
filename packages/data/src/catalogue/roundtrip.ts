@@ -36,13 +36,17 @@ export const legacyView = (m: LegacyMeters): LegacyView => ({
 });
 
 /**
- * Rebuilds the legacy arrays from the catalogue. Patterns are rebuilt
- * from the feet and caesuras, not copied from the `pattern` column.
+ * Rebuilds the legacy arrays from the catalogue: the metres legacy has, with
+ * `legacy_pattern` and `legacy_name` where an entry corrects legacy's. Other patterns are
+ * rebuilt from the feet and caesuras, not copied from the `pattern` column.
  */
 export function toLegacy(feet: readonly Foot[], metres: readonly Metre[]): LegacyView {
   const foot = new Map(feet.map((f) => [f.id, f]));
-  const ordered = [...metres].sort((a, b) => a.legacyIndex - b.legacyIndex);
+  const ordered = metres
+    .filter((m) => m.legacyIndex !== null)
+    .sort((a, b) => (a.legacyIndex ?? 0) - (b.legacyIndex ?? 0));
   const pattern = (m: Metre): string =>
+    m.legacyPattern ??
     joinFeet(
       m.feet.map((id) => {
         const f = foot.get(id);
@@ -51,6 +55,7 @@ export function toLegacy(feet: readonly Foot[], metres: readonly Metre[]): Legac
       }),
       m.caesura,
     );
+  const name = (m: Metre): string => m.legacyName ?? m.nameUr;
   const of = (...groups: string[]): Metre[] => ordered.filter((m) => groups.includes(m.group));
   const regular = of("regular");
   const rubai = of("rubai");
@@ -60,15 +65,18 @@ export function toLegacy(feet: readonly Foot[], metres: readonly Metre[]): Legac
     .sort((a, b) => (a.legacyIndex ?? 0) - (b.legacyIndex ?? 0));
   return {
     meters: regular.map(pattern),
-    meterNames: regular.map((m) => m.nameUr),
-    id: regular.map((m) => m.legacyId),
+    meterNames: regular.map(name),
+    id: regular.map((m) => m.legacyId ?? -1),
     usage: regular.map((m) => m.usage ?? -1),
     rubaiMeters: rubai.map(pattern),
-    rubaiMeterNames: rubai.map((m) => m.nameUr),
+    rubaiMeterNames: rubai.map(name),
     specialMeters: special.map(pattern),
-    specialMeterNames: special.map((m) => m.nameUr),
+    specialMeterNames: special.map(name),
     specialMetersAfail: special.map((m) =>
-      m.feet.map((id) => foot.get(id)?.nameUr ?? "?").join(" "),
+      pattern(m)
+        .split("/")
+        .map((p) => feet.find((f) => f.group === m.group && f.pattern === p)?.nameUr ?? "?")
+        .join(" "),
     ),
     feet: legacyFeet.map((f) => f.pattern),
     feetNames: legacyFeet.map((f) => f.nameUr),

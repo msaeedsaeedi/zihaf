@@ -5,10 +5,16 @@
 // checked against a plain sorted list of keys, the independent reference.
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
-import { HEADER_WORDS, layout, openLexicon, type Section, SPLIT_FLAG } from "@zihaf/engine";
+import {
+  HEADER_WORDS,
+  layout,
+  openLexicon,
+  type Section,
+  SPLIT_FLAG,
+} from "@zihaf/engine/internal";
 import type { LexRow } from "../src/lexicon/model.ts";
 import {
   alifFinal,
@@ -76,6 +82,17 @@ describe("R-LEX-001: rows added after the migration", () => {
     ).toThrow("n:4");
   });
 
+  test("an n: plural from a source is read last and shadowed, with its parent's language", () => {
+    const r = keyReadings([
+      row("m:1", "دل", { syllables: "دِل", language: "persian" }),
+      row("p:1", "دلوں", { parent: "m:1", syllables: "دِل+وں" }),
+      row("n:5", "دلوں", { kind: "plural", parent: "m:1", syllables: "دِ+لوں" }),
+    ]);
+    expect(brief(r.get("دلوں"))).toEqual(["p:1 =-", "n:5 -x shadowed"]);
+    expect(r.get("دلوں")?.[1]?.language).toBe("persian");
+    expect(r.get("دلوں")?.[1]?.source).toBe("plural");
+  });
+
   test("beside a legacy row, the legacy row stays visible and first", () => {
     const r = keyReadings([
       row("n:2", "مرد", { syllables: "مَر+د", language: "persian" }),
@@ -128,6 +145,26 @@ describe("R-WGT-050: the noon-ghunna variant of a ن entry", () => {
     // Only the visible exception code is carried, not the shadowed base row.
     expect(brief(k.get("کوں"))).toEqual(["e:9 = shadowed"]);
     expect(k.has("جان مں")).toBe(false);
+  });
+  test("R-WGT-050: a sourced row gives its ں spelling too, beside a 2015 row or alone (#268)", () => {
+    // Platts p. 599: ramaẓān, commonly ramẓān.
+    const k = keyReadings([
+      row("m:1", "رمضان", { syllables: "رَم+ضان", language: "arabic" }),
+      row("n:1", "رمضان", { sense: 1, syllables: "رَ+مَ+ضان", language: "arabic" }),
+      row("n:2", "ممنون", { syllables: "مَم+نون", language: "arabic" }),
+    ]);
+    expect(brief(k.get("رمضاں"))).toEqual(["m:1 == shadowed", "n:1 --= shadowed"]);
+    expect(brief(k.get("ممنوں"))).toEqual(["n:2 == shadowed"]);
+    // Legacy's dictionary has neither ں key, nor the word with no 2015 row.
+    expect(legacyKeys(k)).toEqual(["رمضان"]);
+  });
+  test("R-WGT-050: a sourced row does not bring back a 2015 row that legacy cannot see", () => {
+    const k = keyReadings([
+      row("e:9", "کون", { codes: "=" }),
+      row("m:6", "کون", { syllables: "کَون" }),
+      row("n:1", "کون", { sense: 1, syllables: "کُون" }),
+    ]);
+    expect(k.get("کوں")?.map((r) => r.id)).toEqual(["e:9", "n:1"]);
   });
 });
 
@@ -232,6 +269,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
           sense: r.sense,
           viaParent: r.viaParent,
           shadowed: r.shadowed,
+          parityOnly: r.parityOnly,
           syllables: r.syllables === null ? null : [...r.syllables],
         })),
       );
@@ -243,7 +281,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
   });
   test("WP-ENG-02: prefixes, extensions and unknown letters are not found", () => {
     const lex = openLexicon(encodeLexicon(sample).bytes);
-    for (const k of ["", "د", "دلو", "دلوںں", "جا", "کہہ", "x", "دل "]) {
+    for (const k of ["", "د", "دلو", "دلوںں", "جا", "کہہ", "x", "دل ", "دل😀"]) {
       expect(lex.find(k)).toBe(-1);
       expect(lex.readings(k)).toEqual([]);
     }
@@ -263,9 +301,10 @@ describe("WP-ENG-02: automaton and artefact", () => {
     };
     expect(() => openLexicon(b.subarray(0, 16))).toThrow("truncated header");
     expect(() => openLexicon(edit((c) => (c[0] = 0)))).toThrow("not a lexicon");
-    expect(() => openLexicon(edit((c) => (c[4] = 4)))).toThrow("format 4");
-    // Format 2 had no syllables (R-WGT-090).
-    expect(() => openLexicon(edit((c) => (c[4] = 2)))).toThrow("format 2, expected 3");
+    expect(() => openLexicon(edit((c) => (c[4] = 5)))).toThrow("format 5");
+    // Format 2 had no syllables (R-WGT-090); format 3 no parity-only rows (ADR-049).
+    expect(() => openLexicon(edit((c) => (c[4] = 2)))).toThrow("format 2, expected 4");
+    expect(() => openLexicon(edit((c) => (c[4] = 3)))).toThrow("format 3, expected 4");
     expect(() => openLexicon(b.subarray(0, b.length - 4))).toThrow("expected");
     const longer = new Uint8Array(b.length + 4);
     longer.set(b);
@@ -328,6 +367,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
       ["record 0 weight", put(l.records, 0, 1 | (3 << 4))],
       ["record 0 id", put(l.records, 1, (6 << 29) >>> 0)],
       ["record 0 info", put(l.records, 2, 7 << 16)],
+      // Bits 27–31 are reserved; bit 26 is parity-only (ADR-049).
+      ["record 0 info", put(l.records, 2, get(b, l.records, 2) | (1 << 27))],
       ["record 0 language set", put(l.records, 2, 0xffff)],
       // R-WGT-090: a record that says it has no syllables after all.
       ["syllable count", put(l.records, split, get(b, l.records, split) & ~SPLIT_FLAG)],
@@ -336,6 +377,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
     ];
     for (const [what, x] of cases)
       expect(() => openLexicon(x)).toThrow(`corrupt artefact (${what})`);
+    const marked = openLexicon(put(l.records, 2, get(b, l.records, 2) | (1 << 26)));
+    expect(marked.readings(marked.keyList()[0] ?? "")[0]?.parityOnly).toBe(true);
   });
 
   test("WP-ENG-02 INT-01: after any one byte changes, opening throws or lookups end", () => {
@@ -401,6 +444,7 @@ describe("WP-ENG-02: automaton and artefact", () => {
                   sense: 0,
                   viaParent: false,
                   shadowed: false,
+                  parityOnly: false,
                   syllables: null,
                 },
               ],
@@ -548,4 +592,34 @@ describe("WP-ENG-02: the committed lexicon (QR-06)", async () => {
     expect(diffs.length).toBeLessThan(legacy.length / 100);
     // About 6 s on a laptop, over bun's 5 s default under load.
   }, 60_000);
+});
+
+describe("R-CRW-012, L-06: a plural or a variant has its base's languages", async () => {
+  const readings = keyReadings(await readLexicon(join(ROOT, "data", "lexicon")));
+  test("every row with a parent, against the TSV; every other row has its own", () => {
+    const table = new Map<string, { language: string; kind: string; parent: string }>();
+    const dir = join(ROOT, "data", "lexicon");
+    for (const f of readdirSync(dir).filter((x) => /^u.*\.tsv$/.test(x))) {
+      const [head = "", ...lines] = readFileSync(join(dir, f), "utf8").trimEnd().split("\n");
+      const cols = head.split("\t");
+      const cell = (l: string[], c: string): string => l[cols.indexOf(c)] ?? "";
+      for (const l of lines.map((x) => x.split("\t")))
+        table.set(cell(l, "id"), {
+          language: cell(l, "language"),
+          kind: cell(l, "kind"),
+          parent: cell(l, "parent"),
+        });
+    }
+    let forms = 0;
+    for (const [key, rs] of readings)
+      for (const r of rs) {
+        const row = table.get(r.id);
+        if (!row) continue;
+        const form = row.kind === "plural" || row.kind === "variation";
+        const want = form ? (table.get(row.parent)?.language ?? "") : row.language;
+        if (form && want !== "") forms++;
+        if (r.language !== want) expect([key, r.id, r.language]).toEqual([key, r.id, want]);
+      }
+    expect(forms).toBeGreaterThan(10_000);
+  });
 });

@@ -304,3 +304,100 @@ describe("#166: the minutes after a deploy, when either version may answer", () 
     for (const init of site.asked) expect(init?.cache).toBe("no-cache");
   });
 });
+
+describe("#145: the script names its own data files", () => {
+  const built = async (site: Awaited<ReturnType<typeof fakeSite>>): Promise<unknown> =>
+    (await site.fetch(`${BASE}version.json`)).json();
+  const noWait = { wait: async () => {} };
+
+  test("the engine starts without asking for the manifest", async () => {
+    const site = await fakeSite();
+    const manifest = await built(site);
+    const { caches, store } = fakeCaches();
+    site.fetched.length = 0;
+    const r = await loadArtefacts(BASE, { fetch: site.fetch, caches, built: manifest });
+    expect(r.manifestFrom).toBe("build");
+    expect(site.fetched.some((u) => u.endsWith("version.json"))).toBe(false);
+    expect(site.fetched.length).toBe(3);
+    // A second visit asks for nothing at all.
+    site.fetched.length = 0;
+    const again = await loadArtefacts(BASE, { fetch: site.fetch, caches, built: manifest });
+    expect(again.fromCache).toBe(3);
+    expect(site.fetched).toEqual([]);
+    expect(createEngine(again.artefacts).scanPoem(LINES).lines.length).toBe(LINES.length);
+    // The manifest is kept beside them, for a script whose own files are not here yet.
+    expect(store.has(`${BASE}version.json`)).toBe(true);
+  });
+
+  test("#166: a file of its own that is gone: the manifest is read, at once", async () => {
+    const site = await fakeSite();
+    const old = (await built(site)) as { lexicon: { file: string } };
+    old.lexicon.file = "artefacts/lexicon.old.bin";
+    const waited: number[] = [];
+    const wait = async (ms: number): Promise<void> => void waited.push(ms);
+    const r = await loadArtefacts(BASE, { fetch: site.fetch, wait, built: old });
+    expect(r.manifestFrom).toBe("network");
+    expect(waited).toEqual([]);
+  });
+
+  test("FR-UI-03: offline, before its own files were ever loaded, the kept manifest starts it", async () => {
+    const site = await fakeSite();
+    const { caches } = fakeCaches();
+    await loadArtefacts(BASE, { fetch: site.fetch, caches });
+    const next = (await built(site)) as { lexicon: { file: string } };
+    next.lexicon.file = "artefacts/lexicon.next.bin";
+    const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
+    const r = await loadArtefacts(BASE, { fetch: offline, caches, built: next });
+    expect(r.manifestFrom).toBe("cache");
+    expect(r.fromCache).toBe(3);
+  });
+
+  test("a damaged file is fetched again, and a wrong download is still refused", async () => {
+    const site = await fakeSite();
+    const manifest = (await built(site)) as { lexicon: { file: string } };
+    const { caches, store } = fakeCaches();
+    await loadArtefacts(BASE, { fetch: site.fetch, caches, built: manifest });
+    const at = `${BASE}${manifest.lexicon.file}`;
+    const good = store.get(at);
+    store.set(at, new Uint8Array([1, 2, 3]));
+    const r = await loadArtefacts(BASE, { fetch: site.fetch, caches, built: manifest });
+    expect(r.fromCache).toBe(2);
+    expect(store.get(at)).toEqual(good);
+    store.delete(at);
+    site.override(manifest.lexicon.file, new Uint8Array([0, 1, 2]));
+    const refused = loadArtefacts(BASE, { fetch: site.fetch, caches, built: manifest, ...noWait });
+    expect(refused).rejects.toThrow("does not match its SHA-256");
+    await refused.catch(() => {});
+    expect(store.has(at)).toBe(false);
+  });
+
+  test("a build that names its files badly is not used", async () => {
+    const site = await fakeSite();
+    const r = await loadArtefacts(BASE, { fetch: site.fetch, built: { lexicon: 1 } });
+    expect(r.manifestFrom).toBe("network");
+  });
+});
+
+describe("#146: the files load together", () => {
+  test("all three are asked for before any has come", async () => {
+    const site = await fakeSite();
+    const asked: string[] = [];
+    let release = (): void => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const fetch = async (url: string): Promise<Response> => {
+      if (url.includes("/artefacts/")) {
+        asked.push(url);
+        await gate;
+      }
+      return site.fetch(url);
+    };
+    const seen: number[] = [];
+    const loading = loadArtefacts(BASE, { fetch }, (n) => seen.push(n));
+    await Bun.sleep(20);
+    const together = asked.length;
+    release();
+    await loading;
+    expect(together).toBe(3);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  });
+});

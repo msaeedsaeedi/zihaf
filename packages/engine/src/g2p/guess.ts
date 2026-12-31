@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// A word's guessed readings with their costs (R-G2P-001), and the two rules
-// that act on words weighed from their letters: typed shadda (R-WGT-070) and
-// the quiet و (R-WGT-080).
+// A word's guessed readings with their costs (R-G2P-001), and the rules that
+// act on words weighed from their letters: typed shadda (R-WGT-070), the
+// quiet و (R-WGT-080) and the other marks typed (R-LEX-010).
 
+import type { Mark } from "../text/tokenise.ts";
 import type { G2pModel, GuessedWeight, LetterRule } from "./model.ts";
 
 /** Readings kept of a guessed word (§6 "Unknown words"). */
@@ -87,6 +88,28 @@ function readings(
   return out;
 }
 
+/** The letters with each of `shadda` read twice, the first copy closing its syllable (R-WGT-070). */
+function twice(
+  letters: readonly string[],
+  shadda: readonly number[],
+): {
+  readonly doubled: readonly string[];
+  readonly closes: ReadonlyMap<number, LetterRule>;
+  /** Where each letter went, a doubled one to its second copy. */
+  readonly to: readonly number[];
+} {
+  const doubled: string[] = [];
+  const closes = new Map<number, LetterRule>();
+  const to = letters.map((l, i) => {
+    if (shadda.includes(i)) {
+      closes.set(doubled.length, "long");
+      doubled.push(l);
+    }
+    return doubled.push(l) - 1;
+  });
+  return { doubled, closes, to };
+}
+
 /**
  * Guessed readings of a word, the cheapest first, one per weight and at most
  * MAX_GUESSES. `shadda` holds the indices of letters with a typed shadda: each is
@@ -102,15 +125,7 @@ export function guess(
   const letters = Array.from(key);
   const plain = new Map<number, LetterRule>();
   if (shadda.length === 0) return readings(model, letters, plain, ["R-G2P-001"], 0);
-  const doubled: string[] = [];
-  const closes = new Map<number, LetterRule>();
-  letters.forEach((l, i) => {
-    if (shadda.includes(i)) {
-      closes.set(doubled.length, "long");
-      doubled.push(l);
-    }
-    doubled.push(l);
-  });
+  const { doubled, closes } = twice(letters, shadda);
   const both = [
     ...readings(model, doubled, closes, ["R-G2P-001", "R-WGT-070"], 0),
     ...readings(model, letters, plain, ["R-G2P-001"], tashdidDropped),
@@ -119,4 +134,55 @@ export function guess(
   for (const r of both.sort((a, b) => a.cost - b.cost))
     if (!out.some((x) => x.weight === r.weight)) out.push(r);
   return out.slice(0, MAX_GUESSES);
+}
+
+/**
+ * What the typed vowels and jazms say of their letters. The last letter's say
+ * nothing of the word, as in the lexicon's (../lexicon/typed-marks.ts).
+ */
+function markRules(
+  letters: readonly string[],
+  marks: readonly Mark[],
+): ReadonlyMap<number, LetterRule> {
+  const out = new Map<number, LetterRule>();
+  for (const { at, mark } of marks) {
+    const rule = /[\u064E\u064F\u0650]/u.test(mark) ? "vowel" : mark === "\u0652" ? "jazm" : null;
+    const i = letters[at + 1] === "ھ" ? at + 1 : at;
+    if (rule !== null && i < letters.length - 1) out.set(i, rule);
+  }
+  return out;
+}
+
+/**
+ * The guesses that agree with the marks typed inside the word (R-LEX-010),
+ * the likeliest at the cost the likeliest had without them. Marks only
+ * remove (FR-TAQ-05), so a reading beyond MAX_GUESSES is not brought in for
+ * them. `unfit` when none agrees: then all are kept (R-NRM-041).
+ */
+export function markedGuesses(
+  model: G2pModel,
+  key: string,
+  shadda: readonly number[],
+  tashdidDropped: number,
+  marks: readonly Mark[],
+): { readonly guesses: readonly Guess[]; readonly unfit: boolean } {
+  const all = guess(model, key, shadda, tashdidDropped);
+  const letters = Array.from(key);
+  const typed = markRules(letters, marks);
+  if (typed.size === 0 || all.length === 0) return { guesses: all, unfit: false };
+  const fits = new Set<string>();
+  const read = (word: readonly string[], rules: ReadonlyMap<number, LetterRule>): void => {
+    for (const quiet of [new Map<number, LetterRule>(), ...quietVav(word)])
+      // What the word's letters say outranks a mark on the same letter: خوَاب is still خواب.
+      for (const r of model.read(word, new Map([...rules, ...quiet]))) fits.add(r.weight);
+  };
+  read(letters, typed);
+  if (shadda.length > 0) {
+    const { doubled, closes, to } = twice(letters, shadda);
+    read(doubled, new Map([...[...typed].map(([i, r]) => [to[i] ?? i, r] as const), ...closes]));
+  }
+  const left = all.filter((g) => fits.has(g.weight));
+  if (left.length === 0) return { guesses: all, unfit: true };
+  const saved = Math.min(...left.map((g) => g.cost)) - Math.min(...all.map((g) => g.cost));
+  return { guesses: left.map((g) => ({ ...g, cost: g.cost - saved })), unfit: false };
 }

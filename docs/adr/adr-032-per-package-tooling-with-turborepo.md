@@ -58,3 +58,5 @@ Contributors and agents chained several commands to do one thing, and the script
 - Nx: more than this workspace needs.
 - Porting the shell scripts to TypeScript one for one while leaving them at the root: the path lists and chains would return.
 - Husky for hooks: Lefthook is a single binary with a YAML file and no shell scripts in the repository.
+
+**Amended 24 December 2026.** The site is built by `vite build` and served by `vite` (ADR-043). `data-artefacts.ts` is a Vite plugin with the same work, and the configuration still runs under Node.

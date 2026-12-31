@@ -46,7 +46,7 @@ const chart = parseMetreChart(await page(PRITCHETT_CHART));
 const metres = readMetres(readFileSync(join(ROOT, "data", "catalogue", "metres.tsv"), "utf8"));
 const byCode = new Map<string, string>();
 for (const [code, pattern] of chart) {
-  const hits = metres.filter((m) => m.pattern === pattern);
+  const hits = metres.filter((m) => m.supersededBy === null && m.pattern === pattern);
   if (hits.length === 1 && hits[0] !== undefined) byCode.set(code, hits[0].id);
 }
 

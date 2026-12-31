@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "dependsOn": ["transit", "@zihaf/data#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/engine/{package.json,README.md,src/**}",
+        "$TURBO_ROOT$/packages/data/{package.json,README.md,src/**}",
+        "$TURBO_ROOT$/apps/cli/{package.json,README.md,src/**}",
+        "$TURBO_ROOT$/data/{lexicon,catalogue}/**",
+        "$TURBO_ROOT$/.github/workflows/release.yml",
+        "$TURBO_ROOT$/{LICENSE,NOTICE,AUTHORS,CHANGELOG.md}"
+      ],
+      "outputs": []
+    }
+  }
+}

@@ -2,6 +2,7 @@
 export {
   type AlignedSyllable,
   type Alignment,
+  alignmentCosts,
   cheapestAlignment,
   type EditCosts,
   type Fix,

@@ -1,10 +1,10 @@
 # References {#sec-refs}
 
-Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
+Cloudflare documentation was checked on 3 and 4 December 2026, tool sources R30–R36 on 4 December 2026, research sources R37–R44 on 4 and 5 December 2026, statistics sources R46–R50 on 10 December 2026, tool pages R51 and R52 on 16 December 2026, prosody sources R53–R60 on 17 December 2026, the pages of dictionaries R63, R64, R66 and R67 on 27 December 2026 ([App. @sec-evidence]); other web sources are cited as of 2 December 2026 and have not been re-checked.
 
 ::: references
 R1
-: F. W. Pritchett and Khaliq Ahmad Khan. *Urdu Meter: A Practical Handbook*. Online edition, Columbia University.
+: F. W. Pritchett and Khaliq Ahmad Khaliq. *Urdu Meter: A Practical Handbook*. Online edition, <https://franpritchett.com/00ghalib/meterbk/00_intro.html> (formerly at Columbia University).
 
 R2
 : F. W. Pritchett. *A Desertful of Roses: The Urdu Ghazals of Mirza Asadullah Khan Ghalib*. <https://franpritchett.com/00ghalib/> (formerly at Columbia University)
@@ -146,4 +146,49 @@ R51
 
 R52
 : A. Arora. Urdu metre. <https://aryaman.io/urdu-metre/>; read 16 December 2026, one page, not run.
+
+R53
+: F. Thiesen. *A Manual of Classical Persian Prosody, with Chapters on Urdu, Karakhanidic and Ottoman Prosody*. Otto Harrassowitz, Wiesbaden, 1982. Scan: <https://archive.org/details/a-manual-of-classical-persian-prosody_202304>
+
+R54
+: S. R. Faruqi. Chapters 5–7 and 10 (prosody) in *Dars-e-Balaghat*. Taraqqi Urdu Bureau, New Delhi, 1981. In Urdu. Scan: <https://franpritchett.com/00ghalib/texts/txt_dars-e_balaghat_1981.pdf>
+
+R55
+: J. T. Platts. *A Grammar of the Hindustani or Urdu Language*. London, 1892. Scan: <https://archive.org/details/platts-a-grammar-of-the-hindustani-or-urdu-language-1892>
+
+R56
+: G. D. Pybus. *A Textbook of Urdu Prosody and Rhetoric*. Rama Krishna and Sons, Lahore, 1924. Scan: <https://archive.org/details/a-textbook-of-urdu-prosody-and-rhetoric>
+
+R57
+: Hasrat Mohani. *Nukat-e-Sukhan*. Ghazanfar Academy Pakistan, Karachi, 1987. In Urdu. Scan: <https://archive.org/details/nukkat-e-sukhan>
+
+R58
+: Safdar Mirzapuri. *Mashshata-e-Sukhan, maʿruf bah Shamʿ-e-Sukhanvari*. Siddiq Book Depot, Lucknow; foreword by Mirza Muhammad Hadi Aziz, 1918. In Urdu. Scan: <https://archive.org/details/ahmady-org-deobandi_pak_o_hind_archive_literature_4880_mshath_skhn_marwf_9576>
+
+R59
+: A. Deo and P. Kiparsky. Poetries in contact: Arabic, Persian, and Urdu. *Linguistic Insights* 113, 2011, pp. 145–172. <https://u.osu.edu/deo.13/files/2015/06/DeoKiparsky2011-2fsd6ay.pdf>
+
+R60
+: F. W. Pritchett. *A Garden of Kashmir: The Ghazals of Mir Taqi Mir*. Metre chart, <https://franpritchett.com/00garden/apparatus/txt_meters.html>, and ghazal index, <https://franpritchett.com/00garden/ghazal_index.html>
+
+R61
+: Unicode Consortium. *Unicode Character Database*, `ArabicShaping.txt`, version 17.0.0. <https://www.unicode.org/Public/17.0.0/ucd/ArabicShaping.txt>
+
+R62
+: T. Naseem and S. Hussain. *Spelling Error Trends in Urdu*. Center for Research in Urdu Language Processing, FAST-NU, Lahore, 2007. <https://www.cle.org.pk/Publication/papers/2007/spelling_error_trends_in_urdu.pdf>
+
+R63
+: J. T. Platts. *A Dictionary of Urdu, Classical Hindi, and English*. W. H. Allen & Co., London, 1884. Digital South Asia Library, <https://dsal.uchicago.edu/dictionaries/platts/>
+
+R64
+: Rekhta Foundation. Rekhta Dictionary, online dictionary; cited by word, with the weight (*vazn*) it gives. <https://www.rekhtadictionary.com/>
+
+R65
+: Urdu Dictionary Board. *Urdu Lughat*, online dictionary. <https://udb.gov.pk>; read in December 2026, not answering on 27 December 2026.
+
+R66
+: M. Caturvedi. *A Practical Hindi-English Dictionary*. National Publishing House, Delhi, 1970. Digital South Asia Library, <https://dsal.uchicago.edu/dictionaries/caturvedi/>
+
+R67
+: F. J. Steingass. *A Comprehensive Persian-English Dictionary*. Routledge & K. Paul, London, 1892. Digital South Asia Library, <https://dsal.uchicago.edu/dictionaries/steingass/>
 :::

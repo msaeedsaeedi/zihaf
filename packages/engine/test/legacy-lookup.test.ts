@@ -5,7 +5,7 @@
 // packages/data/test/lookup-time.test.ts.
 
 import { describe, expect, test } from "bun:test";
-import { type Lexicon, lookupParity, type Reading } from "../src/index.ts";
+import { type Lexicon, lookupParity, type Reading } from "../src/internal.ts";
 
 const EMPTY: Lexicon = {
   keys: 0,
@@ -43,6 +43,7 @@ describe("R-G2P-900 R-G2P-910 R-LEX-030: lookupParity's length", () => {
       sense: 0,
       viaParent: false,
       shadowed: false,
+      parityOnly: false,
       syllables: null,
     });
     const words = new Map([
@@ -65,8 +66,8 @@ describe("R-G2P-900 R-G2P-910 R-LEX-030: lookupParity's length", () => {
       readings: [{ code: "===-", rules: ["R-LEX-030"] }],
       from: [
         [
-          { id: "m:1", source: "base", syllables: null },
-          { id: "m:2", source: "base", syllables: null },
+          { id: "m:1", source: "base", languages: [], syllables: null },
+          { id: "m:2", source: "base", languages: [], syllables: null },
         ],
       ],
     });
@@ -87,6 +88,7 @@ describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
     sense: 0,
     viaParent: false,
     shadowed,
+    parityOnly: false,
     syllables: null,
   });
   const lexicon = (words: Map<string, Reading[]>): Lexicon => {
@@ -117,9 +119,9 @@ describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
     const l = lookupParity(lex, "سسس");
     expect(l.readings.map((r) => r.code)).toEqual(["=-", "-=", "=="]);
     expect(l.from).toEqual([
-      [{ id: "e:5", source: "exception", syllables: null }],
-      [{ id: "e:5", source: "exception", syllables: null }],
-      [{ id: "m:3", source: "base", syllables: null }],
+      [{ id: "e:5", source: "exception", languages: [], syllables: null }],
+      [{ id: "e:5", source: "exception", languages: [], syllables: null }],
+      [{ id: "m:3", source: "base", languages: [], syllables: null }],
     ]);
   });
 
@@ -128,7 +130,7 @@ describe("R-LEX-001 R-LEX-020: lookupParity's provenance", () => {
     const lex = lexicon(new Map([["سسسن", [row("m:4", "=-", "base")]]]));
     const l = lookupParity(lex, "سسسں");
     expect(l.readings).toEqual([{ code: "=", rules: ["R-LEX-020"] }]);
-    expect(l.from).toEqual([[{ id: "m:4", source: "base", syllables: null }]]);
+    expect(l.from).toEqual([[{ id: "m:4", source: "base", languages: [], syllables: null }]]);
     expect(lookupParity(EMPTY, "دل").from).toEqual([[]]);
   });
 });

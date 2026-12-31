@@ -7,3 +7,5 @@ export * from "./lint.ts";
 export * from "./pritchett.ts";
 export * from "./pritchett-site.ts";
 export * from "./corrections.ts";
+export * from "./golden.ts";
+export * from "./golden-review.ts";

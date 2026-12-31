@@ -6,8 +6,8 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 
 | Area | Standard |
 |--------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| Toolchain | Bun only: `bun install`, `bun run`, `bun test`. One lockfile; Bun version pinned. Clone to green is `bun install && bun run check`. |
-| Package tooling | Per package (ADR-032): each has `typecheck`, `lint`, `format`, `format:check`, `test` and, if it builds, `build`; other jobs are named scripts in its `package.json`. Turborepo runs them in dependency order and caches the results by declared inputs (`turbo.json`, with per-package additions). One shared Oxlint and one Oxfmt configuration. Packages import each other by name through `exports`. |
+| Toolchain | Bun: `bun install`, `bun run`, `bun test`. One check, `lint:deps`, runs in Node 22.18 or later (ADR-039). One lockfile; Bun version pinned. Clone to green is `bun install && bun run check`. |
+| Package tooling | Per package (ADR-032): each has `typecheck`, `lint`, `format`, `format:check`, `test` if it has tests and `build` if it builds; other jobs are named scripts in its `package.json`. Turborepo runs them in dependency order and caches the results by declared inputs (`turbo.json`, with per-package additions). One shared Oxlint and one Oxfmt configuration. Packages import each other by name through `exports`. |
 | Type checking | TypeScript 7 native compiler with the strictest settings, including unchecked index access and exact optional properties. Erasable syntax only (no enums, namespaces or parameter properties) so sources run without a build; isolated declarations in published packages; ES2024 modules only. |
 | Lint and format | Oxlint with type-aware rules; Oxfmt; no `any` outside adapters; no default exports; no unused exports. Optional fields in engine input types are written `field?: T \| undefined`, so schema output fits under `exactOptionalPropertyTypes`. |
 | Dependencies | The engine has none. Every runtime dependency elsewhere is listed with its reason in the package README; adding one needs maintainer approval. |
@@ -23,7 +23,7 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 1. No behaviour without a rule: a change that alters results cites a rule or adds one in the same PR.
 2. Every rule has tests named with its ID; CI fails for a rule without tests (QR-02).
 3. Every lattice edge records the rules that created or changed it.
-4. A bug fix first adds the failing line to the regression corpus.
+4. A bug fix first adds the failing line to the regression corpus: a public-domain line with the same fault, with its citation, never a reporter's text (ADR-050); until that file exists (WP-QA-08), to a test.
 
 ## Change classes
 
@@ -39,9 +39,9 @@ The baseline every contribution meets before merge. Tooling enforces most of it,
 
 ## Branches and CI {#sec-branches}
 
-Trunk-based development (ADR-024). `main` is the only long-lived branch: protected, always releasable, and the source of production deploys. Each change lives on a short-lived branch and merges through a pull request that must pass the required check `ci` while up to date with `main`; merges are squashed, and the pull request title, which becomes the commit on `main`, follows Conventional Commits (commitlint, `commitlint.config.ts`: checked inside `ci`, again by `pr-title` when the title is edited, and on every local commit by the hook Lefthook installs; `pr-title` is not a required check). An epic is a tracker issue whose sub-issues land as separate small pull requests; unfinished features stay behind a flag. Each step of the CI job runs only when its area changed, so a docs-only change builds only the PDF. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`. Releases are tags on `main`.
+Trunk-based development (ADR-024). `main` is the only long-lived branch: protected, always releasable, and the source of production deploys. Each change lives on a short-lived branch and merges through a pull request that must pass the required check `ci` while up to date with `main`; merges are squashed, and the pull request title, which becomes the commit on `main`, follows Conventional Commits (commitlint, `commitlint.config.ts`: checked inside `ci`, again by `pr-title` when the title is edited, and on every local commit by the hook Lefthook installs; `pr-title` is not a required check). An epic is a tracker issue whose sub-issues land as separate small pull requests; unfinished features stay behind a flag. `ci` passes only if two jobs that run side by side do: `checks` (code, data, secrets, title) and `pdf`. Each step runs only when its area changed, so a docs-only change builds the PDF and skips the code checks. The checks do not run again after the merge, because the squash merge puts the tested tree on `main`; only `deploy` runs then, when the merge touched the site, packages or data ([Ch. @sec-runtime]). Releases are tags on `main`.
 
-Inside `ci`, code and data changes run `bun run check` (every package's tasks through Turborepo; CI keeps no cache, so all of them run), then `bun run build`, which fails if the lexicon breaks QR-06 or the site check fails (the file budget of QR-15, font size, both languages, no loads from another origin). Every pull request's commits are scanned for secrets by gitleaks, pinned by version and checksum, with findings redacted.
+Inside `ci`, code and data changes run `bun run check` (every package's tasks through Turborepo; CI keeps no cache, so all of them run; the data package's test files run in parallel, one process per core), then `bun run build`, which fails if the lexicon breaks QR-06 or the site check fails (the file budget of QR-15, font size, both languages, no loads from another origin, the Content-Security-Policy), then the CSP check in Chrome (`bun run --cwd apps/web csp`). Every pull request's commits are scanned for secrets by gitleaks, pinned by version and checksum, with findings redacted, and every pull request runs the dependency audit (`bun audit`); what fails the build is in [§@sec-verification].
 
 ### Previews {#sec-previews}
 
@@ -58,7 +58,7 @@ Merged through a PR with all gates green; behaviour changes acknowledged and lis
 | Fix a lexicon entry | easy | One row; lint and behaviour diff do the rest |
 | Add a golden line | easy | One entry with citation; checked against the page |
 | Improve an explanation | easy | One message template |
-| UI and accessibility | medium | Astro pages and Preact islands with tests |
+| UI and accessibility | medium | React components and static pages, with the logic in typed modules that have tests |
 | Extract a rule from legacy | medium | Read `Scansion.cs`; write specification and parity tests |
 | Kernel and algorithms | hard | Matcher, islah, trie; benchmarks required |
 

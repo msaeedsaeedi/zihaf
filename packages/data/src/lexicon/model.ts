@@ -17,6 +17,11 @@ export interface LexRow {
   readonly parent: string;
   readonly codes: string;
   readonly note: string;
+  /**
+   * Listed in superseded.tsv (ADR-049): a published source contradicts the
+   * row, so only the parity profile reads it. Not a column of the row file.
+   */
+  readonly parityOnly?: boolean;
 }
 
 export const COLUMNS = [

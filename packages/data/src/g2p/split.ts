@@ -4,7 +4,13 @@
 // variation and its parent, a derived form and its stem) are all in one
 // part, so a test word's other forms never appear in training.
 
-import { derivedReadings, hash53, type Lexicon, openLexicon, type Reading } from "@zihaf/engine";
+import {
+  derivedReadings,
+  hash53,
+  type Lexicon,
+  openLexicon,
+  type Reading,
+} from "@zihaf/engine/internal";
 import { type BuiltReading, encodeLexicon } from "../lexicon/build.ts";
 import type { LexRow } from "../lexicon/model.ts";
 
@@ -21,7 +27,10 @@ export function trainingWords(
   const out: TrainingWord[] = [];
   for (const [key, rs] of readings) {
     if (/\s/u.test(key)) continue;
-    const weights = [...new Set(rs.map((r) => r.weight))].filter((w) => w !== "");
+    // A row a source contradicts is not taught to the model (ADR-049).
+    const weights = [...new Set(rs.filter((r) => !r.parityOnly).map((r) => r.weight))].filter(
+      (w) => w !== "",
+    );
     if (weights.length > 0) out.push({ key, weights });
   }
   return out.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));

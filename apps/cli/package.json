@@ -1,8 +1,16 @@
 {
   "name": "@zihaf/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Zihaf command line: scan, islah and the metre catalogue from local artefacts (INT-08).",
+  "description": "The zihaf command: Urdu taqti' (metrical scansion) in the terminal.",
+  "keywords": [
+    "cli",
+    "poetry",
+    "prosody",
+    "scansion",
+    "taqti",
+    "urdu"
+  ],
   "license": "GPL-2.0-only",
   "bin": {
     "zihaf": "./src/main.ts"
@@ -17,9 +25,7 @@
     "start": "bun src/main.ts"
   },
   "dependencies": {
+    "@zihaf/data": "workspace:*",
     "@zihaf/engine": "workspace:*"
-  },
-  "devDependencies": {
-    "@zihaf/data": "workspace:*"
   }
 }

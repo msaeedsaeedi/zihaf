@@ -3,6 +3,7 @@ docs/build/
 docs/.quarto/
 docs/.cache/
 docs/index.typ
+docs/meta/build.json
 docs/*.log
 
 # Temporaries the data scripts leave if a run is killed mid-write
@@ -36,8 +37,8 @@ research/papers/*/build/
 
 .tsbuild/
 
-# Astro type stubs (astro check, astro build)
-apps/web/.astro/
+# The pages as a Node module, while the site is built
+apps/web/.ssr/
 tools/review/build/
 
 # Returned review sheets: the answers are committed as TSV

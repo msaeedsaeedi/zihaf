@@ -7,6 +7,8 @@
 import {
   CHANNELS,
   LANGUAGES,
+  MAX_OWN_FEET,
+  MAX_OWN_WORDS,
   METRE_FREQUENCIES,
   METRE_GROUPS,
   METRE_VARIANTS,
@@ -48,7 +50,16 @@ export const Reading = named(
     ruleSyllables: z.array(text).nullable(),
     cost: z.number().nonnegative(),
     rules: z.array(ruleId),
-    source: z.enum(["exception", "lexicon", "plural", "variation", "derived", "compound", "g2p"]),
+    source: z.enum([
+      "exception",
+      "lexicon",
+      "plural",
+      "variation",
+      "derived",
+      "compound",
+      "g2p",
+      "user",
+    ]),
     entryIds: z.array(text),
   }),
 );
@@ -70,6 +81,10 @@ export const WordSpan = named(
   "WordSpan",
   z.strictObject({ start: count, end: count, rules: z.array(text) }),
 );
+export const ImpliedIzafat = named(
+  "ImpliedIzafat",
+  z.strictObject({ words: z.array(z.strictObject({ word: count, spelling: text })), text }),
+);
 export const MetreMatch = named(
   "MetreMatch",
   z.strictObject({
@@ -81,6 +96,7 @@ export const MetreMatch = named(
     weights: weights.nullable(),
     feet: z.array(Foot).nullable(),
     spans: z.array(WordSpan).nullable(),
+    impliedIzafat: ImpliedIzafat.nullable(),
     cost: z.number().nonnegative(),
   }),
 );
@@ -131,21 +147,6 @@ export const FreeVerse = named(
     ),
   }),
 );
-export const MissingZer = named(
-  "MissingZer",
-  z.strictObject({
-    metreId: text,
-    family: text,
-    lines: z.array(
-      z
-        .strictObject({
-          words: z.array(z.strictObject({ word: count, spelling: text })),
-          text,
-        })
-        .nullable(),
-    ),
-  }),
-);
 export const PoemResult = named(
   "PoemResult",
   z.strictObject({
@@ -155,7 +156,6 @@ export const PoemResult = named(
       .nullable(),
     free: FreeVerse.nullable(),
     outliers: z.array(count),
-    missingZer: MissingZer.nullable(),
   }),
 );
 
@@ -166,7 +166,14 @@ export const Candidate = named(
     metreId: text,
     cost: z.number().nonnegative(),
     edits: count,
+    variant: z.enum(["base", "finalShort", "caesuraShort", "both"]),
+    path: z.array(z.int().min(-1)),
+    weights,
+    spans: z.array(WordSpan),
+    impliedIzafat: ImpliedIzafat.nullable(),
     alignment: z.array(z.enum(["match", "sub", "ins", "del"])),
+    read: weights,
+    feet: z.array(Foot).nullable(),
     deviations: z.array(
       z.strictObject({
         word: count,
@@ -178,7 +185,6 @@ export const Candidate = named(
       }),
     ),
     ties: z.array(z.array(Place)),
-    typo: z.strictObject({ word: count, spelling: text }).nullable(),
     suggestions: z.array(
       z.strictObject({ kind: z.enum(["wordSwap", "closedClass", "reorder"]), text }),
     ),
@@ -188,9 +194,18 @@ export const IslahResult = named(
   "IslahResult",
   z.strictObject({
     line: LineResult,
+    basis: z.enum(["pin", "poem", "others", "line"]),
     poemMetre: text.nullable(),
     hedged: z.boolean(),
     candidates: z.array(Candidate),
+    closeWords: z.array(
+      z.strictObject({
+        words: z.array(count),
+        spelling: text,
+        text,
+        metreIds: z.array(text),
+      }),
+    ),
   }),
 );
 export const MetreEntry = named(
@@ -203,6 +218,7 @@ export const MetreEntry = named(
     frequency: z.enum(METRE_FREQUENCIES),
     pattern: text,
     variants: z.array(z.enum(METRE_VARIANTS)),
+    supersededBy: z.string().nullable(),
     examples: z.array(text),
   }),
 );
@@ -215,11 +231,24 @@ const lines = z.array(text).min(1);
 const profile = z.enum(PROFILES).exactOptional();
 // A reading the user chose (FR-TAQ-06). Indices only: whether the word and
 // reading exist is known after the scan, whose line result reports a fix
-// that names none; a channel rejects a line index past the lines sent.
+// that names none; a channel rejects a line index past the lines sent. Or
+// the weight the user gives the word (R-LEX-070), or their word that no
+// izafat follows it (R-CRW-012).
+const ownWeights = z.string().regex(/^[-=x]{1,12}$/);
 export const FixedReading = named(
   "FixedReading",
-  z.strictObject({ line: count, word: count, reading: count }),
+  z.union([
+    z.strictObject({ line: count, word: count, reading: count }),
+    z.strictObject({ line: count, word: count, weights: ownWeights }),
+    z.strictObject({ line: count, word: count, izafat: z.literal(false) }),
+  ]),
 );
+export const OwnWord = named("OwnWord", z.strictObject({ word: text.min(1), weights: ownWeights }));
+// The user's weights for a poem's words, and their own bahr (R-RNK-061).
+const own = {
+  ownWords: z.array(OwnWord).max(MAX_OWN_WORDS).exactOptional(),
+  ownFeet: z.array(text).min(1).max(MAX_OWN_FEET).exactOptional(),
+};
 export const ScanInput = named(
   "ScanInput",
   z.strictObject({
@@ -229,6 +258,7 @@ export const ScanInput = named(
     // Whether the ID exists is the engine's to say (an input error).
     metre: text.exactOptional(),
     fixed: z.array(FixedReading).exactOptional(),
+    ...own,
   }),
 );
 export const IslahInput = named(
@@ -239,6 +269,8 @@ export const IslahInput = named(
     islahBudget: count.exactOptional(),
     profile,
     metre: text.exactOptional(),
+    fixed: z.array(FixedReading).exactOptional(),
+    ...own,
   }),
 );
 export const ListMetresInput = named(

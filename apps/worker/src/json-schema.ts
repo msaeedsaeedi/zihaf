@@ -5,6 +5,7 @@
 
 import { ENGINE_VERSION } from "@zihaf/engine";
 import * as z from "zod";
+import { MetresFile } from "./metres-file.ts";
 import { registry } from "./schemas.ts";
 
 export function jsonSchema(): Record<string, unknown> {
@@ -27,5 +28,19 @@ export function jsonSchema(): Record<string, unknown> {
   };
 }
 
-/** The file's text: two-space JSON and a final newline. */
-export const jsonSchemaText = (): string => `${JSON.stringify(jsonSchema(), null, 2)}\n`;
+/** The JSON Schema of /metres.json (INT-07), written to packages/engine/schema/metres.schema.json. */
+export function metresSchema(): Record<string, unknown> {
+  const { $schema, ...rest } = z.toJSONSchema(MetresFile);
+  return {
+    $schema,
+    title: "Zihaf metre catalogue (/metres.json)",
+    description:
+      "Generated from the Zod schema in apps/worker/src/metres-file.ts. The fields are described in docs/reference/c-interface-reference.md.",
+    ...rest,
+  };
+}
+
+const textOf = (schema: Record<string, unknown>): string => `${JSON.stringify(schema, null, 2)}\n`;
+/** The files' texts: two-space JSON and a final newline. */
+export const jsonSchemaText = (): string => textOf(jsonSchema());
+export const metresSchemaText = (): string => textOf(metresSchema());

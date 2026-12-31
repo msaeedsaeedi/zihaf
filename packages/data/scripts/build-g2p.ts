@@ -13,20 +13,19 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine, type LineResult } from "@zihaf/engine";
 import {
-  createEngine,
   G2P_FORMAT,
   guess,
   type G2pModel,
   guessCode,
   LegacyFault,
-  type LineResult,
   lookupImproved,
   lookupParity,
   openG2p,
   openLexicon,
   SURE_GUESS,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { developmentLines } from "../src/behaviour.ts";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readMetreLabels } from "../src/corpus/index.ts";
@@ -103,7 +102,18 @@ if (process.argv.includes("--report")) {
   const lex = openLexicon(
     encodeLexicon(new Map([...readings].filter(([k]) => /\s/u.test(k) || kept.has(k)))).bytes,
   );
-  const switches = { derived: true, compound: true, noonVariant: true, model: false };
+  const switches = {
+    derived: true,
+    compound: true,
+    noonVariant: true,
+    model: false,
+    lists: false,
+    loanShort: false,
+    finalCluster: false,
+    spelling: false,
+    hehAspirate: false,
+    typedMarks: false,
+  };
   const reaches = (w: TrainingWord): boolean =>
     lookupImproved(lex, { key: w.key, joins: [] }, switches).readings.length === 0;
   const readers: [string, (key: string) => string[]][] = [

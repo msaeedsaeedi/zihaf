@@ -110,12 +110,15 @@ m:73769	ڈانس ہال	0	ڈانْس ہال	ڈانْس+ہال	english	base				0
 m:73770	ڈانسر	0	ڈانْسَر	ڈان+سَر	english	base				0		
 p:10667	ڈانسروں	0	ڈانْسَروں	ڈانْ+سَرْوں		plural	m:73770			0		
 p:10665	ڈانسوں	0	ڈانْسوں	ڈان+سوں		plural	m:73766			0		
+n:177	ڈانسوں	0		ڈاں+سوں		plural	m:73766			0		Rekhta Dictionary, fancy-dance, the n marked nasal; Platts p. 563, ḍāṅs, gnat, weighs the same; Thiesen §296, p. 195, a nasal long vowel is long; Platts Grammar §41, p. 40, plural in -on
 m:73771	ڈانوا ڈول	0	ڈانْوا ڈول	ڈاں+وا+ڈول	unknown	base				0		
 m:73772	ڈانٹ	0	ڈانْٹ	ڈانْٹ	prakrit	base				0		
 m:73773	ڈانٹ پھٹکار	0	ڈانْٹ پھَٹْکار	ڈانْٹ+پھَٹ+کار	hindi	base				0		
 m:73774	ڈانٹ ڈپٹ	0	ڈانْٹ ڈَپْٹ	ڈانْٹ+ڈَپْٹ	prakrit	base				0		
 p:10669	ڈانٹوں	0	ڈانْٹوں	ڈان+ٹوں		plural	m:73772			0		
+n:140	ڈانٹوں	0		ڈاں+ٹوں		plural	m:73772			0		Platts p. 562, ḍāṅṭ, nasal ā; Thiesen §296, p. 195, a nasal long vowel is long; Platts Grammar §41, p. 40, plural in -on
 m:73775	ڈانٹھ	0	ڈانْٹھ	ڈانٹھ	sanskrit	base				0		
+n:217	ڈانٹھ	1		ڈاںٹھ	sanskrit	base				0		Rekhta Dictionary, Daa.nTh, vazn 21
 p:10668	ڈانٹیں	0	ڈانْٹیں	ڈان+ٹیں		plural	m:73772			0		
 m:73776	ڈانڈ	0	ڈانْڈ	ڈانْڈ	prakrit	base				0		
 m:73777	ڈانڈ	1	ڈانْڈ	ڈانْڈ	prakrit	base				0		
@@ -945,6 +948,7 @@ m:74338	ڈھکن خلیے	0	ڈھکَّن خَلْیے	ڈھک+کَن+خَل+یے	
 m:74339	ڈھکن چلکا	0	ڈھکَّن چِلْکا	ڈھَک+کَن+چھِل+کا	sanskrit	base				0		
 m:74340	ڈھکنا	0	ڈھَکْنا	ڈھَک+نا	prakrit	base				0		
 p:10897	ڈھکنوں	0	ڈھَکْنوں	ڈھَک+نوں		plural	m:74337			0		
+n:205	ڈھکنوں	0		ڈھَک+کَ+نوں		plural	m:74337			0		Rekhta Dictionary, dhakkan, vazn 22; Platts Grammar §41, p. 40, plural in -on
 m:74341	ڈھکنی	0	ڈھکْنی	ڈھک+نی	sanskrit	base				0		
 m:74342	ڈھکو سلا	0	ڈھَکو سْلا	ڈھَکوس+لا	prakrit	base				0		
 m:74343	ڈھکوسلا بازی	0	ڈھَکوسْلا بازی	ڈھَکوس+لا+با+زی	unknown	base				0		
@@ -1017,6 +1021,7 @@ v:2963	ڈھینگ	0	ڈھِینْگ	ڈھِینْگ		variation	m:74384			0
 m:74385	ڈھینگ کا ڈھینگ	0	ڈھِینْگ کا ڈھِینْگ	ڈھِینْگ+کا+ڈھِینْگ	sanskrit	base				0		
 m:74386	ڈھینگر	0	ڈھِینْگَر	ڈھِین+گَر	unknown	base				0		
 p:10921	ڈھینگوں	0	ڈھِینْگوں	ڈھِین+گوں		plural	m:74384			0		
+n:171	ڈھینگوں	0		ڈھیں+گوں		plural	m:74384			0		Rekhta Dictionary, Dhii.ng, vazn 21, nasal ī; Thiesen §296, p. 195, a nasal long vowel is long; Platts Grammar §41, p. 40, plural in -on
 m:74387	ڈھینگڑی	0	ڈھِینْگْڑی	ڈھِینْگ+ڑی	sanskrit	base				0		
 m:74388	ڈھیٹ	0	ڈھِیٹ	ڈھِیٹ	sanskrit	base				0		
 m:74389	ڈھیٹ	1	ڈھیٹ	ڈھیٹ	local	base				0		

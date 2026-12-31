@@ -6,31 +6,31 @@ The model (R-G2P-001, ADR-009) reads a word's weights from its letters. It learn
 
 ## Accuracy on words it has not seen (BM-ACC-04)
 
-The lexicon's 43,354 words are split 80/10/10 by lemma: forms of one word are in one part (parent rows, derived forms and their stems). This model is trained on 34,599 words; the shipped one on all. A reading is right when its weights are exactly one of the word's in the lexicon.
+The lexicon's 43,375 words are split 80/10/10 by lemma: forms of one word are in one part (parent rows, derived forms and their stems). This model is trained on 34,614 words; the shipped one on all. A reading is right when its weights are exactly one of the word's in the lexicon.
 
-Test words (4,402; looked at once the model was settled):
+Test words (4,404; looked at once the model was settled):
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
 | Legacy letter counts (R-G2P-900) | 39.2% | 39.2% | 39.2% |
 | Legacy chain (derivation, letter counts, split, `---`) | 45.0% | 45.3% | 45.3% |
-| **Model (R-G2P-001)** | 70.8% | 90.8% | 94.9% |
+| **Model (R-G2P-001)** | 70.9% | 90.6% | 95.1% |
 
-Of these, the 3,251 that the rest of the lookup does not read (derivation, compound split), so only the model would:
-
-| | First | Among three | Among five |
-|---|--:|--:|--:|
-| Legacy letter counts (R-G2P-900) | 41.2% | 41.2% | 41.2% |
-| Legacy chain (derivation, letter counts, split, `---`) | 44.2% | 44.3% | 44.4% |
-| **Model (R-G2P-001)** | 71.0% | 90.9% | 95.1% |
-
-Validation words (4,353; the order and alignment were chosen on them):
+Of these, the 3,157 that the rest of the lookup does not read (derivation, compound split), so only the model would:
 
 | | First | Among three | Among five |
 |---|--:|--:|--:|
-| Legacy letter counts (R-G2P-900) | 40.5% | 40.5% | 40.5% |
+| Legacy letter counts (R-G2P-900) | 40.3% | 40.3% | 40.3% |
+| Legacy chain (derivation, letter counts, split, `---`) | 43.3% | 43.5% | 43.5% |
+| **Model (R-G2P-001)** | 70.7% | 90.5% | 95.2% |
+
+Validation words (4,357; the order and alignment were chosen on them):
+
+| | First | Among three | Among five |
+|---|--:|--:|--:|
+| Legacy letter counts (R-G2P-900) | 40.4% | 40.4% | 40.4% |
 | Legacy chain (derivation, letter counts, split, `---`) | 46.5% | 46.8% | 46.8% |
-| **Model (R-G2P-001)** | 70.8% | 91.6% | 95.8% |
+| **Model (R-G2P-001)** | 71.5% | 91.8% | 95.7% |
 
 Lexicon words are not the words poems bring: many are rare Arabic and Persian dictionary entries, and names are few. The line counts below are the check on real text.
 
@@ -38,7 +38,7 @@ Lexicon words are not the words poems bring: many are rare Arabic and Persian di
 
 | | Bytes | brotli | Budget |
 |---|--:|--:|--:|
-| Shipped model, 153 graphones, 34,339 trigrams | 283,336 | 65,002 | 300,000 |
+| Shipped model, 153 graphones, 34,395 trigrams | 283,896 | 61,814 | 300,000 |
 
 ## Lines with a guessed word
 
@@ -46,11 +46,11 @@ Development lines in the improved profile with at least one word only the model 
 
 | Corpus | Lines | ≤ 0 | ≤ 1 | ≤ 2 | ≤ 3 | any |
 |---|--:|--:|--:|--:|--:|--:|
-| spot-check | 10 | 80.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| ghalib | 321 | 71.0% | 87.9% | 93.1% | 96.3% | 98.4% |
-| differential | 3,206 | 56.9% | 81.6% | 86.5% | 88.2% | 93.0% |
-| broken | 94 | 17.0% | 22.3% | 23.4% | 29.8% | 50.0% |
+| spot-check | 1 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| ghalib | 253 | 75.5% | 88.5% | 93.7% | 94.9% | 96.8% |
+| differential | 2,597 | 71.6% | 87.3% | 90.4% | 92.0% | 95.8% |
+| broken | 78 | 25.6% | 30.8% | 32.1% | 34.6% | 53.8% |
 
-Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 291. Her metre is among the fits for 63.2% (≤ 0), 74.2% (≤ 1), 78.7% (≤ 2), 82.8% (≤ 3), 85.9% (any).
+Ghalib lines in poems with a metre label (Pritchett's, ADR-033): 223. Her metre is among the fits for 62.8% (≤ 0), 73.1% (≤ 1), 77.1% (≤ 2), 78.9% (≤ 3), 83.4% (any).
 
 A line is *fits* when some metre needs no guess above 2 bits, *not sure* when every fit does, and *not checked* when nothing fits: the guesses may all be wrong (R-RNK-040). The limit was chosen on this table, so the shares are not a held-out result.

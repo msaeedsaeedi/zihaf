@@ -16,7 +16,7 @@ export const DIAGNOSTICS = {
   "nrm.heh_aspirate": {
     severity: "info",
     rule: "R-NRM-013",
-    en: "ه after a letter that may form an aspirate was kept as ہ.",
+    en: "ه after a letter that may form an aspirate can stand for ہ or ھ. Type the one you mean if the word is misread.",
   },
   "nrm.orphan_mark": {
     severity: "warning",
@@ -56,12 +56,22 @@ export const DIAGNOSTICS = {
   "lex.guessed_word": {
     severity: "warning",
     rule: "R-G2P-001",
-    en: "The word is not in the lexicon; its weights are guessed from its letters.",
+    en: "The word is not in the lexicon; its weights are a guess.",
+  },
+  "lex.mark_unfit": {
+    severity: "info",
+    rule: "R-NRM-041",
+    en: "None of the readings found for the word agrees with the marks typed on it, so they are ignored.",
+  },
+  "lex.spell_short": {
+    severity: "info",
+    rule: "R-LEX-040",
+    en: "The metre needs the word's short form, which is better spelt as it is read.",
   },
   "lex.guess_unfit": {
     severity: "error",
     rule: "R-RNK-040",
-    en: "The line fits no metre with the guessed weights of a word the lexicon does not have, so it is not judged.",
+    en: "The line fits no metre with the weights guessed for a word the lexicon does not have, so it is not judged.",
   },
   "eng.legacy_fault": {
     severity: "error",
@@ -73,15 +83,30 @@ export const DIAGNOSTICS = {
     rule: null,
     en: "A fixed reading names no reading of the word, so it was ignored.",
   },
+  "inp.no_such_word": {
+    severity: "error",
+    rule: "R-CRW-012",
+    en: "An izafat was refused after a word the line does not have, so it was ignored.",
+  },
   "inp.fixed_twice": {
     severity: "warning",
     rule: null,
     en: "A word was fixed twice; the first fix stands.",
   },
+  "inp.bad_weights": {
+    severity: "error",
+    rule: "R-LEX-070",
+    en: "A weight given for a word is not 1 to 12 of = and - (or x), or names no word to weigh, so it was ignored.",
+  },
+  "inp.own_weights_parity": {
+    severity: "error",
+    rule: "R-LEX-070",
+    en: "The parity profile weighs every word as the 2015 engine did, so a weight given for one was ignored.",
+  },
   "api.islah_not_built": {
     severity: "info",
     rule: null,
-    en: "Islah is not built for the parity profile (WP-ENG-08): no candidates.",
+    en: "Islah is not built for the parity profile (#228): no candidates.",
   },
 } as const satisfies Record<string, Kind>;
 

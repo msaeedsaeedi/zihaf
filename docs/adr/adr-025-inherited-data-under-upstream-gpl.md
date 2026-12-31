@@ -11,3 +11,5 @@ status: accepted
 **Consequences.** Data work (WP-DAT-01..03) and publication after MS-2 can go ahead. One risk remains: the repository does not say where the dictionary itself came from, and GPL-2.0 can only pass on rights its publisher held. To limit this, every lexicon row keeps its origin ID (`m:`, `p:`, `v:`, `e:`), so legacy rows can be found and replaced; new rows (`n:`) come only from sources with known terms; and if a credible claim on the original data appears, the affected rows are withdrawn and rebuilt from the corpora (RSK-02). Credit is shown wherever the data is.
 
 **Rejected.** Waiting for the author before any data work (blocks the project indefinitely); rebuilding the lexicon from scratch now (months of work to remove a risk that may not exist, and the rebuilt lexicon would be worse).
+
+**Amended 11 December 2026.** By ADR-029: OQ-01 is closed, as no reply came. A later reply reopens it; the rest of this decision stands.

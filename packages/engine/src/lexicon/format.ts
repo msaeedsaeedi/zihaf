@@ -29,7 +29,7 @@
 // piece and the section adds marks and cuts, not the word again.
 
 export const LEXICON_MAGIC = 0x58454c5a; // "ZLEX"
-export const LEXICON_FORMAT = 3;
+export const LEXICON_FORMAT = 4;
 export const HEADER_WORDS = 10;
 
 export interface Counts {
@@ -168,12 +168,16 @@ export interface Info {
   readonly sense: number;
   /** The reading has a syllable for each weight (R-WGT-090). */
   readonly split: boolean;
+  /** A source contradicts the row: only the parity profile reads it (ADR-049). */
+  readonly parityOnly: boolean;
 }
 
 /** Bit of the info word for `split`. */
 export const SPLIT_FLAG = 1 << 25;
+/** Bit of the info word for `parityOnly` (format 4, ADR-049). */
+export const PARITY_ONLY_FLAG = 1 << 26;
 
-// Bits 26–31 are reserved for boundary features (WP-ENG-04) and are 0.
+// Bits 27–31 are reserved for boundary features (WP-ENG-04) and are 0.
 export function packInfo(i: Info): number {
   if (!Number.isInteger(i.languageSet) || i.languageSet < 0 || i.languageSet > 0xffff)
     throw new Error(`language set ${i.languageSet}`);
@@ -185,7 +189,8 @@ export function packInfo(i: Info): number {
       (i.viaParent ? 1 << 19 : 0) |
       (i.shadowed ? 1 << 20 : 0) |
       (i.sense << 21) |
-      (i.split ? SPLIT_FLAG : 0)) >>>
+      (i.split ? SPLIT_FLAG : 0) |
+      (i.parityOnly ? PARITY_ONLY_FLAG : 0)) >>>
     0
   );
 }
@@ -200,6 +205,7 @@ export function unpackInfo(w: number): Info {
     shadowed: (w & (1 << 20)) !== 0,
     sense: (w >>> 21) & 15,
     split: (w & SPLIT_FLAG) !== 0,
+    parityOnly: (w & PARITY_ONLY_FLAG) !== 0,
   };
 }
 

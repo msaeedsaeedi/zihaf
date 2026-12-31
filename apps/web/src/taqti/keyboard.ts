@@ -81,6 +81,12 @@ export const KEYMAP: Readonly<Record<string, string>> = {
   "~": "\u064B",
 };
 
+/** The keys as they lie on a Latin keyboard, for the one on screen. */
+export const KEY_ROWS: Readonly<Record<"plain" | "shift", readonly string[]>> = {
+  plain: ["qwertyuiop[]", "asdfghjkl;", "zxcvbnm,/"],
+  shift: ["QWERTYUIOP{}", "ASDFGHJKL", "ZXCVBNM<>?", "`~^=+\\|"],
+};
+
 /**
  * The text a keystroke types with the keyboard on, or null to let the
  * browser type it: a key with a modifier (shortcuts), during an input

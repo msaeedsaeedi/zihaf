@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // FR-UI-01: both languages complete, numbers in the UI language's digits.
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { Glob } from "bun";
 import {
   DIRECTION,
   formatNumber,
@@ -9,6 +11,7 @@ import {
   pickLanguage,
 } from "../src/i18n/messages.ts";
 
+const SRC = join(import.meta.dir, "..", "src");
 const ARABIC_SCRIPT = /[؀-ۿ]/;
 
 describe("FR-UI-01 messages", () => {
@@ -28,6 +31,21 @@ describe("FR-UI-01 messages", () => {
       if (k === "lang.switch") expect(v).toBe("اردو");
       else expect(v).not.toMatch(ARABIC_SCRIPT);
     }
+  });
+
+  test("every message is used, by name or by its group", async () => {
+    const files = await Array.fromAsync(new Glob("**/*.{ts,tsx}").scan(SRC));
+    const code = (
+      await Promise.all(
+        files.filter((f) => f !== "i18n/messages.ts").map((f) => Bun.file(join(SRC, f)).text()),
+      )
+    ).join("\n");
+    const groups = [...code.matchAll(/`([a-zA-Z.]+\.)\$\{/g)].map((m) => m[1] ?? "?");
+    const unused = Object.keys(messages.ur).filter(
+      (k) => !code.includes(`"${k}"`) && !groups.some((g) => k.startsWith(g)),
+    );
+    expect(groups.length).toBeGreaterThan(0);
+    expect(unused).toEqual([]);
   });
 
   test("Urdu is right to left, English left to right", () => {

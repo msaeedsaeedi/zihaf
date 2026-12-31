@@ -16,7 +16,7 @@ import {
   type LookedUp,
   lookupParity,
   tokeniseParity,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { legacyId } from "../src/lexicon/index.ts";
 import { built, byId, legacyDict, recording, view } from "./dictionaries.ts";
 

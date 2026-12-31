@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { policyFor, withPolicy } from "../integrations/csp.ts";
 import { HASHED_FILE, PAGE_FILE } from "../integrations/data-artefacts.ts";
 
 export interface Kept {
@@ -60,10 +61,12 @@ async function hashedIn(dist: string): Promise<Set<string>> {
   return new Set(paths.filter((p) => HASHED_FILE.test(p)));
 }
 
+/** `rules` is `public/_headers`, to which the build adds its own pages' policy. */
 export async function keepPrevious(
   site: string,
   dist: string,
   stage: string,
+  rules: string,
   fetcher: (url: string) => Promise<Response>,
 ): Promise<Kept> {
   const kept: string[] = [];
@@ -112,10 +115,11 @@ export async function keepPrevious(
     await copyFile(join(dist, path), join(stage, path));
   }
   for (const [path, bytes] of pages) await put(stage, path, bytes);
-  // The live _headers cannot be read; the build's has the same cache rules
-  // unless this commit changes them.
-  const headers = await readFile(join(dist, "_headers")).catch(() => null);
-  if (headers !== null) await put(stage, "_headers", headers);
+  // The live _headers cannot be read. The cache rules are this commit's; the
+  // policy names inline scripts by hash, so it is made from the old pages (§10).
+  const html = [...pages].filter(([path]) => path.endsWith(".html"));
+  const policy = policyFor(html.map(([, bytes]) => new TextDecoder().decode(bytes)));
+  await put(stage, "_headers", new TextEncoder().encode(withPolicy(rules, policy)));
   await put(stage, "files.json", listBytes);
   return { kept, problems, staged: true };
 }
@@ -129,6 +133,7 @@ if (import.meta.main) {
     site,
     join(web, "dist"),
     join(web, "dist-changeover"),
+    await readFile(join(web, "public", "_headers"), "utf8"),
     (url) => fetch(url, { signal: AbortSignal.timeout(30_000) }),
   );
   console.log(`kept ${kept.length} files of the live version`);

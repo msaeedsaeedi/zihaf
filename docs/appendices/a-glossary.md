@@ -55,9 +55,8 @@
 | Turnstile | Cloudflare's CAPTCHA alternative. |
 | MCP | Model Context Protocol, a standard for exposing tools to AI agents. |
 | Bun | JavaScript runtime and toolchain (package manager, test runner, bundler) used for all development tasks. |
-| Island | An interactive component on an otherwise static page; here a Preact component. |
 | Operation registry | The single definition of each engine operation from which every channel is generated (ADR-021). |
-| Static output budget | The cap on deployed files and the rule of one page per metre (ADR-020). |
+| Static output budget | The cap on deployed files, with no page per metre, word or example (ADR-020, ADR-045). |
 | WebMCP | Proposed browser API that lets a page register tools for in-browser agents. |
 | Code Mode | Cloudflare technique that exposes MCP tools as a typed API for model-written code. |
 | ULID | Sortable unique identifier used for report IDs. |

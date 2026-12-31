@@ -79,6 +79,9 @@ export function scoreIslah(engine: Engine, lines: readonly BrokenLine[]): IslahS
   return s;
 }
 
+const inTop3 = (xs: readonly Candidate[], metre: string): boolean =>
+  xs.slice(0, 3).some((c) => c.metreId === metre);
+
 /** A broken line in its place among its poem's other lines, as written. */
 export interface LineInPoem {
   readonly line: BrokenLine;
@@ -92,6 +95,8 @@ export interface PoemScore {
   readonly hedged: number;
   /** Held to a metre of the true one's family. */
   readonly right: number;
+  /** FR-ISL-01: the true metre itself in the first three, over all the lines. */
+  readonly top3: number;
   /** On the lines held to a metre: the broken word first, and among those named. */
   readonly first: number;
   readonly among: number;
@@ -105,10 +110,11 @@ export function scoreInPoem(
   metres: readonly Metre[],
 ): PoemScore {
   const family = new Map(metres.map((m) => [m.id, m.family]));
-  const s = { lines: xs.length, hedged: 0, right: 0, first: 0, among: 0, named: 0 };
+  const s = { lines: xs.length, hedged: 0, right: 0, top3: 0, first: 0, among: 0, named: 0 };
   for (const { line, lines, at } of xs) {
     const put = lines.map((l, i) => (i === at ? line.text : l));
     const r = engine.islah(put, at, { profile: "improved" });
+    if (inTop3(r.candidates, line.metre)) s.top3++;
     if (r.poemMetre === null) {
       s.hedged++;
       continue;
@@ -121,6 +127,51 @@ export function scoreInPoem(
     s.named += named.size;
     if (first !== undefined && isBroken(line, first)) s.first++;
     if ([...named].some((w) => isBroken(line, w))) s.among++;
+  }
+  return s;
+}
+
+export interface SherScore {
+  readonly lines: number;
+  /** The first metre listed is of the true one's family: with the other misra, and alone. */
+  readonly right: number;
+  readonly alone: number;
+  /** The true metre itself is in the first three, with the other misra. */
+  readonly top3: number;
+  /** The broken word is among those the first metre's fixes name: likewise. */
+  readonly among: number;
+  readonly amongAlone: number;
+}
+
+/**
+ * Islah of a sher with one misra broken and no metre given (R-ISL-020): each
+ * broken line with the misra it is written beside, against the line alone.
+ */
+export function scoreInSher(
+  engine: Engine,
+  xs: readonly LineInPoem[],
+  metres: readonly Metre[],
+): SherScore {
+  const family = new Map(metres.map((m) => [m.id, m.family]));
+  const s = { lines: 0, right: 0, alone: 0, top3: 0, among: 0, amongAlone: 0 };
+  for (const { line, lines, at } of xs) {
+    const misra = at % 2;
+    const other = lines[misra === 0 ? at + 1 : at - 1];
+    if (other === undefined) continue;
+    s.lines++;
+    const sher = misra === 0 ? [line.text, other] : [other, line.text];
+    const told = (c: Candidate | undefined): readonly [number, number] => [
+      c && family.get(c.metreId) === family.get(line.metre) ? 1 : 0,
+      c && [...namedWords(c)].some((w) => isBroken(line, w)) ? 1 : 0,
+    ];
+    const beside = engine.islah(sher, misra, { profile: "improved" }).candidates;
+    if (inTop3(beside, line.metre)) s.top3++;
+    const both = told(beside[0]);
+    const one = told(engine.islah([line.text], 0, { profile: "improved" }).candidates[0]);
+    s.right += both[0];
+    s.among += both[1];
+    s.alone += one[0];
+    s.amongAlone += one[1];
   }
   return s;
 }
@@ -143,8 +194,9 @@ export function breakVerse(
   for (const l of lines) {
     const m = byId.get(l.metre);
     const r = engine.scanLine(l.text, { profile: "improved", metre: l.metre });
-    const match = r.matches[0];
-    if (!m || r.level !== "fits" || !match?.weights || !match.spans) continue;
+    // A pin takes the metre's other forms too (R-RNK-060); the label is one of them.
+    const match = r.matches.find((x) => x.metreId === l.metre);
+    if (!m || !match?.weights || !match.spans) continue;
     const { weights, spans } = match;
     const words = r.words.map((w, i): Word => ({
       text: w.surface,
@@ -234,8 +286,10 @@ const pct = (x: number): string => `${(100 * x).toFixed(1)}%`;
 export function islahReport(
   generated: IslahScore,
   verse: IslahScore,
+  guessed: IslahScore,
   bound: Bound,
   poem: PoemScore,
+  sher: SherScore,
 ): string[] {
   const row = (name: string, s: IslahScore): string => {
     const of = (n: number, d = s.lines): string => (d === 0 ? "–" : pct(n / d));
@@ -244,14 +298,17 @@ export function islahReport(
   return [
     "## Islah (BM-ACC-05)",
     "",
-    "The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre, as when the user pins it; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given.",
+    "The improved profile's islah (R-ISL-010, WP-ENG-08) on lines with one word broken. *Ghalib* is development lines that fit their poem's metre (Pritchett's, ADR-033), each broken the same way. The word columns are against the true metre's family, as when the user pins it (R-RNK-060), so a break that moves a line to another form of it is not seen; for a dropped word, either neighbour of the gap is right. *Word first* is the first word of the first fix; *word named* counts the words of every tied fix (R-ISL-030). The metre columns are with no metre given. The guesser weighs words the lexicon lacks (R-G2P-001), as on the site; the rest of this section is without it.",
     "",
     "| Lines | Count | Word first | Word named | Words named | Metre first | Metre in top 3 | Metre in top 3, lines that fit no metre |",
     "|---|--:|--:|--:|--:|--:|--:|--:|",
     row("Generated", generated),
     row("Ghalib", verse),
+    row("Ghalib, with the guesser", guessed),
     "",
-    `**In the poem.** The same ${poem.lines} Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for ${pct(poem.right / poem.lines)} of them, clear and of another for ${poem.lines - poem.hedged - poem.right}, and not settled for ${poem.hedged}, where the result is hedged. Over all ${poem.lines}, a hedged line counting as a miss, the broken word is among the words named on ${pct(poem.among / poem.lines)} and first on ${pct(poem.first / poem.lines)}; ${(poem.named / (poem.lines - poem.hedged)).toFixed(1)} words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.`,
+    `**In the poem.** The same ${poem.lines} Ghalib lines, each in its place in its ghazal with the other lines as written and no metre given (R-ISL-020). The poem's metre is clear and of the true family for ${pct(poem.right / poem.lines)} of them, clear and of another for ${poem.lines - poem.hedged - poem.right}, and not settled for ${poem.hedged}, where the result is hedged. The true metre is in the first three listed on ${pct(poem.top3 / poem.lines)} of all ${poem.lines} (FR-ISL-01 asks for 95%). Over all ${poem.lines}, a hedged line counting as a miss, the broken word is among the words named on ${pct(poem.among / poem.lines)} and first on ${pct(poem.first / poem.lines)}; ${(poem.named / (poem.lines - poem.hedged)).toFixed(1)} words are named on a line that is held to a metre. A line may be held to any metre of the family, so a break that moves it to another metre of the family is not seen.`,
+    "",
+    `**In a sher.** ${sher.lines} of the same lines, each with only the misra it is written beside and no metre given (R-ISL-020). The true metre is in the first three listed on ${pct(sher.top3 / sher.lines)} of them. The first metre listed is of the true family on ${pct(sher.right / sher.lines)}, and the words its fixes name include the broken one on ${pct(sher.among / sher.lines)}. Without the other misra the figures are ${pct(sher.alone / sher.lines)} and ${pct(sher.amongAlone / sher.lines)}.`,
     "",
     `**What can be known.** A line out of its metre can often be mended in more than one word, and then nothing in the weights says which was broken. Only one word can explain ${pct(bound.single)} of the generated lines. A judge who knew exactly how the lines were broken, and chose the likeliest word each time, would be right on about ${pct(bound.best)} of them (\`wordBound\`, \`packages/data/src/generated/islah.ts\`). So FR-ISL-04 asks that the broken word be among the words named on 90% of lines, and the number of words named is given beside it.`,
     "",

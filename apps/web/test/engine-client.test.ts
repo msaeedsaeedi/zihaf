@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // INT-03, the page's side: a newer request settles the older one at once
-// as superseded, replies reach the right promise, and the status signal
+// as superseded, replies reach the right promise, and the status store
 // follows the worker's updates.
 import { expect, test } from "bun:test";
 import type { PoemResult, Versions } from "@zihaf/engine";
@@ -24,7 +24,6 @@ const poem = {
   dominant: null,
   free: null,
   outliers: [],
-  missingZer: null,
 } satisfies PoemResult;
 const versions = {
   engine: "0",

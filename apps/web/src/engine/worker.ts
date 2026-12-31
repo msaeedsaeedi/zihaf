@@ -3,6 +3,7 @@
 // The page sends `init` with the site root, then `run` and `cancel`
 // requests (protocol.ts).
 import { createEngine } from "@zihaf/engine";
+import { artefacts as built } from "virtual:zihaf-artefacts";
 import { createHost } from "./host.ts";
 import { loadArtefacts } from "./loader.ts";
 import type { Reply } from "./protocol.ts";
@@ -14,7 +15,11 @@ const host = createHost({
   load: async (base, progress) => {
     const { artefacts, manifest } = await loadArtefacts(
       base,
-      { fetch: (u, i) => fetch(u, i), caches: typeof caches === "undefined" ? undefined : caches },
+      {
+        fetch: (u, i) => fetch(u, i),
+        caches: typeof caches === "undefined" ? undefined : caches,
+        built,
+      },
       progress,
     );
     return {

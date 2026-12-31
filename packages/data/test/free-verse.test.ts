@@ -4,10 +4,11 @@
 // in a known metre, cut and joined again where its feet end. How the rule
 // does on real nazms is in docs/evidence/free-verse.md.
 
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, type Engine, type LineResult, mostInOneFamily } from "@zihaf/engine";
+import { createEngine, type Engine, type LineResult } from "@zihaf/engine";
+import { mostInOneFamily } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
@@ -37,7 +38,10 @@ const scans = ["ghalib", "mir", "amir"].flatMap((poet) =>
 /** A poem's words in runs of whole feet of `metreId`, over its lines in that metre. */
 function runs(lines: readonly LineResult[], metreId: string): string[] {
   return lines.flatMap((l) => {
-    const m = l.matches.find((x) => x.metreId === metreId && x.variant === "base");
+    // As typed: free verse is read without a supplied izafat (R-CRW-012).
+    const m = l.matches.find(
+      (x) => x.metreId === metreId && x.variant === "base" && x.impliedIzafat === null,
+    );
     if (!m?.feet || !m.spans) return [];
     const ends = new Set(m.feet.map((f) => f.last + 1));
     const out: string[] = [];
@@ -99,7 +103,13 @@ describe("R-POEM-030: free verse made from classical verse", () => {
     });
 
   const SALIM = "hazaj-musamman-salim";
-  const salim = scans.filter((r) => r.dominant?.metreId === SALIM);
+  // With three lines cut, most of the poem's lines must still fit the metre.
+  const salim = scans.filter(
+    (r) =>
+      r.dominant?.metreId === SALIM &&
+      r.lines.slice(3).filter((l) => l.matches.some((m) => m.metreId === SALIM)).length * 2 >
+        r.lines.length,
+  );
 
   test("poems in a metre stay in it, also with three lines cut short", () => {
     expect(scans.length).toBeGreaterThan(150);
@@ -150,6 +160,69 @@ describe("R-POEM-030: free verse made from classical verse", () => {
     expect(r.free).not.toBeNull();
     // The choice is kept: the line is read with it or not at all.
     expect([undefined, reading]).toContain(r.free?.lines[line]?.path[word]);
+  });
+
+  /** `f`'s result, and whether it scanned a line: each scan normalises its text. */
+  const scanning = <T>(f: () => T): [T, boolean] => {
+    const spy = spyOn(String.prototype, "normalize");
+    try {
+      return [f(), spy.mock.calls.length > 0];
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
+  test("a line's own scan is used again, read as typed (R-CRW-012)", () => {
+    // The scan supplies izafats here, which free verse must not read.
+    const supplied = free.some((l) =>
+      engine
+        .traceImproved(l)
+        ?.lattice.some((col) => col.some((e) => e.rules.includes("R-CRW-012"))),
+    );
+    expect(supplied).toBe(true);
+    const word = 0;
+    const fixed = [
+      { line: 0, word, reading: 0 },
+      { line: 1, word, weights: "=-" },
+    ];
+    const kept = free.map((l, i) =>
+      engine.scanLine(
+        l,
+        {},
+        fixed.filter((f) => f.line === i),
+      ),
+    );
+    const [r, again] = scanning(() => engine.poemOf(kept, {}, fixed));
+    expect(again).toBe(false);
+    expect(r.free).not.toBeNull();
+    // A copy is not the engine's own result, so its lines are scanned again.
+    const [copied, scanned] = scanning(() => engine.poemOf(structuredClone(kept), {}, fixed));
+    expect(scanned).toBe(true);
+    expect(r).toEqual(copied);
+  });
+
+  test("a scan under another configuration or other fixed readings is not used", () => {
+    const kept = free.map((l) => engine.scanLine(l));
+    const plain = engine.poemOf(kept);
+    const line = kept.findIndex((l) => l.words.some((w) => w.readings.length > 1));
+    const word = kept[line]?.words.findIndex((w) => w.readings.length > 1) ?? -1;
+    const reading = plain.free?.lines[line]?.path[word] === 0 ? 1 : 0;
+    const costs = {
+      ...engine.config.costs,
+      licence: { ...engine.config.costs.licence, alifWasl: 8, izafatLong: 8, atafLong: 8 },
+    };
+    const others = [
+      [{ costs }, []],
+      [{ maxReadingsPerWord: 1 }, []],
+      [{}, [{ line, word, reading }]],
+      [{}, [{ line, word, weights: "---" }]],
+    ] as const;
+    for (const [config, fixed] of others) {
+      const [r, again] = scanning(() => engine.poemOf(kept, config, fixed));
+      expect(again).toBe(true);
+      expect(r).toEqual(engine.poemOf(structuredClone(kept), config, fixed));
+      expect(r.free).not.toEqual(plain.free);
+    }
   });
 
   test("a repeated line counts once, and guessed words are no evidence", () => {

@@ -72,12 +72,17 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
       checked++;
       if (hindiOf(r).length > 0) fit++;
     }
-    expect([mir.length, checked, fit]).toEqual([467, 386, 310]);
+    // R-LEX-025 reads 11 lines more, of which 10 fit; R-LEX-026 32 more, of which 25 fit.
+    // Read before R-LEX-020, it moves two lines out of these metres and one in.
+    // پہنچانا's sourced rows (n:157, n:158) bring one more in, mir:7116:11.
+    // آہنگ without e:538's == (#305) takes mir:7125:2 out; it keeps its ramal.
+    // انھوں without v:321's =x (#239) takes mir:6579:45 out; it keeps its khafif.
+    expect([mir.length, checked, fit]).toEqual([467, 429, 393]);
   });
 });
 
 describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
-  test("r4's prose and broken lines fit no Hindi or zamzama metre, but three", () => {
+  test("r4's prose and broken lines fit no Hindi or zamzama metre, but four", () => {
     const fitting = r4
       .filter((l) => l.cat.startsWith("broken") || l.cat === "prose" || l.cat === "mixed-script")
       .filter((l) => hindiOf(engine.scanLine(l.text)).length > 0)
@@ -85,9 +90,12 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
     // Short metres of four to six feet, which a short sentence can fill; the
     // hedge for a line that fits only such a metre is WP-ENG-09's "not sure"
     // (#33).
+    // B07 is checked since کیے is read (R-LEX-025).
     expect(fitting).toEqual([
+      "B07 hindi-mutaqarib-musaddas-muzaaf,zamzama-mutadarik-musaddas-muzaaf",
       "B10 zamzama-mutadarik-musaddas-muzaaf",
-      "P02 zamzama-mutadarik-murabba-muzaaf",
+      // R-CRW-020: the و of لالہ و گل may stand apart and be long.
+      "B15 hindi-mutaqarib-musaddas-muzaaf",
       "P03 hindi-mutaqarib-murabba-mahzuf",
     ]);
   });
@@ -111,6 +119,14 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
       const h = hindiOf(r).length;
       if (h > 0 && h === r.matches.length) onlyHindi++;
     }
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 528, 125, 31]);
+    // Three more fit since a form has the origin of its base (R-CRW-012).
+    // One more since a row does not hide a verb form (R-LEX-001): بوسہ نہیں، نہ دیجیے ہی سہی,
+    // a false fit, in a zamzama metre only; مانگے ہے پھر … ہوس now fits others beside its two.
+    // One more since بود is also buwad (n:167): لیکن یہی کہ گیا اور بود تھا, a false fit too.
+    // One fewer since typed marks choose (R-LEX-010): مدّت ہوئی کہ آشتئ چشم و گوش سمندر ہے is not
+    // read with mudat; two more fit no other metre: رحم کر اپنی تمنّا پر …, مے نے کِیا حلقہ …
+    // One more since مانگ is =- only (#305): مانگے ہے پھر … ہوس loses its two other fits.
+    // One fewer since کِیا is did, -x (#333): مے نے کِیا حلقہ … now fits a rare metre too.
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 174, 33]);
   });
 });

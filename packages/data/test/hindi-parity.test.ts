@@ -15,7 +15,7 @@ import {
   type LegacyWord,
   matchHindiParity,
   parityLattice,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 interface Case {

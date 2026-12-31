@@ -92,10 +92,19 @@ export function csTrim(s: string): string {
   return s.slice(a, b);
 }
 
+/** Whether `s[i]` is one of CHARACTERS, all between U+064B and U+0670. */
+const isAraab = (s: string, i: number): boolean => {
+  const c = s.charCodeAt(i);
+  return c >= 0x064b && c <= 0x0670 && MARKS.has(s.charAt(i));
+};
 /** Araab.removeAraab (HelperClasses.cs:523). */
 export function removeAraab(s: string): string {
-  let out = s;
-  for (const c of CHARACTERS) out = out.replaceAll(c, "");
+  // Most words have no mark: they are given back as they are.
+  let i = 0;
+  while (i < s.length && !isAraab(s, i)) i++;
+  if (i === s.length) return s;
+  let out = s.slice(0, i);
+  for (; i < s.length; i++) if (!isAraab(s, i)) out += s.charAt(i);
   return out;
 }
 

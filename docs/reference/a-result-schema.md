@@ -37,7 +37,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `ruleSyllables` | list of text \| null | Where `syllables` is null, the letters shared out by rule (R-WGT-091). Not from the lexicon: a display must say so. Null where the letters do not settle it |
 | `cost` | integer | 0 in the parity profile |
 | `rules` | list of Rule IDs | Rules that produced this reading |
-| `source` | exception \| lexicon \| plural \| variation \| derived \| compound \| g2p | Where it came from (R-LEX-001); `derived` is suffix derivation (R-LEX-020); `g2p` is a guess from the letters (R-G2P-001; in the parity profile legacy's letter counts) |
+| `source` | exception \| lexicon \| plural \| variation \| derived \| compound \| g2p \| user | Where it came from (R-LEX-001); `derived` is suffix derivation (R-LEX-020); `g2p` is a guess from the letters (R-G2P-001; in the parity profile legacy's letter counts); `user` is a weight the user gave (R-LEX-070) |
 | `entryIds` | list of text | Lexicon rows used (provenance) |
 | **Metre match** |  |  |
 | `metreId` | text | Stable catalogue ID |
@@ -47,6 +47,7 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `weights` | Weights \| null | Weights along the chosen path, after the cross-word rules; null with `path` |
 | `feet` | list \| null | Foot ID, names, first and last syllable index into `weights` (R-MTR-060); null for Hindi and zamzama metres (#133) and where there is no path |
 | `spans` | list \| null | One per word, in order, tiling `weights`: `start` (inclusive), `end` (exclusive) and the rules behind them: the reading's own and the cross-word rules that changed it (R-MTR-070); an empty span for a word that adds no syllable; null with `path` |
+| `impliedIzafat` | `words`, `text` \| null | Izafats this reading supplies where the text has no mark (R-CRW-012): `words` has the index of each word and its spelling with the mark, `text` the input with the marks in. Null when it supplies none, and in the parity profile. An islah candidate has it too |
 | `cost` | integer | Total path cost |
 | **Diagnostic** |  |  |
 | `code` | text | Stable code, e.g. `lex.unknown_word` |
@@ -63,18 +64,17 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `dominant` | `metreId`, `family`, `margin` \| null | The poem's metre (R-POEM-010): the family most checked lines fit, the metre of it that is the best match of the most lines, and the margin, clear or close. The pin, when a metre is pinned. Null when no family fits most lines, in free verse, and in the parity profile |
 | `free` | `footId`, `nameUr`, `nameEn`, `group`, `lines` \| null | Set when the poem is free verse (R-POEM-030): the foot it repeats, and per line its reading in that foot, or null for a line that misses it. A reading has `level` (*fits* or *not sure*), `path`, `weights`, `spans` and `cost` as a metre match does; `read`, the weights as the feet read them; `feet`; and `startsInFoot` and `endsInFoot`, true where the line breaks a foot |
 | `outliers` | list of line indices | Checked lines with no match in the dominant family, or in free verse those that miss the foot; empty while `dominant` and `free` are both null |
-| `missingZer` | `metreId`, `family`, `lines` \| null | A hint (R-ISL-050), not a reading: izafat marks the text may leave out. The metre is the poem's, or without one the metre most lines would share with the marks. Per line, null or `words` (the word's index and its spelling with the mark) and `text`, the input with the marks in. Nothing else in the result depends on it. Null when there is nothing to suggest, in free verse and in the parity profile |
 | **Islah result** |  |  |
 | `line` | line result | The line being diagnosed |
 | `poemMetre` | metre ID | The metre the line is held to: the pinned metre, or the poem's when its margin is clear (R-ISL-020); then the candidates are metres of its family. Null otherwise |
 | `hedged` | boolean | True when no poem or pinned metre was available |
-| `candidates` | list of candidates | Nearest metres, cheapest first, at most ten (R-ISL-010); empty for a line not checked and in the parity profile (WP-ENG-08) |
+| `candidates` | list of candidates | Nearest metres, cheapest first, at most ten (R-ISL-010); empty in the parity profile (#228) and for a line not checked, except one with `lex.guess_unfit` |
+| `closeWords` | list | For a word the lexicon lacks (R-ISL-040): `words`, the word indices replaced, one or two; `spelling`; `text`, the line with it put in; `metreIds`, the metres that line fits, cheapest first. Also for a line that fits or is not checked; empty in free verse and in the parity profile |
 | **Candidate** |  |  |
 | `metreId`, `cost`, `edits` | text, integer, integer | Metre, weighted cost, number of edits |
 | `alignment` | list of match \| sub \| ins \| del | One entry per aligned syllable |
 | `deviations` | list | Word index, syllable index, operation, expected weight, rule IDs, message |
 | `ties` | list of lists of places | Other fixes of the same cost in other words, each as its (word, syllable) places (R-ISL-030) |
-| `typo` | word index, proposed spelling \| null | When a close spelling would scan (FR-ISL-07); null until it is built (#32) |
 | `suggestions` | list | Word swaps, closed-class swaps or reorderings that fit on rescan, with their kind; empty until WP-ENG-13 (`wordSwap`, `closedClass`, `reorder`; [§@sec-repair]) |
 
 ## Metre entry
@@ -85,6 +85,6 @@ The result schema (INT-02) is the contract shared by every interface. It is publ
 | `nameUr`, `nameEn` | text | Names |
 | `frequency` | common \| occasional \| rare | Frequency class |
 | `pattern`, `variants` | text, list | Weights as the catalogue writes them, and the extra shorts it allows |
-| `examples` | list of text | Example lines; empty until a corpus Zihaf may ship carries metre labels |
+| `examples` | list of text | Example lines; empty until the catalogue has lines whose metre a published source names (#148) |
 
 **Compatibility.** Adding an optional field is a minor engine version; removing or changing a field is a major version.

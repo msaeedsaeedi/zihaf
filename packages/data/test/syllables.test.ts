@@ -6,20 +6,26 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  createEngine,
-  lettersByWeight,
-  lookupImproved,
-  openLexicon,
-  packPieces,
-} from "@zihaf/engine";
+import { createEngine } from "@zihaf/engine";
+import { lettersByWeight, lookupImproved, openLexicon, packPieces } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings, weightSyllables } from "../src/lexicon/index.ts";
 import type { LexRow } from "../src/lexicon/model.ts";
 import { built, byId, ROOT, rows } from "./dictionaries.ts";
 
 const bare = (s: string): string => s.replace(/[\p{M}]/gu, "");
-const SWITCHES = { derived: true, compound: true, noonVariant: true, model: true };
+const SWITCHES = {
+  derived: true,
+  compound: true,
+  noonVariant: true,
+  model: true,
+  lists: false,
+  loanShort: false,
+  finalCluster: false,
+  spelling: false,
+  hehAspirate: false,
+  typedMarks: false,
+};
 
 describe("R-WGT-090: a split cut by its weights", () => {
   const cases: [string, string, string, string[] | null][] = [
@@ -141,8 +147,13 @@ describe("R-WGT-090: the built lexicon against the TSV", () => {
 
 describe("R-WGT-091: the rule against the lexicon's own splits", () => {
   // Letters only: the rule gives no vowel marks. The lexicon spells ئ and ؤ
-  // as ا, and writes a nasal ن with a jazm.
-  const plain = (s: string): string => bare(s).replace(/[ئؤ]/g, "ا").replace("اون", "ون");
+  // as ا, a ؤ that is a long by itself as او, and a nasal ن with a jazm or as ں.
+  const plain = (s: string): string =>
+    bare(s)
+      .replace(/ں/g, "ن")
+      .replace(/^ؤ(?=ن?$)/, "او")
+      .replace(/[ئؤ]/g, "ا")
+      .replace("اون", "ون");
   test("R-WGT-091: the syllables break where the lexicon's do", () => {
     const differ: string[] = [];
     let given = 0;
@@ -163,8 +174,10 @@ describe("R-WGT-091: the rule against the lexicon's own splits", () => {
           differ.push(`${key} ${r.weight} ${got.join("+")} / ${r.syllables.join("+")}`);
       }
     expect(given / known).toBeGreaterThan(0.8);
-    // Where a silent and a doubled letter cancel out (خرانٹ: خُر, رانْ, ٹ).
-    expect(differ.length / given).toBeLessThan(0.001);
+    // Where a silent and a doubled letter cancel out (خرانٹ: خُر, رانْ, ٹ), or a
+    // sourced row has a nasal ن or a hamza the letters do not show (اندھیرے, آئینے).
+    // 43 of 41,137.
+    expect(differ.length / given).toBeLessThan(0.0012);
     expect(differ.length).toBeGreaterThan(0);
   }, 60_000);
 
@@ -239,7 +252,9 @@ describe("R-WGT-090: syllables in results", () => {
     expect(readings("کتاب", 0)).toEqual([["-=-", ["کِ", "تا", "ب"], null]]);
     expect(readings("کتاب", 0, "parity")).toContainEqual(["-=-", ["کِ", "تا", "ب"], null]);
     // A silent letter: neither.
-    expect(readings("دوست", 0)).toContainEqual(["=-", null, null]);
+    expect(readings("دوست", 0, "parity")).toContainEqual(["=-", null, null]);
+    // Improved: the row whose cluster is closed gives the letters (R-WGT-030).
+    expect(readings("دوست", 0)).toEqual([["=-", ["دوسْ", "ت"], null]]);
     // A typed shadda doubles its letter: the count could agree by chance.
     for (const profile of ["improved", "parity"] as const) {
       const typed = readings("میرّا", 0, profile) ?? [];

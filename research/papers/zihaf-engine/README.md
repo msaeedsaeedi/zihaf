@@ -36,7 +36,7 @@ Layout, fonts and the bibliography are shared by all papers (`../../shared/`, se
 | Legacy code: line counts of `Scansion.cs` (5,835); 129 regular, 12 rubai and 11 Hindi/zamzama metres; fuzzy thresholds | Architecture document Ch. 2 and 3, checked against `sayedzeeshan/Aruuz` at `058fcd6` ("Basis of facts", Verified) |
 | Legacy lexicon tables: 79,943 / 12,361 / 3,206 / 838 rows; 96,348 read, 95,599 written, 578 dropped, 171 held | `data/lexicon/migration/report.md` (generated) |
 | 4,134 homograph rows over 2,742 spellings; 30% of base rows without language | Ch. 3, "Data inventory" (computed from the dump) |
-| 152 metres, 37 feet | `data/catalogue/README.md` |
+| 152 metres, 37 feet; three metres added, four patterns changed, one duplicate | `data/catalogue/README.md` |
 | Artefact: 88,871 keys, 98,836 readings, 777,697 bytes brotli; lookup parity 40,872 of 41,180 | `docs/evidence/lexicon-artefact.md` (generated) |
 | Weight parity: 97,758 readings; 13,000 and 2,407 random inputs | `docs/evidence/weights-parity.md` (generated) |
 | Oracle validation: 35 of 37 stored lines | `docs/evidence/oracle-validation.md` (generated) |

@@ -11,6 +11,7 @@ import {
   comparePaths,
   decodeCatalogue,
   improvedCatalogue,
+  improvedOrder,
   patternFeet,
   patternTokens,
   matchImproved,
@@ -20,7 +21,7 @@ import {
   scanParity,
   searchRank,
   VOWEL_CARRIED,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 import { lattice } from "./arbitraries.ts";
 import { allPaths, referenceScan } from "./reference.ts";
 
@@ -37,6 +38,8 @@ const metre = (over: Partial<CatalogueMetre> = {}): CatalogueMetre => {
     frequency: "common",
     usage: 1,
     pattern,
+    legacyPattern: null,
+    supersededBy: null,
     variants: ["final_short"],
     feet: patternFeet(pattern),
     ...over,
@@ -69,7 +72,7 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
 
   test("a valid artefact is accepted unchanged", () => {
     const m = metre();
-    expect(decodeCatalogue(artefact(m))).toEqual({ format: 3, feet: feetOf([m]), metres: [m] });
+    expect(decodeCatalogue(artefact(m))).toEqual({ format: 4, feet: feetOf([m]), metres: [m] });
     expect(err(artefact(metre({ group: "hindi", pattern: "=(=)/=(=)/=", usage: null })))).toBe(
       "accepted",
     );
@@ -82,13 +85,13 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
     expect(err(null)).toBe("catalogue: artefact: expected an object");
     expect(err([])).toBe("catalogue: artefact: expected an object");
     expect(err({ format: 1, feet: [], metres: [metre()] })).toBe(
-      "catalogue: artefact: format 1, expected 3",
+      "catalogue: artefact: format 1, expected 4",
     );
-    expect(err({ format: 3, feet: [], metres: [] })).toBe(
+    expect(err({ format: 4, feet: [], metres: [] })).toBe(
       "catalogue: artefact: expected a list of metres",
     );
-    expect(err({ format: 3 })).toBe("catalogue: artefact: expected a list of metres");
-    expect(err({ format: 3, metres: [metre()] })).toBe(
+    expect(err({ format: 4 })).toBe("catalogue: artefact: expected a list of metres");
+    expect(err({ format: 4, metres: [metre()] })).toBe(
       "catalogue: artefact: expected a list of feet",
     );
   });
@@ -114,7 +117,7 @@ describe("WP-ENG-05: decodeCatalogue rejects malformed artefacts", () => {
   test("fields of a metre", () => {
     expect(err(artefact(7))).toBe("catalogue: metre 0: expected an object");
     expect(err(artefact(metre({ legacyIndex: -1 })))).toBe(
-      "catalogue: metre 0 legacyIndex: expected a whole number from 0",
+      "catalogue: metre 0 legacyIndex: expected a whole number from 0, or null",
     );
     expect(err(artefact(metre({ legacyIndex: 1.5 })))).toContain("legacyIndex");
     expect(err(artefact(metre({ usage: 2 })))).toBe(
@@ -233,6 +236,126 @@ describe("R-MTR-001 R-MTR-002 R-MTR-003 R-MTR-004: parity forms", () => {
   });
 });
 
+describe("#207: entries that differ from legacy's", () => {
+  const h = { group: "hindi", usage: null } as const;
+  const ms = [
+    metre({ id: "old", pattern: "==/-=", supersededBy: "now", family: "now" }),
+    metre({ id: "now", legacyIndex: 1, pattern: "==/-=" }),
+    metre({
+      id: "cut",
+      legacyIndex: 2,
+      pattern: "==+--=",
+      legacyPattern: "==/--=",
+      variants: ["final_short", "caesura_short"],
+    }),
+    metre({ id: "new", legacyIndex: null, usage: null, pattern: "=-=/=" }),
+    metre({ ...h, id: "end", legacyIndex: 3, pattern: "=(=)/==", legacyPattern: "=(=)/=(=)" }),
+  ];
+  const cat = decodeCatalogue(artefact(...ms));
+
+  test("R-MTR-040: parity has legacy's entries and patterns, improved the current ones", () => {
+    const parity = parityCatalogue(cat);
+    expect(parity.metres.map((m) => [m.id, m.pattern])).toEqual([
+      ["old", "==/-="],
+      ["now", "==/-="],
+      ["cut", "==/--="],
+      ["end", "=(=)/=(=)"],
+    ]);
+    expect(parity.forms.some((f) => f.form === "caesura-short")).toBe(false);
+    const improved = improvedCatalogue(cat);
+    expect(improved.metres.map((m) => [m.id, m.pattern])).toEqual([
+      ["now", "==/-="],
+      ["cut", "==+--="],
+      ["new", "=-=/="],
+      ["end", "=(=)/=="],
+    ]);
+    expect(improved.forms.some((f) => f.form === "caesura-short")).toBe(true);
+  });
+
+  test("R-MTR-050: parity's class is legacy's usage flag, not the catalogue's", () => {
+    const parity = parityCatalogue(
+      decodeCatalogue(
+        artefact(
+          metre({ id: "used", frequency: "rare", usage: 1 }),
+          metre({ id: "unused", legacyIndex: 1, frequency: "common", usage: 0 }),
+          metre({ ...h, id: "z", legacyIndex: 2, frequency: "rare", pattern: "=(=)/=" }),
+        ),
+      ),
+    );
+    expect(parity.metres.map((m) => [m.id, m.frequency])).toEqual([
+      ["used", "common"],
+      ["unused", "rare"],
+      ["z", "common"],
+    ]);
+  });
+
+  test("decodeCatalogue rejects a broken link or a pattern with no legacy entry", () => {
+    const err = (...bad: unknown[]): string => {
+      try {
+        decodeCatalogue(artefact(...bad));
+        return "accepted";
+      } catch (e) {
+        return (e as Error).message;
+      }
+    };
+    expect(err(...ms)).toBe("accepted");
+    expect(err(metre({ supersededBy: "none" }))).toBe(
+      "catalogue: metre 0 supersededBy: none is not a current metre",
+    );
+    expect(err(metre({ supersededBy: "m" }))).toBe(
+      "catalogue: metre 0 supersededBy: m is not a current metre",
+    );
+    expect(err(metre({ supersededBy: "b" }), metre({ id: "b", legacyIndex: 1 }))).toBe(
+      "catalogue: metre 0 family: m is not the family of b",
+    );
+    expect(err({ ...metre(), supersededBy: undefined })).toContain("supersededBy: expected");
+    expect(err(metre({ legacyPattern: "=x" }))).toBe(
+      'catalogue: metre 0 legacyPattern: "=x" is not a regular pattern',
+    );
+    // R-MTR-060: parity names legacy's feet, so each must be in the artefact.
+    expect(err(metre({ legacyPattern: "-----" }))).toBe(
+      "catalogue: metre 0 legacyPattern: no foot is -----",
+    );
+    expect(err(metre({ legacyIndex: null, usage: null, legacyPattern: "==" }))).toBe(
+      "catalogue: metre 0 legacyPattern: on a metre legacy lacks",
+    );
+    expect(err(metre({ legacyIndex: null }))).toBe(
+      "catalogue: metre 0 usage: on a metre legacy lacks",
+    );
+    expect(
+      err(
+        metre({ id: "a" }),
+        metre({ id: "b", legacyIndex: null, usage: null, supersededBy: "a", family: "a" }),
+      ),
+    ).toBe("catalogue: metre 1 supersededBy: on a metre legacy lacks");
+    // Two metres legacy lacks share no index.
+    expect(
+      err(
+        metre({ id: "a", legacyIndex: null, usage: null }),
+        metre({ id: "b", legacyIndex: null, usage: null }),
+      ),
+    ).toBe("accepted");
+  });
+
+  test("R-MTR-050: improved searches common metres first, then by group and legacy's order", () => {
+    const of = (id: string, over: Partial<CatalogueMetre>) => metre({ id, family: id, ...over });
+    const order = improvedOrder(
+      decodeCatalogue(
+        artefact(
+          of("rare", { legacyIndex: 0, frequency: "rare" }),
+          of("rubai", { legacyIndex: 5, group: "rubai", usage: null }),
+          of("added", { legacyIndex: null, usage: null }),
+          of("unused", { legacyIndex: 4, usage: 0 }),
+          of("used", { legacyIndex: 6 }),
+          of("gone", { legacyIndex: 1, supersededBy: "used", family: "used" }),
+        ),
+      ),
+    );
+    // Legacy's usage flag no longer counts; its frequency class does.
+    expect(order.map((m) => m.id)).toEqual(["unused", "used", "added", "rubai", "rare"]);
+  });
+});
+
 describe("R-MTR-050: legacy's search order", () => {
   test("used regular metres, then unused, then rubai, then Hindi and zamzama", () => {
     const ms = [
@@ -269,7 +392,10 @@ describe("R-MTR-001: in parity an empty first reading never matches", () => {
 });
 
 describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's variants", () => {
-  const forms = (m: CatalogueMetre, costs = { finalShort: 2, caesuraShort: 3, hindiSplit: 4 }) => {
+  const forms = (
+    m: CatalogueMetre,
+    costs = { finalShort: 2, finalShortOpen: 5, caesuraShort: 3, hindiSplit: 4 },
+  ) => {
     const cat = improvedCatalogue(decodeCatalogue(artefact(m)) as never, costs);
     return cat.patterns.map((p, i) => ({
       form: cat.forms[i]?.form,
@@ -331,7 +457,12 @@ describe("R-MTR-002 R-MTR-003 R-MTR-004: improved forms follow the catalogue's v
   });
 
   test("the provisional costs are 1 each", () => {
-    expect(PROVISIONAL_METRE_COSTS).toEqual({ finalShort: 1, caesuraShort: 1, hindiSplit: 1 });
+    expect(PROVISIONAL_METRE_COSTS).toEqual({
+      finalShort: 1,
+      finalShortOpen: 1,
+      caesuraShort: 1,
+      hindiSplit: 1,
+    });
   });
 });
 
@@ -341,6 +472,27 @@ describe("R-MTR-010 R-RNK-050: improved matches, cheapest form first", () => {
     to,
     weights: Array.from(w) as ("=" | "-" | "x")[],
     cost,
+  });
+
+  test("R-MTR-002: an open vowel as the extra short costs more, on the last word and in that form only", () => {
+    const cat = improvedCatalogue(
+      decodeCatalogue(
+        artefact(
+          metre({ id: "long", legacyIndex: 0, pattern: "==-", variants: [] }),
+          metre({ id: "short", legacyIndex: 1, pattern: "==", variants: ["final_short"] }),
+        ),
+      ) as never,
+      { finalShort: 2, finalShortOpen: 5, caesuraShort: 3, hindiSplit: 4 },
+    );
+    const costs = (...col: ReturnType<typeof edge>[]) =>
+      Object.fromEntries(
+        matchImproved(cat, [[edge("=")], col]).map((m) => [m.metre.id, [m.cost, m.path]]),
+      );
+    const open = { ...edge("=x"), openFinal: true };
+    expect(costs(edge("=x"))).toEqual({ long: [0, [0, 0]], short: [2, [0, 0]] });
+    expect(costs(open)).toEqual({ long: [0, [0, 0]], short: [7, [0, 0]] });
+    // A dearer reading that ends in a consonant is then the cheaper way to end.
+    expect(costs(open, edge("=-", 3))).toEqual({ long: [0, [0, 0]], short: [5, [0, 1]] });
   });
 
   test("a line fitting a metre as written and another with a licence lists the free one first", () => {
@@ -469,6 +621,7 @@ describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference m
       fc.property(scanCaseImproved, ({ lattice: lat, metres }) => {
         const cat = improvedCatalogue(decodeCatalogue(artefact(...metres)) as never, {
           finalShort: 2,
+          finalShortOpen: 5,
           caesuraShort: 3,
           hindiSplit: 4,
         });

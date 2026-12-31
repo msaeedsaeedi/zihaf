@@ -28,7 +28,7 @@ ghazal	code	metre	arshi	first_line	poem	score	url
 27	G9	mujtass-musamman-makhbun-mahzuf-musakkan	14	gilah hai shauq ko dil me;N bhii tangii-e jaa kaa	ghalib:30:29	1.00	https://franpritchett.com/00ghalib/027/index_027.html
 28	G1	ramal-musamman-mahzuf	25	qa:trah-e mai baskih ;hairat se nafas-parvar hu))aa	ghalib:30:30	1.00	https://franpritchett.com/00ghalib/028/index_028.html
 29	G5	ramal-musamman-makhbun-mahzuf-maqtu	8	jab bah taqriib-e safar yaar ne ma;hmil baa;Ndhaa	ghalib:31:31	1.00	https://franpritchett.com/00ghalib/029/index_029.html
-30	G10	ramal-musamman-mashkul-musakkan	39	mai;N aur bazm-e mai se yuu;N tishnah-kaam aa))uu;N	ghalib:31:32	1.00	https://franpritchett.com/00ghalib/030/index_030.html
+30	G10	muzare-musamman-akhrab	39	mai;N aur bazm-e mai se yuu;N tishnah-kaam aa))uu;N	ghalib:31:32	1.00	https://franpritchett.com/00ghalib/030/index_030.html
 31	G5	ramal-musamman-makhbun-mahzuf-maqtu	40	ghar hamaaraa jo nah rote bhii to viiraa;N hotaa			https://franpritchett.com/00ghalib/031/index_031.html
 32	G2	hazaj-musamman-salim	44	nah thaa kuchh to ;xudaa thaa kuchh nah hotaa to ;xudaa hotaa			https://franpritchett.com/00ghalib/032/index_032.html
 33	G3	muzare-musamman-akhrab-makfuf-mahzuf	22	yak ;zarrah-e zamii;N nahii;N bekaar baa;G kaa	ghalib:31:35	1.00	https://franpritchett.com/00ghalib/033/index_033.html
@@ -80,7 +80,7 @@ ghazal	code	metre	arshi	first_line	poem	score	url
 79	G3	muzare-musamman-akhrab-makfuf-mahzuf	79	gar tujh ko hai yaqiin-e ijaabat du((aa nah maa;Ng			https://franpritchett.com/00ghalib/079/index_079.html
 80	G3	muzare-musamman-akhrab-makfuf-mahzuf	80	hai kis qadar halaak-e fareb-e vafaa-e gul			https://franpritchett.com/00ghalib/080/index_080.html
 81	G1	ramal-musamman-mahzuf	82	;Gam nahii;N hotaa hai aazaado;N ko besh az yak nafas			https://franpritchett.com/00ghalib/081/index_081.html
-82	G9	mujtass-musamman-makhbun-mahzuf-musakkan	81	ba-naalah ;haa.sil-e dil-bastagii faraaham kar	ghalib:36:100	0.91	https://franpritchett.com/00ghalib/082/index_082.html
+82	G9	mujtass-musamman-makhbun-mahzuf-musakkan	81	ba-naalah ;haa.sil-e dil-bastagii faraaham kar	ghalib:36:100	0.97	https://franpritchett.com/00ghalib/082/index_082.html
 83	G3	muzare-musamman-akhrab-makfuf-mahzuf	83	mujh ko diyaar-e ;Gair me;N maaraa va:tan se duur	ghalib:36:101	1.00	https://franpritchett.com/00ghalib/083/index_083.html
 84	G3	muzare-musamman-akhrab-makfuf-mahzuf	84	luu;N vaam ba;xt-e ;xuftah se yak ;xvaab-e ;xvush vale			https://franpritchett.com/00ghalib/084/index_084.html
 85	G8	khafif-musaddas-makhbun-mahzuf-maqtu	96	vuh firaaq aur vuh vi.saal kahaa;N	ghalib:37:104	1.00	https://franpritchett.com/00ghalib/085/index_085.html
@@ -111,7 +111,7 @@ ghazal	code	metre	arshi	first_line	poem	score	url
 110	G3	muzare-musamman-akhrab-makfuf-mahzuf	112	daa))im pa;Raa hu))aa tire dar par nahii;N huu;N mai;N	ghalib:37:129	1.00	https://franpritchett.com/00ghalib/110/index_110.html
 111	G1	ramal-musamman-mahzuf	114	sab kahaa;N kuchh laalah-o-gul me;N numaayaa;N ho ga))i;N			https://franpritchett.com/00ghalib/111/index_111.html
 112	G3	muzare-musamman-akhrab-makfuf-mahzuf	100	diivaanagii se dosh pah zunnaar bhii nahii;N	ghalib:37:131	1.00	https://franpritchett.com/00ghalib/112/index_112.html
-113	G2	hazaj-musamman-salim	91	nahii;N hai za;xm ko))ii ba;xye ke dar;xvur mire tan me;N	ghalib:37:132	0.97	https://franpritchett.com/00ghalib/113/index_113.html
+113	G2	hazaj-musamman-salim	91	nahii;N hai za;xm ko))ii ba;xye ke dar;xvur mire tan me;N	ghalib:37:132	1.00	https://franpritchett.com/00ghalib/113/index_113.html
 114	G9	mujtass-musamman-makhbun-mahzuf-musakkan	101	maze jahaan ke apnii na:zar me;N ;xaak nahii;N	ghalib:37:133	1.00	https://franpritchett.com/00ghalib/114/index_114.html
 115	G15	rajaz-musamman-matvi-makhbun	116	dil hii to hai nah sang-o-;xisht dard se bhar nah aa))e kyuu;N			https://franpritchett.com/00ghalib/115/index_115.html
 116	G15	rajaz-musamman-matvi-makhbun	85	;Gunchah-e naa-shiguftah ko duur se mat dikhaa kih yuu;N	ghalib:37:135	1.00	https://franpritchett.com/00ghalib/116/index_116.html
@@ -135,7 +135,7 @@ ghazal	code	metre	arshi	first_line	poem	score	url
 134	G13	hazaj-musamman-akhrab-makfuf-mahzuf	208	taa ham ko shikaayat kii bhii baaqii nah rahe jaa			https://franpritchett.com/00ghalib/134/index_134.html
 135	G5	ramal-musamman-makhbun-mahzuf-maqtu	202	ghar me;N thaa kyaa kih tiraa ;Gam use ;Gaarat kartaa	ghalib:40:166	1.00	https://franpritchett.com/00ghalib/135/index_135.html
 136	G2	hazaj-musamman-salim	132	;Gam-e dunyaa se gar paa))ii bhii fur.sat sar u;Thaane kii			https://franpritchett.com/00ghalib/136/index_136.html
-137	G10	ramal-musamman-mashkul-musakkan	134	;haa.sil se haath dho bai;Th ai aarzuu-;xiraamii	ghalib:40:168	1.00	https://franpritchett.com/00ghalib/137/index_137.html
+137	G10	muzare-musamman-akhrab	134	;haa.sil se haath dho bai;Th ai aarzuu-;xiraamii	ghalib:40:168	1.00	https://franpritchett.com/00ghalib/137/index_137.html
 138	G3	muzare-musamman-akhrab-makfuf-mahzuf	135	kyaa tang ham sitam-zadagaa;N kaa jahaan hai			https://franpritchett.com/00ghalib/138/index_138.html
 139	G1	ramal-musamman-mahzuf	136	dard se mere hai tujh ko be-qaraarii haa))e haa))e	ghalib:40:170	1.00	https://franpritchett.com/00ghalib/139/index_139.html
 140	G3	muzare-musamman-akhrab-makfuf-mahzuf	137	sar-gashtagii me;N ((aalam-e hastii se yaas hai	ghalib:40:171	1.00	https://franpritchett.com/00ghalib/140/index_140.html

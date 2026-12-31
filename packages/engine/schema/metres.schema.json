@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zihaf metre catalogue (/metres.json)",
+  "description": "Generated from the Zod schema in apps/worker/src/metres-file.ts. The fields are described in docs/reference/c-interface-reference.md.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "contract": {
+      "type": "number",
+      "const": 1
+    },
+    "catalogue": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "format": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["sha256", "format"],
+      "additionalProperties": false
+    },
+    "licence": {
+      "type": "string",
+      "const": "GPL-2.0-only"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "notation": {
+      "type": "object",
+      "properties": {
+        "long": {
+          "type": "string",
+          "const": "="
+        },
+        "short": {
+          "type": "string",
+          "const": "-"
+        },
+        "longOrTwoShorts": {
+          "type": "string",
+          "const": "(=)"
+        },
+        "footSeparator": {
+          "type": "string",
+          "const": "/"
+        },
+        "caesura": {
+          "type": "string",
+          "const": "+"
+        }
+      },
+      "required": ["long", "short", "longOrTwoShorts", "footSeparator", "caesura"],
+      "additionalProperties": false
+    },
+    "feet": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "nameUr": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pattern": {
+            "type": "string",
+            "pattern": "^(?:[-=]|\\(=\\))+$"
+          }
+        },
+        "required": ["id", "nameUr", "nameEn", "pattern"],
+        "additionalProperties": false
+      }
+    },
+    "metres": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "nameUr": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "group": {
+            "type": "string",
+            "enum": ["regular", "rubai", "hindi", "zamzama"]
+          },
+          "family": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "zihafat": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "frequency": {
+            "type": "string",
+            "enum": ["common", "occasional", "rare"]
+          },
+          "feet": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            }
+          },
+          "pattern": {
+            "type": "string",
+            "pattern": "^(?:[-=/+]|\\(=\\))+$"
+          },
+          "caesura": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["final_short", "caesura_short"]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "nameUr",
+          "nameEn",
+          "aliases",
+          "group",
+          "family",
+          "zihafat",
+          "frequency",
+          "feet",
+          "pattern",
+          "caesura",
+          "variants"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "contract",
+    "catalogue",
+    "licence",
+    "source",
+    "notation",
+    "feet",
+    "metres"
+  ],
+  "additionalProperties": false
+}

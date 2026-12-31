@@ -11,19 +11,21 @@ import fc from "fast-check";
 import {
   checkLimits,
   createEngine,
+  DEFAULT_CONFIG,
+  ENGINE_VERSION,
+  type Engine,
+  OPERATIONS,
+} from "@zihaf/engine";
+import {
   type Edge,
   matchParityPaths,
   parityCatalogue,
-  DEFAULT_CONFIG,
   DIAGNOSTICS,
   CROSS_POET_COSTS,
-  ENGINE_VERSION,
-  type Engine,
   hash53,
-  OPERATIONS,
   resolveConfig,
   tokenise,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { built, legacyDict, ROOT, rows, view } from "./dictionaries.ts";
@@ -38,10 +40,19 @@ const catalogue: unknown = JSON.parse(
 );
 const lexicon = encodeLexicon(keyReadings(rows)).bytes;
 const engine: Engine = createEngine({ lexicon, catalogue });
-const metres = (catalogue as { metres: { id: string; legacyIndex: number; pattern: string }[] })
-  .metres;
+const metres = (
+  catalogue as {
+    metres: {
+      id: string;
+      legacyIndex: number | null;
+      pattern: string;
+      legacyPattern: string | null;
+      supersededBy: string | null;
+    }[];
+  }
+).metres;
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const idOf = new Map(metres.map((m) => [m.legacyIndex, m.id]));
+const idOf = new Map(metres.map((m) => [m.legacyIndex ?? -1, m.id]));
 
 interface Case {
   readonly id: string;
@@ -230,7 +241,8 @@ describe("WP-ENG-12: the improved profile through the API", () => {
           const n = r.words[w]?.readings.length ?? 0;
           expect([r.input, w, k === -1 || (k >= 0 && k < n)]).toEqual([r.input, w, true]);
         });
-        const pattern = metres.find((x) => x.id === m.metreId)?.pattern ?? "";
+        const row = metres.find((x) => x.id === m.metreId);
+        const pattern = (isImproved ? null : row?.legacyPattern) ?? row?.pattern ?? "";
         const re = patternOf(pattern, m.variant);
         const w = m.weights ?? "";
         // Each x may stand for a short or a long: try them all.
@@ -393,11 +405,20 @@ describe("WP-ENG-12: configuration", () => {
       maxReadingsPerWord: 8,
       metreGroups: ["regular", "rubai", "hindi", "zamzama"],
       metre: null,
+      ownWords: [],
+      ownFeet: null,
       language: "ur",
       lookupDerived: true,
       lookupCompound: true,
       lookupNoonVariant: true,
       lookupModel: true,
+      flexLists: true,
+      loanFinalShort: false,
+      finalCluster: true,
+      spellingVariants: true,
+      hehAspirate: true,
+      typedMarks: true,
+      impliedIzafat: true,
       costs: CROSS_POET_COSTS,
     });
   });
@@ -464,12 +485,14 @@ describe("WP-ENG-12: configuration", () => {
 
 describe("WP-ENG-12: metres, islah and version operations", () => {
   test("metres by group and query, in catalogue order", () => {
-    expect(engine.metres().length).toBe(152);
+    expect(engine.metres().length).toBe(154);
     const counts = Object.fromEntries(
       (["regular", "rubai", "hindi", "zamzama"] as const).map((g) => [g, engine.metres(g).length]),
     );
-    expect(counts).toEqual({ regular: 129, rubai: 12, hindi: 8, zamzama: 3 });
-    expect(engine.metres().map((m) => m.id)).toEqual(metres.map((m) => m.id));
+    expect(counts).toEqual({ regular: 131, rubai: 12, hindi: 8, zamzama: 3 });
+    expect(engine.metres().map((m) => m.id)).toEqual(
+      metres.filter((m) => m.supersededBy === null).map((m) => m.id),
+    );
     const first = engine.metres()[0];
     expect(first && engine.metre(first.id)).toEqual(first);
     expect(engine.metre("no-such-metre")).toBeNull();
@@ -533,11 +556,11 @@ describe("WP-ENG-12: channel ceilings (interface reference)", () => {
     }
   });
 
-  test("worker and CLI: 200 lines, budget 3, no character ceiling", () => {
+  test("worker and CLI: 1,000 lines, budget 3, no character ceiling", () => {
     for (const ch of ["worker", "cli"] as const) {
-      expect(checkLimits("scanPoem", ch, { lines: n(200, 100) })).toEqual([]);
-      expect(checkLimits("scanPoem", ch, { lines: n(201) })).toEqual([
-        { limit: "lines", max: 200, actual: 201 },
+      expect(checkLimits("scanPoem", ch, { lines: n(1000, 100) })).toEqual([]);
+      expect(checkLimits("scanPoem", ch, { lines: n(1001) })).toEqual([
+        { limit: "lines", max: 1000, actual: 1001 },
       ]);
       expect(checkLimits("islah", ch, { lines: n(1), islahBudget: 3 })).toEqual([]);
       expect(checkLimits("islah", ch, { lines: n(1), islahBudget: 4 })[0]?.max).toBe(3);

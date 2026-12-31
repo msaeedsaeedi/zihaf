@@ -51,7 +51,13 @@ const YEH_HAMZA = "\u0626";
 /** Letters after which ه may stand for the aspirate ھ (R-NRM-013). */
 const ASPIRABLE = new Set("بپتٹجچدڈرڑکگلمن");
 
-const isMark = (ch: string): boolean => /\p{M}/u.test(ch);
+const MARK = /\p{M}/u;
+/** Whether a character is a mark. The letters of Urdu text need no regular expression. */
+function isMark(ch: string): boolean {
+  const c = ch.charCodeAt(0);
+  if (c < 0x0300 || (c >= 0x0620 && c <= 0x064a) || (c >= 0x0671 && c <= 0x06d5)) return false;
+  return MARK.test(ch);
+}
 
 /** Digits U+0660–0669 → U+06F0–06F9 (R-NRM-020). */
 function digit(ch: string): string {
@@ -64,6 +70,9 @@ function digit(ch: string): string {
  * fixed point: NFC, letter forms, ی + hamza above → ئ (R-NRM-016), NFC.
  */
 function cluster(s: string): string {
+  // One ASCII or Arabic-block character alone: NFC leaves it as it is.
+  if (s.length === 1 && (s < "\u0080" || (s >= "\u0600" && s <= "\u06ff")))
+    return digit(LETTER.get(s) ?? s);
   let prev = "";
   let cur = s;
   while (cur !== prev) {
@@ -99,11 +108,11 @@ export function normalise(input: string): Normalised {
   for (let i = 0; i < kept.length;) {
     let j = i + 1;
     while (j < kept.length && isMark(kept[j]?.ch ?? "")) j++;
-    const parts = kept.slice(i, j);
-    const raw = parts.map((p) => p.ch).join("");
+    let raw = "";
+    for (let k = i; k < j; k++) raw += kept[k]?.ch ?? "";
     const out = cluster(raw);
-    const start = parts[0]?.from ?? 0;
-    const end = parts[parts.length - 1]?.to ?? start;
+    const start = kept[i]?.from ?? 0;
+    const end = kept[j - 1]?.to ?? start;
     if (raw.startsWith("\u0647") && ASPIRABLE.has(lastBase)) {
       diagnostics.push({ code: "nrm.heh_aspirate", rule: "R-NRM-013", from: start, to: end });
     }
@@ -114,7 +123,7 @@ export function normalise(input: string): Normalised {
       to.push(end);
     }
     text += out;
-    if (!isMark(raw[0] ?? "")) lastBase = Array.from(out)[0] ?? "";
+    if (!isMark(raw[0] ?? "")) lastBase = String.fromCodePoint(out.codePointAt(0) ?? 0);
     i = j;
   }
   return { text, from, to, diagnostics };

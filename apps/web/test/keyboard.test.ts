@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { KEYMAP, phonetic } from "../src/taqti/keyboard.ts";
+import { KEY_ROWS, KEYMAP, phonetic } from "../src/taqti/keyboard.ts";
 
 const legacy = JSON.parse(
   readFileSync(join(import.meta.dir, "fixtures", "keyboard-legacy.json"), "utf8"),
@@ -49,5 +49,10 @@ describe("FR-UI-02: the phonetic keyboard", () => {
       expect(press("a", over)).toBeNull();
     for (const key of ["Enter", "Backspace", "ArrowLeft", "ا", "Unidentified", ""])
       expect(press(key)).toBeNull();
+  });
+
+  test("the keyboard on screen has every key of the map, once", () => {
+    const keys = Object.values(KEY_ROWS).flatMap((rows) => rows.flatMap((r) => Array.from(r)));
+    expect(keys.toSorted()).toEqual(Object.keys(KEYMAP).toSorted());
   });
 });

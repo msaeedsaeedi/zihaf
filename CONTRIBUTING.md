@@ -16,11 +16,26 @@ Then branch, commit, push and open a pull request:
 git switch -c fix/short-description
 ```
 
-For code, install [Bun](https://bun.sh) 1.4 and run `bun install && bun run check` before you push.
+For code, install [Bun](https://bun.sh) 1.4 and [Node](https://nodejs.org) 22.18 or later (one check runs in Node, ADR-039), and run `bun install && bun run check` before you push.
 
 Using an AI coding agent? Point it at [`AGENTS.md`](AGENTS.md); its rules apply to your pull request whoever wrote the code.
 
 Your editor picks up formatting from [`.editorconfig`](.editorconfig) (UTF-8, LF, 2 spaces, final newline). Most editors support it natively or with a plugin.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| [`packages/engine/`](packages/engine/) | The engine (`@zihaf/engine`): text, weights, metre matching, ranking, poems and islah. It has no dependencies |
+| [`packages/data/`](packages/data/) | Data models, the artefact build, the data lint and evaluation (`@zihaf/data`) |
+| [`data/`](data/) | The lexicon, the metre catalogue and the corpora |
+| [`apps/`](apps/) | The site (`web`), the Worker that serves it and takes reports (`worker`) and the `zihaf` command (`cli`) |
+| [`docs/`](docs/) | The architecture document, the decisions (ADRs) and the prosody rules; see [docs/README.md](docs/README.md) |
+| [`research/`](research/) | Research papers; see [research/README.md](research/README.md) |
+| [`tools/`](tools/) | The 2015 Aruuz engine run unchanged in Docker, to compare results with; the corpus fetcher; review sheets; the check of dependencies between packages |
+| [`.github/`](.github/) | CI workflows, issue and PR templates, CODEOWNERS |
+
+The code is a Bun workspace; each package has its own scripts, and Turborepo runs them (ADR-032).
 
 ## Branches
 
@@ -74,6 +89,14 @@ Rules (checked by commitlint, configured in [`commitlint.config.ts`](commitlint.
 - Keep PRs small: one concern each. A large feature lands as several PRs behind a flag.
 - Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md); link the issue with `Closes #…` only if the PR meets every acceptance criterion of the issue. Tick each box in the issue, with the evidence (a test, a measurement, a section) in the PR. If any criterion is left, write `Refs #…` and say what is left and where it goes.
 
+### What's new
+
+The site's what's new page (`/changelog/`) lists what a poet would notice, by the day it went live, in plain Urdu and English. Its entries are files, one per day: `apps/web/content/changelog/YYYY-MM-DD.json`, a list of changes with `ur` and `en`. The build stops at a file that is anything else. A pull request does not add to it: it says in its description what changed for a poet, so parallel branches do not conflict. The maintainer decides when entries are added, in a pull request of their own, from those descriptions.
+
+### Releases
+
+The npm packages are released from a tag, by the steps in chapter 9, "npm releases". `CHANGELOG.md` lists what changed in them, in English and Urdu, newest first; its entry is written in the pull request that sets the version, from the descriptions of the pull requests since the last one. A pull request that changes results or the API says so in its description.
+
 ### Deferred work
 
 Work a PR leaves for later needs an owner: an open issue, a work package in chapter 15, or an open question. "Later" with no owner is how the improved profile's lookup sources went unbuilt (#109).
@@ -87,7 +110,7 @@ Work a PR leaves for later needs an owner: an open issue, a work package in chap
 
 ## CI
 
-One check gates every PR: **`ci`** (`.github/workflows/ci.yml`), a single job per push. It checks the PR title against Conventional Commits, runs `bun run check` (each package's type check, lint, format check and tests, through Turborepo) if code or workspace config changed, and builds the PDF if `docs/` changed; a PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. Nothing runs again after the merge, because the squash merge puts the tested tree on `main`; to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
+One check gates every PR: **`ci`** (`.github/workflows/ci.yml`). It passes only if the two jobs that run side by side on each push do. `checks` checks the PR title against Conventional Commits, runs `bun run check` (each package's type check, lint, format check and tests, through Turborepo) if code or workspace config changed, and, if only `docs/` changed, the tests that deferred work names its owner and that no ADR, rule or reference number is taken twice. `pdf` builds the PDF if `docs/` changed. A PR that touches nothing relevant finishes in seconds. The PDF is attached to the run. The checks do not run again after the merge, because the squash merge puts the tested tree on `main`; only `deploy` runs then, if the site, packages or data changed. The PDF is not rebuilt: to build the PDF from `main`, run the `ci` workflow by hand from the Actions tab.
 
 Editing the PR title re-runs just the title check (`.github/workflows/pr-title.yml`).
 
@@ -101,7 +124,7 @@ Use the issue forms: **Bug or wrong scansion** or **Feature or design proposal**
 bun run --cwd docs pdf    # needs Docker; output: docs/build/main.pdf
 ```
 
-The document is Markdown, rendered to PDF by Quarto and Typst with the theme in `docs/theme/`. Architecture decisions are one file each in [`docs/adr/`](docs/adr/). See [docs/README.md](docs/README.md) for the layout, writing rules and Markdown conventions.
+The document is Markdown, rendered to PDF by Quarto and Typst with the theme in `docs/theme/`. Architecture decisions are one file each in [`docs/adr/`](docs/adr/). A pull request adds no row to the revision history in `docs/index.md` and does not change the document's version: both change only at a release or a milestone. See [docs/README.md](docs/README.md) for the layout, writing rules and Markdown conventions.
 
 ## Conduct and security
 

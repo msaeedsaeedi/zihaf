@@ -63,7 +63,7 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
         const f = live.fixed.slice();
         const a = live.auto.slice();
         let fixedAlive = !isEmpty(f);
-        let autoAlive = a.some((s) => s !== 0);
+        let autoAlive = !isEmpty(a);
         const len = e.weights.length;
         // A caesura needs the last boundary before its syllable to be plain
         // (R-MTR-010). A reading that starts from a carried state with a
@@ -96,14 +96,15 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
           if (autoAlive) {
             autoAlive = false;
             // A pattern with no state left stays dead: it is not stepped.
-            automata.forEach((au, i) => {
+            for (let i = 0; i < automata.length; i++) {
+              const au = automata[i];
               const o = at[i] ?? 0;
               let live = false;
-              for (let j = 0; j < au.width; j++) if ((a[o + j] ?? 0) !== 0) live = true;
-              if (!live) return;
+              if (au) for (let j = 0; j < au.width; j++) if ((a[o + j] ?? 0) !== 0) live = true;
+              if (!au || !live) continue;
               ops += au.width;
               if (step(au, a, o, a, o, w)) autoAlive = true;
-            });
+            }
           }
         }
         const end = offset + len;
@@ -135,11 +136,12 @@ export function matchAll(lattice: Lattice, cat: Catalogue, counters?: Counters):
   for (const [k, live] of states) {
     if (k % 3 !== PLAIN) continue;
     const ends = fixed.endsAt[Math.floor(k / 3)];
-    if (ends) {
-      fixed.index.forEach((orig, bit) => {
-        if (has(live.fixed, bit) && has(ends, bit)) out.push(orig);
-      });
-    }
+    // Few patterns are left by now, so whole words are passed over.
+    if (ends && andInPlace(live.fixed, ends))
+      for (let bit = 0; bit < fixed.index.length; bit++) {
+        if (live.fixed[bit >>> 5] === 0) bit |= 31;
+        else if (has(live.fixed, bit)) out.push(fixed.index[bit] as number);
+      }
     automata.forEach((au, i) => {
       if (isFinal(au, live.auto, at[i] ?? 0)) out.push(au.index);
     });

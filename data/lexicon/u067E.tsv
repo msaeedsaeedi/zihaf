@@ -1421,6 +1421,8 @@ m:66838	پراس	0	پِراس	پِراس	hindi	base				0
 m:66839	پراساد	0	پِراساد	پِرا+ساد	sanskrit	base				0		
 m:66840	پراستا	0	پَراسُتا	پَرا+سُتا	sanskrit	base				0		
 m:66841	پراسپکٹس	0	پَراسْپِکْٹَس	پَراس+پِک+ٹَس	english	base				0		
+n:129	پرافشاں	0	پَراَفشاں	پَر+اَف+شاں	persian	base				0		Rekhta Dictionary, par-afshaan, vazn 222
+n:130	پرافشاں	1	پَرافشاں	پَ+رَف+شاں	persian	base				0		Pritchett & Khaliq handbook §3.1, word-grafting: the r of par opens the next syllable; Rekhta Dictionary, par-afshaan
 m:66842	پرال	0	پُرال	پُرال	sanskrit	base				0		
 m:66843	پرالبدھ	0	پِرالَبْدھ	پِرا+لَبْدھ	hindi	base				0		
 m:66844	پرالمب	0	پِرالَمْب	پِرا+لَمْب	sanskrit	base				0		
@@ -1999,6 +2001,7 @@ m:67332	پروردۂ نمک	0	پَرْوَرْدَۂِ نَمَک	پَر+وَر+
 m:67333	پرورش	0	پَرْوَرِش	پَر+وَرِش	persian	base				0		
 m:67334	پرورش یافتہ	0	پَرْوَرِش یافْتَہ	پَر+وَرِش+یاف+تَہ	persian	base				0		
 p:9861	پرورشوں	0	پَرْوَرِشوں	پَر+وَرِ+شوں		plural	m:67333			0		
+n:200	پرورشوں	0		پَر+وَ+رِ+شوں		plural	m:67333			0		Platts p. 256, parwarish; Rekhta Dictionary, parvarish; Platts Grammar §41, p. 40, plural in -on
 p:9860	پرورشیں	0	پَرْوَرِشیں	پَر+وَرِشیں		plural	m:67333			0		
 m:67335	پرورندہ	0	پَرْوَرِنْدَہ	پَر+وَرِن+دَہ	persian	base				0		
 m:67336	پروری	0	پَرْوَری	پَر+وَری	persian	base				0		
@@ -3816,6 +3819,7 @@ v:2677	پچھاڑ	0	پِچھاڑ	پِچھاڑ		variation	m:68839			0
 m:68838	پچھاڑنا	0	پَچھاڑْنا	پَچھاڑ+نا	sanskrit	base				0		
 m:68839	پچھاڑی	0	پِچھاڑی	پِچھا+ڑی	sanskrit	base				0		
 m:68840	پچھتا	0	پَچھَتّا	پَچھَت+تا	unknown	base				0		
+n:131	پچھتاؤ	0	پَچھتاؤ	پَچھ+تا+او	hindi	base				0		Rekhta Dictionary, pachhtaanaa, vazn 222; the hamza opens a syllable: Pritchett & Khaliq handbook §1.3
 m:68841	پچھتانا	0	پَچھْتانا	پَچھْ+تا+نا	hindi	base				0		
 m:68842	پچھتاوا	0	پَچھْتاوا	پَچھ+تا+وا	hindi	base				0		
 p:10087	پچھتاووں	0	پَچھْتاووں	پَچھ+تا+ووں		plural	m:68842			0		
@@ -4094,6 +4098,7 @@ m:69063	پگمنٹ	0	پِگْمِنْٹ	پِگ+مِنْٹ	english	base				0
 m:69064	پگن	0	پَگَن	پَگَن	sanskrit	base				0		
 m:69065	پگوڈا	0	پَگوڈا	پَگو+ڈا	prakrit	base				0		
 p:10124	پگوں	0	پَگّوں	پَگ+گوں		plural	m:69049			0		
+n:201	پگوں	0		پَ+گوں		plural	m:69049			0		Rekhta Dictionary, pag, vazn 2; Platts p. 266, pag; Platts Grammar §41, p. 40, plural in -on
 m:69066	پگڑ	0	پَگَّڑ	پَگ+گَڑ	sanskrit	base				0		
 m:69067	پگڑی	0	پَگْڑِی	پَگ+ڑی	sanskrit	base				0		
 m:69068	پگڑی بدل بھائی	0	پَگْڑی بَدَل بھائی	پَگ+ڑی+بَدَل+بھا+ای	unknown	base				0		
@@ -4148,6 +4153,7 @@ m:69109	پھانڈی	0	پھانْڈی	پھاں+ڈی	local	base				0
 m:69110	پھانک	0	پھانْک	پھانْک	sanskrit	base				0		
 m:69111	پھانکرا	0	پھانْکَرا	پھاں+کَرا	local	base				0		
 m:69112	پھانکنا	0	پھانْکْنا	پھانک+نا	hindi	base				0		
+n:146	پھانکنا	1		پھاںک+نا	hindi	base				0		Platts p. 283, phāṅknā; Thiesen §296, p. 195, a nasal long vowel is long
 p:10133	پھانکوں	0	پھانْکوں	پھاں+کوں		plural	m:69110			0		
 m:69113	پھانکڑا	0	پھانْکْڑا	پھاں+کَڑا	hindi	base				0		
 m:69114	پھانکڑا	1	پھانْکَڑا	پھاں+کَڑا	hindi	base				0		
@@ -4905,10 +4911,13 @@ m:69764	پہنچا	0	پَہُنْچا	پَہُن+چا	sanskrit	base				0
 e:61	پہنچا	0				exception		=x		0		
 m:69765	پہنچا ہوا	0	پَہُنْچا ہُوا	پَہُن+چا+ہُوا	sanskrit	base				0		
 m:69766	پہنچانا	0	پَہُنْچانا	پَہُن+چا+نا	sanskrit	base				0		
+n:157	پہنچانا	1		پَ+ہُں+چا+نا	sanskrit	base				0		Platts p. 290, pahuṅćānā; Rekhta Dictionary, pahu.nchaanaa, vazn 1122
+n:158	پہنچانا	2		پَہُں+چا+نا	sanskrit	base				0		Pritchett & Khaliq handbook glossary, pahuNchaa =x; Pritchett, Ghalib 46,4, metre G14
 e:572	پہنچتے	0				exception		-=-x|-=x		0		
 e:60	پہنچنا	0				exception		-=x		0		
 e:856	پہنچوں	0				exception		=x		0		
 m:69767	پہنچی	0	پَہُنْچی	پَہُن+چی	sanskrit	base				0		
+n:159	پہنچی	1		پَہُں+چی	sanskrit	base				0		Pritchett & Khaliq handbook glossary, pahuNchaa =x, here its feminine
 p:10199	پہنچے	0	پَہُنْچے	پَہُن+چے		plural	m:69764			0		
 e:570	پہنچے	0				exception		-=x|=x		0		
 m:69768	پہنک	0	پَہْنَک	پَہ+نَک	unknown	base				0		
@@ -5477,6 +5486,7 @@ m:70238	پیوستہ	0	پَیوَسْتَہ	پَے+وَس+تَہ	persian	base			
 m:70239	پیوسی	0	پیوْسی	پیوْ+سی	sanskrit	base				0		
 m:70240	پیون	0	پِیُون	پِیُون	english	base				0		
 m:70241	پیوند	0	پَیوَنْد	پَے+وَنْد	persian	base				0		
+n:132	پیوند	1	پَیوَند	پَے+وَند	persian	base				0		Platts p. 302, paiwand; Rekhta Dictionary, paivand, vazn 221
 m:70242	پیوند بندی	0	پَیوَنْد بَنْدی	پَے+وَنْد+بَن+دی	persian	base				0		
 m:70243	پیوند حرف	0	پَیوَنْدِ حَرْف	پَے+وَن+دے+حَرْف	unknown	base				0		
 m:70244	پیوند لبنیہ	0	پَیوَنْد لَبَنِیَّہ	پَے+وَن+دے+لَبَنْی+یَہ	unknown	base				0		

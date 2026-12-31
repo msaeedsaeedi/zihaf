@@ -115,7 +115,7 @@ jobs:
         shell: bash # with pipefail, so a list that cannot be read shows
         run: |
           sleep 120
-          jq -r 'keys[] | select(test("^(_astro|artefacts)/"))' apps/web/dist/files.json |
+          jq -r 'keys[] | select(test("^(assets|artefacts)/"))' apps/web/dist/files.json |
             while read -r file; do
               curl -fsS --max-time 10 --retry 2 --retry-all-errors -o /dev/null "$SITE/$file" ||
                 echo "::warning::not online before the new pages: $file"

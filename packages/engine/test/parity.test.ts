@@ -4,7 +4,7 @@
 // for the spot-check set and hand-written edge cases.
 
 import { describe, expect, test } from "bun:test";
-import { removeLegacyMarks, tokeniseParity } from "../src/index.ts";
+import { removeLegacyMarks, tokeniseParity } from "../src/internal.ts";
 import fixture from "./fixtures/parity-oracle.json" with { type: "json" };
 
 const words = (s: string): string[] => tokeniseParity(s).map((t) => t.text);
@@ -26,7 +26,7 @@ describe("R-NRM-900: legacy line cleaning", () => {
   });
   test("R-NRM-900: a word with no letters after removing the 11 marks is dropped", () => {
     expect(words("ِ دل")).toEqual(["دل"]);
-    expect(removeLegacyMarks("دِلٗ")).toBe("دلٗ"); // LD-03
+    expect(removeLegacyMarks("دِلٗ")).toBe("دلٗ"); // not one of legacy's 11 marks
   });
   test("R-NRM-900: offsets point at the original input", () => {
     const input = "  دل، جان";
@@ -42,7 +42,7 @@ describe("R-NRM-900: lookup keys (MS-1 review)", () => {
     // The oracle confirms the set: a word of only one of these marks is dropped (fixture).
     const marks = Array.from("ًٍَُِّْٰٖ٘ٔ");
     for (const m of marks) expect(tokeniseParity(`د${m}ل`)[0]?.key).toBe("دل");
-    // LD-03: U+0657 and U+064C are not in the set and stay in the key.
+    // U+0657 and U+064C are not in the set and stay in the key.
     for (const m of ["ٗ", "ٌ"]) expect(tokeniseParity(`د${m}ل`)[0]?.key).toBe(`د${m}ل`);
   });
 });

@@ -28,10 +28,23 @@ const lines = readTable(
   .map((r) => r.text)
   .slice(0, 3000);
 
+/** Legacy's own feet where it has another number of them, read by hand from Meters.cs. */
+const LEGACY_FEET: ReadonlyMap<string, readonly string[]> = new Map([
+  ["tavil-musamman-salim", ["mafaaiilun", "fauulun", "mafaaiilun"]],
+]);
+
 /** What is wrong with a match's feet, or null. Built from the TSV, not the engine. */
-function problem(m: MetreMatchResult): string | null {
-  const metre = byId.get(m.metreId);
-  if (!metre) return "unknown metre";
+function problem(m: MetreMatchResult, profile: "improved" | "parity" = "improved"): string | null {
+  const row = byId.get(m.metreId);
+  if (!row) return "unknown metre";
+  const metre =
+    profile === "improved"
+      ? row
+      : {
+          ...row,
+          pattern: row.legacyPattern ?? row.pattern,
+          feet: LEGACY_FEET.get(row.id) ?? row.feet,
+        };
   if (metre.group === "hindi" || metre.group === "zamzama")
     return m.feet === null ? null : "Hindi or zamzama with feet";
   if (m.feet === null || m.weights === null) return "no feet";
@@ -65,13 +78,27 @@ describe("R-MTR-060: feet over the corpus", () => {
       for (const line of lines)
         for (const m of engine.scanLine(line, { profile }).matches) {
           checked++;
-          const p = problem(m);
+          const p = problem(m, profile);
           if (p !== null && bad.length < 5)
             bad.push(`${m.metreId} ${m.variant} ${m.weights}: ${p}`);
         }
       expect(bad).toEqual([]);
       expect(checked).toBeGreaterThan(1000);
     });
+
+  test("#262: parity names legacy's three feet of طویل مثمن سالم, improved its four", () => {
+    // Legacy's -===/-==/-===, and the sourced -==/-===/-==/-===.
+    const own = new Set<string>();
+    for (const profile of ["parity", "improved"] as const)
+      for (const line of lines)
+        for (const m of engine.scanLine(line, { profile }).matches)
+          if (m.metreId === "tavil-musamman-salim")
+            own.add(`${profile} ${m.feet?.map((f) => f.id).join("|")}`);
+    expect([...own].sort()).toEqual([
+      "improved fauulun|mafaaiilun|fauulun|mafaaiilun",
+      "parity mafaaiilun|fauulun|mafaaiilun",
+    ]);
+  });
 
   test("the checker itself rejects a shifted foot", () => {
     const m = engine.scanLine(lines[0] ?? "").matches.find((x) => x.feet !== null);

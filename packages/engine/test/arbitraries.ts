@@ -6,7 +6,7 @@
 // a good share of cases have matches to compare.
 
 import fc from "fast-check";
-import type { Carry, Edge, Lattice, Pattern, Token, Weight } from "../src/index.ts";
+import type { Carry, Edge, Lattice, Pattern, Token, Weight } from "../src/internal.ts";
 import { allPaths } from "./reference.ts";
 
 const weight = fc.constantFrom<Weight>("=", "-", "x");

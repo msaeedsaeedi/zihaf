@@ -21,7 +21,7 @@ import {
   removeAraab,
   VOWEL_CARRIED,
   type WordReadings,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 import { allPaths } from "./reference.ts";
 
 /** `word:code,code` per word, space-separated. */
@@ -79,6 +79,8 @@ describe("R-CRW-010 R-CRW-011 R-CRW-020 R-CRW-030 R-CRW-040: improved weights ar
         w.ids !== "" &&
         w.length === removeAraab(w.word).length &&
         w.codes.every((x) => x !== "") &&
+        // Legacy does not hear a typed final shadda before a vowel (R-CRW-013).
+        !/\u0651\p{M}*$/u.test(w.word) &&
         !(izafat(w.word) && next === undefined) &&
         !((izafat(w.word) || article(w.word, next)) && next === "و") &&
         !(article(w.word, next) && izafat(w.word)) &&
@@ -91,6 +93,10 @@ describe("R-CRW-010 R-CRW-011 R-CRW-020 R-CRW-030 R-CRW-040: improved weights ar
   test("the comparison keeps most fixture lines", () => {
     expect(comparable.length).toBeGreaterThan(1000);
   });
+
+  /** A final long vowel read as a consonant: `…=` or `…x` of the word's own code as `…-x`. */
+  const joinedCodes = (own: ReadonlySet<string>): string[] =>
+    [...own].filter((c) => /[=x]$/.test(c)).map((c) => `${c.slice(0, -1)}-x`);
 
   test("every legacy code is an improved edge; every other edge is the word's own reading", () => {
     const bad: string[] = [];
@@ -110,6 +116,20 @@ describe("R-CRW-010 R-CRW-011 R-CRW-020 R-CRW-030 R-CRW-040: improved weights ar
         const got = new Set(lat[i]?.map((e) => e.code));
         const legacy = new Set([...r.codes, ...(articleBefore(i) ? [] : r.graft)]);
         const own = new Set(words[i]?.codes);
+        // R-CRW-020, where the profiles differ (handbook §3.3): ی may join و,
+        // and a و that stays apart after a vowel is `x`, which holds legacy's `-`.
+        const word = removeAraab(words[i]?.word ?? "");
+        if (words[i + 1]?.word === "و" && word.endsWith("ی"))
+          for (const c of joinedCodes(own)) if (!legacy.has(c)) got.delete(c);
+        const prior = removeAraab(words[i - 1]?.word ?? "");
+        if (words[i]?.word === "و" && prior !== "و" && /[ایےوہؤ]$/.test(prior)) {
+          if (!legacy.has("x")) got.delete("x");
+          if (legacy.has("-")) got.add("-");
+          if (!legacy.has("")) got.delete("");
+        }
+        // R-CRW-011: a final و may be a consonant before izafat (§3.2).
+        if (/[ِٔۂ]$/.test(words[i]?.word ?? "") && word.endsWith("و"))
+          for (const c of joinedCodes(own)) if (!legacy.has(c)) got.delete(c);
         for (const c of legacy)
           if (!got.has(c)) bad.push(`${words.map((w) => w.word).join(" ")}: word ${i} lacks ${c}`);
         for (const c of got)
@@ -218,8 +238,27 @@ describe("R-CRW-020: ataf is optional, costed and carried", () => {
       set("=--=- 0", "=-=- 0 carried@2", "===- 1 carried@2"),
     );
   });
-  test("R-CRW-020: after ا or ی و stays a word of its own (دنیا و دیں)", () => {
-    expect(scan("دنیا:== و:- دیں:=")).toEqual(["==-= 0"]);
+  test("R-CRW-020: after ا و stays a syllable of its own, short or long (دنیا و دیں)", () => {
+    expect(scan("دنیا:== و:- دیں:=")).toEqual(set("==-= 0", "==== 1"));
+  });
+  // Handbook §3.3: و after ی is usually separate; ی may join it (shā-di-yo).
+  test("R-CRW-020: after ی و is separate, or ی joins it at a cost (صوفی و ملا)", () => {
+    expect(scan("صوفی:== و:- ملا:==")).toEqual(
+      set("==-== 0", "===== 1", "=--== 1 carried@3", "=-=== 2 carried@3"),
+    );
+  });
+  test("R-CRW-020: a final x after ی is replaced when ی joins و (شادی و غم)", () => {
+    expect(scan("شادی:=x و:- غم:=")).toContain("=--= 1 carried@3");
+  });
+  test("R-CRW-020: after ے و may join, or stand alone and be long (مے و)", () => {
+    expect(scan("مے:= و:-")).toEqual(set("=- 0", "== 1", "-- 0 carried@2", "-= 1 carried@2"));
+  });
+  test("R-CRW-020: a و typed with its zabar is still the conjunction, no vowel ending (وَ و)", () => {
+    expect(scan("وَ:- و:-")).not.toContain("-= 1");
+  });
+  test("R-CRW-020: a separate و after a consonant stays short (دل و)", () => {
+    expect(scan("دل:= و:-")).not.toContain("== 1");
+    expect(scan("دل:= و:-")).toContain("=- 0");
   });
   test("R-CRW-020: two consonants become xx (گل و بلبل)", () => {
     expect(scan("گل:= و:- بلبل:==")).toEqual(set("=-== 0", "x-== 0 carried@2", "x=== 1 carried@2"));
@@ -239,12 +278,87 @@ describe("R-CRW-020: ataf is optional, costed and carried", () => {
   });
 });
 
+describe("R-CRW-011: izafat may make a final و a consonant", () => {
+  // Handbook §3.2: usually a syllable of its own (=x); sometimes ja-ve (-x).
+  test("R-CRW-011: پرتوِ: a syllable of its own, or و joins it at a cost", () => {
+    expect(scan("پرتوِ:== دل:=")).toEqual(
+      set("==-= 0 carried@3", "==== 1 carried@3", "=--= 1 carried@3", "=-== 2 carried@3"),
+    );
+  });
+});
+
+describe("R-CRW-013: a last consonant doubled before izafat and و", () => {
+  /** `scan`, the first word's row ending as said. */
+  const ending = (ends: "doubled" | "vav", s: string): string[] => {
+    const [first, ...rest] = line(s);
+    const readings = (first?.readings ?? []).map((r) => ({ ...r, ends }));
+    return paths(improvedLattice([{ word: first?.word ?? "", readings }, ...rest]));
+  };
+  // Platts muḥibb, vulgarly muḥib; Thiesen §110: single or double as the metre requires.
+  test("R-CRW-013: محبِ وطن: mu-ḥi-be or mu-ḥib-be", () => {
+    expect(ending("doubled", "محبِ:-= وطن:-=")).toEqual(
+      set("----= 0 carried@3", "--=-= 1 carried@3", "-=--= 0 carried@3", "-==-= 1 carried@3"),
+    );
+  });
+  test("R-CRW-013: a typed shadda leaves the doubled one alone, whatever the row says", () => {
+    for (const w of ["محبِّ", "محب\u0651\u0650"])
+      expect(scan(`${w}:-= وطن:-=`)).toEqual(set("-=--= 0 carried@3", "-==-= 1 carried@3"));
+    // خطِ may be xa-te or xat-te (handbook §3.2); خطِّ is xat-te.
+    expect(scan("خطِّ:= دل:=")).toEqual(set("=-= 0 carried@2", "=== 1 carried@2"));
+  });
+  test("R-CRW-013: before و: اقل و اکثر (Platts aqall-o-aks̤ar)", () => {
+    expect(ending("doubled", "اقل:-= و:- اکثر:==")).toEqual(
+      set(
+        "-=-== 0",
+        "---== 0 carried@3",
+        "--=== 1 carried@3",
+        "-=-== 0 carried@3",
+        "-==== 1 carried@3",
+      ),
+    );
+  });
+  test("R-CRW-013: nothing doubles without a vowel after it, or a vowel letter at all", () => {
+    expect(ending("doubled", "محب:-= دل:=")).toEqual(["-== 0"]);
+    expect(ending("doubled", "ہواِ:-= دل:=")).toEqual(scan("ہواِ:-= دل:="));
+  });
+  test("R-CRW-011: after a zabar the و is usually a consonant (partav), and ū-e costs", () => {
+    expect(ending("vav", "پرتوِ:=x دل:=")).toEqual(
+      set("=--= 0 carried@3", "=-== 1 carried@3", "==-= 1 carried@3", "==== 2 carried@3"),
+    );
+  });
+});
+
 describe("R-CRW-040: the article after a typed vowel", () => {
   test("R-CRW-040: دارُ السلام: ل closes the syllable, the alif is silent, no alif-wasl", () => {
     expect(scan("دارُ:=- السلام:==-")).toEqual(["===- 0"]);
   });
   test("R-CRW-040: no typed vowel, no article; alif-wasl may apply (دل الحال)", () => {
     expect(scan("دل:= الحال:==")).toEqual(["-== 1 carried@1", "=== 0"]);
+  });
+});
+
+describe("R-LEX-070: a two-letter word's own weight before the rules between words", () => {
+  // `code` of the first word as the lexicon's, and as the user's.
+  const both = (word: string, code: string, next: string): string[][] =>
+    [false, true].map((own) => {
+      const [first, ...rest] = line(`${word}:${code} ${next}`);
+      const readings = (first?.readings ?? []).map((r) => (own ? { ...r, own: true as const } : r));
+      return paths(improvedLattice([{ word, readings }, ...rest])).map(
+        (p) => p.split(" ")[0] ?? "",
+      );
+    });
+  test.each([
+    // The rules' own xx (izafat, و) and == (the article) against 2 → 1 1, 1 → 1.
+    ["R-CRW-010", "دلِ", "-", "جاں:="],
+    ["R-CRW-020", "دل", "-", "و:x"],
+    ["R-CRW-040", "دلُ", "-", "الحال:=="],
+  ])("%s", (_rule, word, code, next) => {
+    const [lexicon = [], own = []] = both(word, code, next);
+    expect(lexicon.length).toBeGreaterThan(0);
+    expect(own.length).toBeGreaterThan(0);
+    const shortest = (xs: string[]): number => Math.min(...xs.map((x) => x.length));
+    // One syllable stays one: the lexicon's becomes two.
+    expect(shortest(own)).toBe(shortest(lexicon) - 1);
   });
 });
 

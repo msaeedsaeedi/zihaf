@@ -10,23 +10,55 @@ import {
   FONT_BUDGET,
   type SiteFile,
 } from "../integrations/check-site.ts";
+import { policyFor, withPolicy } from "../integrations/csp.ts";
 
 const pair = (ur: string, en: string) =>
   `<span class="t" lang="ur" dir="rtl">${ur}</span><span class="t" lang="en" dir="ltr">${en}</span>`;
 const page = (body: string, html = '<html lang="ur" dir="rtl">') =>
-  `<!DOCTYPE html>${html}<head><link rel="stylesheet" href="/_astro/a.css"></head><body>${body}</body></html>`;
+  `<!DOCTYPE html>${html}<head><link rel="stylesheet" href="/assets/a.css"></head><body>${body}</body></html>`;
 
 function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteFile[] {
   const base: Record<string, SiteFile> = {
     "index.html": { path: "index.html", text: page(pair("زحاف", "Zihaf")), bytes: 100 },
     "404.html": { path: "404.html", text: page(pair("نہیں ملا", "Not found")), bytes: 100 },
-    "_astro/a.css": { path: "_astro/a.css", text: 'src: url("/_astro/f.woff2")', bytes: 50 },
-    "_astro/f.woff2": { path: "_astro/f.woff2", text: "", bytes: 1000 },
+    "help/index.html": {
+      path: "help/index.html",
+      text: page(pair("استعمال کا طریقہ", "How to use")),
+      bytes: 100,
+    },
+    "about/index.html": {
+      path: "about/index.html",
+      text: page(pair("تعارف", "About")),
+      bytes: 100,
+    },
+    "privacy/index.html": {
+      path: "privacy/index.html",
+      text: page(pair("رازداری", "Privacy")),
+      bytes: 100,
+    },
+    "credits/index.html": {
+      path: "credits/index.html",
+      text: page(pair("اعتراف", "Credits")),
+      bytes: 100,
+    },
+    "changelog/index.html": {
+      path: "changelog/index.html",
+      text: page(pair("نیا کیا ہے", "What's new")),
+      bytes: 100,
+    },
+    "assets/a.css": { path: "assets/a.css", text: 'src: url("/assets/f.woff2")', bytes: 50 },
+    "assets/f.woff2": { path: "assets/f.woff2", text: "", bytes: 1000 },
   };
   const out = { ...base };
   for (const [p, o] of Object.entries(overrides)) {
     if (o === undefined) delete out[p];
     else out[p] = { path: p, text: "", bytes: 0, ...base[p], ...o };
+  }
+  // The policy the build writes for these pages (WP-OPS-07; its own tests are csp.test.ts).
+  if (!("_headers" in overrides)) {
+    const pages = Object.values(out).filter((f) => f.path.endsWith(".html"));
+    const text = withPolicy("", policyFor(pages.map((f) => f.text)));
+    out["_headers"] = { path: "_headers", text, bytes: text.length };
   }
   return Object.values(out);
 }
@@ -43,6 +75,58 @@ describe("WP-WEB-01 site check", () => {
 
   test("a missing required page is reported", () => {
     expect(checkSite(site({ "404.html": undefined }))).toEqual(["404.html: missing"]);
+    expect(checkSite(site({ "privacy/index.html": undefined }))).toEqual([
+      "privacy/index.html: missing",
+    ]);
+    expect(checkSite(site({ "credits/index.html": undefined }))).toEqual([
+      "credits/index.html: missing",
+    ]);
+    expect(checkSite(site({ "changelog/index.html": undefined }))).toEqual([
+      "changelog/index.html: missing",
+    ]);
+  });
+
+  test("WP-WEB-07: no page names a commit, or every deploy would be announced as an update", () => {
+    const link = `<a href="https://github.com/msaeedsaeedi/zihaf/commit/${"a1".repeat(20)}">${pair("a", "b")}</a>`;
+    for (const path of ["index.html", "changelog/index.html"])
+      expect(checkSite(site({ [path]: { text: page(link) } }))).toEqual([
+        `${path}: names a commit, so every deploy would be announced as an update`,
+      ]);
+  });
+
+  test("#254: a link to a page the site does not have is reported; a query is no part of it", () => {
+    const at = (href: string) =>
+      checkSite(site({ "index.html": { text: page(`<a href="${href}">${pair("a", "b")}</a>`) } }));
+    for (const good of ["/", "/?mode=live", "/404.html#x", "https://example.org/metres/"])
+      expect(at(good)).toEqual([]);
+    expect(at("/metres/")).toEqual(["index.html: links to /metres/, which is not in the site"]);
+  });
+
+  test("WP-OPS-03: a missing icon or share picture is reported", () => {
+    const head =
+      '<link rel="icon" type="image/png" sizes="96x96" href="/i.png" /><meta property="og:image" content="https://zihaf.msaeedsaeedi.com/s.png" />';
+    const files = { "index.html": { text: page(head + pair("a", "b")) } };
+    expect(checkSite(site(files))).toEqual([
+      "index.html: names /i.png, which is not in the site",
+      "index.html: names /s.png, which is not in the site",
+    ]);
+    expect(checkSite(site({ ...files, "i.png": { bytes: 1 }, "s.png": { bytes: 1 } }))).toEqual([]);
+    const away = page(
+      '<meta property="og:image" content="https://a.example/s.png" />' + pair("a", "b"),
+    );
+    expect(checkSite(site({ "index.html": { text: away }, "s.png": { bytes: 1 } }))).toEqual([
+      "index.html: names https://a.example/s.png, on another origin",
+    ]);
+  });
+
+  test("WP-OPS-03: the canonical link loads nothing; any other link to elsewhere does", () => {
+    expect(externalLoads('<link rel="canonical" href="https://a.example/" />')).toEqual([]);
+    for (const bad of [
+      '<link rel="canonical stylesheet" href="https://a.example/" />',
+      '<link rel="canonical" rel="stylesheet" href="https://a.example/" />',
+      '<link rel="icon" href="https://a.example/i.png" />',
+    ])
+      expect(externalLoads(bad)).toHaveLength(1);
   });
 
   test("FR-UI-01: a page not opening in Urdu, right to left, is reported", () => {
@@ -86,16 +170,16 @@ describe("WP-WEB-01 site check", () => {
 
   test("§10: anything loaded from another origin is reported", () => {
     const cases: [string, string][] = [
-      ["_astro/a.css", 'src: url("https://fonts.gstatic.com/x.woff2")'],
-      ["_astro/a.css", "src: url(//fonts.example/x.woff2)"],
-      ["_astro/a.css", "@import 'https://example.org/a.css';"],
-      ["_astro/a.css", '@import url("https://example.org/a.css");'],
-      ["_astro/c.js", 'const m = await import("https://cdn.example/x.js");'],
-      ["_astro/c.js", 'import { x } from "https://cdn.example/x.js";'],
-      ["_astro/c.js", "fetch(`https://api.example/x`)"],
+      ["assets/a.css", 'src: url("https://fonts.gstatic.com/x.woff2")'],
+      ["assets/a.css", "src: url(//fonts.example/x.woff2)"],
+      ["assets/a.css", "@import 'https://example.org/a.css';"],
+      ["assets/a.css", '@import url("https://example.org/a.css");'],
+      ["assets/c.js", 'const m = await import("https://cdn.example/x.js");'],
+      ["assets/c.js", 'import { x } from "https://cdn.example/x.js";'],
+      ["assets/c.js", "fetch(`https://api.example/x`)"],
       // A script added from code.
-      ["_astro/c.js", 's.src = "https://cdn.example/x.js";'],
-      ["_astro/c.js", "s.src='https://challenges.cloudflare.com/other.js'"],
+      ["assets/c.js", 's.src = "https://cdn.example/x.js";'],
+      ["assets/c.js", "s.src='https://challenges.cloudflare.com/other.js'"],
       ["index.html", page(pair("a", "b") + '<script src="https://cdn.example/x.js"></script>')],
       ["index.html", page(pair("a", "b") + "<script src='https://cdn.example/x.js'></script>")],
       ["index.html", page(pair("a", "b") + "<script src=https://cdn.example/x.js></script>")],
@@ -134,11 +218,11 @@ describe("WP-WEB-01 site check", () => {
   test("same-origin loads and XML namespaces are not other-origin loads", () => {
     const text = page(
       pair("a", "b") +
-        '<script type="module" src="/_astro/c.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        '<script type="module" src="/assets/c.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg>',
     );
     expect(checkSite(site({ "index.html": { text } }))).toEqual([]);
     expect(
-      externalLoads('import("/_astro/x.js"); url(./f.woff2) "https://example.org" in a string'),
+      externalLoads('import("/assets/x.js"); url(./f.woff2) "https://example.org" in a string'),
     ).toEqual([]);
   });
 
@@ -148,11 +232,11 @@ describe("WP-WEB-01 site check", () => {
   });
 
   test("QR-06: fonts over 350 KB, or no fonts, are reported", () => {
-    expect(checkSite(site({ "_astro/f.woff2": { bytes: FONT_BUDGET } }))).toEqual([]);
-    expect(checkSite(site({ "_astro/f.woff2": { bytes: FONT_BUDGET + 1 } }))).toEqual([
+    expect(checkSite(site({ "assets/f.woff2": { bytes: FONT_BUDGET } }))).toEqual([]);
+    expect(checkSite(site({ "assets/f.woff2": { bytes: FONT_BUDGET + 1 } }))).toEqual([
       `fonts are ${FONT_BUDGET + 1} bytes, over QR-06's ${FONT_BUDGET}`,
     ]);
-    expect(checkSite(site({ "_astro/f.woff2": undefined }))).toEqual([
+    expect(checkSite(site({ "assets/f.woff2": undefined }))).toEqual([
       "no .woff2 fonts in the build",
     ]);
   });

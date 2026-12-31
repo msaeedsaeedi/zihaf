@@ -5,19 +5,18 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine, DEFAULT_CONFIG } from "@zihaf/engine";
 import {
   type CatalogueMetre,
   checkCosts,
   configHash,
   type ImprovedTrace,
   improvedLattice,
-  createEngine,
   CROSS_POET_COSTS,
-  DEFAULT_CONFIG,
   FLOOR_COSTS,
   resolveConfig,
-  searchRank,
-} from "@zihaf/engine";
+  improvedOrder,
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import {
@@ -68,9 +67,23 @@ describe("R-RNK-010: costs are configuration with a floor and a ceiling", () => 
   test("the configuration hash does not depend on the order of the cost fields", () => {
     const shuffled = {
       metrePrior: { rare: 0, occasional: 0, common: 0 },
-      lookup: { tashdidDropped: 1, model: 1, noonVariant: 1, compound: 1, derived: 1 },
-      metre: { hindiSplit: 1, caesuraShort: 1, finalShort: 1 },
-      licence: { alifWasl: 1, atafLong: 1, izafatLong: 1 },
+      lookup: {
+        speltFull: 1,
+        hehAspirate: 1,
+        unvowelled: 1,
+        loanFinalShort: 1,
+        shortListedLong: 1,
+        longListedShort: 1,
+        flexUnlisted: 1,
+        alifFinal: 1,
+        tashdidDropped: 1,
+        model: 1,
+        noonVariant: 1,
+        compound: 1,
+        derived: 1,
+      },
+      metre: { finalShortOpen: 1, hindiSplit: 1, caesuraShort: 1, finalShort: 1 },
+      licence: { izafatImplied: 1, alifWasl: 1, atafLong: 1, izafatLong: 1 },
     };
     expect(configHash(resolveConfig(DEFAULT_CONFIG, { costs: shuffled }))).toBe(
       configHash(resolveConfig(DEFAULT_CONFIG, { costs: FLOOR_COSTS })),
@@ -146,10 +159,11 @@ describe("R-RNK-030: the metre prior per frequency class", () => {
 
 describe("R-RNK-050: equal totals keep search order after the metre prior", () => {
   test("a rare metre tied with a common one at the same total goes in search order", () => {
+    const order = improvedOrder(artefact).map((m) => m.id);
     const searchIndex = (id: string): number => {
-      const m = artefact.metres.find((x) => x.id === id);
-      if (!m) throw new Error(id);
-      return searchRank(m);
+      const i = order.indexOf(id);
+      if (i < 0) throw new Error(id);
+      return i;
     };
     const costs = { ...FLOOR_COSTS, metrePrior: { ...FLOOR_COSTS.metrePrior, rare: 1 } };
     // The reviewer's line: a rare metre at matcher cost 0 + prior 1 ties a
@@ -235,6 +249,29 @@ describe("WP-ENG-09: self-training counts", () => {
       const own = r.matches.find((m) => m.metreId === l.metre);
       expect(own?.cost).toBe(r.matches[0]?.cost);
     }
+  });
+
+  test("R-MTR-002 R-MTR-020 split counts are right on lines whose extra short costs more", () => {
+    // Splits counted from the weights: each adds one syllable to the pattern.
+    let open = 0;
+    for (const { text } of poems.flatMap((p) => p.lines.map((x) => ({ text: x })))) {
+      const t = engine.traceImproved(text, { ...lexiconOnly, costs: FLOOR_COSTS });
+      for (const m of t?.matches ?? []) {
+        if (!t || !m.metre.pattern.includes("(=)") || m.form !== "final-short") continue;
+        if (!t.lattice.at(-1)?.[m.path.at(-1) ?? -1]?.openFinal) continue;
+        open++;
+        const syllables = m.path.reduce(
+          (n, e, i) => n + (t.lattice[i]?.[e]?.weights.length ?? 0),
+          0,
+        );
+        const pattern = m.metre.pattern.replace(/\(=\)/g, "=").replace(/[^=-]/g, "").length;
+        expect(countLine(t, m.metre.id, FLOOR_COSTS)?.get("hindiSplit")?.uses).toBe(
+          syllables - pattern - 1,
+        );
+      }
+      if (open >= 30) break;
+    }
+    expect(open).toBeGreaterThanOrEqual(30);
   });
 
   test("form counts agree with the variant the scan reports", () => {

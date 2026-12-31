@@ -56,7 +56,8 @@ export type ReadingSource =
   | "variation"
   | "derived"
   | "compound"
-  | "g2p";
+  | "g2p"
+  | "user";
 export type Severity = "error" | "warning" | "info";
 /** Which of a metre's patterns matched (R-MTR-001..004). */
 export type Variant = "base" | "finalShort" | "caesuraShort" | "both";
@@ -115,6 +116,14 @@ export interface WordSpan {
   readonly rules: string[];
 }
 
+/** The izafats a reading supplies where the text has no mark (R-CRW-012). */
+export interface ImpliedIzafat {
+  /** The words, in order, each as it would be written with its mark. */
+  readonly words: { readonly word: number; readonly spelling: string }[];
+  /** The line's input with the marks put in. */
+  readonly text: string;
+}
+
 export interface MetreMatchResult {
   readonly metreId: string;
   /** The metre's family, as its first metre's ID; a poem's metre is a family (R-POEM-010). */
@@ -135,6 +144,8 @@ export interface MetreMatchResult {
   readonly feet: Foot[] | null;
   /** One span per word, in order, tiling `weights` (R-MTR-070); null with `path`. */
   readonly spans: WordSpan[] | null;
+  /** Null when it reads no izafat but those typed, and where there is no path. */
+  readonly impliedIzafat: ImpliedIzafat | null;
   readonly cost: number;
 }
 
@@ -171,7 +182,10 @@ export interface Dominant {
   readonly margin: Margin;
 }
 
-/** A line of free verse in the poem's foot (R-POEM-030). `path`, `weights` and `spans` are as in MetreMatchResult. */
+/**
+ * A line of free verse in the poem's foot (R-POEM-030), read as typed: no
+ * izafat is supplied. `path`, `weights` and `spans` are as in MetreMatchResult.
+ */
 export interface FreeLine {
   /** `notSure`: it rests on an unlikely guess of an unknown word (R-RNK-040). */
   readonly level: "fits" | "notSure";
@@ -200,23 +214,6 @@ export interface FreeVerse {
   readonly lines: (FreeLine | null)[];
 }
 
-/** A line that lacks izafat marks, as far as its metre tells (R-ISL-050). */
-export interface MissingZerLine {
-  /** The words, in order, each as it would be written with its mark. */
-  readonly words: { readonly word: number; readonly spelling: string }[];
-  /** The line's input with the marks put in. */
-  readonly text: string;
-}
-
-/** A hint, not a reading: the poem's lines that an izafat mark would bring into one metre. */
-export interface MissingZer {
-  /** The poem's metre, or without one the metre most lines would share with the marks. */
-  readonly metreId: string;
-  readonly family: string;
-  /** One per line of the poem; null for a line that needs no mark or that marks do not mend. */
-  readonly lines: (MissingZerLine | null)[];
-}
-
 export interface PoemResult {
   readonly lines: LineResult[];
   /** Null when no family fits most of the lines, in free verse, and in the parity profile (R-POEM-001). */
@@ -224,12 +221,10 @@ export interface PoemResult {
   /** Set when the poem is free verse; `dominant` is then null. */
   readonly free: FreeVerse | null;
   /**
-   * Checked lines not in the poem's metre (with a pin, not in the pin itself)
+   * Checked lines not in the poem's metre (with a pin, not in the pin's family)
    * or its free verse's foot, as indices into `lines`; empty while it has neither.
    */
   readonly outliers: number[];
-  /** Null when there is nothing to suggest, in free verse and in the parity profile. */
-  readonly missingZer: MissingZer | null;
 }
 
 export type AlignmentOp = "match" | "sub" | "ins" | "del";
@@ -246,9 +241,18 @@ export interface Deviation extends Place {
   readonly message: Message;
 }
 
-export interface Typo {
-  readonly word: number;
+/**
+ * A word spelt like one the lexicon lacks, with which the line fits
+ * (R-ISL-040). The word typed may be a slip or sound: the lexicon cannot say.
+ */
+export interface CloseWord {
+  /** The words it replaces: one, or two that are one word. */
+  readonly words: number[];
   readonly spelling: string;
+  /** The line's input with the spelling put in. */
+  readonly text: string;
+  /** The metres that line fits, of those it is held to, cheapest first. */
+  readonly metreIds: string[];
 }
 
 export interface Suggestion {
@@ -261,22 +265,41 @@ export interface Candidate {
   readonly metreId: string;
   readonly cost: number;
   readonly edits: number;
+  /** The line as the first fix reads it (FR-ISL-02): its form of the metre, readings, weights and spans, as in a match. */
+  readonly variant: Variant;
+  readonly path: number[];
+  readonly weights: Weights;
+  readonly spans: WordSpan[];
+  readonly impliedIzafat: ImpliedIzafat | null;
+  /** One for each syllable of `weights`, and an `ins` for each the line lacks. */
   readonly alignment: AlignmentOp[];
+  /** The metre's weights, `=` or `-`: one for each of `alignment` but the `del`s. */
+  readonly read: Weights;
+  /** Feet over `read`; null where the metre's feet are not known (#133). */
+  readonly feet: Foot[] | null;
   readonly deviations: Deviation[];
   /** Other fixes of the same cost in other words, each as its places (R-ISL-030). */
   readonly ties: Place[][];
-  readonly typo: Typo | null;
   readonly suggestions: Suggestion[];
 }
 
+/**
+ * What a diagnosis holds the line to (R-ISL-020): the user's pin, the poem's
+ * metre, the metres most of the other lines fit, or nothing but the line.
+ */
+export type IslahBasis = "pin" | "poem" | "others" | "line";
+
 export interface IslahResult {
   readonly line: LineResult;
+  readonly basis: IslahBasis;
   /** The metre the line is held to: the pin, or the poem's when its margin is clear (R-ISL-020). */
   readonly poemMetre: string | null;
-  /** No metre to hold the line to: the candidates are guesses from the line alone. */
+  /** No metre is settled (basis `others` or `line`): the candidates are guesses. */
   readonly hedged: boolean;
-  /** The nearest metres, cheapest first (R-ISL-010). */
+  /** The nearest metres, cheapest first (R-ISL-010); with basis `others`, those the other lines fit come before the rest. */
   readonly candidates: Candidate[];
+  /** For each word the lexicon lacks (R-ISL-040), whether or not the line fits as typed. */
+  readonly closeWords: CloseWord[];
 }
 
 /** A catalogue entry, as the metres operations return it. */
@@ -288,6 +311,12 @@ export interface MetreEntry {
   readonly frequency: MetreFrequency;
   readonly pattern: string;
   readonly variants: MetreVariant[];
+  /**
+   * The entry the improved profile uses in this one's place; null for a
+   * current entry. Only the parity profile reports a superseded one. The
+   * entry's pattern and frequency are the catalogue's in either profile.
+   */
+  readonly supersededBy: string | null;
   /** Example lines; empty until corpora Zihaf may ship carry metre labels. */
   readonly examples: string[];
 }

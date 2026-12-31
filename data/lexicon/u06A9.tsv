@@ -407,6 +407,7 @@ m:74730	کانا خط	0	کانا خَط	کا+نا+خَط	unknown	base				0
 m:74731	کانجی	0	کانْجی	کاں+جی	prakrit	base				0		
 p:11114	کانجیاں	0	کانْجِیاں	کان+جِیاں		plural	m:74731			0		
 p:11115	کانجیوں	0	کانْجِیوں	کان+جِیوں		plural	m:74731			0		
+n:142	کانجیوں	0		کاں+جِ+یوں		plural	m:74731			0		Platts p. 807, kāṅjī, nasal ā; Thiesen §296, p. 195, a nasal long vowel is long; Platts Grammar §41, p. 40, motī, motiyon
 m:74732	کاندھا	0	کانْدھا	کاں+دھا	prakrit	base				0		
 v:3054	کاندھا	0	کانْدھا	کاں+دھا		variation	m:75913			0		
 p:11117	کاندھوں	0	کانْدھوں	کاں+دھوں		plural	m:74732			0		
@@ -445,6 +446,7 @@ p:11125	کانچ کے پیکر	0	کانْچ کے پَیکَر	کانْچ+کے+پ
 p:11126	کانچ کے پیکروں	0	کانْچ کے پَیکَروں	کانْچ+کے+پَے+کَروں		plural	m:74750			0		
 m:74751	کانچ گری	0	کانْچ گَری	کانْچ+گَری	unknown	base				0		
 p:11124	کانچوں	0	کانْچوں	کان+چوں		plural	m:74749			0		
+n:143	کانچوں	0		کاں+چوں		plural	m:74749			0		Platts p. 807, kāṅć, nasal ā; Thiesen §296, p. 195, a nasal long vowel is long; Platts Grammar §41, p. 40, plural in -on
 v:2987	کانگرس	0	کانْگْرَس	کانْگ+رَس		variation	m:74752			0		
 m:74752	کانگریس	0	کانْگْریس	کانْگ+ریس	english	base				0		
 p:11128	کانگریسوں	0	کانْگْریسوں	کانْگ+رے+سوں		plural	m:74752			0		
@@ -720,6 +722,7 @@ p:11206	کجکلاہیوں	0	کَجْکُلاہِیوں	کَج+کُلا+ہِیو
 v:3020	کجکول	0	کَجْکول	کَج+کول		variation	m:75314			0		
 v:3099	کجکول	0	کَجکول	کَج+کول		variation	m:76693			0		
 m:74926	کجی	0	کُجّی	کُج+جی	persian	base				0		
+n:133	کجی	1	کَجی	کَ+جی	persian	base				0		Rekhta Dictionary, kajii, vazn 12, crookedness
 p:11214	کجیاں	0	کُجِّیاں	کُج+جِیاں		plural	m:74926			0		
 p:11215	کجیوں	0	کُجِّیوں	کُج+جِیوں		plural	m:74926			0		
 m:74927	کحل	0	کُحْل	کُحْل	arabic	base				0		
@@ -1093,6 +1096,7 @@ p:11375	کرکٹرز	0	کِرْکِٹَرْز	کِر+کِٹَرْز		plural	m:75
 p:11376	کرکٹروں	0	کِرْکِٹَروں	کِر+کِٹَروں		plural	m:75123			0		
 p:11360	کرکٹس	0	کِرْکِٹْس	کِر+کِٹْس		plural	m:75114			0		
 p:11361	کرکٹوں	0	کِرْکِٹْوں	کِر+کِٹْوں		plural	m:75114			0		
+n:202	کرکٹوں	0		کِر+کِ+ٹوں		plural	m:75114			0		Urdu Lughat (Urdu Dictionary Board), kirkiṭ, the game; Platts Grammar §41, p. 40, plural in -on
 m:75124	کرکی	0	کُرْکی	کُر+کی	arabic	base				0		
 m:75125	کرکے	0	کَرْکے	کَر+کے	sanskrit	base				0		
 m:75126	کرگس	0	کَرْگَس	کَر+گَس	persian	base				0		
@@ -1997,6 +2001,7 @@ p:11643	کمشنریاں	0	کَمِشْنَرِیاں	کَمِش+نَرِیاں	
 p:11644	کمشنریوں	0	کَمِشْنَرِیوں	کَمِش+نَرِیوں		plural	m:75716			0		
 p:11641	کمشنز	0	کَمِشَنْز	کَمِشَنْز		plural	m:75712			0		
 p:11642	کمشنوں	0	کَمِشَنوں	کَمِشَنوں		plural	m:75712			0		
+n:203	کمشنوں	0		کَ+مِ+شَ+نوں		plural	m:75712			0		Platts p. 848, kamishanar, commissioner; Platts Grammar §41, p. 40, plural in -on
 v:3043	کمل	0	کَمَل	کَمَل		variation	m:75687			0		
 m:75717	کملا	0	کَمْلا	کَم+لا	local	base				0		
 m:75718	کملا	1	کَمَلا	کَمَلا	sanskrit	base				0		
@@ -3110,6 +3115,7 @@ m:76652	کٹہرا	1	کَٹَہْرا	کَٹَہ+را	sanskrit	base				0
 p:11774	کٹہروں	0	کَٹَہْروں	کَٹَہ+روں		plural	m:76652			0		
 p:11773	کٹہرے	0	کَٹَہْرے	کَٹَہ+رے		plural	m:76652			0		
 m:76653	کٹی	0	کُٹّی	کُٹ+ٹی	prakrit	base				0		
+n:134	کٹی	1	کَٹی	کَ+ٹی	hindi	base				0		Platts p. 813, kata, perf. part. of katna, fem. -i
 m:76654	کٹیا	0	کُٹْیا	کُٹ+یا	sanskrit	base				0		
 p:11778	کٹیاؤں	0	کُٹْیاؤں	کُٹ+یا+اوں		plural	m:76654			0		
 p:11777	کٹیائیں	0	کُٹْیائیں	کُٹ+یا+ایں		plural	m:76654			0		
@@ -3377,6 +3383,7 @@ p:11902	ککرے	0	کُکْرے	کُک+رے		plural	m:76783			0
 p:11901	ککوں	0	کِکوں	کِکوں		plural	m:76781			0		
 m:76784	ککڑ	0	کُکَّڑ	کُک+کَڑ	sanskrit	base				0		
 p:11904	ککڑوں	0	کُکْڑوں	کُک+ڑوں		plural	m:76784			0		
+n:206	ککڑوں	0		کُک+کَ+ڑوں		plural	m:76784			0		Rekhta Dictionary, kukkad, vazn 22; Platts p. 840, kukkaṛ; Platts Grammar §41, p. 40, plural in -on
 m:76785	ککڑی	0	کَکْڑی	کَک+ڑی	prakrit	base				0		
 p:11905	ککڑیاں	0	کَکْڑِیاں	کَک+ڑِیاں		plural	m:76785			0		
 p:11906	ککڑیوں	0	کَکْڑِیوں	کَک+ڑِیوں		plural	m:76785			0		
@@ -3750,6 +3757,7 @@ m:77103	کھٹکا ہوا	0	کھَٹْکا ہُوا	کھَٹ+کا+ہُوا	hindi
 p:11934	کھٹکوں	0	کھَٹْکوں	کھَٹ+کوں		plural	m:77102			0		
 m:77104	کھٹکھٹانا	0	کھَٹْکھَٹانا	کھَٹ+کھَٹْا+نا	sanskrit	base				0		
 p:11933	کھٹکے	0	کھَٹْکے	کھَٹ+ک		plural	m:77102			0		
+n:135	کھٹکے	0	کھَٹکے	کھَٹ+کے	prakrit	base				0		Platts p. 871, khatka; Rekhta Dictionary, khatkaa, vazn 22
 m:77105	کھٹی	0	کھَٹی	کھَٹی	local	base				0		
 m:77106	کھٹی	1	کھُٹّی	کھُٹ+ٹی	prakrit	base				0		
 p:11931	کھٹے	0	کھَٹّے	کھَٹ+ٹے		plural	m:77085			0		
@@ -3860,6 +3868,7 @@ m:77198	کھینچ	0	کھَینْچ	کھَینْچ	sanskrit	base				0
 m:77200	کھینچ تان	0	کھَینْچ تان	کھَینْچ+تان	sanskrit	base				0		
 m:77201	کھینچ تان کر	0	کھَینْچ تان کَر	کھَینْچ+تان+کَر	sanskrit	base				0		
 m:77202	کھینچنا	0	کھَینْچْنا	کھَینچ+نا	sanskrit	base				0		
+n:153	کھینچنا	1		کھیںچ+نا	sanskrit	base				0		Platts p. 887, khaiṅćnā, kheṅćnā or khīṅćnā; Thiesen §296, p. 195, a nasal long vowel is long
 m:77203	کھیوا	0	کھیوا	کھے+وا	local	base				0		
 m:77204	کھیوا	1	کھیوا	کھے+وا	sanskrit	base				0		
 m:77205	کھیوٹ	0	کھیوَٹ	کھے+وَٹ	sanskrit	base				0		
@@ -3972,6 +3981,7 @@ m:77290	کی سی	0	کی سی	کی+سی	unknown	base				0
 v:3123	کیئا	0	کیئا	کے+آ		variation	m:77252			0		
 m:77291	کیا	0	کَیا	کَیا	prakrit	base				0		
 e:16	کیا	0				exception		=|-=		0		
+n:242	کیا	1	کِیا	کِ+یا	hindi	base				0		Platts p. 887, kiyā, perf. part. of karnā; Rekhta Dictionary, kiyaa, vazn 12
 m:77292	کیا دھرا	0	کِیا دھَرا	کِیا+دھَرا	sanskrit	base				0		
 m:77293	کیا سمجھ کر	0	کَیا سَمَجھْ کَر	کَیا+سَمَجھَ+کَر	unknown	base				0		
 m:77294	کیا کرایا	0	کِیا کَرایا	کِیا+کَرا+یا	sanskrit	base				0		
