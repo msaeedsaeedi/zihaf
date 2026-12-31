@@ -9,8 +9,9 @@
 // 1. An old page or manifest whose files are gone. The live version's
 //    content-hashed files are copied into the build (dist).
 // 2. A new page whose files are not there yet. The live version's pages, with
-//    the hashed files of both versions, are written to dist-changeover. The
-//    workflow deploys that first, waits, and then deploys the build.
+//    the hashed files of both versions and any other file that is new, are
+//    written to dist-changeover. The workflow deploys that first, waits, and
+//    then deploys the build.
 //
 // The live site's files.json lists its own files, not the ones kept from the
 // version before it, so nothing is kept for more than one deploy. What cannot
@@ -55,10 +56,10 @@ async function put(dir: string, path: string, bytes: Uint8Array): Promise<void> 
   await writeFile(to, bytes);
 }
 
-/** The build's hashed files, by path. */
-async function hashedIn(dist: string): Promise<Set<string>> {
+/** The build's files that a page can ask for, by path: not the pages themselves. */
+async function pageFilesIn(dist: string): Promise<string[]> {
   const paths = (await readdir(dist, { recursive: true })).map((p) => p.replaceAll("\\", "/"));
-  return new Set(paths.filter((p) => HASHED_FILE.test(p)));
+  return paths.filter((p) => (HASHED_FILE.test(p) || PAGE_FILE.test(p)) && !p.endsWith(".html"));
 }
 
 /** `rules` is `public/_headers`, to which the build adds its own pages' policy. */
@@ -83,7 +84,8 @@ export async function keepPrevious(
   } catch (e) {
     return { kept, problems: [`files.json of the live site: ${reason(e)}`], staged: false };
   }
-  const built = await hashedIn(dist);
+  const built = await pageFilesIn(dist);
+  const hashedHere = new Set(built.filter((p) => HASHED_FILE.test(p)));
   const pages = new Map<string, Uint8Array>();
   for (const [path, sha] of list) {
     try {
@@ -91,7 +93,7 @@ export async function keepPrevious(
       if ((!hashed && !PAGE_FILE.test(path)) || typeof sha !== "string")
         throw new Error("not a file of the site");
       // The same name is the same content.
-      if (built.has(path)) continue;
+      if (hashedHere.has(path)) continue;
       const bytes = await get(`${site}/${path}`, fetcher);
       if (createHash("sha256").update(bytes).digest("hex") !== sha)
         throw new Error("content does not match its SHA-256");
@@ -105,12 +107,13 @@ export async function keepPrevious(
   }
   // An incomplete old version would break pages that work now.
   if (problems.length > 0) return { kept, problems, staged: false };
-  // Without a new hashed file, no new page can miss one.
-  if ([...built].every((p) => list.has(p))) return { kept, problems, staged: false };
+  // Without a file under a new name, no new page can miss one.
+  const added = built.filter((p) => !list.has(p));
+  if (added.length === 0) return { kept, problems, staged: false };
   if (!pages.has("index.html"))
     return { kept, problems: ["files.json of the live site lists no home page"], staged: false };
 
-  for (const path of [...built, ...kept]) {
+  for (const path of new Set([...hashedHere, ...added, ...kept])) {
     await mkdir(dirname(join(stage, path)), { recursive: true });
     await copyFile(join(dist, path), join(stage, path));
   }

@@ -4,7 +4,7 @@ name: deploy
 # main that touches the site, packages or data builds the site (the build's
 # site check enforces the file and size budgets), applies the D1 migrations,
 # then deploys the Worker with the commit on the version, in two steps when
-# there are new scripts, styles, fonts or artefacts (#166). It then checks that
+# there are files under new names, such as scripts (#166). It then checks that
 # the live site serves the manifest this commit built. Run by hand to
 # redeploy main. A failure is a red run on main and a failed deployment of
 # the "production" environment.
@@ -104,7 +104,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SHA: ${{ github.sha }}
         run: |
-          bunx "$WRANGLER" deploy --assets ../web/dist-changeover --message "changeover before $SHA"
+          bunx "$WRANGLER" deploy --assets ../web/dist-changeover --message "new files of $SHA, under the old pages"
+
+      - name: Say that the first step failed
+        if: steps.changeover.outcome == 'failure'
+        run: echo "::warning::the new files could not go online first, so this deploy is a single step (#166)"
 
       # Mixed answers were seen for up to two minutes. The check sees only the
       # edge near this runner, so it does not replace the wait.
@@ -115,7 +119,7 @@ jobs:
         shell: bash # with pipefail, so a list that cannot be read shows
         run: |
           sleep 120
-          jq -r 'keys[] | select(test("^(assets|artefacts)/"))' apps/web/dist/files.json |
+          jq -r 'keys[] | select(endswith(".html") | not)' apps/web/dist/files.json |
             while read -r file; do
               curl -fsS --max-time 10 --retry 2 --retry-all-errors -o /dev/null "$SITE/$file" ||
                 echo "::warning::not online before the new pages: $file"

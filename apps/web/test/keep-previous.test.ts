@@ -212,11 +212,26 @@ describe("the changeover version: the old pages with both versions' files", () =
     expect(await exists(stage)).toBe(false);
   });
 
-  test("is not needed, and is no problem, when the build has no new hashed file", async () => {
+  test("is not needed, and is no problem, when the build has no file under a new name", async () => {
     await rm(join(dist, "artefacts", "lexicon.new.bin"));
     const r = await keepPrevious(SITE, dist, stage, RULES, live(list, old));
     expect(r).toEqual({ kept: ["assets/page.old.js"], problems: [], staged: false });
     expect(await exists(stage)).toBe(false);
+  });
+
+  test("is made for a new file with a plain name too, such as a picture, but holds no new page", async () => {
+    await rm(join(dist, "artefacts", "lexicon.new.bin"));
+    await mkdir(join(dist, "help"));
+    await writeFile(join(dist, "help", "index.html"), "new help page");
+    await writeFile(join(dist, "help", "shot.webp"), "picture");
+    const r = await keepPrevious(SITE, dist, stage, RULES, live(list, old));
+    expect(r).toEqual({ kept: ["assets/page.old.js"], problems: [], staged: true });
+    const { _headers, ...rest } = await filesIn(stage);
+    expect(rest).toEqual({
+      ...old,
+      "help/shot.webp": "picture",
+      "files.json": JSON.stringify(list),
+    });
   });
 
   test("one left from an earlier run is removed, whatever happens next", async () => {
