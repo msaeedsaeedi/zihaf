@@ -22,4 +22,6 @@ status: accepted
 
 **Amended 25 December 2026.** Explanations and repair suggestions come after v1; v1 keeps the diagnosis (ADR-048).
 
+**Amended 31 December 2026.** The HTTP API (WP-API-02, #56) and remote MCP (WP-AGT-02, #58) come after v1, in MS-5. v1 keeps the static agent files, the npm packages and the CLI, which give programs and agents the same results.
+
 **Changed since.** The metre pages are gone: a metre's details are in the bahr dialog (ADR-045).

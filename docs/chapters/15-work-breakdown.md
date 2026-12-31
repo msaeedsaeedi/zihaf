@@ -96,9 +96,9 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 | MS-1 | Oracle and data | Oracle runs and is validated; lexicon and catalogue in git with lint green; cleaning report reviewed. Golden v0 moved to WP-QA-06 (ADR-029): its labels come from published scansions (ADR-036). |
 | MS-2 | Exact parity | Parity-profile matcher agrees with the oracle on the differential corpus or every difference is classified; CLI scan works. |
 | MS-3 | Live taqti beta | Taqti view with worker, offline and reports on a preview deployment; QR-03/05/06 baselines measured; the prosody questions answered from published sources (ADR-036, #183). |
-| MS-4 | Islah and v1 launch | Islah's diagnosis of a misra, alone and in its poem; the launch gate of ADR-036 (every prosody question has an outcome, no disputed rule, golden v0 at its target; QR-12 left it with ADR-048); the rest of v1 as ADR-023 lists it, static agent files and remote MCP included; npm packages at 1.0 (WP-OPS-06); public launch (WP-OPS-03). |
-| MS-5 | Coverage | Explanations and repair suggestions (WP-ENG-11, WP-ENG-13, WP-WEB-04; ADR-048), catalogue expansion (WP-DAT-06), qafiya and radif (WP-ENG-17), Devanagari input (WP-ENG-18). |
-| MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation; the public benchmark (WP-QA-05) is planned here too (ADR-023). Static agent files and remote MCP moved into MS-4 on 6 December 2026, because they are in v1 scope. |
+| MS-4 | Islah and v1 launch | Islah's diagnosis of a misra, alone and in its poem; the launch gate of ADR-036 (every prosody question has an outcome, no disputed rule, golden v0 at its target; QR-12 left it with ADR-048); the rest of v1 as ADR-023 lists it, static agent files included; npm packages at 1.0 (WP-OPS-06); public launch (WP-OPS-03). |
+| MS-5 | Coverage | Explanations and repair suggestions (WP-ENG-11, WP-ENG-13, WP-WEB-04; ADR-048), catalogue expansion (WP-DAT-06), qafiya and radif (WP-ENG-17), Devanagari input (WP-ENG-18); the HTTP API and remote MCP (WP-API-02, WP-AGT-02), which left v1 on 31 December 2026 (ADR-023). |
+| MS-6 | Agents after v1 | WebMCP adapter and Code Mode evaluation; the public benchmark (WP-QA-05) is planned here too (ADR-023). Static agent files moved into MS-4 on 6 December 2026, because they are in v1 scope. |
 
 ## Releases and npm
 
