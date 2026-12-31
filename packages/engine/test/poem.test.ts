@@ -12,7 +12,7 @@ import {
   type LineResult,
   type MetreMatchResult,
   poemResult,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 
 const ORDER = new Map(["a1", "a2", "b1", "c1"].map((id, i) => [id, i]));
 

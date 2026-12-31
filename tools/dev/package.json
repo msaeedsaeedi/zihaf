@@ -1,0 +1,21 @@
+{
+  "name": "@zihaf/dev",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The zihaf-dev command: the repository's own jobs on the data and the engine (ADR-052; not published).",
+  "license": "GPL-2.0-only",
+  "bin": {
+    "zihaf-dev": "./src/main.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@zihaf/data": "workspace:*"
+  }
+}

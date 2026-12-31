@@ -4,7 +4,8 @@
 // (R-RNK-061); and an izafat the engine supplies, which they may refuse
 // (R-CRW-012). Weights are kept, not places in a list of readings, so a
 // corrected lexicon cannot make an old choice mean another reading.
-import { type LineResult, lexiconKey, type OwnWord, type PoemFixedReading } from "@zihaf/engine";
+import { type LineResult, type OwnWord, type PoemFixedReading } from "@zihaf/engine";
+import { lexiconKey } from "@zihaf/engine/internal";
 import type { PoemLine } from "./model.ts";
 import type { Catalogue } from "./view.ts";
 

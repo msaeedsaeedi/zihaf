@@ -17,7 +17,7 @@ import {
   packWeight,
   PIECE_END,
   type Source,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { brotliCompressSync, constants } from "node:zlib";
 import type { LexRow } from "./model.ts";
 import { nasalCorrection, noonGhunnaSyllables, weightSyllables } from "./syllables.ts";

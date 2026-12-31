@@ -2,11 +2,21 @@
   "name": "@zihaf/engine",
   "version": "0.0.0",
   "private": true,
-  "description": "Urdu taqti' and islah engine (pre-release; not published).",
+  "description": "Urdu taqti' (metrical scansion): finds the metre of a misra or a poem.",
+  "keywords": [
+    "aruz",
+    "behr",
+    "poetry",
+    "prosody",
+    "scansion",
+    "taqti",
+    "urdu"
+  ],
   "license": "GPL-2.0-only",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./internal": "./src/internal.ts"
   },
   "scripts": {
     "typecheck": "tsc -b . test",

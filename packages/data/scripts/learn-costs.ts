@@ -14,13 +14,8 @@ import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import {
-  type Costs,
-  createEngine,
-  currentMetres,
-  FLOOR_COSTS,
-  METRE_FREQUENCIES,
-} from "@zihaf/engine";
+import { type Costs, createEngine, METRE_FREQUENCIES } from "@zihaf/engine";
+import { currentMetres, FLOOR_COSTS } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readMetreLabels, readTable } from "../src/corpus/index.ts";
 import { CHOICES, type Choice, learnCosts, type Poem, selectTraining } from "../src/costs/index.ts";

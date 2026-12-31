@@ -2,14 +2,14 @@
 // R-LEX-026 (#235): verb forms from the root of an infinitive the lexicon has,
 // after Platts' grammar. The weights are held against the lexicon's own rows.
 import { describe, expect, test } from "bun:test";
+import { createEngine } from "@zihaf/engine";
 import {
-  createEngine,
   type Lexicon,
   lookupImproved,
   type LookupSwitches,
   openG2p,
   PROVISIONAL_LOOKUP_COSTS,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";

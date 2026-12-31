@@ -17,7 +17,7 @@ Interfaces around the engine. Every channel returns the same result schema. Dash
 | INT-05 | Remote MCP | Read-only, Streamable HTTP, stateless per the 2026-07-28 specification (no sessions). Tools: scan poem, islah, list metres, get metre. | AI agents |
 | INT-06 | WebMCP | Same tools registered in the page, executed by the user's own engine worker; feature-detected. Deferred after v1 (ADR-023). | browser agents (later) |
 | INT-07 | Static files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest: five files, regenerated each build. | crawlers, agents |
-| INT-08 | CLI | Scan, islah, metres, lint, build data, bench, diff, stdio MCP. | developers |
+| INT-08 | CLI | Scan, islah, metres, version, stdio MCP. The repository's own jobs are `zihaf-dev` (ADR-052). | developers |
 
 ## Design rules
 

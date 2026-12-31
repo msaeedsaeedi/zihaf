@@ -6,7 +6,7 @@
 // Node imports this file, so it uses erasable syntax only and no Bun API.
 
 import type { IConfiguration, ICruiseOptions, IForbiddenRuleType } from "dependency-cruiser";
-import { EXCEPTIONS, LAYERS, TEST_PACKAGES } from "./rules.ts";
+import { EXCEPTIONS, INTERNAL, LAYERS, PUBLISHED, TEST_PACKAGES } from "./rules.ts";
 
 const NPM = "(^|/)node_modules/";
 const KERNEL = "^packages/engine/src/kernel/";
@@ -94,6 +94,16 @@ export const FORBIDDEN: readonly IForbiddenRuleType[] = [
     severity: "error",
     from: { path: KERNEL },
     to: { path: folder("packages/engine"), pathNot: KERNEL },
+  },
+  {
+    name: "rule-5-internal",
+    comment: "what is published may not import the engine's internal entry point (§5 rule 5)",
+    severity: "error",
+    from: {
+      path: PUBLISHED.map((p) => `^${p.replaceAll(".", "[.]")}`),
+      pathNot: PUBLISHED.flatMap((p) => (p.endsWith("/") ? tests(`^${p}`) : [])),
+    },
+    to: { path: `^${INTERNAL.replaceAll(".", "[.]")}$` },
   },
   {
     name: "by-name",

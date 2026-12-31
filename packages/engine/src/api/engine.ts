@@ -167,6 +167,7 @@ export interface Engine {
   /**
    * The improved scan's lattice and metre matches, for cost learning
    * (WP-ENG-09); undefined when the line is not checked. Not an operation.
+   * @internal
    */
   traceImproved(text: string, overrides?: Partial<EngineConfig>): ImprovedTrace | undefined;
 }

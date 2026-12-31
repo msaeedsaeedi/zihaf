@@ -5,7 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, DEFAULT_CONFIG, resolveConfig } from "@zihaf/engine";
+import { createEngine, DEFAULT_CONFIG } from "@zihaf/engine";
+import { resolveConfig } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";

@@ -25,7 +25,7 @@ import {
   parityCatalogue,
   parityLattice,
   scanParity,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");

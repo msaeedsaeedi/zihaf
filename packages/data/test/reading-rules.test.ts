@@ -10,16 +10,15 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine, DEFAULT_CONFIG } from "@zihaf/engine";
 import {
   checkCosts,
-  createEngine,
-  DEFAULT_CONFIG,
   FLOOR_COSTS,
   type LookupCosts,
   type LookupSwitches,
   lookupImproved,
   resolveConfig,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { built, ROOT, rows } from "./dictionaries.ts";

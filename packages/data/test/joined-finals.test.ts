@@ -7,7 +7,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, type LineResult, lookupParity } from "@zihaf/engine";
+import { createEngine, type LineResult } from "@zihaf/engine";
+import { lookupParity } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";

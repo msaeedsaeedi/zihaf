@@ -3,7 +3,7 @@
 // lengths; the extra shorts of R-MTR-002 and R-MTR-003 join the foot they
 // follow. Hindi and zamzama are not aligned (#133).
 import { describe, expect, test } from "bun:test";
-import { alignFeet, type CatalogueFoot, type CatalogueMetre } from "../src/index.ts";
+import { alignFeet, type CatalogueFoot, type CatalogueMetre } from "../src/internal.ts";
 
 const FEET = new Map<string, CatalogueFoot>(
   [

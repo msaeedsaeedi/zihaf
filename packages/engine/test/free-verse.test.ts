@@ -19,7 +19,7 @@ import {
   type Lattice,
   type MetreGroup,
   type Weight,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 
 const FEET: Record<string, string> = {
   A: "-==",

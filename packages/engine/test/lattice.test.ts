@@ -19,7 +19,7 @@ import {
   type Pattern,
   parityLattice,
   PLAIN,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 
 interface Case {
   readonly in: string;

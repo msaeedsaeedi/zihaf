@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Reads the artefacts a build left (§7 "Artefacts", "Versioning"):
 // version.json names each file with its size and SHA-256, and a file that
-// does not match them is refused before the engine sees it.
+// does not match them is refused before the engine sees it. This is what
+// @zihaf/data publishes on npm (WP-OPS-06), so it uses Node's modules only.
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { EngineArtefacts } from "@zihaf/engine";
 
-/** Where `zihaf build-data` writes (packages/data/scripts/build-*.ts). */
-export const DEFAULT_DATA = join(import.meta.dir, "..", "..", "..", "packages", "data", "dist");
+/** The artefacts' folder: dist/ beside src/ in the repository, and dist/ itself on npm. */
+export const ARTEFACTS_DIR: string = fileURLToPath(new URL("../dist", import.meta.url));
 
-/** A failure the user can act on; the CLI prints it and exits 1. */
-export class CliError extends Error {}
+/** Artefacts that are missing, or not the ones version.json names. */
+export class ArtefactError extends Error {}
 
 interface Entry {
   readonly file: string;
@@ -29,7 +31,7 @@ function entry(manifest: unknown, key: string): Entry {
     typeof e.sha256 !== "string" ||
     typeof e.bytes !== "number"
   )
-    throw new CliError(`version.json has no valid "${key}" entry`);
+    throw new ArtefactError(`version.json has no valid "${key}" entry`);
   return { file: e.file, sha256: e.sha256, bytes: e.bytes };
 }
 
@@ -38,20 +40,21 @@ async function read(dir: string, e: Entry): Promise<Uint8Array> {
   try {
     bytes = new Uint8Array(await readFile(join(dir, e.file)));
   } catch {
-    throw new CliError(`cannot read ${join(dir, e.file)}; run \`zihaf build-data\``);
+    throw new ArtefactError(`cannot read ${join(dir, e.file)}`);
   }
   const sha = createHash("sha256").update(bytes).digest("hex");
   if (bytes.length !== e.bytes || sha !== e.sha256)
-    throw new CliError(`${e.file} does not match version.json; run \`zihaf build-data\``);
+    throw new ArtefactError(`${e.file} does not match version.json`);
   return bytes;
 }
 
-export async function loadArtefacts(dir: string): Promise<EngineArtefacts> {
+/** The lexicon, catalogue and unknown-word model, checked, as `createEngine` takes them. */
+export async function loadArtefacts(dir: string = ARTEFACTS_DIR): Promise<EngineArtefacts> {
   let manifest: unknown;
   try {
     manifest = JSON.parse(await readFile(join(dir, "version.json"), "utf8"));
   } catch {
-    throw new CliError(`no artefacts in ${dir}; run \`zihaf build-data\` or pass --data`);
+    throw new ArtefactError(`no artefacts in ${dir}`);
   }
   const lexicon = await read(dir, entry(manifest, "lexicon"));
   const catalogue = await read(dir, entry(manifest, "catalogue"));
@@ -59,7 +62,7 @@ export async function loadArtefacts(dir: string): Promise<EngineArtefacts> {
   try {
     parsed = JSON.parse(new TextDecoder().decode(catalogue));
   } catch {
-    throw new CliError("the catalogue artefact is not JSON");
+    throw new ArtefactError("the catalogue artefact is not JSON");
   }
   // Data built before WP-ENG-10 has no unknown-word model; the engine runs without it.
   const g2p =

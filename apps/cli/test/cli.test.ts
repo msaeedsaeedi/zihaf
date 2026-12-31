@@ -13,16 +13,16 @@ import { join } from "node:path";
 import {
   createEngine,
   type Engine,
-  HEADER_WORDS,
   type EngineArtefacts,
   type IslahResult,
   type MetreEntry,
   type PoemResult,
   type Versions,
 } from "@zihaf/engine";
+import { HEADER_WORDS } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "@zihaf/data/catalogue";
 import { encodeLexicon, keyReadings, readLexicon } from "@zihaf/data/lexicon";
-import { loadArtefacts } from "../src/artefacts.ts";
+import { loadArtefacts } from "@zihaf/data";
 import { EXIT, type Io, run, USAGE } from "../src/cli.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
@@ -68,19 +68,12 @@ interface Ran {
   readonly code: number;
   readonly out: string;
   readonly err: string;
-  readonly scripts: [string, string[]][];
 }
 
 /** Runs the CLI in process; `files` stands in for the file system. */
-async function zihaf(
-  args: string[],
-  stdin = "",
-  files: Record<string, string> = {},
-  scriptCode = 0,
-): Promise<Ran> {
+async function zihaf(args: string[], stdin = "", files: Record<string, string> = {}): Promise<Ran> {
   let out = "";
   let err = "";
-  const scripts: [string, string[]][] = [];
   const io: Io = {
     stdout: (t) => (out += t),
     stderr: (t) => (err += t),
@@ -89,16 +82,12 @@ async function zihaf(
       const f = files[p];
       return f === undefined ? Promise.reject(new Error("ENOENT")) : Promise.resolve(f);
     },
-    runScript: (s, a) => {
-      scripts.push([s, [...a]]);
-      return Promise.resolve(scriptCode);
-    },
     loadArtefacts,
   };
   // Every run reads the test's artefacts unless it names others.
   const withData = args.includes("--data") || !needsData(args[0]) ? args : [...args, "--data", dir];
   const code = await run(withData, io);
-  return { code, out, err, scripts };
+  return { code, out, err };
 }
 const needsData = (c: string | undefined): boolean =>
   c === "scan" || c === "islah" || c === "metres" || c === "version";
@@ -389,7 +378,6 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
       [["metres", "--profile", "parity"], "metres does not take --profile"],
       [["scan", "a.txt", "b.txt"], "scan takes at most one argument"],
       [["version", "x"], "version takes no argument"],
-      [["build-data", "--report"], "build-data takes no arguments"],
     ];
     for (const [args, msg] of cases) {
       const r = await zihaf(args, C03);
@@ -405,34 +393,16 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
     }
   });
 
-  test("commands of INT-08 not built yet fail and name their work package", async () => {
-    for (const [c, wp] of [["mcp", "WP-API-01"]] as const) {
+  test("ADR-052: the repository's own jobs are not commands of zihaf, here or on npm", async () => {
+    for (const c of ["lint", "diff", "bench", "build-data", "mcp"]) {
       const r = await zihaf([c]);
-      expect([r.code, r.err]).toEqual([EXIT.failed, `zihaf: ${c} is not built yet (${wp})\n`]);
+      expect([r.code, r.out, r.err]).toEqual([
+        EXIT.usage,
+        "",
+        `zihaf: unknown command "${c}"\n(zihaf --help for usage)\n`,
+      ]);
+      expect(USAGE).not.toContain(c);
     }
-  });
-
-  test("lint, diff, bench and build-data run the data scripts and return their exit code", async () => {
-    const lint = await zihaf(["lint", "--warnings"], "", {}, 3);
-    expect(lint.code).toBe(3);
-    expect(lint.scripts).toEqual([
-      [join(ROOT, "packages/data/scripts/lint-data.ts"), ["--warnings"]],
-    ]);
-    const diff = await zihaf(["diff", "--base", "v1"], "", {}, 0);
-    expect(diff.scripts).toEqual([
-      [join(ROOT, "packages/data/scripts/behaviour-diff.ts"), ["--base", "v1"]],
-    ]);
-    const bench = await zihaf(["bench", "--report"]);
-    expect(bench.scripts).toEqual([[join(ROOT, "packages/data/scripts/bench.ts"), ["--report"]]]);
-    const build = await zihaf(["build-data"]);
-    expect(build.scripts.map(([s]) => s)).toEqual([
-      join(ROOT, "packages/data/scripts/build-lexicon.ts"),
-      join(ROOT, "packages/data/scripts/build-catalogue.ts"),
-      join(ROOT, "packages/data/scripts/build-g2p.ts"),
-    ]);
-    // A failed lexicon build stops before the catalogue.
-    const failed = await zihaf(["build-data"], "", {}, 1);
-    expect([failed.code, failed.scripts.length]).toEqual([1, 1]);
   });
 
   test("missing, mismatched or corrupt artefacts fail before scanning", async () => {
@@ -440,7 +410,7 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
     try {
       const none = await zihaf(["scan", "--data", empty], C03);
       expect(none.code).toBe(EXIT.failed);
-      expect(none.err).toContain(`no artefacts in ${empty}; run \`zihaf build-data\``);
+      expect(none.err).toBe(`zihaf: no artefacts in ${empty}\n`);
 
       const manifest = JSON.parse(await readFile(join(dir, "version.json"), "utf8")) as Record<
         string,
@@ -464,7 +434,7 @@ describe("WP-ENG-12 INT-08: usage, artefacts and repository commands", () => {
       const changed = await zihaf(["scan", "--data", empty], C03);
       expect([changed.code, changed.err]).toEqual([
         EXIT.failed,
-        `zihaf: ${lexiconFile} does not match version.json; run \`zihaf build-data\`\n`,
+        `zihaf: ${lexiconFile} does not match version.json\n`,
       ]);
       // With a matching manifest, the engine's own check refuses the corrupt lexicon.
       await write({

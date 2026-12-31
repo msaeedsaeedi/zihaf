@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 import fc from "fast-check";
-import { normalise } from "../src/index.ts";
+import { normalise } from "../src/internal.ts";
 import { SEED, urduText } from "./text-arbitraries.ts";
 
 const RUNS = 10_000;

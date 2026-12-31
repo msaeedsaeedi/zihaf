@@ -1,18 +1,23 @@
-#!/usr/bin/env bun
+#!/usr/bin/env node
 // SPDX-License-Identifier: GPL-2.0-only
 // Entry point of the zihaf command (INT-08): wires the CLI to the process.
 
 import { readFile } from "node:fs/promises";
-import { loadArtefacts } from "./artefacts.ts";
+import { text } from "node:stream/consumers";
+import { loadArtefacts } from "@zihaf/data";
 import { run } from "./cli.ts";
+
+// `zihaf scan … | head` closes the pipe before the output ends: that is no failure.
+process.stdout.on("error", (e: NodeJS.ErrnoException) => {
+  if (e.code !== "EPIPE") throw e;
+  process.exit(0);
+});
 
 const code = await run(process.argv.slice(2), {
   stdout: (t) => process.stdout.write(t),
   stderr: (t) => process.stderr.write(t),
-  stdin: () => Bun.stdin.text(),
+  stdin: () => text(process.stdin),
   readFile: (p) => readFile(p, "utf8"),
-  runScript: async (script, args) =>
-    Bun.spawn(["bun", script, ...args], { stdio: ["inherit", "inherit", "inherit"] }).exited,
   loadArtefacts,
 });
 process.exitCode = code;

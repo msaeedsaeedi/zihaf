@@ -6,7 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, guess, markedGuesses, openG2p } from "@zihaf/engine";
+import { createEngine } from "@zihaf/engine";
+import { guess, markedGuesses, openG2p } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { lemmaGroups, partOf, trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";

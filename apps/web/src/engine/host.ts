@@ -7,16 +7,13 @@
 // scan yields, so a newer request can supersede it (latest wins, INT-03).
 import {
   checkLimits,
-  configHash,
   type Engine,
   type FixedReading,
-  isOwnWeight,
   type IslahInput,
-  overridesOf,
   type PoemResult,
-  resolveConfig,
   type ScanInput,
 } from "@zihaf/engine";
+import { configHash, isOwnWeight, overridesOf, resolveConfig } from "@zihaf/engine/internal";
 import { createLineCache, type LineCache } from "./line-cache.ts";
 import type { ArtefactHashes, ErrorCode, Reply, Request } from "./protocol.ts";
 

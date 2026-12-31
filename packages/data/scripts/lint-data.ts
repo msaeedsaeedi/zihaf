@@ -13,6 +13,7 @@
 
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import {
   errors as catalogueErrors,
   lintCatalogue,
@@ -31,6 +32,12 @@ import {
 } from "../src/lexicon/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
+// Strict, so that a mistyped option is an error and not a plain run.
+const { values: options } = parseArgs({
+  args: process.argv.slice(2),
+  options: { warnings: { type: "boolean" }, "write-baseline": { type: "boolean" } },
+  strict: true,
+});
 const LEX = join(ROOT, "data", "lexicon");
 const CAT = join(ROOT, "data", "catalogue");
 const CORPUS = join(ROOT, "data", "corpus");
@@ -43,7 +50,7 @@ for (const name of (await readdir(LEX))
   .sort())
   files.push({ name, bytes: new Uint8Array(await Bun.file(join(LEX, name)).arrayBuffer()) });
 
-if (process.argv.includes("--write-baseline")) {
+if (options["write-baseline"]) {
   await Bun.write(BASELINE, baselineFile(lintLexicon(files)));
   console.log("wrote data/lexicon/lint-baseline.tsv");
 }
@@ -97,7 +104,7 @@ for (const i of lexErrors)
   console.error(`data/lexicon/${i.file}:${i.line} ${i.rule} ${i.id}: ${i.message}`);
 for (const i of catErrors) console.error(`data/catalogue ${i.rule} ${i.id}: ${i.message}`);
 const warnings = lex.filter((i) => i.level === "warning");
-if (process.argv.includes("--warnings"))
+if (options.warnings)
   for (const i of warnings)
     console.log(`data/lexicon/${i.file}:${i.line} ${i.rule} ${i.id}: ${i.message}`);
 

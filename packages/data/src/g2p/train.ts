@@ -15,7 +15,7 @@ import {
   MAX_LETTERS,
   packChunk,
   START,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { type AlignInput, CHUNKS, learnAlignment } from "./align.ts";
 import type { TrainingWord } from "./split.ts";
 

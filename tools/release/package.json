@@ -1,0 +1,20 @@
+{
+  "name": "@zihaf/release",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Makes the folders published to npm from the workspace's packages, and checks that they install and scan in Bun and Node (WP-OPS-06; not published).",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "bun test --timeout 120000",
+    "pack": "bun src/cli.ts"
+  },
+  "devDependencies": {
+    "@zihaf/data": "workspace:*",
+    "@zihaf/engine": "workspace:*"
+  }
+}

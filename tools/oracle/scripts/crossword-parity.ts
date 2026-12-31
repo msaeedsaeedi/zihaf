@@ -11,7 +11,7 @@
 // every run. The output is deterministic: the same seed gives the same file.
 
 import { join } from "node:path";
-import { removeAraab } from "@zihaf/engine";
+import { removeAraab } from "@zihaf/engine/internal";
 import { runOracle } from "../src/oracle.ts";
 import { count, writeAll } from "@zihaf/data/write";
 

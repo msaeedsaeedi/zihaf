@@ -12,7 +12,7 @@
 // (#166), so a manifest may name a file that is gone or not there yet, or an
 // artefact of another format. Then the manifest is read again, with growing
 // waits, before the load fails.
-import { CATALOGUE_FORMAT, G2P_FORMAT, LEXICON_FORMAT } from "@zihaf/engine";
+import { CATALOGUE_FORMAT, G2P_FORMAT, LEXICON_FORMAT } from "@zihaf/engine/internal";
 import type { EngineArtefacts } from "@zihaf/engine";
 
 /** Cache Storage bucket for artefacts. */

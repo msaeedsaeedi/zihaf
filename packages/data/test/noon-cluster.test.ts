@@ -12,7 +12,7 @@ import {
   lookupParity,
   type LookupSwitches,
   PROVISIONAL_LOOKUP_COSTS,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { type BuiltReading, keyReadings, nasalCorrection } from "../src/lexicon/index.ts";
 import type { LexRow } from "../src/lexicon/model.ts";
 import { built, legacyDict, rows, view } from "./dictionaries.ts";

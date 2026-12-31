@@ -12,7 +12,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { improvedCatalogue, matchImproved, PLAIN } from "@zihaf/engine";
+import { improvedCatalogue, matchImproved, PLAIN } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, type Metre, readMetres } from "../src/catalogue/index.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");

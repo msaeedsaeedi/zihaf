@@ -5,7 +5,7 @@
 // the legacy scan gives it. Where letters and weights do not agree the
 // reading has no split: nothing is guessed.
 
-import { assignCode, isVowelPlusH, LegacyFault } from "@zihaf/engine";
+import { assignCode, isVowelPlusH, LegacyFault } from "@zihaf/engine/internal";
 import { spells } from "./pronunciation.ts";
 
 const NOON = "ن";

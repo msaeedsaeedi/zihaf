@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { LEXICON_FORMAT } from "@zihaf/engine";
+import { LEXICON_FORMAT } from "@zihaf/engine/internal";
 import {
   brotliSize as brotli,
   type BuildResult,

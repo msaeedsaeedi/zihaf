@@ -6,13 +6,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine } from "@zihaf/engine";
 import {
-  createEngine,
   lookupImproved,
   lookupParity,
   type LookupSwitches,
   PROVISIONAL_LOOKUP_COSTS,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { trainG2p, trainingWords } from "../src/g2p/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";

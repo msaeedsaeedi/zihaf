@@ -3,7 +3,7 @@
 // WP-DAT-02). L-12, computed weights against legacy, is in weights.ts
 // (WP-ENG-03) and only warns. L-13 checks superseded.tsv (ADR-049).
 
-import { lexiconKey } from "@zihaf/engine";
+import { lexiconKey } from "@zihaf/engine/internal";
 import { LANGUAGES } from "./languages.ts";
 import { COLUMNS, compareRows, fileFor, type Kind, type LexRow } from "./model.ts";
 import { spells } from "./pronunciation.ts";
