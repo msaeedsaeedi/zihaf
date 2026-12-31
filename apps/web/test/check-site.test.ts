@@ -21,6 +21,11 @@ function site(overrides: Partial<Record<string, Partial<SiteFile>>> = {}): SiteF
   const base: Record<string, SiteFile> = {
     "index.html": { path: "index.html", text: page(pair("زحاف", "Zihaf")), bytes: 100 },
     "404.html": { path: "404.html", text: page(pair("نہیں ملا", "Not found")), bytes: 100 },
+    "help/index.html": {
+      path: "help/index.html",
+      text: page(pair("استعمال کا طریقہ", "How to use")),
+      bytes: 100,
+    },
     "about/index.html": {
       path: "about/index.html",
       text: page(pair("تعارف", "About")),

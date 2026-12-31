@@ -787,6 +787,17 @@ button.seg:disabled {
   margin-block-start: 28px;
   font-size: 0.9rem;
 }
+.howto {
+  margin-block-start: 12px;
+  font-size: 0.9rem;
+}
+.howto a {
+  display: inline-grid;
+  align-items: center;
+  min-height: 32px;
+  color: var(--act);
+  text-underline-offset: 3px;
+}
 .lone {
   text-align: center;
 }

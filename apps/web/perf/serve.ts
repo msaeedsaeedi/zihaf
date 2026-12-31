@@ -32,6 +32,7 @@ const TYPES: Record<string, string> = {
   bin: "application/octet-stream",
   woff2: "font/woff2",
   svg: "image/svg+xml",
+  webp: "image/webp",
 };
 /**
  * The host's own brotli: its sizes for the scripts, the styles and the lexicon

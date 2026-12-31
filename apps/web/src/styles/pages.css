@@ -50,6 +50,37 @@
   text-underline-offset: 3px;
 }
 
+/* The sher the How to use page works through. */
+.verse {
+  margin: 8px 0 14px;
+  /* A misra stays on one line on a narrow phone. */
+  font-size: clamp(1rem, 5vw, 1.4rem);
+  text-align: center;
+}
+.prose .verse p + p {
+  margin-block-start: 0;
+}
+
+/* The How to use page's screenshots: the one in the reader's language and
+   theme. A lazy image that is not shown is not fetched. */
+.shots {
+  margin-block-start: 16px;
+}
+.shot {
+  display: none;
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+html:lang(ur):not([data-theme="dark"]) .shot.light[lang="ur"],
+html:lang(ur)[data-theme="dark"] .shot.dark[lang="ur"],
+html:lang(en):not([data-theme="dark"]) .shot.light[lang="en"],
+html:lang(en)[data-theme="dark"] .shot.dark[lang="en"] {
+  display: block;
+}
+
 /* The credits page's packages: one group per licence, a compact grid of
    names in each, and a scope's packages under its name. */
 .pkgs {
