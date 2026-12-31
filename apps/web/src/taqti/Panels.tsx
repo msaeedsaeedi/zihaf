@@ -53,6 +53,68 @@ const Hint = ({ k }: { readonly k: MessageKey }) => {
   return <p className="hint">{t(k)}</p>;
 };
 
+const RULE_KEY: Readonly<Record<string, MessageKey>> = {
+  "R-CRW-010": "rule.izafat",
+  "R-CRW-011": "rule.izafat",
+  "R-CRW-012": "rule.izafatImplied",
+  "R-CRW-013": "rule.doubledJoin",
+  "R-CRW-020": "rule.ataf",
+  "R-CRW-030": "rule.alifWasl",
+  "R-CRW-040": "rule.arabicArticle",
+  "R-WGT-020": "rule.flexFinal",
+  "R-WGT-030": "rule.finalCluster",
+  "R-WGT-050": "rule.noonGhunna",
+  "R-WGT-070": "rule.tashdid",
+  "R-WGT-080": "rule.glide",
+  "R-LEX-010": "rule.diacritics",
+  "R-LEX-020": "rule.derived",
+  "R-LEX-025": "rule.derived",
+  "R-LEX-026": "rule.derived",
+  "R-LEX-030": "rule.compound",
+  "R-LEX-040": "rule.spelling",
+  "R-LEX-050": "rule.monosyllable",
+  "R-LEX-060": "rule.alifFinal",
+  "R-LEX-070": "rule.userWeight",
+  "R-NRM-013": "rule.aspirateHe",
+  "R-NRM-014": "rule.izafat",
+  "R-NRM-016": "rule.izafat",
+  "R-G2P-001": "rule.guessed",
+};
+
+/** Maps internal rule IDs to poet-facing prosody labels. */
+export const prosodyRuleKey = (id: string): MessageKey | null => RULE_KEY[id] ?? null;
+
+/**
+ * The reading shown in OwnWeight: when a cross-word rule (e.g. izafat)
+ * reshaped the word in this misra and the user has not overridden it yet,
+ * start from the scanned syllables rather than the base lexicon entry.
+ */
+export function effectiveReading(
+  view: View,
+  at: number,
+  hasOverride: boolean,
+): { readonly weights: string; readonly letters: readonly string[] | null } {
+  const w = view.result.words[at];
+  const shown = view.taqti?.words[at];
+  const chosen = view.chosen.get(at);
+  const inUse = w?.readings[chosen ?? shown?.reading ?? 0];
+  if (!hasOverride && shown?.cells.some((c) => c.joined) && view.taqti) {
+    const cols = view.taqti.cols.filter((c) => c.word === at && c.has !== null);
+    if (cols.length > 0) {
+      return {
+        weights: cols.map((c) => c.has).join(""),
+        letters: cols.every((c) => c.letters !== null)
+          ? cols.map((c) => c.letters as string)
+          : null,
+      };
+    }
+  }
+  return {
+    weights: inUse?.weights ?? "",
+    letters: inUse && w ? lettersOf(inUse, w.surface) : null,
+  };
+}
+
 /** Keeps the height it opens with: a press on a sound must not move the sound. */
 const hold = (el: HTMLElement | null): void => {
   if (el && el.style.height === "") el.style.height = `${el.offsetHeight}px`;
@@ -137,6 +199,15 @@ export function WordPanel(p: WordProps) {
   const inUse = w.readings[chosen ?? shown?.reading ?? 0];
   // Of a weight of their own there is nothing to explain.
   const own = inUse?.source === "user";
+  const eff = effectiveReading(p.view, at, given !== null);
+  const ruleLabels = [
+    ...new Set(
+      (shown?.rules ?? [])
+        .map(prosodyRuleKey)
+        .filter((k): k is MessageKey => k !== null)
+        .map((k) => t(k)),
+    ),
+  ];
   const broken = p.accepted ? undefined : p.view.breaks.find((b) => b.at === at);
   return (
     <div className="panel" ref={hold}>
@@ -192,10 +263,10 @@ export function WordPanel(p: WordProps) {
         <Hint k="word.none" />
       )}
       <OwnWeight
-        weights={given ?? inUse?.weights ?? ""}
-        letters={inUse ? lettersOf(inUse, w.surface) : null}
+        weights={given ?? eff.weights}
+        letters={eff.letters}
         chosen={given !== null}
-        unlisted={own}
+        unlisted={own || broken !== undefined}
         everywhere={isEverywhere(p.choices, text, at, w.key)}
         full={p.choices.everywhere.size >= MAX_WORDS}
         onChange={(weights) => p.onChoose(at, w.key, weights)}
@@ -207,12 +278,9 @@ export function WordPanel(p: WordProps) {
       {!own && shown?.cells.some((c) => c.flexible) && <Hint k="word.flexible" />}
       {shown?.cells.some((c) => c.joined) && <Hint k="word.joined" />}
       {!own && shown?.cells.some((c) => c.byRule) && <Hint k="word.byRule" />}
-      {!own && shown && shown.rules.length > 0 && (
+      {!own && ruleLabels.length > 0 && (
         <p className="hint rules">
-          {t("word.rules")}:{" "}
-          <span lang="en" dir="ltr">
-            {shown.rules.join(", ")}
-          </span>
+          {t("word.rules")}: <a href="/help/">{ruleLabels.join(lang === "ur" ? "، " : ", ")}</a>
         </p>
       )}
     </div>

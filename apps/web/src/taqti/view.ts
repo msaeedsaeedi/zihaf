@@ -63,6 +63,7 @@ export interface Col {
   /** Index of the word; -1 for a place no word has reached yet. */
   readonly word: number;
   readonly letters: string | null;
+  readonly joined?: boolean;
   readonly foot: number;
 }
 export interface Taqti {
@@ -103,6 +104,7 @@ const colOf = (w: GridWord, c: Cell, foot: number): Col => ({
   edit: c.edit,
   word: w.word,
   letters: c.letters ?? (w.cells.length === 1 && c.edit !== "ins" ? w.surface : null),
+  joined: c.joined,
   foot,
 });
 
