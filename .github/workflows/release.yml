@@ -1,0 +1,120 @@
+name: release
+
+# Stages the three npm packages (WP-OPS-06, ADR-053; docs ch. 9, "npm
+# releases"). A tag v1.2.3 on main starts it. "pack" builds, tests and packs
+# them with no secret and no right to publish. "stage" installs nothing from
+# the repository: it takes those folders and stages them on npm with
+# provenance. They are public only when the maintainer approves them on npm.
+#
+# A pull request that changes the release tools runs "pack" alone, which ends
+# in npm's own dry run.
+#
+# Signing in to npm: the packages' trusted publisher (this file, environment
+# "npm"). A package's first release cannot have one yet, so it needs NPM_TOKEN,
+# a stage-only token, as a secret of the environment "npm"; delete it after.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "tools/release/**"
+      - "CHANGELOG.md"
+
+permissions:
+  contents: read
+
+# A release is never cancelled halfway.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  # `npm stage` needs 11.15 or later, and Node 22.14 or later.
+  NPM: npm@11.21.3
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Full history, to see that the tag is on main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: The tag is on main
+        if: github.event_name == 'push'
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main, so its code was not reviewed"; exit 1; }
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        env:
+          LEFTHOOK: "0"
+        run: bun install --frozen-lockfile
+
+      # The tag names the packages' version, and the changelog has it in both
+      # languages.
+      - name: Check the version
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: bun run --cwd tools/release check-release ${TAG:+"$TAG"}
+
+      # Installs the packages in an empty folder and scans in Node and Bun.
+      - name: Build and test
+        run: bunx turbo run test --filter=@zihaf/release
+
+      - name: Pack
+        run: bun run --cwd tools/release pack
+
+      - name: Rehearse
+        working-directory: tools/release/dist
+        run: |
+          npm install --global "$NPM"
+          for p in engine data cli; do
+            (cd "$p" && npm stage publish --dry-run --access public) || exit 1
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: tools/release/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  stage:
+    needs: pack
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      # The trusted publisher and provenance; no right to read the repository.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: packages
+
+      # Engine first: the others depend on it.
+      - name: Stage on npm
+        working-directory: packages
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm install --global "$NPM"
+          # npm reads the token from the environment; it is not written here.
+          if [ -n "$NPM_TOKEN" ]; then
+            printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > ~/.npmrc
+          fi
+          for p in engine data cli; do
+            (cd "$p" && npm stage publish --access public --provenance) || exit 1
+          done
+          echo "Staged, not public yet: approve all three on npm (docs ch. 9, npm releases)." >> "$GITHUB_STEP_SUMMARY"

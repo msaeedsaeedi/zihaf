@@ -193,6 +193,7 @@ describe("WP-OPS-06: what is in a package", () => {
         "Sayed Zeeshan Asghar",
       );
       expect(files).toContain("LICENSE");
+      expect(files).toContain("CHANGELOG.md");
       const compiled = files.filter((f) => f.startsWith("dist/") && f.endsWith(".js"));
       expect(compiled.length).toBeGreaterThan(0);
       for (const f of compiled)

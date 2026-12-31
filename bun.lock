@@ -20,7 +20,7 @@
     },
     "apps/cli": {
       "name": "@zihaf/cli",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "bin": {
         "zihaf": "./src/main.ts",
       },
@@ -73,14 +73,14 @@
     },
     "packages/data": {
       "name": "@zihaf/data",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@zihaf/engine": "workspace:*",
       },
     },
     "packages/engine": {
       "name": "@zihaf/engine",
-      "version": "0.0.0",
+      "version": "0.1.0",
     },
     "research": {
       "name": "@zihaf/research",

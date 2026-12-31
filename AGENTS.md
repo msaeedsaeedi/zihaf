@@ -30,7 +30,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 | `tools/review` | Review sheets for a prosody expert (ADR-029; not sent since ADR-036): a PDF per batch, built with headless Chrome (`bun run --cwd tools/review sheets`), and the reader for returned sheets (`fields`). |
 | `tools/dev` | The `zihaf-dev` command (ADR-052), for work in this repository: `bun run zihaf-dev build-data`, `lint`, `diff`, `bench`. Never published. |
 | `tools/deps` | Checks the dependency rules between packages (architecture §5): `bun run lint:deps`, part of `bun run check`. The rules are the table in `src/rules.ts`; change them there and in §5 together. Built on dependency-cruiser (ADR-039). |
-| `tools/release` | Makes the folders published to npm (`@zihaf/engine`, `@zihaf/data`, `@zihaf/cli`): `bun run --cwd tools/release pack`. Its test installs them in an empty folder and scans in Node and Bun. The workspace's own manifests stay private. |
+| `tools/release` | Makes the folders published to npm (`@zihaf/engine`, `@zihaf/data`, `@zihaf/cli`): `bun run --cwd tools/release pack`. Its test installs them in an empty folder and scans in Node and Bun. The workspace's own manifests stay private. `set-version` sets the version they share; the workflow `release` stages them on npm from a tag (ADR-053, docs ch. 9). |
 | `docs/`, `research/` | Also workspaces, with a `pdf` script each. |
 
 ## Non-negotiables
