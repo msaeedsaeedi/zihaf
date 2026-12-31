@@ -187,7 +187,7 @@ describe("FR-AGT-01: /llms.txt and /llms-full.txt", () => {
     const have = new Set([...(await readdir(out)), ...pages]);
     const links = [...short.matchAll(/\]\(\/([^)]*)\)/g)].map((m) => m[1] as string);
     expect(links).toContain("metres.json");
-    expect(links).toContain("changelog/");
+    for (const p of ["credits/", "privacy/", "changelog/"]) expect(links).toContain(p);
     expect(links.filter((l) => !have.has(l))).toEqual([]);
   });
 

@@ -93,6 +93,8 @@ Static sites grow by multiplication: pages × languages × formats. One page per
 | Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
 | Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈60 |
 
+The pages beside the writing page and the 404 are listed once, in `apps/web/src/pages/site.ts`. The build, the footer, the site check and `llms.txt` read that list.
+
 Not generated: pages per metre, word, example, poet, rule or language, and Markdown copies of pages. Anything that needs a view per word or per line is computed in the browser by the engine, which already has the data.
 
 ## Hosting decision {#sec-cost}

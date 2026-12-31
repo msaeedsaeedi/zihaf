@@ -6,6 +6,7 @@ import { T } from "../i18n/T.tsx";
 import { setLanguage, setTheme, theme, useTexts } from "../prefs.ts";
 import { useStore } from "../store.ts";
 import { IconBtn } from "../ui/controls.tsx";
+import { SITE_PAGE_LIST } from "./site.ts";
 
 export const Skip = () => (
   <a className="skip" href="#main">
@@ -80,14 +81,10 @@ export const Footer = () => (
     <a href="https://github.com/msaeedsaeedi/zihaf">
       <T k="footer.source" />
     </a>
-    <a href="/changelog/">
-      <T k="footer.changelog" />
-    </a>
-    <a href="/privacy/">
-      <T k="footer.privacy" />
-    </a>
-    <a href="/credits/">
-      <T k="footer.credits" />
-    </a>
+    {SITE_PAGE_LIST.map((p) => (
+      <a key={p.path} href={`/${p.path}`}>
+        <T k={p.label} />
+      </a>
+    ))}
   </footer>
 );

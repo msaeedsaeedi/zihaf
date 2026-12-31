@@ -91,7 +91,7 @@ Rules (checked by commitlint, configured in [`commitlint.config.ts`](commitlint.
 
 ### What's new
 
-The site's what's new page (`/changelog/`, `apps/web/src/pages/Changelog.tsx`) lists what a poet would notice, by the day it went live, in plain Urdu and English. A pull request does not add to it: it says in its description what changed for a poet, so parallel branches do not conflict. The maintainer decides when entries are added, in a pull request of their own, from those descriptions.
+The site's what's new page (`/changelog/`) lists what a poet would notice, by the day it went live, in plain Urdu and English. Its entries are files, one per day: `apps/web/content/changelog/YYYY-MM-DD.json`, a list of changes with `ur` and `en`. The build stops at a file that is anything else. A pull request does not add to it: it says in its description what changed for a poet, so parallel branches do not conflict. The maintainer decides when entries are added, in a pull request of their own, from those descriptions.
 
 ### Deferred work
 

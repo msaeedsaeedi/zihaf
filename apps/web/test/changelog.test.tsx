@@ -2,10 +2,29 @@
 // The what's new page (WP-OPS-03): dated entries a poet can read, newest
 // first, and the version of the site it was built with.
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { renderToString } from "react-dom/server";
+import { CHANGELOG_DIR, readChangelog } from "../integrations/changelog.ts";
 import { showBuilt } from "../src/client/built.ts";
-import { Changelog, ENTRIES } from "../src/pages/Changelog.tsx";
+import { Changelog } from "../src/pages/Changelog.tsx";
 import { Footer } from "../src/pages/frame.tsx";
+
+const DAYS = await readChangelog(CHANGELOG_DIR);
+
+/** What reading a folder with these files gives. */
+async function reading(files: Readonly<Record<string, string>>) {
+  const dir = await mkdtemp(join(tmpdir(), "zihaf-changelog-"));
+  try {
+    for (const [name, text] of Object.entries(files)) await writeFile(join(dir, name), text);
+    return await readChangelog(dir);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+}
+const LINE = { ur: "ایک۔", en: "One." };
+const ONE = JSON.stringify([LINE]);
 
 /** The page's sentence, as far as the script touches it. */
 function sentence() {
@@ -16,16 +35,33 @@ function sentence() {
 const COMMIT = "869fc583f8356558b708323601167f6c0a6c6716";
 
 describe("WP-OPS-03 what's new page", () => {
-  test("each date is a real day, once, newest first, with something under it", () => {
-    const dates = ENTRIES.map((e) => e.date);
-    expect(dates.length).toBeGreaterThan(0);
-    for (const d of dates) expect(new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10)).toBe(d);
-    expect(dates).toEqual([...new Set(dates)].sort().reverse());
-    for (const e of ENTRIES) expect(e.changes.length).toBeGreaterThan(0);
+  test("reads one file per day, newest first", async () => {
+    expect(await reading({ "2026-12-31.json": ONE, "2027-01-02.json": ONE })).toEqual([
+      { date: "2027-01-02", changes: [LINE] },
+      { date: "2026-12-31", changes: [LINE] },
+    ]);
+    expect(DAYS.length).toBeGreaterThan(0);
+  });
+
+  test("a file that is not a day's list of changes stops the build, and is named", async () => {
+    const bad: Readonly<Record<string, string>> = {
+      "2026-02-30.json": ONE,
+      "2026-1-2.json": ONE,
+      "notes.md": "x",
+      "2026-12-01.json": "[",
+      "2026-12-02.json": "[]",
+      "2026-12-03.json": JSON.stringify([{ ur: "ایک۔" }]),
+      "2026-12-04.json": JSON.stringify([{ ...LINE, en: " " }]),
+      "2026-12-05.json": JSON.stringify([{ ...LINE, note: "x" }]),
+      "2026-12-06.json": JSON.stringify(LINE),
+    };
+    for (const [name, text] of Object.entries(bad))
+      expect(await reading({ [name]: text }).catch(String)).toContain(`changelog: ${name}`);
+    expect(await reading({}).catch(String)).toContain("no changelog files");
   });
 
   test("is written for poets: no issue numbers, rule IDs, commit types or code", () => {
-    for (const { changes } of ENTRIES)
+    for (const { changes } of DAYS)
       for (const { ur, en } of changes) {
         expect(ur).toMatch(/[؀-ۿ].*۔$/);
         expect(en).toMatch(/^[A-Z].*\.$/);
@@ -37,16 +73,16 @@ describe("WP-OPS-03 what's new page", () => {
   });
 
   test("shows each date in words, in both languages, over its changes", () => {
-    const html = renderToString(<Changelog />);
+    const html = renderToString(<Changelog days={DAYS} />);
     expect(html).toContain("13 December 2026");
     expect(html).toContain("۱۳ دسمبر، ۲۰۲۶");
-    expect(html.match(/<h2>/g)?.length).toBe(ENTRIES.length + 1);
-    for (const { changes } of ENTRIES)
+    expect(html.match(/<h2>/g)?.length).toBe(DAYS.length + 1);
+    for (const { changes } of DAYS)
       for (const c of changes) expect(html).toContain(renderToString(<>{c.en}</>));
   });
 
   test("the built page links to version.json and keeps the commit's sentence hidden until it is known", () => {
-    const html = renderToString(<Changelog />);
+    const html = renderToString(<Changelog days={DAYS} />);
     expect(html).toContain('href="/version.json"');
     expect(html).toMatch(/<p id="built" hidden="">/);
     expect(html).not.toMatch(/[0-9a-f]{40}/);

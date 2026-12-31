@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The site's own pages, listed once: the build (plain.tsx), the footer, the
+// site check and /llms.txt read this list. To add a page, add it here, its
+// footer label to i18n/messages.ts and its content to plain.tsx. The footer
+// is in the browser's scripts, so no page's text belongs here.
+import type { MessageKey } from "../i18n/messages.ts";
+import type { Words } from "./prose.tsx";
+
+export interface SitePage {
+  /** Its folder in the site, and so its address: `/<path>`. */
+  readonly path: `${string}/`;
+  /** The page's heading and the title of its tab. */
+  readonly title: Words;
+  /** The footer's label for it. */
+  readonly label: MessageKey;
+  /** What it holds, for /llms.txt. */
+  readonly about: string;
+}
+
+/** In the footer's order. */
+export const SITE_PAGES = {
+  changelog: {
+    path: "changelog/",
+    title: { ur: "نیا کیا ہے", en: "What's new" },
+    label: "footer.changelog",
+    about: "changes a poet would notice, by date",
+  },
+  privacy: {
+    path: "privacy/",
+    title: { ur: "رازداری کی پالیسی", en: "Privacy policy" },
+    label: "footer.privacy",
+    about: "what the site keeps and sends",
+  },
+  credits: {
+    path: "credits/",
+    title: { ur: "اعتراف", en: "Credits" },
+    label: "footer.credits",
+    about: "whose work this builds on",
+  },
+} as const satisfies Readonly<Record<string, SitePage>>;
+
+export type SitePageId = keyof typeof SITE_PAGES;
+export const SITE_PAGE_LIST: readonly SitePage[] = Object.values(SITE_PAGES);
+
+/** The file a page is built as. */
+export const fileOf = (p: SitePage): string => `${p.path}index.html`;

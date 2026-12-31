@@ -7,9 +7,8 @@
 // maintainer reads it (#62, #190).
 import { formatNumber } from "../i18n/messages.ts";
 import { Both } from "../i18n/T.tsx";
-import { Prose, type Section, type Words } from "./prose.tsx";
-
-export const CREDITS_TITLE: Words = { ur: "اعتراف", en: "Credits" };
+import { Prose, type Section } from "./prose.tsx";
+import { SITE_PAGES } from "./site.ts";
 
 const REPO = "https://github.com/msaeedsaeedi/zihaf";
 /** The file whose full texts the page links to; written by the build. */
@@ -294,5 +293,5 @@ function sections(bundled: readonly Bundled[]): Section[] {
 }
 
 export const Credits = (p: { readonly bundled: readonly Bundled[] }) => (
-  <Prose title={CREDITS_TITLE} sections={sections(p.bundled)} />
+  <Prose title={SITE_PAGES.credits.title} sections={sections(p.bundled)} />
 );

@@ -7,6 +7,7 @@
 // inline parts need, and nothing weaker (§10, csp.ts). WOFF2 is brotli
 // inside, so file size is download size.
 
+import { fileOf, SITE_PAGE_LIST } from "../src/pages/site.ts";
 import { TURNSTILE_SCRIPT } from "../src/report/turnstile.ts";
 import { policyProblems } from "./csp.ts";
 
@@ -16,13 +17,7 @@ export const FILE_BUDGET = 400;
 /** ...and refuse any file over 25 MiB. */
 export const FILE_LIMIT = 25 * 1024 * 1024;
 const FONT = /\.(woff2?|ttf|otf)$/i;
-const REQUIRED_PAGES = [
-  "index.html",
-  "404.html",
-  "privacy/index.html",
-  "credits/index.html",
-  "changelog/index.html",
-];
+const REQUIRED_PAGES = ["index.html", "404.html", ...SITE_PAGE_LIST.map(fileOf)];
 
 export interface SiteFile {
   path: string;
