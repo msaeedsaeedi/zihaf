@@ -28,7 +28,7 @@ Honest when unsure
 
 | Category | Content |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| v1 | Taqti’ (scansion) of lines and poems; islah (diagnosis of metre errors: the misra, the word and the foot; explanations and repair suggestions come after v1, ADR-048); each metre's details; report-a-mistake flow; offline use; CLI and npm packages (ADR-023). |
+| v1 | Taqti’ (scansion) of lines and poems; islah (diagnosis of metre errors: the misra, the word and the foot; explanations and repair suggestions come after v1, ADR-048); each metre's details; report-a-mistake flow; offline use; CLI and npm packages; static files for AI agents (ADR-023). |
 | Later (v1.x) | HTTP API; agent access through an MCP server; larger metre catalogue; qafiya and radif checks; Devanagari input; in-page agent tools (WebMCP); rhythm playback; opt-in unknown-word collection; public benchmark (ADR-023). |
 | Not planned for v1 | Word lookup (a dictionary view of a word's readings) in the UI, API, MCP and CLI. The lexicon remains internal engine data. May return after v1. |
 | Out of scope | User accounts, saved poems, poetry browsing or publishing, shareable result links, social features, challenges or gamification, Roman-script input, an originality check against published lines, generative AI in the engine (C-08), proprietary data sources. |
@@ -44,7 +44,7 @@ Without accounts or share links, the only user content the system ever stores is
 | Prosody scholars | Rules that match established aruuz | Their published work settles the rules and the golden corpus (ADR-036) |
 | Original author | Credit, licence respected | Asked about licence and data provenance; no reply (OQ-01, ADR-029) |
 | Contributors | Clear standards, approachable tasks | Data, rules, engine, UI |
-| AI agents | Accurate, versioned answers | MCP server, npm package |
+| AI agents | Accurate, versioned answers | CLI and npm packages, static files; an MCP server after v1 |
 
 ## Quality goals {#sec-quality-goals}
 
