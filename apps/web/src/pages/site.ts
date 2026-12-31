@@ -21,6 +21,13 @@ export interface SitePage {
 
 /** In the footer's order. */
 export const SITE_PAGES = {
+  help: {
+    path: "help/",
+    title: { ur: "استعمال کا طریقہ", en: "How to use" },
+    label: "footer.help",
+    about:
+      "one sher step by step, the signs, a misra that does not fit and how to report a mistake",
+  },
   about: {
     path: "about/",
     title: { ur: "زحاف کے بارے میں", en: "About Zihaf" },

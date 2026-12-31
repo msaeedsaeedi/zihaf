@@ -18,6 +18,8 @@ export type Para = readonly Words[];
 export interface Section {
   readonly id: string;
   readonly heading?: Words;
+  /** Markup of its own, before the paragraphs (the How to use page's sher). */
+  readonly lead?: ReactNode;
   readonly paras: readonly Para[];
   /** Its paragraphs are a list. */
   readonly list?: boolean;
@@ -48,6 +50,7 @@ export const Prose = (p: { readonly title: Words; readonly sections: readonly Se
             <Both ur={s.heading.ur} en={s.heading.en} />
           </h2>
         )}
+        {s.lead}
         {s.list ? (
           <ul>
             {s.paras.map((para, i) => (

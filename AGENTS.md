@@ -64,6 +64,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `packages/engine/test/fixtures/parity-oracle.json` | the oracle, `bun run --cwd tools/oracle run fuzzy 99` (see the test that reads it) |
    | `docs/build/` | `bun run --cwd docs pdf` |
    | `research/papers/*/build/` | `bun run --cwd research pdf <paper>` |
+   | `apps/web/public/help/`, `apps/web/src/pages/help-shots.json` | `bun run --cwd apps/web shots` (after `bun run build`; needs Chrome; not run in CI): again when the writing page changes its look |
    | `apps/web/dist/` | `bun run build` (Vite, with the plugins in `apps/web/integrations/`) |
    | `apps/web/src/fonts/` | `bun run --cwd apps/web fonts` (not run in CI) |
    | `data/corpus/` (except `broken.tsv`, `golden-pilot.tsv`, `golden.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |

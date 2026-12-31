@@ -6,7 +6,7 @@ import { renderToString } from "react-dom/server";
 import { Footer } from "../src/pages/frame.tsx";
 import { plainPages } from "../src/pages/plain.tsx";
 
-const PATHS = ["about/", "changelog/", "privacy/", "credits/"];
+const PATHS = ["help/", "about/", "changelog/", "privacy/", "credits/"];
 const built = plainPages({ bundled: [], changelog: [{ date: "2026-12-13", changes: [] }] });
 
 describe("WP-OPS-03 the site's pages", () => {
