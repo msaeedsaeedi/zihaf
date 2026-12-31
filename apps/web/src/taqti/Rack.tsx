@@ -35,7 +35,7 @@ function segments(cols: readonly Col[]): Segment[] {
 const cellClass = (c: Col, ok: boolean): string => {
   const kind =
     c.word < 0 ? "wait" : c.has === null ? "gap" : c.has === "=" ? "l" : c.has === "-" ? "s" : "x";
-  return `cell ${kind}${c.joined ? " joined" : ""}${c.edit && !ok ? ` bad ${c.edit}` : ""}`;
+  return `cell ${kind}${c.edit && !ok ? ` bad ${c.edit}` : ""}`;
 };
 
 const NO_COLS: ReadonlySet<Col> = new Set();
@@ -94,7 +94,7 @@ export const Rack = memo(function Rack(p: Props) {
   const supplied = p.ok ? NO_COLS : suppliedCols(cols, p.zers);
   const phrase = p.open === null ? [] : phraseOf(p.zers, p.open);
 
-  const word = (g: Segment, band: number) => {
+  const word = (g: Segment, band: number, next: Segment | undefined) => {
     const w = p.result?.words[g.word];
     const surface = w?.surface ?? words[g.word]?.surface ?? "";
     // Letters that are not known for every sound are not shown for some: the
@@ -133,16 +133,20 @@ export const Rack = memo(function Rack(p: Props) {
     const guessed = w?.confidence === "model" || words[g.word]?.guessed === true;
     const open = phrase.includes(g.word);
     const rules = words[g.word]?.rules ?? [];
-    // Show a visual link bridge to the next word when a cross-word joining rule applies.
-    const joinsNext = rules.some(
-      (r) =>
-        r === "R-CRW-010" ||
-        r === "R-CRW-011" ||
-        r === "R-CRW-012" ||
-        r === "R-CRW-020" ||
-        r === "R-CRW-030" ||
-        r === "R-CRW-040",
-    );
+    // A tie to the next word when a cross-word joining rule applies: not where the
+    // row ends between them, nor inside a word that the row's end divides.
+    const joinsNext =
+      next !== undefined &&
+      next.word > g.word &&
+      rules.some(
+        (r) =>
+          r === "R-CRW-010" ||
+          r === "R-CRW-011" ||
+          r === "R-CRW-012" ||
+          r === "R-CRW-020" ||
+          r === "R-CRW-030" ||
+          r === "R-CRW-040",
+      );
     const sounds = g.cols
       .filter((c) => c.has !== null)
       .map((c) => t(c.has === "-" ? "sound.short" : c.has === "=" ? "sound.long" : "sound.either"));
@@ -216,7 +220,7 @@ export const Rack = memo(function Rack(p: Props) {
                   {glyph(c.need, notation)}
                 </span>
               ))}
-            {segments(band).map((g) => word(g, bi))}
+            {segments(band).map((g, i, all) => word(g, bi, all[i + 1]))}
           </div>
         );
       })}

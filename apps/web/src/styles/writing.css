@@ -599,7 +599,6 @@ p.line:focus {
   position: relative;
   text-align: center;
   min-width: 0;
-  padding: 0 1px;
   border-radius: 7px;
 }
 .cell {
@@ -633,23 +632,24 @@ p.line:focus {
 .cell em.zer {
   color: var(--mine);
 }
-/* A syllable reshaped by a cross-word rule (izafat, ataf, alif-wasl, article). */
-.cell.joined {
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--act) 38%, transparent);
-}
-/* Small tie mark between a word and the next word it joins (e.g. alif-wasl). */
+/* Two words said as one (izafat, ataf, alif-wasl, article): a tie, as in
+   written music, where they meet. It crosses a foot's edge when they do. */
 button.seg.links::before {
   content: "";
   position: absolute;
-  inset-inline-end: -4px;
-  inset-block-end: 6px;
-  width: 8px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--act);
-  opacity: 0.7;
+  inset-inline-end: -7px;
+  inset-block-end: 3px;
+  width: 14px;
+  height: 5px;
+  border-block-end: 2px solid var(--act);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  opacity: 0.75;
   pointer-events: none;
   z-index: 2;
+}
+/* The gap between two feet is in the second word. */
+button.seg.links:has(+ .seg > .vh + .cell.opens)::before {
+  inset-inline-end: -9px;
 }
 .cell b {
   font: 500 0.68rem/1 var(--en);
@@ -666,8 +666,11 @@ button.seg.links::before {
 button.seg:hover:enabled .cell {
   background: color-mix(in srgb, var(--t, var(--long)) 94%, var(--ink));
 }
+/* Inside the word: a ring around it was left behind in part on screens scaled
+   by a fraction, as a grey line over the word. */
 button.seg.on {
-  box-shadow: 0 0 0 1.5px var(--act);
+  outline: 1.5px solid var(--act);
+  outline-offset: -1.5px;
 }
 button.seg:disabled {
   cursor: default;
