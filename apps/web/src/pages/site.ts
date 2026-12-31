@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The site's own pages, listed once: the build (plain.tsx), the footer, the
 // site check and /llms.txt read this list. To add a page, add it here, its
-// footer label to i18n/messages.ts and its content to plain.tsx. The footer
-// is in the browser's scripts, so no page's text belongs here.
+// footer label to i18n/messages.ts and its content to plain.tsx; the paths
+// written out in site-pages.test.tsx and agent-files.test.ts then ask for it
+// too. The footer brings this file into the browser's scripts, so a page's
+// content does not belong here.
 import type { MessageKey } from "../i18n/messages.ts";
 import type { Words } from "./prose.tsx";
 

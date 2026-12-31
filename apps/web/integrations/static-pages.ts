@@ -10,6 +10,7 @@ import type { Plugin, Rolldown } from "vite";
 import { type Bundled, LICENCES_FILE } from "../src/pages/Credits.tsx";
 import type { Entry, Page } from "../src/pages/page.ts";
 import type { Content } from "../src/pages/plain.tsx";
+import { fileOf, SITE_PAGES } from "../src/pages/site.ts";
 import { writeAgentFiles } from "./agent-files.ts";
 import { CHANGELOG_DIR, readChangelog } from "./changelog.ts";
 import { policyFor, withPolicy } from "./csp.ts";
@@ -197,7 +198,9 @@ export function staticPages(): Plugin {
           const { pages } = (await server.ssrLoadModule(`/${RENDER}`)) as {
             pages: (content: Content) => Page[];
           };
-          const changelog = await readChangelog(CHANGELOG_DIR);
+          // Read for its own page only, so a bad entry does not stop every request.
+          const changelog =
+            file === fileOf(SITE_PAGES.changelog) ? await readChangelog(CHANGELOG_DIR) : [];
           const page = pages({ bundled: [], changelog }).find((p) => p.file === file);
           if (!page) return next();
           const html = documentOf(page, { script: ENTRY[page.entry], imports: [], styles: [] });
