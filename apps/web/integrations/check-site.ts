@@ -10,6 +10,7 @@
 import { fileOf, SITE_PAGE_LIST } from "../src/pages/site.ts";
 import { TURNSTILE_SCRIPT } from "../src/report/turnstile.ts";
 import { policyProblems } from "./csp.ts";
+import { ORIGIN } from "./search.ts";
 
 export const FONT_BUDGET = 350 * 1024;
 /** QR-15, ADR-020: Workers static assets allow this many files in a deploy... */
@@ -18,6 +19,9 @@ export const FILE_BUDGET = 400;
 export const FILE_LIMIT = 25 * 1024 * 1024;
 const FONT = /\.(woff2?|ttf|otf)$/i;
 const REQUIRED_PAGES = ["index.html", "404.html", ...SITE_PAGE_LIST.map(fileOf)];
+/** A page's own files, which a browser or a chat app asks for by name (WP-OPS-03). */
+const NAMED =
+  /<(?:link rel="(?:icon|apple-touch-icon)"[^>]* href|meta property="og:image" content)="([^"]*)"/g;
 
 export interface SiteFile {
   path: string;
@@ -36,6 +40,8 @@ const LOAD_ATTR = new RegExp(
   String.raw`\s(?:src|srcset|href|data|poster|action|formaction|background)\s*=\s*["']?\s*${OTHER}`,
   "i",
 );
+/** Names the page's own address; the browser fetches nothing for it. */
+const CANONICAL = /^<link rel="canonical" href="[^"]*" \/>$/;
 const TAG = /<([a-z][a-z0-9-]*)\b[^>]*>/gi;
 // The one script the site may load from another origin: Cloudflare
 // Turnstile, which the report form needs and which cannot be self-hosted
@@ -57,7 +63,7 @@ export function externalLoads(text: string): string[] {
   const found: string[] = [];
   for (const m of text.matchAll(TAG)) {
     const name = (m[1] ?? "").toLowerCase();
-    if (name === "a" || name === "area") continue;
+    if (name === "a" || name === "area" || CANONICAL.test(m[0])) continue;
     if (LOAD_ATTR.test(m[0])) found.push(m[0].slice(0, 80));
   }
   for (const re of CODE_LOADS) {
@@ -85,6 +91,13 @@ export function checkSite(files: readonly SiteFile[]): string[] {
     for (const [, to = ""] of f.text.matchAll(LINK))
       if (!paths.has(to) && !paths.has(to === "" ? "index.html" : `${to}index.html`))
         problems.push(`${f.path}: links to /${to}, which is not in the site`);
+    for (const [, at = ""] of f.text.matchAll(NAMED)) {
+      const url = new URL(at, ORIGIN);
+      const file = decodeURI(url.pathname.slice(1));
+      if (url.origin !== ORIGIN) problems.push(`${f.path}: names ${at}, on another origin`);
+      else if (!paths.has(file))
+        problems.push(`${f.path}: names /${file}, which is not in the site`);
+    }
     // Pages are part of the service worker's version (service-worker.ts).
     if (/\/commit\/[0-9a-f]{40}/.test(f.text))
       problems.push(`${f.path}: names a commit, so every deploy would be announced as an update`);

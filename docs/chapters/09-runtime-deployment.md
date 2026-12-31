@@ -49,7 +49,7 @@ The agent lists tools and sends a whole ghazal in one call. Any Worker instance 
 
 Environments: *local* (local Worker and database, artefacts from the working tree), *preview* (one per pull request, used by end-to-end tests), *production* (from `main` after all gates, only through the workflow `deploy`; a rollback is by hand, below).
 
-Previews are Worker Previews of the same Worker, each reachable at `pr-<number>-zihaf.<subdomain>.workers.dev` until its pull request is merged or closed (workflow `preview`, §12). The URLs are public unless Cloudflare Access protects them. Previews bind the production D1 database but not the Worker's secrets, so report intake on a preview answers 503. Pages carry `noindex` until launch (WP-OPS-03, #62).
+Previews are Worker Previews of the same Worker, each reachable at `pr-<number>-zihaf.<subdomain>.workers.dev` until its pull request is merged or closed (workflow `preview`, §12). The URLs are public unless Cloudflare Access protects them. Previews bind the production D1 database but not the Worker's secrets, so report intake on a preview answers 503. Pages carry `noindex` until launch (WP-OPS-03, #62); every `workers.dev` address, previews and the Worker's own, is sent it as a header for good (`apps/web/public/_headers`).
 
 **Production (#106).** The workflow `deploy` runs on every push to `main` that touches the site, packages or data, and by hand to redeploy `main`. It builds the site (the build's site check enforces the file and size budgets, QR-06, QR-15), applies the D1 migrations, and runs `wrangler deploy` with the message `main at <commit>` and the commit's first 12 characters as the version's tag. It then checks that `https://zihaf.msaeedsaeedi.workers.dev/version.json` is the manifest this commit built, which names the commit (a CI build records `GITHUB_SHA` in it); site and script are one Worker version, so this checks the script too. **The changeover (#166).** A deploy replaces every file at once, but for a minute or two the edge can answer with either version. So before it deploys, the workflow copies into the build the live version's content-hashed files that the build does not have (`bun run --cwd apps/web keep-previous`): `/files.json` lists each build's own hashed files with their SHA-256, and each copy is checked against it. An old page or manifest then still finds its files. They are kept for one deploy; a second deploy within the changeover drops them early. A file that cannot be kept is a warning on the run, not a failure. A failure of any other step is a red run on `main` and a failed deployment of the GitHub environment `production`, which only `main` may deploy from; it holds the secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts and D1, edit, on one account) and `CLOUDFLARE_ACCOUNT_ID`, given only to the steps that call Cloudflare. The `preview` environment's token is separate and cannot touch D1, but Workers Scripts edit lets it deploy the Worker too, and any branch's preview job can use it: anyone who can push a branch is trusted with production (§12, "Previews"). The Worker's own secret (`TURNSTILE_SECRET`) is set on Cloudflare with `wrangler secret put` from `apps/worker`, which changes the live version at once; they are never in the repository or in GitHub. A deploy carries forward the secrets of the version that is live, not of versions that were uploaded but never deployed: on 13 December 2026, secrets set with `wrangler versions secret put` on undeployed versions were not in the first deploy and had to be set again. Cloudflare never returns a secret's value: to replace a lost one, copy the Turnstile secret from the widget's settings, or regenerate the GitHub token, and set it again. To see what is live: `wrangler deployments list` (each version's message names its commit) or the environment's deployments on GitHub.
 
@@ -73,7 +73,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |
-| `noindex` removed (`apps/web/integrations/static-pages.ts`) in the launch pull request | agent prepares, maintainer merges |
+| `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |
 
 ## Capacity on the free plan
 
@@ -89,10 +89,11 @@ Static sites grow by multiplication: pages × languages × formats. One page per
 |----------------------------------------|--------------------------------------------------------------------------------------------------|------------------|
 | Application pages | Taqti, islah, how to use, about, privacy, credits (with its `licences.txt`), what's new, offline, 404 | 10 |
 | Screenshots | The how to use page's, in both languages and themes (`/help/*.webp`, made by `bun run --cwd apps/web shots`). A reader fetches four; they are not in the offline copy | 16 |
+| Search and sharing files | The share picture and two icons (made by `bun run --cwd apps/web images`), `sitemap.xml`, `robots.txt`; none is in the offline copy | 5 |
 | Agent and API files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest | 5 |
 | Artefacts | Lexicon, vowelled forms, catalogue, model, messages; content-hashed | ≈5 |
 | Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
-| Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈76 |
+| Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈81 |
 
 The pages beside the writing page and the 404 are listed once, in `apps/web/src/pages/site.ts`. The build, the footer, the site check and `llms.txt` read that list.
 
