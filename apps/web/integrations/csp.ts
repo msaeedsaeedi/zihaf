@@ -72,9 +72,9 @@ const unique = (xs: readonly string[]): string[] => [...new Set(xs)].sort();
  * The policy for a site with these pages. Each directive is the least that
  * works: the site's own origin, the hashes of the inline parts, and
  * Cloudflare Turnstile, the one other origin §10 allows: its script, that
- * exact URL, and its frame. Fonts and images also come as data: URLs (one
- * small font is inlined in the stylesheet, and the icon is the empty
- * `data:,`); a data: URL is not another origin.
+ * exact URL, and its frame. Fonts and images may also come as data: URLs
+ * (one small font is inlined in the stylesheet); a data: URL is not another
+ * origin.
  */
 export function policyFor(pages: readonly string[]): string {
   const inline = pages.map(inlineOf);

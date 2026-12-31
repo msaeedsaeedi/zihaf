@@ -15,6 +15,7 @@ import { writeAgentFiles } from "./agent-files.ts";
 import { CHANGELOG_DIR, readChangelog } from "./changelog.ts";
 import { policyFor, withPolicy } from "./csp.ts";
 import { shipArtefacts } from "./data-artefacts.ts";
+import { headOf, writeSearchFiles } from "./search.ts";
 import { buildServiceWorker } from "./service-worker.ts";
 
 const ENTRY: Readonly<Record<Entry, string>> = {
@@ -39,9 +40,7 @@ export function documentOf(page: Page, assets: Assets): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>${page.title}</title>
-    <link rel="icon" href="data:," />
+    ${headOf(page)}
     <script>${page.before}</script>
 ${assets.styles.map((s) => `    <link rel="stylesheet" href="/${s}" />\n`).join("")}${assets.imports
     .map((s) => `    <link rel="modulepreload" href="/${s}" />\n`)
@@ -186,6 +185,7 @@ export function staticPages(): Plugin {
           // The service worker is built first, so the site check sees it too.
           await buildServiceWorker(out);
           await writeAgentFiles(out);
+          await writeSearchFiles(out);
           await shipArtefacts(out);
         },
       },

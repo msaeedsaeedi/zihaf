@@ -189,7 +189,8 @@ export async function pack(out: string = OUT): Promise<{ name: string; dir: stri
       await compile(p, m, dir);
       await copySources(p, dir);
       if (p.data) await copyData(p, dir);
-      for (const f of ["LICENSE", "NOTICE", "AUTHORS"]) await cp(join(ROOT, f), join(dir, f));
+      for (const f of ["LICENSE", "NOTICE", "AUTHORS", "CHANGELOG.md"])
+        await cp(join(ROOT, f), join(dir, f));
       await cp(join(ROOT, p.dir, "README.md"), join(dir, "README.md"));
       const manifest = publishedManifest(p, m, version, names);
       await writeFile(join(dir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);

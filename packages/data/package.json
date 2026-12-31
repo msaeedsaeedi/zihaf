@@ -1,6 +1,6 @@
 {
   "name": "@zihaf/data",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "The lexicon, metre catalogue and unknown-word model that @zihaf/engine reads.",
   "keywords": [

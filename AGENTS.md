@@ -30,7 +30,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 | `tools/review` | Review sheets for a prosody expert (ADR-029; not sent since ADR-036): a PDF per batch, built with headless Chrome (`bun run --cwd tools/review sheets`), and the reader for returned sheets (`fields`). |
 | `tools/dev` | The `zihaf-dev` command (ADR-052), for work in this repository: `bun run zihaf-dev build-data`, `lint`, `diff`, `bench`. Never published. |
 | `tools/deps` | Checks the dependency rules between packages (architecture §5): `bun run lint:deps`, part of `bun run check`. The rules are the table in `src/rules.ts`; change them there and in §5 together. Built on dependency-cruiser (ADR-039). |
-| `tools/release` | Makes the folders published to npm (`@zihaf/engine`, `@zihaf/data`, `@zihaf/cli`): `bun run --cwd tools/release pack`. Its test installs them in an empty folder and scans in Node and Bun. The workspace's own manifests stay private. |
+| `tools/release` | Makes the folders published to npm (`@zihaf/engine`, `@zihaf/data`, `@zihaf/cli`): `bun run --cwd tools/release pack`. Its test installs them in an empty folder and scans in Node and Bun. The workspace's own manifests stay private. `set-version` sets the version they share; the workflow `release` stages them on npm from a tag (ADR-053, docs ch. 9). |
 | `docs/`, `research/` | Also workspaces, with a `pdf` script each. |
 
 ## Non-negotiables
@@ -65,6 +65,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `docs/build/` | `bun run --cwd docs pdf` |
    | `research/papers/*/build/` | `bun run --cwd research pdf <paper>` |
    | `apps/web/public/help/`, `apps/web/src/pages/help-shots.json` | `bun run --cwd apps/web shots` (after `bun run build`; needs Chrome; not run in CI): again when the writing page changes its look |
+   | `apps/web/public/share.png`, `icon-96.png`, `apple-touch-icon.png` | `bun run --cwd apps/web images` (needs Chrome; not run in CI): again when the name, the fonts or the colours change |
    | `apps/web/dist/` | `bun run build` (Vite, with the plugins in `apps/web/integrations/`) |
    | `apps/web/src/fonts/` | `bun run --cwd apps/web fonts` (not run in CI) |
    | `data/corpus/` (except `broken.tsv`, `golden-pilot.tsv`, `golden.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `review/` and `README.md`) | `bun run --cwd tools/corpus fetch`, which applies `corrections.tsv` |
