@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { launch } from "@zihaf/data/cdp";
 import { openPage } from "../perf/run.ts";
 import { serve } from "../perf/serve.ts";
-import { axe, measure, show, smaller, secondRow, typing } from "../perf/ui.ts";
+import { axe, cutWords, measure, show, smaller, secondRow, typing } from "../perf/ui.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 const SHER = ["دلِ ناداں تجھے ہوا کیا ہے", "آخر اس بہت درد کی دوا کیا ہے"] as const;
@@ -22,6 +22,8 @@ const ghalib = (await readFile(join(ROOT, "data", "corpus", "ghalib.tsv"), "utf8
   .map((l) => l.split("\t")[2] ?? "")
   .filter((l) => l !== "");
 
+const words = [...new Set(ghalib.flatMap((l) => l.split(" ")))];
+
 const served = await serve(join(import.meta.dir, "..", "dist"));
 const cdp = await launch();
 try {
@@ -34,12 +36,17 @@ try {
       const page = await openPage(cdp, SHER);
       await show(cdp, page, `${served.url}/?mode=live`, width, SHER.length);
       const full = await measure(page);
+      const cut = await cutWords(page, words);
+      // A word alone is set larger, in a field of its own.
+      const alone = await openPage(cdp, ["دم"]);
+      await show(cdp, alone, `${served.url}/?mode=live`, width, 0);
+      const cutAlone = await cutWords(alone, words);
       const faults = [...(await axe(empty, axeSource)), ...(await axe(page, axeSource))];
       const live = await openPage(cdp, [SHER[0], ""]);
       await show(cdp, live, `${served.url}/?mode=live`, width, 1);
       const typed = await typing(cdp, live, 2, TYPED);
-      await Promise.all([empty.close(), page.close(), live.close()]);
-      return { width, e, wide, full, faults, typed };
+      await Promise.all([empty.close(), page.close(), live.close(), alone.close()]);
+      return { width, e, wide, cut, cutAlone, full, faults, typed };
     }),
   );
   const line = (name: string, cell: (r: (typeof rows)[number]) => string | number): string =>
@@ -57,6 +64,8 @@ try {
     line("Tab stops before the first misra, empty page", (r) => r.e.stopsBefore ?? "–"),
     line("Tab stops before the first misra, a sher", (r) => r.full.stopsBefore ?? "–"),
     line(`Ghalib misras that need a second row, of ${ghalib.length}`, (r) => r.wide),
+    line(`Ghalib words with a letter cut off, of ${words.length}`, (r) => r.cut.length),
+    line("The same words, each alone on the page", (r) => r.cutAlone.length),
     line(
       "Controls under 24 px, a sher",
       (r) => `${smaller(r.full.boxes, 24).length} of ${r.full.boxes.length}`,

@@ -152,7 +152,8 @@
   }
   main {
     --tall: 263px;
-    padding-block: 0 90px;
+    /* The first misra's tall letters stay clear of the bar. */
+    padding-block: 6px 90px;
   }
   .misra.first:not(:first-child) {
     margin-block-start: 30px;
