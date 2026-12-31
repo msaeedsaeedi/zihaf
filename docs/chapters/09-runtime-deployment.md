@@ -36,7 +36,7 @@ A contributor edits a lexicon file and adds the failing line to the regression c
 
 ### RS-06 An AI agent uses the MCP server
 
-The agent lists tools and sends a whole ghazal in one call. Any Worker instance can answer, because the protocol keeps no session. The Worker runs the embedded engine and returns structured results with versions and rule IDs plus a short text summary; identical calls are served from cache.
+After v1 (ADR-023). The agent lists tools and sends a whole ghazal in one call. Any Worker instance can answer, because the protocol keeps no session. The Worker runs the embedded engine and returns structured results with versions and rule IDs plus a short text summary; identical calls are served from cache.
 
 ## Deployment
 

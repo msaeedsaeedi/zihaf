@@ -22,4 +22,6 @@ status: accepted
 
 **Amended 25 December 2026.** Explanations and repair suggestions come after v1; v1 keeps the diagnosis (ADR-048).
 
+**Amended 31 December 2026.** The HTTP API (WP-API-02, #56) and MCP, remote and in the CLI (`zihaf mcp`; WP-AGT-02, #58), come after v1. They are planned in MS-5, beside the metre coverage, not in MS-6. Until then, programs and agents can scan with the npm packages and the CLI; the static agent files stay in v1.
+
 **Changed since.** The metre pages are gone: a metre's details are in the bahr dialog (ADR-045).
