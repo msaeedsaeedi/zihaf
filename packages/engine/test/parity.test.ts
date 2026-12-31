@@ -4,7 +4,7 @@
 // for the spot-check set and hand-written edge cases.
 
 import { describe, expect, test } from "bun:test";
-import { removeLegacyMarks, tokeniseParity } from "../src/index.ts";
+import { removeLegacyMarks, tokeniseParity } from "../src/internal.ts";
 import fixture from "./fixtures/parity-oracle.json" with { type: "json" };
 
 const words = (s: string): string[] => tokeniseParity(s).map((t) => t.text);

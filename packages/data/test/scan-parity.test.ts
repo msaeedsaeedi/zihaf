@@ -22,7 +22,7 @@ import {
   parityLattice,
   lookupParity,
   tokeniseParity,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { built, legacyDict, recording, ROOT, view } from "./dictionaries.ts";
 

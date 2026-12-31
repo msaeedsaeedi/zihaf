@@ -5,9 +5,8 @@
 // never cut down. The command keeps no state and reads only its input and
 // the artefacts.
 
-import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { ArtefactError, ARTEFACTS_DIR } from "@zihaf/data";
+import { ARTEFACTS_DIR } from "@zihaf/data";
 import {
   checkLimits,
   createEngine,
@@ -33,46 +32,24 @@ export interface Io {
   /** Standard input, read only when no file is given. */
   readonly stdin: () => Promise<string>;
   readonly readFile: (path: string) => Promise<string>;
-  /** The folder of the repository's data scripts; null for the published command (WP-OPS-06). */
-  readonly scripts: string | null;
-  /** Runs a repository script with Bun; resolves to its exit code. */
-  readonly runScript: (script: string, args: readonly string[]) => Promise<number>;
   readonly loadArtefacts: (dir: string) => Promise<EngineArtefacts>;
 }
 
-/** Exit codes: done; a failure (input, artefacts, not built); a usage error. */
+/** Exit codes: done; a failure (input, artefacts); a usage error. */
 export const EXIT = { ok: 0, failed: 1, usage: 2 } as const;
 
-/** Commands of INT-08 not built yet, and the work package that builds each. */
-const LATER: Readonly<Record<string, string>> = {
-  mcp: "WP-API-01",
-};
-
-/** The usage: the published command has no data scripts, and names none. */
-export const usageText = (repository: boolean): string => `usage: zihaf <command> [options]
+export const USAGE = `usage: zihaf <command> [options]
 
   scan [file]      scan lines from a file or standard input
   islah [file]     diagnose one line of a poem
   metres [id]      list the metre catalogue, or show one metre
   version          versions of the engine, artefacts and configuration
-${
-  repository
-    ? `  lint [args]      lint the lexicon, catalogue and corpus (data lint)
-  build-data       build the artefacts from data/ into packages/data/dist
-  diff [args]      behaviour diff against a git ref: --base ref (default main),
-                   --out report.md, --json changes.json
-  bench [args]     benchmark suite: --variant name={json}, --json out.json,
-                   --report (writes docs/evidence/benchmark.md and
-                   benchmark-ghalib-misses.tsv)
-  mcp              not built yet
-`
-    : ""
-}
+
 options for scan and islah:
   --profile parity|improved   default improved
   --groups g1,g2              metre groups: ${METRE_GROUPS.join(", ")} (default all)
   --format text|json          default text
-  --data dir                  artefacts directory (default ${repository ? "packages/data/dist" : "those of @zihaf/data"})
+  --data dir                  artefacts directory (default those of @zihaf/data)
   --max-readings n            scan: readings kept per word (default 8)
   --focus n                   islah: the line to diagnose, by line number
   --budget n                  islah: edit budget, at most 3
@@ -148,16 +125,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       io.stderr(`zihaf: ${e.message}\n(zihaf --help for usage)\n`);
       return EXIT.usage;
     }
-    if (e instanceof CliError) {
-      io.stderr(`zihaf: ${e.message}\n`);
-      return EXIT.failed;
-    }
-    if (e instanceof ArtefactError) {
-      const mend = io.scripts === null ? "" : "; run `zihaf build-data` or pass --data";
-      io.stderr(`zihaf: ${e.message}${mend}\n`);
-      return EXIT.failed;
-    }
-    // The engine throws only on corrupt artefacts once the options are valid.
+    // A CliError, an ArtefactError of the loader, or the engine's own: once the
+    // options are valid it throws only on corrupt artefacts.
     io.stderr(`zihaf: ${e instanceof Error ? e.message : String(e)}\n`);
     return EXIT.failed;
   }
@@ -165,30 +134,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 
 async function dispatch(argv: readonly string[], io: Io): Promise<number> {
   const [command, ...rest] = argv;
-  const { scripts } = io;
-  const help = usageText(scripts !== null);
   if (command === undefined) {
-    io.stderr(help);
+    io.stderr(USAGE);
     return EXIT.usage;
   }
   if (command === "help" || command === "--help" || command === "-h") {
-    io.stdout(help);
+    io.stdout(USAGE);
     return EXIT.ok;
-  }
-  if (scripts !== null) {
-    if (command === "lint") return io.runScript(join(scripts, "lint-data.ts"), rest);
-    if (command === "diff") return io.runScript(join(scripts, "behaviour-diff.ts"), rest);
-    if (command === "bench") return io.runScript(join(scripts, "bench.ts"), rest);
-    if (command === "build-data") {
-      if (rest.length > 0) usage("build-data takes no arguments");
-      for (const script of ["build-lexicon.ts", "build-catalogue.ts", "build-g2p.ts"]) {
-        const code = await io.runScript(join(scripts, script), []);
-        if (code !== 0) return code;
-      }
-      return EXIT.ok;
-    }
-    const later = LATER[command];
-    if (later !== undefined) throw new CliError(`${command} is not built yet (${later})`);
   }
   const allowed = ALLOWED[command];
   if (allowed === undefined) return usage(`unknown command "${command}"`);
@@ -203,7 +155,7 @@ async function dispatch(argv: readonly string[], io: Io): Promise<number> {
   for (const k of Object.keys(v) as (keyof typeof OPTIONS)[])
     if (!allowed.includes(k)) usage(`${command} does not take --${k}`);
   if (v.help) {
-    io.stdout(help);
+    io.stdout(USAGE);
     return EXIT.ok;
   }
   if (positionals.length > 1) usage(`${command} takes at most one argument`);

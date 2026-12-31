@@ -2,7 +2,8 @@
 // FR-TAQ-06 on the page: a weight and a bahr of the user's own (R-LEX-070,
 // R-RNK-061). What the page says was chosen is checked against the engine's scan.
 import { beforeAll, describe, expect, test } from "bun:test";
-import { createEngine, type Engine, isOwnWeight, MAX_OWN_FEET, MAX_OWN_WORDS } from "@zihaf/engine";
+import { createEngine, type Engine, MAX_OWN_FEET, MAX_OWN_WORDS } from "@zihaf/engine";
+import { isOwnWeight } from "@zihaf/engine/internal";
 import { metreModule } from "../integrations/metre-feet.ts";
 import { loadArtefacts } from "../src/engine/loader.ts";
 import { catalogueDir, loadMetres } from "../src/metres/catalogue.ts";

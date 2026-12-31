@@ -41,7 +41,7 @@ To use Zihaf, open [zihaf.msaeedsaeedi.com](https://zihaf.msaeedsaeedi.com); the
 ```bash
 git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
 bun install
-bun run zihaf build-data        # once, and after a change to data/
+bun run zihaf-dev build-data        # once, and after a change to data/
 ```
 
 Put a sher by Ghalib in `poem.txt`, one misra on each line:

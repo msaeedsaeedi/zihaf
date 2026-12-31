@@ -16,7 +16,7 @@ import {
   lengthTwoScan,
   removeAraab,
   removeTashdid,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 const table = (name: string): string[][] =>

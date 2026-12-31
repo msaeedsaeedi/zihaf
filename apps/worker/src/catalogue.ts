@@ -7,7 +7,7 @@
 // binding object is handed in. Whether the runtime reuses that object
 // across requests is not documented; if it does not, the IDs are read
 // once per report, which intake does only after the bot check.
-import { decodeCatalogue } from "@zihaf/engine";
+import { decodeCatalogue } from "@zihaf/engine/internal";
 import type { Env } from "./env.ts";
 
 type Assets = NonNullable<Env["ASSETS"]>;

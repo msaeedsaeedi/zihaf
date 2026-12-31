@@ -118,7 +118,7 @@ The scansion comes from a deterministic engine that follows written rules, not f
 ## Use
 
 - [The site](/): type or paste verse to see its taqti'
-- [The command line](${REPO}#readme): in a copy of the repository, run \`bun install\` and \`bun run zihaf build-data\` once, then \`bun run zihaf scan poem.txt\`
+- [The command line](${REPO}#readme): in a copy of the repository, run \`bun install\` and \`bun run zihaf-dev build-data\` once, then \`bun run zihaf scan poem.txt\`
 
 There is no public API, MCP server or npm package yet.
 

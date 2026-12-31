@@ -18,16 +18,17 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
 
 | Path | What |
 |---|---|
-| `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. |
+| `packages/engine` | The engine: text stage, weights, matcher kernel. No dependencies. `@zihaf/engine` is its public API, the same here and on npm; `@zihaf/engine/internal` is every part of it, for this repository only (ADR-052). |
 | `packages/data` | Data models (lexicon, catalogue, corpus), the artefact build, the data lint and evaluation (bench, diff, cost learning). |
 | `apps/web`, `apps/worker` | The site (React, static pages built by Vite, ADR-043) and the Worker: its configuration, the operation registry's Zod schemas (ADR-021) and the JSON Schema generator (`schema`); `bun run build`. |
-| `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf build-data` writes. |
+| `apps/cli` | The `zihaf` command (INT-08): `bun run zihaf scan poem.txt`; reads the artefacts `zihaf-dev build-data` writes. |
 | `data/` | Lexicon, metre catalogue and corpora (TSV), committed and linted. |
 | `docs/` | Architecture document (Markdown → PDF), ADRs, rule specification, evidence. |
 | `research/` | Research papers (LaTeX → PDF), one folder each under `papers/`, sharing layout, fonts and bibliography in `shared/`: `bun run --cwd research pdf <paper>`. The first is `zihaf-engine` (WP-RES-04). Results only from `docs/evidence/`. |
 | `tools/oracle` | The 2015 engine run unchanged in Docker (`bun run --cwd tools/oracle run <mode>`), the legacy migration and the oracle parity generators. |
 | `tools/corpus` | Fetches the corpora from their pinned sources and checks the text against Pritchett's. |
 | `tools/review` | Review sheets for a prosody expert (ADR-029; not sent since ADR-036): a PDF per batch, built with headless Chrome (`bun run --cwd tools/review sheets`), and the reader for returned sheets (`fields`). |
+| `tools/dev` | The `zihaf-dev` command (ADR-052), for work in this repository: `bun run zihaf-dev build-data`, `lint`, `diff`, `bench`. Never published. |
 | `tools/deps` | Checks the dependency rules between packages (architecture §5): `bun run lint:deps`, part of `bun run check`. The rules are the table in `src/rules.ts`; change them there and in §5 together. Built on dependency-cruiser (ADR-039). |
 | `tools/release` | Makes the folders published to npm (`@zihaf/engine`, `@zihaf/data`, `@zihaf/cli`): `bun run --cwd tools/release pack`. Its test installs them in an empty folder and scans in Node and Bun. The workspace's own manifests stay private. |
 | `docs/`, `research/` | Also workspaces, with a `pdf` script each. |
@@ -51,7 +52,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `data/lexicon/migration/legacy-readings.tsv` | `bun run --cwd tools/oracle parity:lexicon` (oracle) |
    | `docs/evidence/generated-corpora.md` | `bun run --cwd packages/data report:generated` |
    | `packages/engine/src/api/learned-costs.ts`, `docs/evidence/cost-learning.md` | `bun run --cwd packages/data learn:costs` (`--report` for the evidence file) |
-   | `docs/evidence/benchmark.md`, `docs/evidence/benchmark-ghalib-misses.tsv` | `bun run zihaf bench --report` |
+   | `docs/evidence/benchmark.md`, `docs/evidence/benchmark-ghalib-misses.tsv` | `bun run zihaf-dev bench --report` |
    | `docs/evidence/browser-performance.md` | `bun run --cwd apps/web perf --report` (after `bun run build`; needs Chrome) |
    | `docs/evidence/ui-measures.md` | `bun run --cwd apps/web ui --report` (after `bun run build`; needs Chrome) |
    | `docs/evidence/lexicon-artefact.md`, `packages/data/dist/` | `bun run build` (`bun run --cwd packages/data report:lexicon` for the evidence file) |
@@ -72,7 +73,7 @@ Tooling is per package (ADR-032). Every package has `typecheck`, `lint`, `format
    | `tools/review/batches/` | `bun run --cwd tools/review sheets` (needs Chrome); rebuild a batch's list only before it is sent, since returned answers are read against it |
 
    The lexicon (`data/lexicon/u*.tsv`) and the catalogue (`data/catalogue/`) are the source now: change them by reviewed pull request, not by rerunning the legacy migration or export.
-4. **Run the checks before opening a pull request:** `bun run check`; for a change to the engine or data, the behaviour diff (`bun run zihaf diff`, WP-QA-01), whose changed results a reviewer acknowledges. Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.
+4. **Run the checks before opening a pull request:** `bun run check`; for a change to the engine or data, the behaviour diff (`bun run zihaf-dev diff`, WP-QA-01), whose changed results a reviewer acknowledges. Data changes keep `bun run lint:data` free of errors; do not add lint baseline entries without a reviewer's agreement.
 5. **Model output is never a prosody fact (C-08).** It does not become a rule, lexicon entry, golden line, metre or answer to a prosody question without a cited published source that someone has opened (ADR-036). Do not guess word origins, weights or metre names.
 6. **A human is the author of record.** You prepare changes; a person reviews, signs off and merges them.
 7. **Give deferred work an owner.** Before writing `Closes #…`, check every acceptance criterion of the issue against the change; if one is not met, write `Refs #…` and say what is left. Anything put off ("later", "not built yet") gets an open issue or work package, named where it is written, in the docs, a rule entry, the PR or a question to a person; file the issue before merging. Do not describe work as planned unless an issue or work package covers it (CONTRIBUTING.md, "Deferred work").

@@ -104,6 +104,16 @@
         "dependency-cruiser": "18.9.1",
       },
     },
+    "tools/dev": {
+      "name": "@zihaf/dev",
+      "version": "0.0.0",
+      "bin": {
+        "zihaf-dev": "./src/main.ts",
+      },
+      "devDependencies": {
+        "@zihaf/data": "workspace:*",
+      },
+    },
     "tools/oracle": {
       "name": "@zihaf/oracle",
       "version": "0.0.0",
@@ -424,6 +434,8 @@
     "@zihaf/data": ["@zihaf/data@workspace:packages/data"],
 
     "@zihaf/deps": ["@zihaf/deps@workspace:tools/deps"],
+
+    "@zihaf/dev": ["@zihaf/dev@workspace:tools/dev"],
 
     "@zihaf/docs": ["@zihaf/docs@workspace:docs"],
 

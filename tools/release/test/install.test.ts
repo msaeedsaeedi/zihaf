@@ -10,13 +10,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadArtefacts } from "@zihaf/data";
 import { createEngine } from "@zihaf/engine";
-import { pack, publishedManifest, ROOT, sharedVersion } from "../src/pack.ts";
-import { type Published, PUBLISHED } from "../src/packages.ts";
+import { type Manifest, pack, publishedManifest, ROOT, sharedVersion } from "../src/pack.ts";
+import { PUBLISHED } from "../src/packages.ts";
 
 const MISRA = "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے";
 
 let base = "";
 let tarballs: string[] = [];
+let names: string[] = [];
 const app = (): string => join(base, "app");
 const folder = (name: string): string => join(base, "out", name.replace("@zihaf/", ""));
 
@@ -45,6 +46,7 @@ const failure = (ran: Promise<string>): Promise<string> =>
 beforeAll(async () => {
   base = await mkdtemp(join(tmpdir(), "zihaf-release-"));
   const made = await pack(join(base, "out"));
+  names = made.map((m) => m.name);
   tarballs = await Promise.all(
     made.map(async ({ dir }) => {
       const [t] = JSON.parse(await sh(["npm", "pack", "--json"], dir)) as [{ filename: string }];
@@ -93,7 +95,7 @@ describe("WP-OPS-06: the published packages, installed", () => {
 
   test("bun installs them too, and they scan", async () => {
     const dir = join(base, "bun-app");
-    const files = Object.fromEntries(PUBLISHED.map((p, i) => [p.name, `file:${tarballs[i]}`]));
+    const files = Object.fromEntries(names.map((n, i) => [n, `file:${tarballs[i]}`]));
     // Not on the registry yet, so each name has to mean its file, inside the packages as well.
     const manifest = { name: "app", type: "module", dependencies: files, overrides: files };
     await Bun.write(join(dir, "package.json"), JSON.stringify(manifest));
@@ -169,8 +171,18 @@ describe("WP-OPS-06: what is in a package", () => {
     ]);
   });
 
+  test("ADR-052: the engine's internal entry point is not in the package", async () => {
+    const inside = 'import("@zihaf/engine/internal")';
+    expect(await failure(sh(["node", "-e", inside], app()))).toContain(
+      "ERR_PACKAGE_PATH_NOT_EXPORTED",
+    );
+    const files = await readdir(folder("@zihaf/engine"), { recursive: true });
+    expect(files.filter((f) => f.includes("internal"))).toEqual([]);
+  });
+
   test("ADR-025: each has the licence, the credit to Aruuz and its own source", async () => {
-    for (const { name } of PUBLISHED) {
+    expect(names).toEqual(["@zihaf/engine", "@zihaf/data", "@zihaf/cli"]);
+    for (const name of names) {
       const files = await readdir(folder(name), { recursive: true });
       const m = JSON.parse(await readFile(join(folder(name), "package.json"), "utf8")) as Record<
         string,
@@ -217,11 +229,19 @@ describe("WP-OPS-06: what is in a package", () => {
   test("the packages must share one version, and depend on no other package", () => {
     expect(sharedVersion({ a: "1.2.0", b: "1.2.0" })).toBe("1.2.0");
     expect(() => sharedVersion({ a: "1.2.0", b: "1.2.1" })).toThrow("a 1.2.0, b 1.2.1");
-    const m = { name: "@zihaf/engine", version: "1.0.0", license: "GPL-2.0-only" };
+    const m = {
+      name: "@zihaf/engine",
+      version: "1.0.0",
+      license: "GPL-2.0-only",
+      description: "d",
+      keywords: ["k"],
+    };
+    const made = (x: Manifest) =>
+      publishedManifest({ dir: "packages/engine" }, x, "1.0.0", new Set(["@zihaf/engine"]));
     for (const dependencies of [{ zod: "4.0.0" }, { "@zihaf/web": "workspace:*" }])
-      expect(() =>
-        publishedManifest(PUBLISHED[0] as Published, { ...m, dependencies }, "1.0.0"),
-      ).toThrow("not published here");
+      expect(() => made({ ...m, dependencies })).toThrow("not published here");
+    expect(() => made({ ...m, description: "" })).toThrow("no description");
+    expect(() => made({ ...m, exports: { ".": "./dist/index.js" } })).toThrow("not a file of src/");
   });
 
   test("the workspace's own manifests stay private, so only these folders can be published", async () => {

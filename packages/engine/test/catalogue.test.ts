@@ -21,7 +21,7 @@ import {
   scanParity,
   searchRank,
   VOWEL_CARRIED,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 import { lattice } from "./arbitraries.ts";
 import { allPaths, referenceScan } from "./reference.ts";
 

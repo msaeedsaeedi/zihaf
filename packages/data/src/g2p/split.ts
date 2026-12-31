@@ -4,7 +4,13 @@
 // variation and its parent, a derived form and its stem) are all in one
 // part, so a test word's other forms never appear in training.
 
-import { derivedReadings, hash53, type Lexicon, openLexicon, type Reading } from "@zihaf/engine";
+import {
+  derivedReadings,
+  hash53,
+  type Lexicon,
+  openLexicon,
+  type Reading,
+} from "@zihaf/engine/internal";
 import { type BuiltReading, encodeLexicon } from "../lexicon/build.ts";
 import type { LexRow } from "../lexicon/model.ts";
 

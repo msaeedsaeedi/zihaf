@@ -3,7 +3,7 @@
 // by hand; packages/data/test/syllables.test.ts compares the rule with the
 // lexicon's own splits.
 import { describe, expect, test } from "bun:test";
-import { lettersByWeight } from "../src/index.ts";
+import { lettersByWeight } from "../src/internal.ts";
 
 describe("R-WGT-091: letters by weight", () => {
   const cases: [string, string, string | null][] = [

@@ -21,7 +21,7 @@ import {
   removeAraab,
   VOWEL_CARRIED,
   type WordReadings,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 import { allPaths } from "./reference.ts";
 
 /** `word:code,code` per word, space-separated. */

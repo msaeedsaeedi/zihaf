@@ -5,8 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine } from "@zihaf/engine";
 import {
-  createEngine,
   END,
   FIRST_GRAPHONE,
   G2P_HEADER_WORDS,
@@ -22,7 +22,7 @@ import {
   START,
   SURE_GUESS,
   unpackChunk,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import {
   CHUNKS,

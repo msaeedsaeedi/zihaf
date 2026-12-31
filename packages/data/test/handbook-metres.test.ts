@@ -6,7 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, decodeCatalogue, type EngineArtefacts } from "@zihaf/engine";
+import { createEngine, type EngineArtefacts } from "@zihaf/engine";
+import { decodeCatalogue } from "@zihaf/engine/internal";
 import { catalogueArtefact, type Metre, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings, readLexicon } from "../src/lexicon/index.ts";
 

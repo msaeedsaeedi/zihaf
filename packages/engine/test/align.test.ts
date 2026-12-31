@@ -19,7 +19,7 @@ import {
   type Pattern,
   PLAIN,
   VOWEL_CARRIED,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 import { lattice as anyLattice, scanCase } from "./arbitraries.ts";
 import { referenceAlign } from "./reference.ts";
 

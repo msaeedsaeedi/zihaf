@@ -6,7 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, PROFILES, patternFeet } from "@zihaf/engine";
+import { createEngine, PROFILES } from "@zihaf/engine";
+import { patternFeet } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { mulberry32, readTable } from "../src/corpus/index.ts";
 import { generate, vocabulary } from "../src/generated/run.ts";

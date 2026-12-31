@@ -7,9 +7,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine, DEFAULT_CONFIG } from "@zihaf/engine";
 import {
-  createEngine,
-  DEFAULT_CONFIG,
   LegacyFault,
   type LookupSwitches,
   lookupImproved,
@@ -18,7 +17,7 @@ import {
   resolveConfig,
   tokenise,
   tokeniseParity,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { readTable } from "../src/corpus/model.ts";

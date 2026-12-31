@@ -20,7 +20,7 @@
 // The lookup itself (LIKE under utf8_general_ci, homograph suffixes) is the
 // lexicon reader's concern (WP-ENG-02). Here words are matched exactly.
 
-import { csTrim } from "@zihaf/engine";
+import { csTrim } from "@zihaf/engine/internal";
 import type { Row, Value } from "./dump.ts";
 
 import type { Via } from "@zihaf/data/lexicon";

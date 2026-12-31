@@ -5,7 +5,7 @@
 // packages/data/test/lookup-time.test.ts.
 
 import { describe, expect, test } from "bun:test";
-import { type Lexicon, lookupParity, type Reading } from "../src/index.ts";
+import { type Lexicon, lookupParity, type Reading } from "../src/internal.ts";
 
 const EMPTY: Lexicon = {
   keys: 0,

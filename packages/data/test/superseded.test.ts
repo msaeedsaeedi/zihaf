@@ -15,7 +15,7 @@ import {
   type LookupSwitches,
   openLexicon,
   PROVISIONAL_LOOKUP_COSTS,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import type { LexRow } from "../src/lexicon/model.ts";
 import {
   type BuiltReading,

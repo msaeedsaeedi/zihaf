@@ -17,7 +17,7 @@ import {
   PLAIN,
   scanExact,
   VOWEL_CARRIED,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 import { longHindiCase, scanCase } from "./arbitraries.ts";
 import { allPaths, referenceScan } from "./reference.ts";
 

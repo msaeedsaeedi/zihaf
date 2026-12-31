@@ -2,7 +2,14 @@
   "name": "@zihaf/data",
   "version": "0.0.0",
   "private": true,
-  "description": "Zihaf data: the lexicon, catalogue and corpus models, the artefact build, the data lint and evaluation (not published).",
+  "description": "The lexicon, metre catalogue and unknown-word model that @zihaf/engine reads.",
+  "keywords": [
+    "lexicon",
+    "metre",
+    "poetry",
+    "prosody",
+    "urdu"
+  ],
   "license": "GPL-2.0-only",
   "type": "module",
   "exports": {
@@ -30,8 +37,6 @@
     "build:lexicon": "bun scripts/build-lexicon.ts",
     "build:catalogue": "bun scripts/build-catalogue.ts",
     "lint:data": "bun scripts/lint-data.ts",
-    "diff": "bun scripts/behaviour-diff.ts",
-    "bench": "bun scripts/bench.ts",
     "score": "bun scripts/score.ts",
     "learn:costs": "bun scripts/learn-costs.ts",
     "report:generated": "bun scripts/generated-corpora.ts --report",

@@ -8,7 +8,13 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
-import { HEADER_WORDS, layout, openLexicon, type Section, SPLIT_FLAG } from "@zihaf/engine";
+import {
+  HEADER_WORDS,
+  layout,
+  openLexicon,
+  type Section,
+  SPLIT_FLAG,
+} from "@zihaf/engine/internal";
 import type { LexRow } from "../src/lexicon/model.ts";
 import {
   alifFinal,

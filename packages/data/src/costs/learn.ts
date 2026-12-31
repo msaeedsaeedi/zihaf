@@ -13,17 +13,19 @@
 // ceiling. Self-trained metres train costs but are never test truth (C-08).
 
 import {
-  type CatalogueMetre,
-  COST_CEILING,
   type Costs,
   type Engine,
   type EngineConfig,
-  FLOOR_COSTS,
-  type ImprovedTrace,
-  type Licence,
   METRE_FREQUENCIES,
   type MetreFrequency,
 } from "@zihaf/engine";
+import {
+  type CatalogueMetre,
+  COST_CEILING,
+  FLOOR_COSTS,
+  type ImprovedTrace,
+  type Licence,
+} from "@zihaf/engine/internal";
 
 export interface Poem {
   readonly id: string;

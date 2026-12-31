@@ -121,20 +121,27 @@ The legacy columns, the notes and the superseded entries are left out. Metre IDs
 | `zihaf scan [file]` | Scan lines from a file or standard input; JSON or text; profile option |
 | `zihaf islah [file]` | Diagnose; focus line and edit budget options |
 | `zihaf metres` | List the catalogue, optionally by group |
-| `zihaf lint` | Lint lexicon, catalogue or rules |
-| `zihaf build-data` | Build artefacts from `data/` |
-| `zihaf bench` | Benchmarks and work counters |
-| `zihaf diff` | Behaviour diff against a git ref |
 | `zihaf mcp` | MCP server over standard I/O for local agents |
 
-Built so far (`apps/cli`, run as `bun run zihaf …` in a checkout): `scan`, `islah`, `metres`, `lint`, `build-data`, `diff`, `bench`, and `version`, which prints the versions of the engine, artefacts and configuration. `mcp` is not built yet (WP-AGT-02): it exits with a message. The comparison with the oracle is not a `diff` mode: it runs in the parity tests on the oracle's recorded outputs ([§@sec-oracle]).
+Built so far (`apps/cli`, run as `bun run zihaf …` in a checkout): `scan`, `islah`, `metres`, and `version`, which prints the versions of the engine, artefacts and configuration. `mcp` is not built yet (WP-AGT-02) and is an unknown command until then. The command is the same in a checkout and on npm (ADR-052).
 
 - **Input.** A file, or standard input when no file is named or the file is `-`. One poem line per input line; blank lines are skipped, and text output numbers lines as in the input and ends with the poem's metre and the lines off it. `--focus` takes such a line number.
 - **Options.** `--profile`, `--groups`, `--max-readings` (scan) and `--budget` and `--metre` (islah) set the configuration. Values outside the table above, or input over the CLI's ceilings, are refused, never cut down.
 - **Output.** `--format json` prints the engine's result unchanged (`PoemResult`, `IslahResult`, the metre entries, `Versions`; the schema tests in `apps/worker` check those against the schema). Text output is for reading and is not a stable format.
 - **Artefacts.** Read by `loadArtefacts` of `@zihaf/data` from `packages/data/dist`, or `--data dir`. Each file must match the size and SHA-256 in `version.json`.
-- **Exit codes.** 0 done; 1 failed (unreadable input, missing or corrupt artefacts, unknown metre, a command not built yet (`mcp`, WP-AGT-02)); 2 usage error. A line that does not fit is a result, not a failure.
+- **Exit codes.** 0 done; 1 failed (unreadable input, missing or corrupt artefacts, unknown metre); 2 usage error. A line that does not fit is a result, not a failure.
 
-- **On npm.** The published command runs in Node 22 or later and in Bun, with the data of `@zihaf/data`. `lint`, `build-data`, `diff`, `bench` and `mcp` are not in it: there they are unknown commands (WP-OPS-06).
+- **On npm.** The published command runs in Node 22 or later and in Bun, with the data of `@zihaf/data` (WP-OPS-06).
 
-Packages: `@zihaf/engine`, `@zihaf/data` and `@zihaf/cli`, always of one version. `@zihaf/engine` exports what `packages/engine/src/public.ts` names; `@zihaf/data` exports `loadArtefacts`, and its files under `dist/`.
+**The repository's own jobs** are another command, `zihaf-dev` (`tools/dev`, run as `bun run zihaf-dev …`), which is never published (ADR-052). It runs the scripts of `packages/data/scripts` and returns their exit code; a usage error is 2.
+
+| Command | Purpose |
+|------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `zihaf-dev build-data` | Build the artefacts from `data/` into `packages/data/dist` |
+| `zihaf-dev lint` | Lint the lexicon, catalogue and corpus |
+| `zihaf-dev diff` | Behaviour diff against a git ref |
+| `zihaf-dev bench` | Benchmarks and work counters |
+
+The comparison with the oracle is not a `diff` mode: it runs in the parity tests on the oracle's recorded outputs ([§@sec-oracle]).
+
+Packages: `@zihaf/engine`, `@zihaf/data` and `@zihaf/cli`, always of one version. `@zihaf/engine` exports what `packages/engine/src/index.ts` names, in the workspace too; `@zihaf/engine/internal` is for the workspace only and is not published (ADR-052); `@zihaf/data` exports `loadArtefacts`, and its files under `dist/`.

@@ -12,7 +12,7 @@ import { runCruiser } from "../src/cruiser.ts";
 
 /** Workspaces of the sample: folder, and the files its exports name. */
 const WORKSPACES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  "packages/engine": { ".": "./src/index.ts" },
+  "packages/engine": { ".": "./src/index.ts", "./internal": "./src/internal.ts" },
   "packages/data": { "./lexicon": "./src/lexicon.ts" },
   "apps/web": { "./perf": "./src/perf.ts" },
   "apps/worker": { "./report": "./src/report.ts", "./app": "./src/app.ts" },
@@ -68,6 +68,9 @@ const BAD: Readonly<Record<string, readonly [source: string, rule: string]>> = {
   "apps/web/src/bad-island.tsx": ['import "@zihaf/worker/app";', "rule-3"],
   // Rule 4.
   "tools/review/src/bad-web.ts": ['import "@zihaf/web/perf";', "rule-4"],
+  // Rule 5.
+  "apps/cli/src/bad-internal.ts": ['import "@zihaf/engine/internal";', "rule-5-internal"],
+  "packages/data/src/artefacts.ts": ['import "@zihaf/engine/internal";', "rule-5-internal"],
   // Rule 6.
   "research/scripts/bad-engine.ts": ['import "@zihaf/engine";', "rule-6"],
   "docs/scripts/bad-engine.ts": ['import "@zihaf/engine";', "rule-6"],
@@ -85,6 +88,7 @@ const BAD: Readonly<Record<string, readonly [source: string, rule: string]>> = {
 /** The nearest legal imports. None may be reported. */
 const GOOD: Readonly<Record<string, string>> = {
   "packages/engine/src/index.ts": 'import "./kernel/index.ts";\nexport const x = 1;\n',
+  "packages/engine/src/internal.ts": 'export * from "./index.ts";\n',
   "packages/engine/src/text.ts": TYPE,
   "packages/engine/src/kernel/index.ts": 'import "./bits.ts";\n',
   "packages/engine/src/kernel/bits.ts": TYPE,
@@ -103,6 +107,8 @@ const GOOD: Readonly<Record<string, string>> = {
   "apps/worker/test/report.test.ts": 'import "../src/report.ts";\n',
   "apps/cli/src/main.ts": 'import "@zihaf/data/lexicon";\n',
   "tools/review/src/print.ts": 'import "@zihaf/data/lexicon";\nimport "@zihaf/engine";\n',
+  "apps/cli/test/ok.test.ts": 'import "@zihaf/engine/internal";\n',
+  "packages/data/src/eval.ts": 'import "@zihaf/engine/internal";\n',
   "docs/scripts/docker.ts": TYPE,
   "research/scripts/pdf.ts": 'import "@zihaf/docs/docker";\n',
   // Not source: build output, and the committed evidence.

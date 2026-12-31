@@ -13,7 +13,7 @@ import {
   unpackId,
   unpackInfo,
   unpackWeight,
-} from "../src/index.ts";
+} from "../src/internal.ts";
 
 describe("lexicon records", () => {
   test("weights: 4-bit length, then 2 bits per syllable from bit 4", () => {

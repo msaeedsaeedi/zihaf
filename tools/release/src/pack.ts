@@ -17,17 +17,36 @@ const REPOSITORY = "https://github.com/msaeedsaeedi/zihaf";
 /** The oldest Node the packages are for; CI runs them on a later one. */
 const NODE = ">=22";
 
-interface Manifest {
+/** What is read of a package's own package.json. */
+export interface Manifest {
   readonly name: string;
   readonly version: string;
   readonly license: string;
+  readonly description?: string;
+  readonly keywords?: readonly string[];
+  readonly exports?: Readonly<Record<string, string>>;
+  readonly bin?: Readonly<Record<string, string>>;
   readonly dependencies?: Readonly<Record<string, string>>;
 }
 
-async function manifestOf(p: Published): Promise<Manifest> {
-  const m = JSON.parse(await readFile(join(ROOT, p.dir, "package.json"), "utf8")) as Manifest;
-  if (m.name !== p.name) throw new Error(`${p.dir}: package.json names ${m.name}, not ${p.name}`);
-  return m;
+async function manifestOf({ dir }: Published): Promise<Manifest> {
+  return JSON.parse(await readFile(join(ROOT, dir, "package.json"), "utf8")) as Manifest;
+}
+
+/** A source path of the manifest, "./src/x.ts", relative to src/. */
+function source(m: Manifest, path: string): string {
+  const file = /^\.\/src\/(.+\.ts)$/.exec(path)?.[1];
+  if (file === undefined) throw new Error(`${m.name}: ${path} is not a file of src/`);
+  return file;
+}
+
+/**
+ * The source file the package's own name resolves to; none for a command. Its
+ * other entry points are the workspace's own, and are not published (ADR-052).
+ */
+function entryOf(m: Manifest): string | undefined {
+  const entry = m.exports?.["."];
+  return entry === undefined ? undefined : source(m, entry);
 }
 
 /** The version all the packages share; an error if they do not. */
@@ -45,20 +64,28 @@ export function sharedVersion(versions: Readonly<Record<string, string>>): strin
 const js = (file: string): string => file.replace(/\.ts$/, ".js");
 
 /** The package.json that is published: nothing of the workspace's own. */
-export function publishedManifest(p: Published, m: Manifest, version: string): object {
+export function publishedManifest(
+  p: Published,
+  m: Manifest,
+  version: string,
+  published: ReadonlySet<string>,
+): object {
+  if (!m.description || !m.keywords?.length)
+    throw new Error(`${m.name} has no description or no keywords, which npm shows`);
   const dependencies = Object.fromEntries(
     Object.entries(m.dependencies ?? {}).map(([name, range]) => {
-      if (!range.startsWith("workspace:") || !PUBLISHED.some((x) => x.name === name))
-        throw new Error(`${p.name} would depend on ${name}, which is not published here`);
+      if (!range.startsWith("workspace:") || !published.has(name))
+        throw new Error(`${m.name} would depend on ${name}, which is not published here`);
       return [name, version];
     }),
   );
-  const entry = p.entry && js(p.entry);
+  const entry = entryOf(m);
+  const types = entry && `./dist/${entry.replace(/\.ts$/, ".d.ts")}`;
   return {
-    name: p.name,
+    name: m.name,
     version,
-    description: p.description,
-    keywords: p.keywords,
+    description: m.description,
+    keywords: m.keywords,
     homepage: `${REPOSITORY}#readme`,
     bugs: `${REPOSITORY}/issues`,
     // npm checks the repository against the workflow that publishes.
@@ -66,15 +93,17 @@ export function publishedManifest(p: Published, m: Manifest, version: string): o
     license: m.license,
     type: "module",
     ...(entry && {
-      types: `./dist/${entry.replace(/\.js$/, ".d.ts")}`,
+      types,
       exports: {
-        ".": { types: `./dist/${entry.replace(/\.js$/, ".d.ts")}`, default: `./dist/${entry}` },
+        ".": { types, default: `./dist/${js(entry)}` },
         ...(p.data && { "./dist/*": "./dist/*" }),
         "./package.json": "./package.json",
       },
     }),
-    ...(p.bin && {
-      bin: Object.fromEntries(Object.entries(p.bin).map(([k, f]) => [k, `dist/${js(f)}`])),
+    ...(m.bin && {
+      bin: Object.fromEntries(
+        Object.entries(m.bin).map(([k, f]) => [k, `dist/${js(source(m, f))}`]),
+      ),
     }),
     engines: { node: NODE },
     ...(Object.keys(dependencies).length > 0 && { dependencies }),
@@ -82,10 +111,15 @@ export function publishedManifest(p: Published, m: Manifest, version: string): o
   };
 }
 
-/** Compiles the package's entry and what it imports into `out`/dist. */
-async function compile(p: Published, out: string): Promise<void> {
+/** Compiles the package's entry or command, and what it imports, into `out`/dist. */
+async function compile(p: Published, m: Manifest, out: string): Promise<void> {
   const src = join(ROOT, p.dir, "src");
-  const files = [...(p.entry ? [p.entry] : []), ...(p.files ?? [])].map((f) => join(src, f));
+  const entry = entryOf(m);
+  const files = [
+    ...(entry === undefined ? [] : [entry]),
+    ...Object.values(m.bin ?? {}).map((f) => source(m, f)),
+  ].map((f) => join(src, f));
+  if (files.length === 0) throw new Error(`${m.name} has no entry point and no command`);
   // A project of its own, so that only what is published is compiled.
   const project = join(out, "tsconfig.json");
   await writeFile(
@@ -112,7 +146,7 @@ async function compile(p: Published, out: string): Promise<void> {
     stderr: "inherit",
   });
   const said = await new Response(tsc.stdout).text();
-  if ((await tsc.exited) !== 0) throw new Error(`${p.name} does not compile:\n${said}`);
+  if ((await tsc.exited) !== 0) throw new Error(`${m.name} does not compile:\n${said}`);
   await rm(project);
 }
 
@@ -144,20 +178,22 @@ async function copyData(p: Published, out: string): Promise<void> {
 /** Makes every package's folder under `out` and returns the folders, engine first. */
 export async function pack(out: string = OUT): Promise<{ name: string; dir: string }[]> {
   const manifests = await Promise.all(PUBLISHED.map(manifestOf));
+  const names = new Set(manifests.map((m) => m.name));
   const version = sharedVersion(Object.fromEntries(manifests.map((m) => [m.name, m.version])));
   await rm(out, { recursive: true, force: true });
   return Promise.all(
     PUBLISHED.map(async (p, i) => {
-      const dir = join(out, p.name.replace("@zihaf/", ""));
+      const m = manifests[i] as Manifest;
+      const dir = join(out, m.name.replace("@zihaf/", ""));
       await mkdir(dir, { recursive: true });
-      await compile(p, dir);
+      await compile(p, m, dir);
       await copySources(p, dir);
       if (p.data) await copyData(p, dir);
       for (const f of ["LICENSE", "NOTICE", "AUTHORS"]) await cp(join(ROOT, f), join(dir, f));
       await cp(join(ROOT, p.dir, "README.md"), join(dir, "README.md"));
-      const manifest = publishedManifest(p, manifests[i] as Manifest, version);
+      const manifest = publishedManifest(p, m, version, names);
       await writeFile(join(dir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-      return { name: p.name, dir };
+      return { name: m.name, dir };
     }),
   );
 }

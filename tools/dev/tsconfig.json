@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../.tsbuild/dev",
+    "tsBuildInfoFile": "../../.tsbuild/dev.tsbuildinfo",
+    "types": ["bun"],
+    "rewriteRelativeImportExtensions": false
+  },
+  "include": ["src", "test"]
+}

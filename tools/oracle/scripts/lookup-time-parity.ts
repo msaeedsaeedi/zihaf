@@ -14,7 +14,7 @@
 // answers become packages/data/test/fixtures/lookup-time.jsonl.
 
 import { join } from "node:path";
-import { guessCode, LegacyFault } from "@zihaf/engine";
+import { guessCode, LegacyFault } from "@zihaf/engine/internal";
 import { runOracle } from "../src/oracle.ts";
 import { keyReadings, legacyKeys, readLexicon } from "@zihaf/data/lexicon";
 import { count, writeAll } from "@zihaf/data/write";

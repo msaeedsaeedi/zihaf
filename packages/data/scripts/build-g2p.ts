@@ -13,20 +13,19 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine, type LineResult } from "@zihaf/engine";
 import {
-  createEngine,
   G2P_FORMAT,
   guess,
   type G2pModel,
   guessCode,
   LegacyFault,
-  type LineResult,
   lookupImproved,
   lookupParity,
   openG2p,
   openLexicon,
   SURE_GUESS,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { developmentLines } from "../src/behaviour.ts";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readMetreLabels } from "../src/corpus/index.ts";

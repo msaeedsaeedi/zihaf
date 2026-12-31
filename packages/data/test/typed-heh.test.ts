@@ -6,15 +6,14 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createEngine, type LineResult } from "@zihaf/engine";
 import {
-  createEngine,
   FLOOR_COSTS,
-  type LineResult,
   type LookupCosts,
   type LookupSwitches,
   lookupImproved,
   tokenise,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { developmentLines } from "../src/behaviour.ts";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { retype, scoreTypedHeh } from "../src/eval/typed-heh.ts";

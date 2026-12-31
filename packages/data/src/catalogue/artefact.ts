@@ -3,7 +3,7 @@
 // of metres.tsv. Every artefact is checked with the engine's own decoder
 // before it is written, so a build cannot ship one the engine rejects.
 
-import { type CatalogueArtefact, CATALOGUE_FORMAT, decodeCatalogue } from "@zihaf/engine";
+import { type CatalogueArtefact, CATALOGUE_FORMAT, decodeCatalogue } from "@zihaf/engine/internal";
 import type { Foot, Metre } from "./model.ts";
 
 /** Only the feet some metre uses are kept (R-MTR-060). */

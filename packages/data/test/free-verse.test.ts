@@ -7,7 +7,8 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, type Engine, type LineResult, mostInOneFamily } from "@zihaf/engine";
+import { createEngine, type Engine, type LineResult } from "@zihaf/engine";
+import { mostInOneFamily } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { readTable } from "../src/corpus/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";

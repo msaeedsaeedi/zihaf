@@ -6,13 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  createEngine,
-  lettersByWeight,
-  lookupImproved,
-  openLexicon,
-  packPieces,
-} from "@zihaf/engine";
+import { createEngine } from "@zihaf/engine";
+import { lettersByWeight, lookupImproved, openLexicon, packPieces } from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings, weightSyllables } from "../src/lexicon/index.ts";
 import type { LexRow } from "../src/lexicon/model.ts";

@@ -11,19 +11,21 @@ import fc from "fast-check";
 import {
   checkLimits,
   createEngine,
+  DEFAULT_CONFIG,
+  ENGINE_VERSION,
+  type Engine,
+  OPERATIONS,
+} from "@zihaf/engine";
+import {
   type Edge,
   matchParityPaths,
   parityCatalogue,
-  DEFAULT_CONFIG,
   DIAGNOSTICS,
   CROSS_POET_COSTS,
-  ENGINE_VERSION,
-  type Engine,
   hash53,
-  OPERATIONS,
   resolveConfig,
   tokenise,
-} from "@zihaf/engine";
+} from "@zihaf/engine/internal";
 import { catalogueArtefact, readFeet, readMetres } from "../src/catalogue/index.ts";
 import { encodeLexicon, keyReadings } from "../src/lexicon/index.ts";
 import { built, legacyDict, ROOT, rows, view } from "./dictionaries.ts";

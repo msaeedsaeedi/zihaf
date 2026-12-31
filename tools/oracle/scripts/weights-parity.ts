@@ -18,7 +18,7 @@
 
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { assignCode, csTrim, guessCode, LegacyFault, removeAraab } from "@zihaf/engine";
+import { assignCode, csTrim, guessCode, LegacyFault, removeAraab } from "@zihaf/engine/internal";
 import { type Context, legacyContexts } from "../src/contexts.ts";
 import { readTables } from "../src/dump.ts";
 import { runOracle } from "../src/oracle.ts";

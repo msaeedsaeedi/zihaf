@@ -7,7 +7,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Lexicon, openLexicon, type Reading, type Source } from "@zihaf/engine";
+import { type Lexicon, openLexicon, type Reading, type Source } from "@zihaf/engine/internal";
 import type { LexRow } from "../src/lexicon/model.ts";
 import {
   encodeLexicon,

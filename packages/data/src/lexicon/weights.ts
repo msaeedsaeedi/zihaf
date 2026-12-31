@@ -6,7 +6,7 @@
 // reviewed fix to a row is expected to change its weight, and the build
 // report lists it for the reviewer.
 
-import { assignCode, LegacyFault } from "@zihaf/engine";
+import { assignCode, LegacyFault } from "@zihaf/engine/internal";
 import type { LexRow } from "./model.ts";
 
 /** Whether a reading weighs from its own row or its parent base row. */
