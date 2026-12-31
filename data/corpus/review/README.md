@@ -22,14 +22,14 @@ The verdicts go into `../broken.tsv`'s `checked` column as `<verdict> (maintaine
 
 ## `golden-v0*.tsv`: golden lines copied from *Bahr-ul-Fasahat*
 
-**Status:** no sheet is open. The first two batches (21 and 25 lines, #116, ADR-040) were checked by the maintainer and imported into `../golden.tsv` on 26 December 2026. The next batch gets a sheet of its own; this is how to check one.
+**Status:** `golden-v0-3.tsv` (34 lines, #116, ADR-040) waits for the maintainer's check. The first two batches (21 and 25 lines) were checked and imported into `../golden.tsv` on 26 December 2026. Each batch gets a sheet of its own; this is how to check one.
 
-Each row is one misra copied from Najm-ul-Ghani, *Bahr-ul-Fasahat* (1927, archive.org item `bahrulfasaahat`): the verse in modern spelling, the book's foot-by-foot split as printed, the metre, a weight per word and the rules the split shows. Two agents (Claude Opus 5.5) copied each line from the page photo without seeing each other's copy or any engine output; a third settled every cell where they differed by looking at the page. `copies` says what was settled and how; `note` says what was hard to read. No engine has scanned these lines.
+Each row is one misra copied from Najm-ul-Ghani, *Bahr-ul-Fasahat* (1927, archive.org item `bahrulfasaahat`): the verse in modern spelling, the book's foot-by-foot split as printed, the metre, a weight per word and the rules the split shows. Two agents (Claude Opus 5.5 in the first two batches) copied each line from the page photo without seeing each other's copy or any engine output; a third settled every cell where they differed by looking at the page. In the third batch the writer of the first copy (Claude Opus 5.6) settled them. `copies` says what was settled and how; `note` says what was hard to read. No engine has scanned these lines.
 
 Check every row against the photo in `image` (1024 px is the scan's full size; the archive's reader at `https://archive.org/details/bahrulfasaahat/page/n<page>/mode/1up` shows the same page). For each row look at:
 
 - `text`: every word of the printed misra, in order, in modern spelling (a word the book joins is written apart). Where `text_source` names a corpus line, the text is that line's, which has the same words;
-- `split`: the pieces and foot names exactly as printed, letter for letter;
+- `split`: the pieces and foot names exactly as printed, letter for letter, except a misprinted foot name, which the row's `note` gives as printed;
 - `weights`: one per word, from where its letters fall in the printed feet; together they spell the feet (the data lint checks the sum, not the division between words);
 - `metre`: the catalogue metre whose feet the book prints;
 - `rules`: only what the printed split itself shows (a dropped ں or ھ, a final long vowel counted short, an izafat syllable, a consonant moved by alif-wasl, an extra final short);
