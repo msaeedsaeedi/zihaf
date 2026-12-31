@@ -196,9 +196,24 @@ describe("_headers rules, as Workers static assets read them", () => {
     expect(headersFor(rules, "/assets").get("cache-control")).toBe("no-transform");
   });
 
+  test("WP-OPS-03: a rule for a host matches that host's addresses and no path alone", () => {
+    const [rule] = parseHeaders("https://:v.:sub.workers.dev/*\n  X: 1\n");
+    const on = (url: string) => rule?.pattern.test(url);
+    expect(on("https://pr-1-zihaf.me.workers.dev/a/b")).toBe(true);
+    // A placeholder is one label of the host.
+    expect(on("https://x.pr-1-zihaf.me.workers.dev/a")).toBe(false);
+    expect(on("https://me.workers.dev/a")).toBe(false);
+    expect(on("/a")).toBe(false);
+    const [any] = parseHeaders("https://*.workers.dev/*\n  X: 1\n");
+    expect(any?.pattern.test("https://a.b.workers.dev/c")).toBe(true);
+    expect(any?.pattern.test("https://a.example/x.workers.dev/c")).toBe(false);
+  });
+
   test("lines the host would not take are errors", () => {
     expect(() => parseHeaders("  X: 1\n")).toThrow("a header before any path");
     expect(() => parseHeaders("assets/*\n  X: 1\n")).toThrow("is not a path");
+    for (const bad of ["http://a.dev/*", "https://a.dev:80/*", "https://a.dev", "https:///x"])
+      expect(() => parseHeaders(`${bad}\n  X: 1\n`)).toThrow("is not a path");
     expect(() => parseHeaders("/a\n  not a header\n")).toThrow("not a header");
   });
 

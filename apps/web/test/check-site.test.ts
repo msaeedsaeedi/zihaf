@@ -102,6 +102,33 @@ describe("WP-WEB-01 site check", () => {
     expect(at("/metres/")).toEqual(["index.html: links to /metres/, which is not in the site"]);
   });
 
+  test("WP-OPS-03: a missing icon or share picture is reported", () => {
+    const head =
+      '<link rel="icon" type="image/png" sizes="96x96" href="/i.png" /><meta property="og:image" content="https://zihaf.msaeedsaeedi.com/s.png" />';
+    const files = { "index.html": { text: page(head + pair("a", "b")) } };
+    expect(checkSite(site(files))).toEqual([
+      "index.html: names /i.png, which is not in the site",
+      "index.html: names /s.png, which is not in the site",
+    ]);
+    expect(checkSite(site({ ...files, "i.png": { bytes: 1 }, "s.png": { bytes: 1 } }))).toEqual([]);
+    const away = page(
+      '<meta property="og:image" content="https://a.example/s.png" />' + pair("a", "b"),
+    );
+    expect(checkSite(site({ "index.html": { text: away }, "s.png": { bytes: 1 } }))).toEqual([
+      "index.html: names https://a.example/s.png, on another origin",
+    ]);
+  });
+
+  test("WP-OPS-03: the canonical link loads nothing; any other link to elsewhere does", () => {
+    expect(externalLoads('<link rel="canonical" href="https://a.example/" />')).toEqual([]);
+    for (const bad of [
+      '<link rel="canonical stylesheet" href="https://a.example/" />',
+      '<link rel="canonical" rel="stylesheet" href="https://a.example/" />',
+      '<link rel="icon" href="https://a.example/i.png" />',
+    ])
+      expect(externalLoads(bad)).toHaveLength(1);
+  });
+
   test("FR-UI-01: a page not opening in Urdu, right to left, is reported", () => {
     const p = checkSite(
       site({ "index.html": { text: page(pair("a", "b"), '<html lang="en" dir="ltr">') } }),

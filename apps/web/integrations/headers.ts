@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The `_headers` file of Workers static assets, read as the host reads it
 // (developers.cloudflare.com/workers/static-assets/headers/, read 25 December
-// 2026): a rule is a path, then indented `Name: value` lines; `*` in a path
+// 2026): a rule is a path, or an https address for one host only, then indented `Name: value` lines; `*` in a path
 // matches anything, `:name` one segment; a header set by two rules is sent
 // once, the values joined by a comma; `! Name` takes a header away. The local
 // servers (the speed harness, the CSP check) serve the site with these rules,
@@ -24,12 +24,19 @@ export function parseHeaders(text: string): HeaderRule[] {
     if (line.trim() === "" || line.trimStart().startsWith("#")) return;
     if (!/^\s/.test(line)) {
       const path = line.trim();
-      if (!path.startsWith("/")) throw new Error(`_headers line ${i + 1}: ${path} is not a path`);
-      const source = path
-        .split(/(\*|:[A-Za-z]\w*)/)
-        .map((p) => (p === "*" ? ".*" : p.startsWith(":") ? "[^/]+" : escape(p)))
-        .join("");
-      rules.push({ path, pattern: new RegExp(`^${source}$`), set: [], remove: [] });
+      // A host's rule matches a whole address, never a path alone. In a host a
+      // placeholder is one label; a port is not allowed.
+      const host = /^https:\/\/[^/]+(?=\/)/.exec(path)?.[0] ?? "";
+      if (!path.startsWith("/", host.length) || /:\d/.test(host))
+        throw new Error(`_headers line ${i + 1}: ${path} is not a path`);
+      const source = (part: string, any: string, one: string): string =>
+        part
+          .split(/(\*|:[A-Za-z]\w*)/)
+          .map((p) => (p === "*" ? any : p.startsWith(":") && p.length > 1 ? one : escape(p)))
+          .join("");
+      const pattern =
+        source(host, "[^/]*", "[^/.]+") + source(path.slice(host.length), ".*", "[^/]+");
+      rules.push({ path, pattern: new RegExp(`^${pattern}$`), set: [], remove: [] });
       return;
     }
     const rule = rules.at(-1);
