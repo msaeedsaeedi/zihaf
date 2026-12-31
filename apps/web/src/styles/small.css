@@ -187,6 +187,19 @@
     width: 68px;
   }
 }
+/* No margin beside the verse: the misra's menu is under its number. */
+@media (max-width: 760px) {
+  .poem {
+    padding-inline-start: 14px;
+  }
+  .line-btn {
+    /* Clear of the tag beside it. */
+    inset-inline: auto calc(50% + var(--wide) / 2 - 2px);
+    inset-block-start: calc(var(--verse) * 2.15);
+    width: 24px;
+    height: 44px;
+  }
+}
 /* Where the forms leave no room for the words before them, a letter or two of
    those says nothing: a screen reader alone has them. The pin shows a kept bahr. */
 @media (max-width: 389px) {
@@ -247,6 +260,7 @@
 /* No keys to match the Latin letters to, so the Urdu ones have the room. */
 @media (hover: none) and (pointer: coarse) {
   .keys kbd,
+  .lit,
   .dock .switch-row {
     display: none;
   }

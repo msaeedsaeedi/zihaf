@@ -97,6 +97,30 @@
   display: flex;
   margin-inline-end: -10px;
 }
+/* On the keyboard's icon: English keys type Urdu. */
+.keys-btn {
+  position: relative;
+}
+.lit {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--act);
+  color: var(--on-act);
+}
+.lit::before {
+  content: "ب";
+  font:
+    0.72rem/1 Nastaliq,
+    serif;
+  /* The letter hangs from its line. */
+  translate: 0 -5px;
+}
 .sum {
   grid-column: 1/3;
   display: flex;
@@ -407,11 +431,14 @@ main {
 .folded button:hover {
   background: var(--long);
 }
-.add {
-  display: block;
-  width: 100%;
-  min-height: 48px;
+.adds {
+  display: flex;
+  gap: 12px;
   margin-block-start: 14px;
+}
+.add {
+  flex: 1;
+  min-height: 48px;
   border: 1px dashed var(--line);
   border-radius: 12px;
   color: var(--soft);
@@ -432,9 +459,10 @@ main {
   font-size: 0.8rem;
   color: var(--soft);
 }
-/* Beside the other end of the misra. */
-.remove {
-  display: none;
+/* The misra's menu, beside its other end. */
+.line-btn {
+  display: grid;
+  place-items: center;
   position: absolute;
   inset-inline-start: calc(50% + var(--wide) / 2 + 4px);
   inset-block-start: calc(var(--verse) * 1.075 - 16px);
@@ -442,25 +470,26 @@ main {
   height: 32px;
   border-radius: 8px;
   color: var(--soft);
+  font-size: 1.25rem;
 }
-.remove:hover {
-  color: var(--bad);
-  background: var(--bad-soft);
+.line-btn:is(:hover, [aria-expanded="true"]) {
+  color: var(--act);
+  background: var(--hover);
 }
-@media (hover: hover) and (min-width: 721px) {
-  .remove {
-    display: grid;
-    place-items: center;
-  }
+.nth,
+.line-btn {
+  transition: opacity 0.15s;
 }
 @media (hover: hover) {
-  .nth,
-  .remove {
+  .misra:not(:hover, :focus-within) .nth,
+  .misra:not(:hover, :focus-within) .line-btn:not([aria-expanded="true"]) {
     opacity: 0;
-    transition: opacity 0.15s;
   }
-  .misra:is(:hover, :focus-within) :is(.nth, .remove) {
-    opacity: 1;
+}
+/* No pointer to look at a misra with: the one being written has it. */
+@media (hover: none) {
+  .misra:not(.at) .line-btn {
+    visibility: hidden;
   }
 }
 .line.one,

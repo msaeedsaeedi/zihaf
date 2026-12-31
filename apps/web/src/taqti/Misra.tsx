@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // One misra: its text, its taqti under it and what is said of it. The rows
 // keep their place from the first letter on, so a result moves nothing.
-import { X } from "@phosphor-icons/react";
+import { DotsThreeVertical } from "@phosphor-icons/react";
 import type { LineResult } from "@zihaf/engine";
-import { memo, type RefObject, useLayoutEffect, useRef } from "react";
+import { memo, type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { formatNumber } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { Tip } from "../ui/controls.tsx";
@@ -23,6 +23,8 @@ export interface Acts {
   hear(text: string): void;
   open(id: number, spot: Spot): void;
   remove(id: number): void;
+  /** Opens the misra's menu (LineMenu.tsx), or shuts it. */
+  menu(id: number): void;
 }
 
 const NOTHING: ReadonlyMap<number, string> = new Map();
@@ -35,6 +37,10 @@ interface Props {
   readonly away: boolean;
   /** The first misra of a sher. */
   readonly first: boolean;
+  /** The misra last written in: on a touch screen it alone shows its menu. */
+  readonly at: boolean;
+  /** Its menu is open. */
+  readonly menu: boolean;
   readonly text: string;
   readonly placeholder: string | undefined;
   /** There is something to delete: a word, or another misra beside an empty one. */
@@ -59,6 +65,8 @@ interface Props {
   /** The keys on screen are open, so a phone's own keyboard stays away. */
   readonly keys: boolean;
   readonly acts: RefObject<Acts>;
+  /** The panel of one of its words, open under it. */
+  readonly below: ReactNode;
 }
 
 /** A field as tall as its text. One that is not on show cannot be measured, and is marked. */
@@ -83,7 +91,7 @@ export const Misra = memo(function Misra({ away, ...p }: Props) {
   return (
     <li
       ref={row}
-      className={`misra${p.first ? " first" : ""}`}
+      className={`misra${p.first ? " first" : ""}${p.at ? " at" : ""}`}
       data-heard={p.heard ?? undefined}
       hidden={away}
       aria-hidden={away || undefined}
@@ -156,16 +164,17 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
         }}
       />
       {p.removable && (
-        // For the mouse. A finger or the keyboard has it under the sign.
-        <Tip label={t("misra.delete")}>
+        <Tip label={t("misra.menu")}>
           <button
             type="button"
-            className="remove"
-            tabIndex={-1}
-            aria-hidden="true"
-            onClick={() => acts.current.remove(id)}
+            className="line-btn"
+            data-line={id}
+            aria-label={`${t("misra.menu")} ${formatNumber(p.n, lang)}`}
+            aria-haspopup="menu"
+            aria-expanded={p.menu}
+            onClick={() => acts.current.menu(id)}
           >
-            <X />
+            <DotsThreeVertical weight="bold" />
           </button>
         </Tip>
       )}
@@ -183,6 +192,7 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
         open={p.open}
         acts={acts}
       />
+      {p.below}
     </>
   );
 });

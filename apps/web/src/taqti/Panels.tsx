@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { WordAnalysis } from "@zihaf/engine";
 import { formatNumber, type MessageKey } from "../i18n/messages.ts";
 import { useNotation, useTexts } from "../prefs.ts";
-import { glyph, IconBtn } from "../ui/controls.tsx";
+import { Btn, glyph, IconBtn } from "../ui/controls.tsx";
 import { breakText } from "./faults.ts";
 import type { Weight } from "./model.ts";
 import { type Choices, chosenWeight, isEverywhere, MAX_WORDS } from "./own.ts";
@@ -115,10 +115,56 @@ export function effectiveReading(
   };
 }
 
-/** Keeps the height it opens with: a press on a sound must not move the sound. */
+/** Never lower than it opens: a press on a sound must not move what is under it. */
 const hold = (el: HTMLElement | null): void => {
-  if (el && el.style.height === "") el.style.height = `${el.offsetHeight}px`;
+  if (el && el.style.minHeight === "") el.style.minHeight = `${el.offsetHeight}px`;
 };
+
+interface FixesProps {
+  readonly view: View;
+  readonly at: number;
+  readonly accepted: boolean;
+  /** The word breaks the misra, or may; false once it was mended while the panel is open. */
+  readonly faulty: boolean;
+  /** How sure it is that the word is at fault; null where a close word says enough. */
+  readonly hint: MessageKey | null;
+  readonly onPut: (text: string) => void;
+  readonly onAccept: () => void;
+  readonly onReport: () => void;
+}
+/**
+ * What can be done about a word that breaks the misra, before its weights:
+ * write the close word that fits (R-ISL-040), say the misra is right as it is,
+ * or that the engine is wrong. Mended, its place is kept, so no sound moves.
+ */
+function Fixes(p: FixesProps) {
+  const { t } = useTexts();
+  const close = p.view.notes.filter((n) => n.kind === "close" && n.at?.includes(p.at));
+  return (
+    <section className={`fixes${p.faulty || p.accepted ? "" : " unset"}`}>
+      {!p.accepted && p.hint && <Hint k={p.hint} />}
+      {close.map(({ words, text }) => (
+        <div className="put" key={words}>
+          <span>
+            {t("note.close")}{" "}
+            <bdi lang="ur" className="w">
+              {words}
+            </bdi>
+          </span>
+          {text !== undefined && <Btn label={t("do.put")} onClick={() => p.onPut(text)} />}
+        </div>
+      ))}
+      <footer>
+        <Btn
+          label={t(p.accepted ? "do.unaccept" : "word.accept")}
+          className="accept"
+          onClick={p.onAccept}
+        />
+        <Btn label={t("do.report")} className="report-btn" onClick={p.onReport} />
+      </footer>
+    </section>
+  );
+}
 
 interface PartsProps {
   readonly view: View;
@@ -179,12 +225,28 @@ interface WordProps {
   readonly onEverywhere: (word: number, key: string, on: boolean) => void;
   readonly onZer: OnAnswer;
   readonly onReport: (word: number) => void;
+  /** Writes the misra with a word put right. */
+  readonly onPut: (text: string) => void;
+  /** The misra is right as it is, or is to be checked again. */
+  readonly onAccept: () => void;
   readonly onClose: () => void;
 }
 export function WordPanel(p: WordProps) {
   const { t, lang } = useTexts();
   const verdict = useVerdict(p.view, p.accepted, p.inFree);
-  const [chosenAt, setAt] = useState(p.word);
+  // A mistyped word is often not the one the break falls on (R-ISL-040).
+  const faulty = (word: number): boolean =>
+    p.view.breaks.some((b) => b.at === word) ||
+    p.view.doubts.has(word) ||
+    p.view.notes.some((n) => n.at?.includes(word) === true);
+  const [chosenAt, setChosenAt] = useState(p.word);
+  // As the word was when it was opened: a sound that is pressed must not bring
+  // these in over itself.
+  const [mends, setMends] = useState(() => faulty(p.word));
+  const setAt = (word: number): void => {
+    setChosenAt(word);
+    setMends(faulty(word));
+  };
   const words = phraseOf(p.view.zers, p.word);
   // A word no longer in the phrase is not worked on.
   const at = words.includes(chosenAt) ? chosenAt : p.word;
@@ -228,61 +290,75 @@ export function WordPanel(p: WordProps) {
           {broken ? breakText(broken, p.view.hedged, t, lang) : verdict}
         </p>
       </div>
-      {words.length > 1 && (
-        <>
-          <Zers zers={p.view.zers.filter((z) => words.includes(z.word))} onAnswer={p.onZer} />
-          <Parts view={p.view} words={words} at={at} onAt={setAt} />
-        </>
-      )}
-      {w.confidence === "model" && (
-        <p className="note">
-          <Info aria-hidden="true" />
-          {t("word.guessed")}
-        </p>
-      )}
-      {known.length > 1 ? (
-        <section>
-          <h4>{t("word.readings")}</h4>
-          <RadioGroup
-            className="reads"
-            value={chosen ?? shown?.reading ?? -1}
-            onValueChange={(v: number) => p.onChoose(at, w.key, known[v]?.weights ?? null)}
-            aria-label={t("word.readings")}
-          >
-            {known.map((r, k) => (
-              <Radio.Root key={k} value={k} className="read">
-                <span className="dot">
-                  <Radio.Indicator />
-                </span>
-                <Sounds reading={r} surface={w.surface} />
-              </Radio.Root>
-            ))}
-          </RadioGroup>
-        </section>
-      ) : known.length === 1 ? null : (
-        <Hint k="word.none" />
-      )}
-      <OwnWeight
-        weights={given ?? eff.weights}
-        letters={eff.letters}
-        chosen={given !== null}
-        unlisted={own || broken !== undefined}
-        everywhere={isEverywhere(p.choices, text, at, w.key)}
-        full={p.choices.everywhere.size >= MAX_WORDS}
-        onChange={(weights) => p.onChoose(at, w.key, weights)}
-        onEverywhere={(on) => p.onEverywhere(at, w.key, on)}
-        onReport={() => p.onReport(at)}
-      />
-      {broken && <Hint k="note.cause" />}
-      {!p.accepted && p.view.doubts.has(at) && <Hint k="word.doubt" />}
-      {!own && shown?.cells.some((c) => c.flexible) && <Hint k="word.flexible" />}
-      {shown?.cells.some((c) => c.joined) && <Hint k="word.joined" />}
-      {!own && shown?.cells.some((c) => c.byRule) && <Hint k="word.byRule" />}
-      {!own && ruleLabels.length > 0 && (
-        <p className="hint rules">
-          {t("word.rules")}: <a href="/help/">{ruleLabels.join(lang === "ur" ? "، " : ", ")}</a>
-        </p>
-      )}
+      <div className="side">
+        {words.length > 1 && (
+          <>
+            <Zers zers={p.view.zers.filter((z) => words.includes(z.word))} onAnswer={p.onZer} />
+            <Parts view={p.view} words={words} at={at} onAt={setAt} />
+          </>
+        )}
+        {w.confidence === "model" && (
+          <p className="note">
+            <Info aria-hidden="true" />
+            {t("word.guessed")}
+          </p>
+        )}
+        {mends && (
+          <Fixes
+            view={p.view}
+            at={at}
+            accepted={p.accepted}
+            faulty={faulty(at)}
+            hint={p.view.doubts.has(at) ? "word.doubt" : broken ? "note.cause" : null}
+            onPut={p.onPut}
+            onAccept={p.onAccept}
+            onReport={() => p.onReport(at)}
+          />
+        )}
+        {!own && shown?.cells.some((c) => c.flexible) && <Hint k="word.flexible" />}
+        {shown?.cells.some((c) => c.joined) && <Hint k="word.joined" />}
+        {!own && shown?.cells.some((c) => c.byRule) && <Hint k="word.byRule" />}
+        {!own && ruleLabels.length > 0 && (
+          <p className="hint rules">
+            {t("word.rules")}: <a href="/help/">{ruleLabels.join(lang === "ur" ? "، " : ", ")}</a>
+          </p>
+        )}
+      </div>
+      <div className="side">
+        {known.length > 1 ? (
+          <section>
+            <h4>{t("word.readings")}</h4>
+            <RadioGroup
+              className="reads"
+              value={chosen ?? shown?.reading ?? -1}
+              onValueChange={(v: number) => p.onChoose(at, w.key, known[v]?.weights ?? null)}
+              aria-label={t("word.readings")}
+            >
+              {known.map((r, k) => (
+                <Radio.Root key={k} value={k} className="read">
+                  <span className="dot">
+                    <Radio.Indicator />
+                  </span>
+                  <Sounds reading={r} surface={w.surface} />
+                </Radio.Root>
+              ))}
+            </RadioGroup>
+          </section>
+        ) : known.length === 1 ? null : (
+          <Hint k="word.none" />
+        )}
+        <OwnWeight
+          weights={given ?? eff.weights}
+          letters={eff.letters}
+          chosen={given !== null}
+          unlisted={own || broken !== undefined}
+          everywhere={isEverywhere(p.choices, text, at, w.key)}
+          full={p.choices.everywhere.size >= MAX_WORDS}
+          onChange={(weights) => p.onChoose(at, w.key, weights)}
+          onEverywhere={(on) => p.onEverywhere(at, w.key, on)}
+          onReport={() => p.onReport(at)}
+        />
+      </div>
     </div>
   );
 }

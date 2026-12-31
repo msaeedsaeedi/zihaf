@@ -342,8 +342,46 @@ export function withoutLine(lines: readonly string[], i: number): string[] {
   return left.length === 0 ? [""] : left;
 }
 
-/** What Undo goes back to: `doc` and when it was left. */
-export interface Past<T extends Doc = Doc> {
+/** A caret, or what is selected, in the line with this ID. */
+export interface Spot {
+  readonly id: number;
+  readonly start: number;
+  readonly end: number;
+}
+/** Where the caret was before a change and after it, where that is known. */
+export interface Spots {
+  readonly from?: Spot | undefined;
+  readonly to?: Spot | undefined;
+}
+/** A verse with empty misras put in, and which line is the first of them, for the caret. */
+export interface Added {
+  readonly doc: Doc;
+  readonly line: number;
+}
+/**
+ * An empty misra next to line `i`: a space between two shers stays on its far
+ * side. Its row is new and the space keeps its own, which `editDoc` cannot
+ * tell apart, as both are empty.
+ */
+export function withLine({ lines, ids }: Doc, i: number, where: "above" | "below"): Added {
+  const line = where === "above" ? i : i + 1;
+  const id = Math.max(-1, ...ids) + 1;
+  return { doc: { lines: lines.toSpliced(line, 0, ""), ids: ids.toSpliced(line, 0, id) }, line };
+}
+/**
+ * An empty sher, two misras, at the end. A space stands before it where the
+ * verse has spaces, or where the last sher is a misra short: the page counts
+ * two and two from a space. Empty lines at the end are used for it.
+ */
+export function withSher(doc: Doc): Added {
+  const full = doc.lines.slice(0, doc.lines.findLastIndex((l) => l.trim() !== "") + 1);
+  const apart = full.some((l) => l.trim() === "") || full.length % 2 === 1;
+  const lines = [...full, ...(apart ? [""] : []), "", ""];
+  return { doc: editDoc(doc, lines), line: full.length + Number(apart) };
+}
+
+/** What Undo goes back to: `doc`, when it was left, and the caret of the change that left it. */
+export interface Past<T extends Doc = Doc> extends Spots {
   readonly doc: T;
   readonly at: number;
 }
@@ -361,6 +399,7 @@ export function remember<T extends Doc>(
   before: T,
   after: T,
   at: number,
+  { from, to }: Spots = {},
 ): Past<T>[] {
   if (before === after) return [...past];
   const changed = after.lines.flatMap((l, i) => (l === before.lines[i] ? [] : [i]));
@@ -376,8 +415,8 @@ export function remember<T extends Doc>(
     [last.doc, after].every((d) => d.lines.length === before.lines.length) &&
     last.doc.lines.every((l, i) => i === changed[0] || l === before.lines[i]);
   return typing
-    ? [...past.slice(0, -1), { doc: last.doc, at }]
-    : [...past, { doc: before, at }].slice(-MAX_PAST);
+    ? [...past.slice(0, -1), { doc: last.doc, at, from: last.from, to }]
+    : [...past, { doc: before, at, from, to }].slice(-MAX_PAST);
 }
 
 export type Notation = "marks" | "digits";

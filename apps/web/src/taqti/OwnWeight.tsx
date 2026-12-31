@@ -3,6 +3,7 @@
 // from short to long by a press, in one misra or in the whole poem.
 import { Switch } from "@base-ui/react/switch";
 import { Minus, Plus } from "@phosphor-icons/react";
+import { useRef } from "react";
 import { formatNumber } from "../i18n/messages.ts";
 import { useNotation, useTexts } from "../prefs.ts";
 import { Btn, glyph, IconBtn } from "../ui/controls.tsx";
@@ -35,6 +36,7 @@ export function OwnWeight(p: Props) {
   const { t, lang } = useTexts();
   const notation = useNotation();
   const sounds = Array.from(p.weights);
+  const row = useRef<HTMLDivElement>(null);
   const letters = p.letters?.length === sounds.length ? p.letters : null;
   return (
     <section className="own-weight">
@@ -53,7 +55,7 @@ export function OwnWeight(p: Props) {
           onClick={() => p.onChange(`${p.weights}=`)}
         />
       </div>
-      <div className="sounds" dir="rtl" role="group" aria-labelledby="own-weight">
+      <div ref={row} className="sounds" dir="rtl" role="group" aria-labelledby="own-weight">
         {sounds.map((c, i) => {
           const name = t(c === "-" ? "sound.short" : c === "=" ? "sound.long" : "sound.either");
           return (
@@ -85,10 +87,20 @@ export function OwnWeight(p: Props) {
         </Switch.Root>
         {t("own.everywhere")}
       </label>
-      {/* Its place is kept, so choosing a weight moves nothing. */}
-      <footer className={p.chosen ? undefined : "unset"}>
-        <Btn label={t("bahr.auto")} onClick={() => p.onChange(null)} />
-        {p.unlisted && <Btn label={t("own.report")} className="tell" onClick={p.onReport} />}
+      {/* The way back is always there, and works once there is a weight to take back. */}
+      <footer>
+        <Btn
+          label={t("bahr.auto")}
+          disabled={!p.chosen}
+          onClick={() => {
+            // The button is off next, which would lose the focus.
+            row.current?.querySelector("button")?.focus({ preventScroll: true });
+            p.onChange(null);
+          }}
+        />
+        {p.chosen && p.unlisted && (
+          <Btn label={t("own.report")} className="tell" onClick={p.onReport} />
+        )}
       </footer>
     </section>
   );

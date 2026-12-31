@@ -403,6 +403,8 @@ describe("#142: colours, numbers and other bahrs", () => {
   test("blank lines have no number of their own", () => {
     expect(numbers(["الف", "ب", "", " ", "ج"])).toEqual([1, 2, 3, 3, 3]);
     expect(numbers([""])).toEqual([1]);
+    // An empty sher being written: its two misras are the third and the fourth.
+    expect(numbers(["الف", "ب", "", ""], 2)).toEqual([1, 2, 3, 4]);
   });
 
   test("the misra's own bahr is not offered beside it, by name", () => {

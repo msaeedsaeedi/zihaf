@@ -219,6 +219,8 @@ export interface Note {
   readonly words: string;
   /** The misra with the note's correction put in, if it has one. */
   readonly text?: string;
+  /** The words a correction replaces, by index. */
+  readonly at?: readonly number[];
 }
 
 /** A place of the misra with an izafat, typed or not, or where the user refused one (R-CRW-012). */
@@ -501,7 +503,7 @@ export function lineView(
       ...(zer ? [{ kind: "zer", words: listed(zerPhrases(result, zer)) } as const] : []),
       ...(islah?.closeWords ?? [])
         .slice(0, 2)
-        .map((w) => ({ kind: "close", words: w.spelling, text: w.text }) as const),
+        .map((w) => ({ kind: "close", words: w.spelling, text: w.text, at: w.words }) as const),
       ...base.notes,
     ],
   };
@@ -528,10 +530,13 @@ export function footColours(feet: readonly FootName[]): number[] {
   return feet.map((f) => names.indexOf(f.ur) % 4);
 }
 
-/** Each misra's number, blank lines left out; a blank one has the next misra's. */
-export function numbers(lines: readonly string[]): number[] {
+/**
+ * Each misra's number, blank lines left out; a blank one has the next misra's.
+ * One that is `held` open to be written counts as a misra already.
+ */
+export function numbers(lines: readonly string[], held = -1): number[] {
   let n = 0;
-  return lines.map((l) => (l.trim() === "" ? n + 1 : ++n));
+  return lines.map((l, i) => (l.trim() === "" && i !== held ? n + 1 : ++n));
 }
 
 /** What is said of a whole poem in a bahr, once nothing is pending. */

@@ -277,6 +277,8 @@ describe("R-CRW-012: words joined by izafat open together", () => {
         onEverywhere={() => {}}
         onZer={() => {}}
         onReport={() => {}}
+        onPut={() => {}}
+        onAccept={() => {}}
         onClose={() => {}}
       />,
     );

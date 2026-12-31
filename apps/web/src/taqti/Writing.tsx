@@ -29,10 +29,12 @@ import { Pop } from "../ui/Pop.tsx";
 import { phonetic } from "./keyboard.ts";
 import { same } from "./keep.ts";
 import { type Acts, Misra, type Spot } from "./Misra.tsx";
+import { LineMenu } from "./LineMenu.tsx";
 import { FormsLink } from "./Forms.tsx";
 import { feetOf } from "./metre-search.ts";
 import { OWN, pinForFeet, validPin } from "./own.ts";
 import { WordPanel } from "./Panels.tsx";
+import { WordBox } from "./WordBox.tsx";
 import { Picker } from "./Picker.tsx";
 import { type Mode, MODES, Start } from "./Start.tsx";
 import { Rail, type RailLine } from "./Rail.tsx";
@@ -55,6 +57,7 @@ import { verseSize } from "./verse-size.ts";
 import { filling, numbers, phraseOf, phraseText, sameWords, summary } from "./view.ts";
 
 const KEYBOARD = "zihaf.keyboard";
+const ABOVE_KEYS = "calc(var(--dock, 340px) + 8px)";
 const UNCHECKED = "zihaf.unchecked";
 /** Misras from which those off the screen are left undrawn. */
 const LONG = 60;
@@ -101,11 +104,21 @@ const typeIn = (el: HTMLTextAreaElement, text: string): void => {
 export function Writing() {
   const { t, lang } = useTexts();
   const phone = usePhone();
+  /** The notice on the page is of the change being made. */
+  const said = useRef(false);
   const online = useOnline();
   /** Null until the user says what they came for; a stored verse says it for them. */
   const [mode, setMode] = useState<Mode | null>(null);
   const [phoneticOn, setPhoneticOn] = useState(true);
-  const editor = useEditor(phoneticOn);
+  const editor = useEditor(phoneticOn, (what, again) => {
+    // Nothing in the text shows it, so it is said; the change after it takes the words away.
+    said.current = true;
+    toast(t(again ? "undo.again" : "undo.back").replace("X", t(`undo.${what}`)), {
+      id: "gone",
+      action: undefined,
+      duration: 2500,
+    });
+  });
   const { verse, settled, typing, restored } = editor;
   /** The text in the box of the taqti mode; null in the other. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -120,7 +133,6 @@ export function Writing() {
   /** The keyboard on screen. */
   const [keys, setKeys] = useState(false);
   const [panel, setPanel] = useState<{ id: number; spot: Spot; word?: number } | null>(null);
-  const shut = useRef({ key: "", at: 0 });
   /** The misras folded away while only the shers with a miss are shown; null when all are. */
   const [folded, setFolded] = useState<Folded | null>(null);
 
@@ -170,8 +182,23 @@ export function Writing() {
     };
   }, [keys]);
   const { here } = editor;
+  /** Between the bar and the keys on screen, whole, or from its text on where it is too tall. */
+  const intoSight = (): void => {
+    const misra = editor.fields.current.get(here)?.closest("li");
+    const dock = document.querySelector(".dock");
+    const bar = document.querySelector(".bar");
+    if (!misra || !dock || !bar) return;
+    // The bar moves up with the page until it sticks: a second time puts that right.
+    for (let i = 0; i < 2; i++) {
+      const { top, bottom } = misra.getBoundingClientRect();
+      const above = top - bar.getBoundingClientRect().bottom;
+      const under = bottom + 4 - dock.getBoundingClientRect().top;
+      const by = above < 0 ? above : Math.min(above, Math.max(0, under));
+      if (by !== 0) scrollBy({ top: by, behavior: "instant" });
+    }
+  };
   useEffect(() => {
-    if (keys) editor.fields.current.get(here)?.closest("li")?.scrollIntoView({ block: "nearest" });
+    if (keys) intoSight();
   }, [keys, here, verse.lines, filled, views]);
   const { setPin } = editor;
   useEffect(() => {
@@ -240,16 +267,27 @@ export function Writing() {
     return m ? (lang === "ur" ? m.nameUr : m.nameEn) : id;
   };
 
-  const spotKey = (x: { id: number; spot: Spot }): string => `${x.id}-${x.spot}`;
-  const close = (): void => {
-    if (panel) shut.current = { key: spotKey(panel), at: Date.now() };
-    setPanel(null);
+  const segOf = (id: number, word: number): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`[data-seg="${id}-${word}"]`);
+  const close = (): void => setPanel(null);
+  /** Shuts a word's panel, with the focus back on the word. */
+  const closeWord = (): void => {
+    close();
+    if (panel && typeof panel.spot === "number")
+      segOf(panel.id, panel.spot)?.focus({ preventScroll: true });
   };
   const open = (id: number, spot: Spot): void => {
-    // The press that closed a word's panel is on the word: it must not open it again.
-    const { key, at } = shut.current;
-    if (key === spotKey({ id, spot }) && Date.now() - at < 350) return;
-    setPanel({ id, spot });
+    // A second press on the word shuts its panel.
+    if (panel?.id === id && panel.spot === spot) return closeWord();
+    const next = { id, spot };
+    if (typeof spot !== "number") return setPanel(next);
+    // A panel that was open above goes: the word pressed stays under the hand.
+    const top = (): number => segOf(id, spot)?.getBoundingClientRect().top ?? 0;
+    const before = top();
+    flushSync(() => setPanel(next));
+    const moved = top() - before;
+    if (moved !== 0) scrollBy({ top: moved, behavior: "instant" });
+    return undefined;
   };
   function remove(id: number): void {
     setPanel(null);
@@ -257,9 +295,17 @@ export function Writing() {
     editor.remove(id, !keys && matchMedia("(hover: hover)").matches);
     sayGone("misra.deleted", () => latest.current.undo());
   }
-  const acts = useRef<Acts>({ editor, hear, open, remove });
+  /** The misra whose menu is open, and the one a press has just shut it on. */
+  const [menuOf, setMenuOf] = useState<number | null>(null);
+  const shutMenu = useRef({ id: -1, at: 0 });
+  const menu = (id: number): void => {
+    // The press that shut the menu is on its button: it must not open it again.
+    const { id: was, at } = shutMenu.current;
+    if (was !== id || Date.now() - at > 350) setMenuOf(id);
+  };
+  const acts = useRef<Acts>({ editor, hear, open, remove, menu });
   useLayoutEffect(() => {
-    acts.current = { editor, hear, open, remove };
+    acts.current = { editor, hear, open, remove, menu };
   });
 
   const toMode = (next: Mode): void => {
@@ -319,12 +365,12 @@ export function Writing() {
     toMode("live");
   };
   /** Says what went, and offers it back until the verse is changed again. */
-  const said = useRef(false);
   const sayGone = (what: MessageKey, undo: () => void): void => {
     said.current = true;
     // One notice, for the last change: Undo takes back no other.
     toast(t(what), {
       id: "gone",
+      duration: 4000,
       action: { label: t("tools.undo"), onClick: undo },
     });
   };
@@ -355,6 +401,7 @@ export function Writing() {
     onRedo: editor.redo,
     onClear: wipe,
     onSigns: () => setSigns(true),
+    intoSight,
     onGo: (id: number, focus: boolean) => {
       unfold(sherOf(folds, verse.ids.indexOf(id)));
       editor.go(id, focus);
@@ -370,6 +417,22 @@ export function Writing() {
   useLayoutEffect(() => {
     latest.current = editor;
   });
+
+  // Ctrl+Z from a button too: after a weight is changed or a bahr is kept, the
+  // focus is there. A field has its own, and what lies over the page has none.
+  useEffect(() => {
+    if (mode !== "live") return undefined;
+    const onKey = (e: globalThis.KeyboardEvent): void => {
+      if (e.defaultPrevented || e.altKey || !(e.ctrlKey || e.metaKey)) return;
+      if (e.code !== "KeyZ" && e.code !== "KeyY") return;
+      if (e.target instanceof Element && e.target.closest("textarea,input,[role=dialog]")) return;
+      e.preventDefault();
+      if (e.code === "KeyY" || e.shiftKey) latest.current.redo();
+      else latest.current.undo();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mode]);
 
   useEffect(() => {
     // The change just told of, or a later one: Undo would then take back that one.
@@ -445,6 +508,11 @@ export function Writing() {
   const panelText = panel ? (verse.lines[verse.ids.indexOf(panel.id)] ?? "").trim() : "";
   const showing =
     panel !== null && view !== undefined && sameWords(view.text, panelText) && typing === null;
+  // Written over, or taken back by Undo: a panel is of the words it was opened on.
+  const stale = panel !== null && (typing !== null || (view !== undefined && !showing));
+  useEffect(() => {
+    if (stale) setPanel(null);
+  }, [stale]);
   const reporting = showing && panel.spot === "report" ? view : undefined;
   // A report opened from a word is about that word.
   const word = typeof panel?.spot === "number" ? panel.spot : (panel?.word ?? null);
@@ -453,6 +521,26 @@ export function Writing() {
     document.querySelector<HTMLElement>(
       word === null ? `[data-report="${panel.id}"]` : `[data-seg="${panel.id}-${word}"]`,
     );
+
+  const wordTitle = view && word !== null ? phraseText(view, phraseOf(view.zers, word)) : "";
+  const wordPanel =
+    panel && view && word !== null && showing && !reporting ? (
+      <WordPanel
+        key={word}
+        view={view}
+        word={word}
+        accepted={verse.accepted.has(view.text)}
+        inFree={poem.free !== null}
+        choices={verse}
+        onChoose={(at, key, weights) => editor.choose(view.text, at, key, weights)}
+        onEverywhere={(at, key, on) => editor.setEverywhere(view.text, at, key, on)}
+        onZer={(z, answer) => editor.answerZer(panel.id, view.text, z, answer)}
+        onReport={(at) => setPanel({ id: panel.id, spot: "report", word: at })}
+        onPut={(to) => editor.write(panel.id, to, to.length)}
+        onAccept={() => editor.accept(view.text)}
+        onClose={closeWord}
+      />
+    ) : null;
 
   // The same elements until the mode changes: the moving mark under the mode
   // measures the whole page each time it is drawn (#144).
@@ -475,7 +563,8 @@ export function Writing() {
     [mode],
   );
 
-  const nths = numbers(verse.lines);
+  const heldAt = editor.held === null ? -1 : verse.ids.indexOf(editor.held);
+  const nths = numbers(verse.lines, heldAt);
   const settledPin = verse.pin !== null;
   let nth = -1;
   const misraMap = verse.lines.flatMap<RailLine>((text, i) => {
@@ -604,6 +693,7 @@ export function Writing() {
           </section>
           <WritingTools
             keys={keys}
+            phonetic={phoneticOn}
             canUndo={!drafting && editor.canUndo}
             canRedo={!drafting && editor.canRedo}
             canClear={drafting ? draft !== "" : !empty}
@@ -711,7 +801,10 @@ export function Writing() {
             {verse.lines.flatMap((text, i) => {
               const id = verse.ids[i] ?? i;
               const blank = text.trim() === "";
-              nth = blank ? -1 : nth + 1;
+              // An empty misra that has a field stands where it will once it is written.
+              const field =
+                !blank || i === verse.lines.length - 1 || i === heldAt || id === editor.here;
+              nth = field ? nth + 1 : -1;
               // The band stands before the first of what is folded. All are rows of
               // one list, so a misra is the same row folded or not.
               const end = away[i] && !away[i - 1] ? away.indexOf(false, i) : 0;
@@ -729,7 +822,7 @@ export function Writing() {
                 />
               );
               // A blank line is the space between two shers, unless it is being written.
-              if (blank && i < verse.lines.length - 1 && id !== editor.here)
+              if (!field)
                 return [band, !away[i] && <li key={id} className="between" aria-hidden="true" />];
               const here = typing === id;
               return [
@@ -740,6 +833,8 @@ export function Writing() {
                   id={id}
                   n={nths[i] ?? 0}
                   first={nth % 2 === 0}
+                  at={id === editor.here}
+                  menu={menuOf === id}
                   text={text}
                   placeholder={
                     i === 0 && verse.lines.length === 1 ? t("misra.placeholder") : undefined
@@ -759,6 +854,13 @@ export function Writing() {
                   size={size}
                   keys={keys}
                   acts={acts}
+                  below={
+                    !phone && panel?.id === id && wordPanel ? (
+                      <WordBox label={wordTitle} onClose={closeWord}>
+                        {wordPanel}
+                      </WordBox>
+                    ) : null
+                  }
                 />,
               ];
             })}
@@ -766,9 +868,14 @@ export function Writing() {
         )}
         {/* Under a finished misra only: it must not move while one is written. */}
         {mode !== null && !drafting && typing === null && verse.lines.at(-1)?.trim() !== "" && (
-          <button type="button" className="add" onClick={editor.addLine}>
-            {t("misra.add")}
-          </button>
+          <div className="adds">
+            <button type="button" className="add" onClick={editor.addLine}>
+              {t("misra.add")}
+            </button>
+            <button type="button" className="add" onClick={editor.addSher}>
+              {t("sher.add")}
+            </button>
+          </div>
         )}
         <noscript>
           <p>
@@ -793,30 +900,20 @@ export function Writing() {
           editor.setPin(pinForFeet(cat, feet));
         }}
       />
-      <Pop
-        open={showing && !reporting}
-        onClose={close}
-        title={view && word !== null ? phraseText(view, phraseOf(view.zers, word)) : ""}
-        anchor={anchor}
-      >
-        {view && word !== null && (
-          <WordPanel
-            key={word}
-            view={view}
-            word={word}
-            accepted={verse.accepted.has(view.text)}
-            inFree={poem.free !== null}
-            choices={verse}
-            onChoose={(at, key, weights) => editor.choose(view.text, at, key, weights)}
-            onEverywhere={(at, key, on) => editor.setEverywhere(view.text, at, key, on)}
-            onZer={(z, answer) => {
-              if (panel) editor.answerZer(panel.id, view.text, z, answer);
-            }}
-            onReport={(at) => panel && setPanel({ id: panel.id, spot: "report", word: at })}
-            onClose={close}
-          />
-        )}
-      </Pop>
+      <LineMenu
+        id={menuOf}
+        onClose={() => {
+          shutMenu.current = { id: menuOf ?? -1, at: Date.now() };
+          setMenuOf(null);
+        }}
+        onInsert={editor.insert}
+        onDelete={remove}
+      />
+      {phone && (
+        <Pop open={wordPanel !== null} onClose={close} title={wordTitle} anchor={anchor}>
+          {wordPanel}
+        </Pop>
+      )}
       <ReportDialog
         result={reporting?.result ?? null}
         word={word}
@@ -836,13 +933,14 @@ export function Writing() {
           onType={typeText}
           onEnter={() => (drafting ? typeText("\n") : editor.enter())}
           onErase={erase}
+          onSize={() => nav.current.intoSight()}
           onClose={() => setKeys(false)}
         />
       )}
       <Toaster
         position="bottom-center"
         // Above the keyboard, not on its keys.
-        {...(keys && { offset: { bottom: 340 }, mobileOffset: { bottom: 340 } })}
+        {...(keys && { offset: { bottom: ABOVE_KEYS }, mobileOffset: { bottom: ABOVE_KEYS } })}
         dir={DIRECTION[lang]}
         toastOptions={{ unstyled: true, className: "toast" }}
       />

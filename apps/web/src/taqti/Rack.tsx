@@ -158,7 +158,6 @@ export const Rack = memo(function Rack(p: Props) {
         className={`seg${spelt ? "" : " whole"}${guessed ? " guess" : ""}${doubt ? " doubt" : ""}${joinsNext ? " links" : ""}${open ? " on" : ""}`}
         style={style}
         aria-expanded={p.open === g.word}
-        aria-haspopup="dialog"
         onClick={() => p.onWord(p.id, g.word)}
       >
         <span className="vh">{`${surface}: ${sounds.join(lang === "ur" ? "، " : ", ")}${said === undefined ? "" : `. ${said}`}`}</span>

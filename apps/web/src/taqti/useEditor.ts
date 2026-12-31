@@ -13,13 +13,18 @@ import {
 import { load, save, session } from "../storage.ts";
 import { phonetic } from "./keyboard.ts";
 import {
+  type Added,
   clearDoc,
   type Doc,
   editDoc,
   insertMark,
   type Past,
   remember,
+  type Spot,
+  type Spots,
+  withLine,
   withoutLine,
+  withSher,
 } from "./model.ts";
 import {
   answerZer,
@@ -122,7 +127,9 @@ const storedRecent = (known: readonly Saved[]): readonly Saved[] => {
   const stored = load(RECENT);
   return stored === null ? known : savedVerses(stored);
 };
-const same = (a: Saved, b: Saved): boolean => a.lines.join("\n") === b.lines.join("\n");
+const sameLines = (a: readonly string[], b: readonly string[]): boolean =>
+  a.join("\n") === b.join("\n");
+const same = (a: Saved, b: Saved): boolean => sameLines(a.lines, b.lines);
 
 /** A stored list of texts, or nothing if it is damaged. */
 export function texts(stored: string | null): string[] {
@@ -142,20 +149,55 @@ export function misras(text: string): string[] {
   return kept.slice(kept[0] === "" ? 1 : 0, kept.at(-1) === "" ? -1 : undefined);
 }
 
+/** A change of the verse that its text does not show. */
+export type Unseen = "pin" | "accepted" | "zer" | "weight";
+const inOrder = (all: Iterable<unknown>): string =>
+  JSON.stringify(Array.from(all, (x) => JSON.stringify(x)).toSorted((a, b) => (a < b ? -1 : 1)));
+/** A map's content as text, whatever the order it was filled in. */
+const byText = (m: ReadonlyMap<string, Iterable<unknown>>): string =>
+  inOrder([...m].map(([k, v]) => [k, inOrder(v)]));
+/** What differs between two verses of one text; null where the text differs, which is seen. */
+export function unseenChange(a: Verse, b: Verse): Unseen | null {
+  if (a.lines.join("\n") !== b.lines.join("\n")) return null;
+  if (a.pin !== b.pin) return "pin";
+  if (inOrder(a.accepted) !== inOrder(b.accepted)) return "accepted";
+  if (byText(a.refused) !== byText(b.refused)) return "zer";
+  return byText(a.fixes) !== byText(b.fixes) || byText(a.everywhere) !== byText(b.everywhere)
+    ? "weight"
+    : null;
+}
+
 /** The row of a misra's field, unless it is folded away. */
 export function rowOf(field: HTMLElement | undefined): HTMLElement | null {
   const row = field?.closest("li") ?? null;
   return row?.hidden ? null : row;
 }
 
-export function useEditor(phoneticOn: boolean) {
+/** The caret of a field, or what is selected in it. */
+const spotIn = (id: number, el: HTMLTextAreaElement): Spot => ({
+  id,
+  start: el.selectionStart,
+  end: el.selectionEnd,
+});
+
+/** `onStep` is told of a step of the history that no text shows; `again` for Redo. */
+export function useEditor(
+  phoneticOn: boolean,
+  onStep: (what: Unseen, again: boolean) => void = () => {},
+) {
   // The page is built empty; what was stored comes in once it runs.
   const [verse, setVerse] = useState(EMPTY);
   const [restored, setRestored] = useState(false);
   const [past, setPast] = useState<readonly Past<Verse>[]>([]);
-  const [future, setFuture] = useState<readonly Verse[]>([]);
+  /** The steps taken back: each `doc` is the verse as it was after the change. */
+  const [future, setFuture] = useState<readonly Past<Verse>[]>([]);
   /** The misra last written in. A blank line elsewhere is a gap, not a field. */
   const [here, setHere] = useState(0);
+  /**
+   * An empty misra that was asked for: a field until it is written, though the
+   * caret is elsewhere. The second misra of a sher is often written first.
+   */
+  const [held, setHeld] = useState<number | null>(null);
   const [recent, setRecent] = useState<readonly Saved[]>([]);
   /** The misra being typed, until Enter, a pause or leaving it. */
   const [typing, setTyping] = useState<number | null>(null);
@@ -164,7 +206,9 @@ export function useEditor(phoneticOn: boolean) {
   if (typing === null && settled !== verse) setSettled(verse);
 
   const fields = useRef(new Map<number, HTMLElement>());
-  const focusNext = useRef<{ id: number; caret: number } | null>(null);
+  const focusNext = useRef<Spot | null>(null);
+  /** The caret before the change being made; undefined for one that is not typed. */
+  const seen = useRef<Spot | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -220,38 +264,66 @@ export function useEditor(phoneticOn: boolean) {
     focusNext.current = null;
     const el = fields.current.get(next.id);
     el?.focus();
-    if (el instanceof HTMLTextAreaElement) el.setSelectionRange(next.caret, next.caret);
+    if (el instanceof HTMLTextAreaElement) el.setSelectionRange(next.start, next.end);
   });
+
+  // The browser's own event: it comes before every kind of typing, a phone's
+  // keyboard and a deletion among them, while the caret is still where it was.
+  useEffect(() => {
+    const before = (e: InputEvent): void => {
+      const el = e.target;
+      if (!(el instanceof HTMLTextAreaElement)) return;
+      for (const [id, field] of fields.current) if (field === el) seen.current = spotIn(id, el);
+    };
+    document.addEventListener("beforeinput", before);
+    return () => document.removeEventListener("beforeinput", before);
+  }, []);
 
   function rest(): void {
     clearTimeout(timer.current);
     setTyping(null);
   }
   /** `next` becomes the verse; `line` is the misra being typed, or null for a finished change. */
-  function become(next: Verse, line: number | null): void {
-    setPast(remember(past, verse, next, Date.now()));
+  function become(next: Verse, line: number | null, spots?: Spots): void {
+    setPast(remember(past, verse, next, Date.now(), spots));
     setFuture([]);
     setVerse(next);
     clearTimeout(timer.current);
     setTyping(line);
     if (line !== null) timer.current = setTimeout(() => setTyping(null), REST_MS);
+    seen.current = undefined;
   }
-  function focusOn(id: number, caret: number): void {
-    focusNext.current = { id, caret };
+  function focusOn(id: number, start: number, end = start): Spot {
+    const to = { id, start, end };
+    focusNext.current = to;
     setHere(id);
+    return to;
   }
-  function edit(lines: readonly string[], focus?: { line: number; caret: number }): void {
+  function edit(
+    lines: readonly string[],
+    focus: { line: number; caret: number },
+    from = seen.current,
+  ): void {
     const doc = editDoc(verse, lines);
-    if (focus) focusOn(doc.ids[focus.line] ?? 0, focus.caret);
-    become({ ...verse, ...doc }, null);
+    const to = focusOn(doc.ids[focus.line] ?? 0, focus.caret);
+    become({ ...verse, ...doc }, null, { from, to });
   }
-  /** Goes to a verse from the history, with the caret at the end of the first misra it changes. */
-  function goBack(to: Verse): void {
+  /**
+   * Goes to a verse from the history, with the caret where it was then, or, for a
+   * change that was not typed, at the end of the first misra that changes.
+   */
+  function goBack(to: Verse, spot: Spot | undefined, again: boolean): void {
     const at = to.lines.findIndex((l, i) => l !== verse.lines[i]);
     // Lines were only added at the end: the last one left.
     const line = at < 0 ? to.lines.length - 1 : at;
-    if (to.lines.length !== verse.lines.length || at >= 0)
-      focusOn(to.ids[line] ?? 0, (to.lines[line] ?? "").length);
+    if (to.lines.length !== verse.lines.length || at >= 0) {
+      if (spot && to.ids.includes(spot.id)) focusOn(spot.id, spot.start, spot.end);
+      else focusOn(to.ids[line] ?? 0, (to.lines[line] ?? "").length);
+    }
+    // Its number may be given to another line next.
+    if (held !== null && !to.ids.includes(held)) setHeld(null);
+    const what = unseenChange(verse, to);
+    if (what) onStep(what, again);
     setVerse(to);
     rest();
   }
@@ -259,32 +331,46 @@ export function useEditor(phoneticOn: boolean) {
     const step = past.at(-1);
     if (!step) return;
     setPast(past.slice(0, -1));
-    setFuture([...future, verse]);
-    goBack(step.doc);
+    setFuture([...future, { ...step, doc: verse }]);
+    goBack(step.doc, step.from, false);
   }
   function redo(): void {
     const step = future.at(-1);
     if (!step) return;
     setFuture(future.slice(0, -1));
-    setPast([...past, { doc: verse, at: 0 }]);
-    goBack(step);
+    setPast([...past, { ...step, doc: verse, at: 0 }]);
+    goBack(step.doc, step.to, true);
   }
 
   const textOf = (id: number): string | undefined => verse.lines[verse.ids.indexOf(id)]?.trim();
   function write(id: number, text: string, caret?: number): void {
-    if (caret !== undefined) focusOn(id, caret);
+    const el = fields.current.get(id);
+    const to =
+      caret !== undefined
+        ? focusOn(id, caret)
+        : el instanceof HTMLTextAreaElement
+          ? spotIn(id, el)
+          : undefined;
+    const from = seen.current?.id === id ? seen.current : undefined;
     const lines = verse.lines.map((l, i) => (verse.ids[i] === id ? text : l));
-    become({ ...verse, lines }, id);
+    become({ ...verse, lines }, id, { from, to });
   }
 
   /** Enter: what is after the caret is the next misra. */
   function split(i: number, start: number, end: number): void {
-    const { lines } = verse;
+    const { lines, ids } = verse;
     const text = lines[i] ?? "";
-    edit([...lines.slice(0, i), text.slice(0, start), text.slice(end), ...lines.slice(i + 1)], {
-      line: i + 1,
-      caret: 0,
-    });
+    // At the end of a misra, with an empty one waiting under it: on to that.
+    const next = i + 1;
+    const waits = next === lines.length - 1 || ids[next] === held;
+    if (text !== "" && start === text.length && waits && lines[next] === "") {
+      focusOn(ids[next] ?? 0, 0);
+      return rest();
+    }
+    return edit(
+      [...lines.slice(0, i), text.slice(0, start), text.slice(end), ...lines.slice(i + 1)],
+      { line: next, caret: 0 },
+    );
   }
   /** Backspace at a misra's start: it goes on the end of the one before. */
   function joinBefore(i: number): void {
@@ -299,6 +385,7 @@ export function useEditor(phoneticOn: boolean) {
   function onKeyDown(id: number, e: KeyboardEvent<HTMLTextAreaElement>): void {
     const el = e.currentTarget;
     const { selectionStart: start, selectionEnd: end } = el;
+    seen.current = { id, start, end };
     const { lines, ids } = verse;
     const i = ids.indexOf(id);
     const text = lines[i] ?? "";
@@ -372,6 +459,7 @@ export function useEditor(phoneticOn: boolean) {
     const el = fields.current.get(id);
     const field = el instanceof HTMLTextAreaElement ? el : null;
     const start = field?.selectionStart ?? text.length;
+    if (field) seen.current = spotIn(id, field);
     return { at, id, text, start, end: field?.selectionEnd ?? start };
   }
   /** Types there, from the keys on screen. */
@@ -402,10 +490,13 @@ export function useEditor(phoneticOn: boolean) {
     const lines = withoutLine(verse.lines, i);
     let line = Math.min(i, lines.length - 1);
     if (line > 0 && (lines[line] ?? "") === "") line--;
-    if (focus) return edit(lines, { line, caret: (lines[line] ?? "").length });
+    // Undo goes to the misra that is back, wherever the caret was.
+    const end = (verse.lines[i] ?? "").length;
+    const from = { id, start: end, end };
+    if (focus) return edit(lines, { line, caret: (lines[line] ?? "").length }, from);
     const doc = editDoc(verse, lines);
     setHere(doc.ids[line] ?? 0);
-    return become({ ...verse, ...doc }, null);
+    return become({ ...verse, ...doc }, null, { from });
   }
   /** An empty misra at the end, or the one that is there. */
   function addLine(): void {
@@ -413,6 +504,20 @@ export function useEditor(phoneticOn: boolean) {
     if ((verse.lines[last] ?? "").trim() === "") focusOn(verse.ids[last] ?? 0, 0);
     else return edit([...verse.lines, ""], { line: last + 1, caret: 0 });
     return rest();
+  }
+
+  /** Empty misras where the user asked for them, held open for writing. */
+  function put({ doc, line }: Added, from?: Spot): void {
+    const id = doc.ids[line] ?? 0;
+    setHeld(id);
+    const to = focusOn(id, 0);
+    if (sameLines(doc.lines, verse.lines)) return rest();
+    return become({ ...verse, ...doc }, null, { from, to });
+  }
+  function insert(id: number, where: "above" | "below"): void {
+    const i = verse.ids.indexOf(id);
+    const end = (verse.lines[i] ?? "").length;
+    if (i >= 0) put(withLine(verse, i, where), { id, start: end, end });
   }
 
   /** Puts the verse away and opens `next`, or an empty one, with no undo into the last. */
@@ -459,6 +564,9 @@ export function useEditor(phoneticOn: boolean) {
     enter,
     erase,
     addLine,
+    insert,
+    addSher: () => put(withSher(verse)),
+    held,
     remove,
     recent,
     /** `draft` is a text not yet checked, kept beside the verse. */

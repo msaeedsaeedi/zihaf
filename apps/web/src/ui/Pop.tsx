@@ -56,10 +56,8 @@ export function Pop(p: Props) {
         <Popover.Positioner
           className="pop-at"
           anchor={beside.current}
-          side="bottom"
-          align="start"
-          sideOffset={10}
-          collisionPadding={{ top: 120, bottom: 16, left: 16, right: 16 }}
+          sideOffset={8}
+          collisionPadding={16}
         >
           <Popover.Popup className="pop" finalFocus={() => anchor.current()}>
             <Popover.Title className="vh">{p.title}</Popover.Title>
