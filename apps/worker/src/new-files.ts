@@ -30,7 +30,12 @@ export const fileType = (path: string): string | null =>
 export async function newFile(files: Env["FILES"], path: string): Promise<Response | null> {
   const type = fileType(path);
   if (!files || type === null) return null;
-  const body = await files.get(path, "stream").catch(() => null);
+  let body: ReadableStream | null;
+  try {
+    body = await files.get(path, "stream");
+  } catch {
+    return null;
+  }
   if (body === null) return null;
   return new Response(body, {
     headers: {

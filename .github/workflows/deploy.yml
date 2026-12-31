@@ -81,7 +81,7 @@ jobs:
       - name: List the new version's files
         run: bun run --cwd apps/worker new-files "$RUNNER_TEMP/files.json"
 
-      # Before the deploy, so that every server finds them the moment it has a
+      # Before the deploy, so that they are there when the first server has the
       # new page. If this fails nothing goes live.
       - name: Put the new version's files in KV
         working-directory: apps/worker
@@ -122,4 +122,16 @@ jobs:
             sleep 10
           done
           echo "::error::$SITE/version.json differs from this commit's build"
+          exit 1
+
+      # A file that is in KV and in no build: if it answers, so do the files a
+      # server does not have yet (ADR-054).
+      - name: Check that a missing file comes from KV
+        run: |
+          for try in 1 2 3 4 5 6; do
+            got="$(curl -fsS --max-time 10 "$SITE/assets/only-in-kv.js" || true)"
+            if [ "$got" = "// from KV" ]; then echo "a missing file comes from KV"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::the site is live, but a file it lacks does not come from KV (docs ch. 9, The changeover)"
           exit 1

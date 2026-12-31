@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bulkFile, KEEP_DAYS } from "../scripts/new-files.ts";
+import { bulkFile, CHECK, KEEP_DAYS } from "../scripts/new-files.ts";
 import { createApp } from "../src/app.ts";
 import type { Env } from "../src/env.ts";
 
@@ -42,7 +42,7 @@ describe("ADR-054: a file missing on this server comes from KV", () => {
     );
   });
 
-  test("the types are those the host sends", async () => {
+  test("each kind of file has its type", async () => {
     const types: Record<string, string> = {
       "assets/page-A.css": "text/css; charset=utf-8",
       "assets/font-A.woff2": "font/woff2",
@@ -66,7 +66,13 @@ describe("ADR-054: a file missing on this server comes from KV", () => {
 
   test("so does every file when KV is absent or fails: over its limit, say", async () => {
     const down = { get: () => Promise.reject(new Error("daily limit")) };
-    for (const env of [{}, { FILES: down }]) expect((await ask(JS, env)).status).toBe(404);
+    const broken = {
+      get: () => {
+        throw new Error("no such namespace");
+      },
+    };
+    for (const env of [{}, { FILES: down }, { FILES: broken }])
+      expect((await ask(JS, env)).status).toBe(404);
   });
 
   test("KV is asked for nothing but the site's own kinds of file", async () => {
@@ -112,11 +118,25 @@ describe("ADR-054: what a deploy puts in KV", () => {
 
   test("every file a page asks for, byte for byte, for a limited time; no page", async () => {
     const { entries } = await bulkFile(dist);
-    expect(entries.map((e) => e.key)).toEqual(["artefacts/lexicon.0a.bin", JS, "help/a.webp"]);
+    expect(entries.map((e) => e.key)).toEqual([
+      "artefacts/lexicon.0a.bin",
+      JS,
+      "help/a.webp",
+      CHECK,
+    ]);
     expect([...Buffer.from(entries[0]?.value ?? "", "base64")]).toEqual([0, 255, 10]);
     expect(Buffer.from(entries[1]?.value ?? "", "base64").toString()).toBe("code: دل");
     for (const e of entries)
       expect([e.base64, e.expiration_ttl]).toEqual([true, KEEP_DAYS * 86_400]);
+  });
+
+  test("one more file that no build has, so the deploy can see KV answer on the live site", async () => {
+    const { entries } = await bulkFile(dist);
+    const text = Buffer.from(entries.at(-1)?.value ?? "", "base64").toString();
+    const r = await ask(CHECK, { FILES: store({ [CHECK]: text }).kv });
+    expect([r.status, await r.text()]).toEqual([200, "// from KV\n"]);
+    const workflow = join(import.meta.dir, "../../../.github/workflows/deploy.yml");
+    expect(await Bun.file(workflow).text()).toContain(`$SITE/${CHECK}`);
   });
 
   test("a kind of file the script would not serve is named", async () => {

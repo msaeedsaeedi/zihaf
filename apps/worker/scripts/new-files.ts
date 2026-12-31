@@ -12,6 +12,8 @@ import { join } from "node:path";
 import { fileType, FOLDERS } from "../src/new-files.ts";
 
 export const KEEP_DAYS = 30;
+/** In KV only, never in a build: the deploy asks the live site for it. */
+export const CHECK = "assets/only-in-kv.js";
 
 export interface Entry {
   readonly key: string;
@@ -24,6 +26,10 @@ export async function bulkFile(
   dist: string,
 ): Promise<{ readonly entries: Entry[]; readonly skipped: string[] }> {
   const entries: Entry[] = [];
+  const add = (key: string, content: Buffer): void => {
+    const value = content.toString("base64");
+    entries.push({ key, value, base64: true, expiration_ttl: KEEP_DAYS * 86_400 });
+  };
   const skipped: string[] = [];
   for (const folder of FOLDERS) {
     const names: string[] = await readdir(join(dist, folder)).catch(() => []);
@@ -34,11 +40,11 @@ export async function bulkFile(
         skipped.push(key);
         continue;
       }
-      const value = (await readFile(join(dist, folder, name))).toString("base64");
-      entries.push({ key, value, base64: true, expiration_ttl: KEEP_DAYS * 86_400 });
+      add(key, await readFile(join(dist, folder, name)));
     }
   }
   if (entries.length === 0) throw new Error(`${dist} has no files for KV: build the site first`);
+  add(CHECK, Buffer.from("// from KV\n"));
   return { entries, skipped };
 }
 
