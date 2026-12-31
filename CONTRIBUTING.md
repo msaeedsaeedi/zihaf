@@ -93,6 +93,10 @@ Rules (checked by commitlint, configured in [`commitlint.config.ts`](commitlint.
 
 The site's what's new page (`/changelog/`) lists what a poet would notice, by the day it went live, in plain Urdu and English. Its entries are files, one per day: `apps/web/content/changelog/YYYY-MM-DD.json`, a list of changes with `ur` and `en`. The build stops at a file that is anything else. A pull request does not add to it: it says in its description what changed for a poet, so parallel branches do not conflict. The maintainer decides when entries are added, in a pull request of their own, from those descriptions.
 
+### Releases
+
+The npm packages are released from a tag, by the steps in chapter 9, "npm releases". `CHANGELOG.md` lists what changed in them, in English and Urdu, newest first; its entry is written in the pull request that sets the version, from the descriptions of the pull requests since the last one. A pull request that changes results or the API says so in its description.
+
 ### Deferred work
 
 Work a PR leaves for later needs an owner: an open issue, a work package in chapter 15, or an open question. "Later" with no owner is how the improved profile's lookup sources went unbuilt (#109).

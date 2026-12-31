@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:zihaf:schema:0.0.0",
+  "$id": "urn:zihaf:schema:0.1.0",
   "title": "Zihaf operation inputs and results",
   "description": "Generated from the Zod schemas in apps/worker (ADR-021); the human-readable form is docs/reference/a-result-schema.md.",
   "$defs": {

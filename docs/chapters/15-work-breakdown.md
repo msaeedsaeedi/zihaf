@@ -102,7 +102,7 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 
 ## Releases and npm
 
-Packages are published from CI with provenance ([Ch. @sec-runtime]); the packages are made and checked by `tools/release`, and the workflow that publishes them is not built yet (WP-OPS-06). Two conditions govern the first publication:
+Packages are made and checked by `tools/release`, and published from CI with provenance ([§@sec-npm], WP-OPS-06). Two conditions govern the first publication:
 
 - **Code readiness.** `0.x` pre-releases may start after MS-2 (exact parity, CLI works); `1.0` ships with the public launch at MS-4.
 - **Data rights.** `@zihaf/data` carries the lexicon converted from Aruuz and is published under GPL-2.0-only with credit (ADR-025).

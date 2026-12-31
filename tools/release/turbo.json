@@ -10,7 +10,8 @@
         "$TURBO_ROOT$/packages/data/{package.json,README.md,src/**}",
         "$TURBO_ROOT$/apps/cli/{package.json,README.md,src/**}",
         "$TURBO_ROOT$/data/{lexicon,catalogue}/**",
-        "$TURBO_ROOT$/{LICENSE,NOTICE,AUTHORS}"
+        "$TURBO_ROOT$/.github/workflows/release.yml",
+        "$TURBO_ROOT$/{LICENSE,NOTICE,AUTHORS,CHANGELOG.md}"
       ],
       "outputs": []
     }
