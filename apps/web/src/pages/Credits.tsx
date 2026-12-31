@@ -7,10 +7,10 @@
 // maintainer reads it (#62, #190).
 import { formatNumber } from "../i18n/messages.ts";
 import { Both } from "../i18n/T.tsx";
+import { builder, REPO } from "./contact.ts";
 import { Prose, type Section } from "./prose.tsx";
 import { SITE_PAGES } from "./site.ts";
 
-const REPO = "https://github.com/msaeedsaeedi/zihaf";
 /** The file whose full texts the page links to; written by the build. */
 export const LICENCES_FILE = "licences.txt";
 
@@ -133,15 +133,7 @@ function sections(bundled: readonly Bundled[]): Section[] {
     {
       id: "aruuz",
       paras: [
-        [
-          { ur: "زحاف ", en: "Built by " },
-          {
-            ur: "محمد سعید سعیدی",
-            en: "Mohammad Saeed Saeedi",
-            href: "https://msaeedsaeedi.com",
-          },
-          { ur: " نے بنایا ہے۔", en: "." },
-        ],
+        [{ ur: "زحاف ", en: "Built by " }, builder, { ur: " نے بنایا ہے۔", en: "." }],
         [
           {
             ur: "زحاف Aruuz کی آزاد، نئی تعمیر ہے، جو Sayed Zeeshan Asghar کا تقطیع کا انجن اور لغت ہے (۲۰۱۴ سے ۲۰۱۵)۔ زحاف کے عروضی قاعدے، بحروں کی فہرست اور لغت کی بنیاد ان کا کام ہے۔ زحاف میں Aruuz کا کوئی کوڈ نہیں؛ یہ شروع سے نئے سرے سے لکھا گیا۔ اصل کام کا پورا اعتراف انھی کا ہے: ",

@@ -21,6 +21,12 @@ export interface SitePage {
 
 /** In the footer's order. */
 export const SITE_PAGES = {
+  about: {
+    path: "about/",
+    title: { ur: "زحاف کے بارے میں", en: "About Zihaf" },
+    label: "footer.about",
+    about: "what it does, why it was built, its limits and how to write",
+  },
   changelog: {
     path: "changelog/",
     title: { ur: "نیا کیا ہے", en: "What's new" },

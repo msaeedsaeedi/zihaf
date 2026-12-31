@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { BEFORE } from "../prefs.ts";
 import { Providers } from "../ui/Providers.tsx";
+import { About } from "./About.tsx";
 import { Changelog, type Day } from "./Changelog.tsx";
 import { type Bundled, Credits } from "./Credits.tsx";
 import { Footer, PageHeader, Skip } from "./frame.tsx";
@@ -23,6 +24,7 @@ export interface Content {
 
 /** Each page's content; the type asks for one per page of site.ts. */
 const BODY: Readonly<Record<SitePageId, (c: Content) => ReactNode>> = {
+  about: () => <About />,
   changelog: (c) => <Changelog days={c.changelog} />,
   privacy: () => <Privacy />,
   credits: (c) => <Credits bundled={c.bundled} />,
