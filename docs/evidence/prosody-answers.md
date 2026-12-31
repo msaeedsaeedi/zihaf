@@ -105,7 +105,7 @@ At a caesura, handbook §6.1 allows the extra short in its metres 2, 4, 7, 20, 2
 
 Searched for the unanswered words: the handbook's chapters 1–4 and glossary, Thiesen ch. XXIV, Faruqi 6.18. Both defaults are provisional (A9).
 
-The lexicon already has the main weights for دوست، خود، آئینہ، اور، لیے، گئی and ہوئی. It lacks the one-long reading of گئی, which the handbook calls archaic for گئے. Its second reading of کیا, `-=`, is the verb "did".
+The lexicon already has the main weights for دوست، خود، آئینہ، اور، لیے، گئی and ہوئی. It lacks the one-long reading of گئی, which the handbook calls archaic for گئے. Its second reading of کیا, `-=`, is the verb "did". That word is کِیا, *kiyā*, with a zer (Platts p. 887; Rekhta Dictionary, vazn 12), and its final ا may be short (A1), so its own row gives `-x`. The 2015 row had a zabar and is superseded (n:242, 31 December 2026).
 
 ## A10. Flexible monosyllables
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// R-RNK-050: of two metres of one family that a line fits at one cost, the
+// R-RNK-050, and R-LEX-010 for کیا. Of two metres of one family that a line fits at one cost, the
 // one that keeps the lexicon's exception rows comes first. The weights expected
 // here are published: کیا "what" and کیوں are one long (handbook §4.3; Faruqi
 // 6.18.2.4, p. 101), so these lines end in فعلن, two longs, not فَعِلن.
@@ -43,5 +43,29 @@ describe("R-RNK-050 tie between metres of one family", () => {
     expect(engine.scanLine("ہم کہاں قسمت آزمانے جائیں").matches[0]?.metreId).toBe(
       "khafif-musaddas-makhbun-mahzuf",
     );
+  });
+});
+
+describe("R-LEX-010 a mark typed on کیا says which word it is", () => {
+  // Platts p. 887: kiyā, done, and kyā, what; Rekhta Dictionary: کِیا, vazn 12.
+  const TIED = "بتوں کو محرم اسرار تو نے کیوں # یا رب";
+
+  test.each([
+    ["کیا", "="],
+    ["کِیا", "-x"],
+  ])("R-LEX-010 %s is %s where both fit", (word, weights) => {
+    const line = engine.scanLine(TIED.replace("#", word));
+    expect(line.matches[0]?.family).toBe("mujtass-musamman-makhbun");
+    expect(read(line, word)).toBe(weights);
+  });
+
+  test("R-LEX-010 only did agrees with a zer, and did does not agree with a zabar", () => {
+    const weights = (word: string): string[] | undefined =>
+      engine
+        .scanLine(word)
+        .words[0]?.readings.filter((r) => r.cost === 0)
+        .map((r) => r.weights);
+    expect(weights("کِیا")).toEqual(["-x"]);
+    expect(weights("کَیا")).not.toContain("-x");
   });
 });
