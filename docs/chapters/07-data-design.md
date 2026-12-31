@@ -93,7 +93,7 @@ Every artefact has a semantic version and a content hash. Results carry all of t
 
 The three npm packages share one version and are released together (WP-OPS-06): the largest change to any artefact in the table sets the next number.
 
-A small manifest (`version.json`, never cached by the browser) names the current artefact files, and the site's engine worker has the names of its own build's files in its script (ADR-044); the files themselves have content-hashed names, so a copy never goes stale.
+A small manifest (`version.json`, never cached by the browser) names the current artefact files, and the site's engine worker has the names of its own build's files in its script (ADR-044); the files themselves have content-hashed names, so a copy never goes stale. The what's new page (`/changelog/`, WP-OPS-03), whose entries are the files in `apps/web/content/changelog`, links to it and, when it is opened, reads from it the commit the site was built from. No built page holds the commit: every page is part of the service worker's version, so each deploy would be announced as an update (the site check enforces this).
 
 ## Data pipeline {#sec-pipeline}
 
