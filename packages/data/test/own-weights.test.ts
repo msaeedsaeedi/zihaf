@@ -64,7 +64,7 @@ describe("R-LEX-070: a weight the user gives a word", () => {
   test("a sound misra the lexicon breaks fits with the word's right weight (#242)", () => {
     const lines = [SOUND, "آخر اس درد کی دوا کیا ہے", REPORTED];
     const r = engine.scanPoem(lines, {}, [{ line: 2, word: 1, weights: "-==" }]);
-    expect(r.dominant?.metreId).toBe(KHAFIF);
+    expect(r.dominant?.family).toBe(KHAFIF);
     expect(r.outliers).toEqual([]);
     expect(ids(r.lines[2] ?? { matches: [] })).toContain(KHAFIF);
     // The final long can be read short: the same weight fits both places.
@@ -146,7 +146,7 @@ describe("R-LEX-070: a weight the user gives a word", () => {
     const lines = [LINE, "آخر اس درد کی دوا کیا ہے", "دل ناداں ززکی ہوا کیا ہے"];
     const all = engine.scanPoem(lines, { ownWords: [{ word: "ززکی", weights: "-=" }] });
     expect(all.lines.map((l) => l.level)).toEqual(["fits", "fits", "fits"]);
-    expect(all.dominant?.metreId).toBe(KHAFIF);
+    expect(all.dominant?.family).toBe(KHAFIF);
     // Marks are no part of the word.
     const marked = engine.scanPoem(lines, { ownWords: [{ word: "زَزکی", weights: "-=" }] });
     expect(marked.lines).toEqual(all.lines);

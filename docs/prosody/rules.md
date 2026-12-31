@@ -1178,15 +1178,15 @@ Legacy compares each reading path against four forms of every metre (`codeTree.c
 
 | Field | Content |
 |---|---|
-| Status | proposed |
+| Status | proposed; built |
 | Profiles | both |
-| Source | §6 "Model"; `comparePaths` in `packages/engine/src/kernel/model.ts`. |
-| Statement | Equal-cost results are ordered by cost, then lexicon order of the readings, then rule order, so output is deterministic. |
-| Applies | Every result list. |
-| Effect | Total order. In the parity profile this reproduces R-RNK-001. |
+| Source | §6 "Model"; `comparePaths` in `packages/engine/src/kernel/model.ts`; `rankMatches` in `packages/engine/src/api/rank.ts`. For کیا "what" and کیوں as one long: handbook §4.3; Faruqi 6.18.2.4 (p. 101). |
+| Statement | Results are ordered by cost, so output is deterministic, with ties broken in a fixed order. Paths of one metre: lexicon order of the readings, then rule order. Metres: the search order (R-MTR-050); but in the improved profile, among metres of one family, first the one that sets aside the fewest exception rows. |
+| Applies | Every result list; the order by exception rows, the improved profile only. A word's exception row is set aside when the word has one and the match reads it by another row. The lexicon order of the readings does not decide between metres: most rows list their weights in alphabetical order, and using it there put another metre first on two golden lines, bf:26c and bf:35a. |
+| Effect | Total order. In the parity profile this reproduces R-RNK-001. A family keeps its place, so the bahr a line is given does not change, only which of its endings or openings is shown first. A word whose exception row itself lists two weights, as کیا does (`=`, "what", and `-=`, "did"), can still tie; the search order decides then. |
 | Cost | None. |
-| Examples | Two zero-cost paths for the same metre: the one using the first lexicon reading of the first differing word comes first. |
-| Tests | `packages/engine/test/matcher.test.ts` (tie-break); names contain `R-RNK-050`. |
+| Examples | Two zero-cost paths for the same metre: the one using the first lexicon reading of the first differing word comes first. آخر اس درد کی دوا کیا ہے fits khafif ending فَعِلن, with کیا `-x` from its base row, and ending فعلن, with کیا `=` from its exception row: the second comes first. |
+| Tests | `packages/engine/test/matcher.test.ts` (tie-break); `packages/data/test/tie-break.test.ts` (metres of one family); names contain `R-RNK-050`. |
 
 #### R-RNK-060 A pinned metre
 

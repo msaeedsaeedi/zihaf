@@ -48,6 +48,7 @@ import { alignFeet } from "./feet.ts";
 import { respellings } from "./close-words.ts";
 import { MAX_CANDIDATES, nearestMetres, othersFirst } from "./islah.ts";
 import { familiesOfMost, mostInOneFamily, poemResult } from "./poem.ts";
+import { rankMatches } from "./rank.ts";
 import { asTyped, type Bases, impliedOn, MAX_IMPLIED, mayBeInIzafat } from "./implied-izafat.ts";
 import type {
   CloseWord,
@@ -900,21 +901,28 @@ export function createEngine(
     const kept = matchImplied(c, family, lattice, counters, (m) =>
       impliedOn(typed, scanned, lattice, m.path),
     );
-    // The metre prior (R-RNK-030) is added per match; equal totals go in
-    // search order, as matchImproved orders equal costs (R-RNK-050).
-    const ranked = kept
-      .map((m) => {
+    // The metre prior (R-RNK-030) is added per match, so they are ordered again.
+    const ranked = rankMatches(
+      kept.map((m) => {
         const prior = c.costs.metrePrior[m.metre.frequency];
-        return { ...m, cost: m.cost + prior, prior, order: cat.metres.indexOf(m.metre) };
-      })
-      .sort((a, b) => a.cost - b.cost || a.order - b.order);
+        return {
+          ...m,
+          cost: m.cost + prior,
+          prior,
+          family: m.metre.family,
+          order: cat.metres.indexOf(m.metre),
+          readings: readingPath(lattice, m.path),
+        };
+      }),
+      scanned.map((w) => ({ readings: words[w]?.readings ?? [] })),
+    );
     trace?.({ lattice, catalogue: cat, matches: ranked, words: scanned });
     const matches = ranked.map((m): MetreMatchResult => ({
       metreId: m.metre.id,
       family: m.metre.family,
       frequency: m.metre.frequency,
       variant: VARIANT[m.form] ?? "base",
-      path: widenPath(words.length, scanned, readingPath(lattice, m.path)),
+      path: widenPath(words.length, scanned, m.readings),
       weights: pathWeights(lattice, m.path),
       spans: widenSpans(words.length, scanned, pathSpans(lattice, m.path)),
       feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),
