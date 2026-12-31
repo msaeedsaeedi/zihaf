@@ -38,20 +38,13 @@ export async function siteManifest(
  */
 export const HASHED_FILE = /^(?:assets|_astro|artefacts)\/(?!\.+$)[\w.-]+$/;
 
-/** The other files the site serves: pages, the manifest, the service worker. */
-export const PAGE_FILE =
-  /^(?!(?:assets|_astro|artefacts)\/|files\.json$)(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)+$/;
-
 /**
- * Every file the build serves with its SHA-256, for /files.json: the next
- * deploy keeps the hashed ones through its changeover and copies the pages
- * for its first step (scripts/keep-previous.ts, #166). No page reads it. The
- * host's _headers is not served, and the list does not name itself.
+ * The build's content-hashed files with their SHA-256, for /files.json: the
+ * next deploy keeps them through its changeover (scripts/keep-previous.ts,
+ * #166). No page reads it.
  */
-export async function servedFiles(out: string): Promise<Record<string, string>> {
-  const paths = (await siteFiles(out))
-    .map((f) => f.path)
-    .filter((p) => p !== "_headers" && p !== "files.json");
+export async function hashedFiles(out: string): Promise<Record<string, string>> {
+  const paths = (await siteFiles(out)).map((f) => f.path).filter((p) => HASHED_FILE.test(p));
   const hash = async (p: string): Promise<string> =>
     createHash("sha256")
       .update(await readFile(join(out, p)))
@@ -127,7 +120,7 @@ export async function shipArtefacts(out: string): Promise<void> {
   for (const { file } of Object.values(manifest))
     await copyFile(join(DIST, file), join(out, "artefacts", file));
   await writeFile(join(out, "version.json"), await siteManifest());
-  await writeFile(join(out, "files.json"), `${JSON.stringify(await servedFiles(out), null, 2)}\n`);
+  await writeFile(join(out, "files.json"), `${JSON.stringify(await hashedFiles(out), null, 2)}\n`);
   const { files, problems } = await siteProblems(out);
   if (problems.length > 0) throw new Error(`site check failed:\n  ${problems.join("\n  ")}`);
   console.log(`${files} files, site check passed`);

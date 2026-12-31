@@ -2,16 +2,16 @@ name: deploy
 
 # Production deploy (#106, ADR-024; docs: ch. 9, "Deployment"): every merge to
 # main that touches the site, packages or data builds the site (the build's
-# site check enforces the file and size budgets), applies the D1 migrations,
-# then deploys the Worker with the commit on the version, in two steps when
-# there are files under new names, such as scripts (#166). It then checks that
+# site check enforces the file and size budgets), puts its files in KV, for
+# servers that get the new pages first (ADR-054), applies the D1 migrations,
+# then deploys the Worker with the commit on the version. It then checks that
 # the live site serves the manifest this commit built. Run by hand to
 # redeploy main. A failure is a red run on main and a failed deployment of
 # the "production" environment.
 #
-# Needs CLOUDFLARE_API_TOKEN (Workers Scripts and D1, edit; one account) and
-# CLOUDFLARE_ACCOUNT_ID as secrets of the GitHub environment "production",
-# which only main may deploy from. Without them the run fails and says so.
+# Needs CLOUDFLARE_API_TOKEN (Workers Scripts, Workers KV Storage and D1, edit;
+# one account) and CLOUDFLARE_ACCOUNT_ID as secrets of the GitHub environment
+# "production", which only main may deploy from. Without them the run fails and says so.
 on:
   push:
     branches: [main]
@@ -72,15 +72,23 @@ jobs:
           bun install --frozen-lockfile
           bun run build
 
-      # For a minute or two the edge may answer with either version (#166). The
-      # live version's hashed files stay, for its pages; and its pages go to
-      # dist-changeover with both versions' files, for the first deploy below.
-      # No token; a failure is a warning. The time limits here and below leave
-      # room in the job's 15 minutes for the real deploy, whatever hangs.
+      # For a minute or two the edge may still serve the old page or manifest
+      # (#166): the files they name stay. No token; a failure is a warning.
       - name: Keep the live version's files
         continue-on-error: true
-        timeout-minutes: 3
         run: bun run --cwd apps/web keep-previous "$SITE"
+
+      - name: List the new version's files
+        run: bun run --cwd apps/worker new-files "$RUNNER_TEMP/files.json"
+
+      # Before the deploy, so that every server finds them the moment it has a
+      # new page. If this fails nothing goes live.
+      - name: Put the new version's files in KV
+        working-directory: apps/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx "$WRANGLER" kv bulk put "$RUNNER_TEMP/files.json" --binding FILES --remote
 
       # Forward only: a migration is never edited once applied (rollback: ch. 9).
       - name: Migrate D1
@@ -89,41 +97,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bunx "$WRANGLER" d1 migrations apply zihaf --remote
-
-      # The old pages with both versions' files, so that no new page is served
-      # before its files are (#166). Skipped when keep-previous made none. If
-      # it fails, the deploy below goes ahead as a single step.
-      - name: Deploy the new files under the old pages
-        id: changeover
-        if: hashFiles('apps/web/dist-changeover/files.json') != ''
-        continue-on-error: true
-        timeout-minutes: 2
-        working-directory: apps/worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SHA: ${{ github.sha }}
-        run: |
-          bunx "$WRANGLER" deploy --assets ../web/dist-changeover --message "new files of $SHA, under the old pages"
-
-      - name: Say that the first step failed
-        if: steps.changeover.outcome == 'failure'
-        run: echo "::warning::the new files could not go online first, so this deploy is a single step (#166)"
-
-      # Mixed answers were seen for up to two minutes. The check sees only the
-      # edge near this runner, so it does not replace the wait.
-      - name: Wait for the new files
-        if: steps.changeover.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 4
-        shell: bash # with pipefail, so a list that cannot be read shows
-        run: |
-          sleep 120
-          jq -r 'keys[] | select(endswith(".html") | not)' apps/web/dist/files.json |
-            while read -r file; do
-              curl -fsS --max-time 10 --retry 2 --retry-all-errors -o /dev/null "$SITE/$file" ||
-                echo "::warning::not online before the new pages: $file"
-            done
 
       - name: Deploy
         working-directory: apps/worker

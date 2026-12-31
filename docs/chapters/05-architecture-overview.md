@@ -36,6 +36,7 @@ Containers. Scanning runs entirely on the user's device. One Worker serves the s
 | Artefacts | Lexicon, catalogue and model files built from `data/`; content-hashed. | `@zihaf/data` |
 | Worker script | Public API, MCP endpoint, report intake, hourly retention job; same engine as the browser, artefacts bundled as data modules. | Hono, MCP SDK v2 |
 | D1 | Operational data only: reports and audit log. | Cloudflare D1 (SQLite) |
+| KV | The files of recent deploys, for a server that does not have them yet (ADR-054). | Cloudflare Workers KV |
 | Repository and CI | Source of truth for code and data; data pipeline; gates; deploys. | GitHub |
 | Oracle harness | Runs the 2015 engine to produce expected results. Never deployed. | Docker, Mono, MySQL 5.6 |
 

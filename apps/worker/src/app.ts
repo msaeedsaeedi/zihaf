@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // The Worker's router (WP-API-01, ADR-019). Static assets are served without
-// the script (`run_worker_first` covers /api/* only); the script answers the
-// API. So far: report intake. The public API's endpoints are WP-API-02.
+// the script. It runs for what is not one: the API, and a file this server
+// does not have yet (ADR-054). So far the API is report intake. The public API's endpoints are WP-API-02.
 // Errors are problem details (RFC 9457).
 import { Hono } from "hono";
 import type { Env } from "./env.ts";
 import { metreIds } from "./catalogue.ts";
 import { consoleSink, logLine, routeOf, type Sink } from "./log.ts";
+import { newFile } from "./new-files.ts";
 import { isWeights, MAX_BODY, ReportInput, storeReport } from "./report.ts";
 import { REPORT_ACTION, verifyTurnstile } from "./turnstile.ts";
 
@@ -120,6 +121,11 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   app.all("/api/*", () => problem(404, "No such endpoint"));
+  // Hono answers HEAD with this too.
+  app.get("*", async (c, next) => {
+    const file = await newFile(c.env.FILES, c.req.path.slice(1));
+    return file ?? next();
+  });
   // Anything else that reaches the script is a static asset (or the 404 page).
   app.all("*", (c) => c.env.ASSETS?.fetch(c.req.raw) ?? problem(404, "Not found"));
   return app;

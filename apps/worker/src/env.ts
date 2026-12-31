@@ -19,7 +19,14 @@ export interface RateLimit {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+/** The part of a KV namespace this code uses. */
+export interface Files {
+  get(key: string, type: "stream"): Promise<ReadableStream | null>;
+}
+
 export interface Env {
+  /** The files of recent deploys (ADR-054); not bound in previews. */
+  readonly FILES?: Files;
   readonly ASSETS?: { fetch(request: Request): Promise<Response> };
   readonly DB?: Db;
   readonly REPORT_LIMIT?: RateLimit;
