@@ -146,7 +146,7 @@ describe("ADR-053: only a tag on main can reach npm", () => {
     const pack = (await read()).jobs["pack"] as Job;
     expect([pack.permissions, pack.environment]).toEqual([undefined, undefined]);
     expect(JSON.stringify(pack)).not.toContain("secrets.");
-    const npm = pack.steps.flatMap((s) => s.run?.match(/npm (?:stage )?publish.*/g) ?? []);
+    const npm = pack.steps.flatMap((s) => s.run?.match(/\bpublish\b.*/g) ?? []);
     expect(npm).toHaveLength(1);
     expect(npm[0]).toContain("--dry-run");
     const onMain = pack.steps.find((s) => s.run?.includes("--is-ancestor"));
