@@ -12,5 +12,6 @@ published with credit to you, unless you prefer otherwise.
 
 ## Supported versions
 
-There is no published version yet. Fixes go to `main`, which the site is
-deployed from; no older version gets them.
+Fixes go to `main`, which the site is deployed from, and to the next version of
+the npm packages. Only the newest version on npm is supported; no older version
+gets fixes.

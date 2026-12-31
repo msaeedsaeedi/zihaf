@@ -9,7 +9,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | **Foundations** |  |  |  |  |
 | WP-GOV-01 | Licence and attribution | NOTICE, AUTHORS; ADR-014 decided | – | C-01 |
 | WP-OPS-01 | Repository and CI | Bun workspace; Oxlint, Oxfmt, type check, tests, build, file budget, secret scan; previews | – | QR-14/15 |
-| WP-OPS-06 | npm release pipeline | CI publishes `@zihaf/engine`, `@zihaf/data` and `@zihaf/cli` with provenance, as ESM with declarations, from a tag; versions ([§@sec-data]); changelog in Urdu and English (#194) | ENG-12, OPS-01 | FR-DEV-01 |
+| WP-OPS-06 | npm release pipeline | CI stages `@zihaf/engine`, `@zihaf/data` and `@zihaf/cli` with provenance, as ESM with declarations, from a tag, and the maintainer approves them on npm (ADR-053); versions ([§@sec-data]); changelog in Urdu and English (#194) | ENG-12, OPS-01 | FR-DEV-01 |
 | WP-OPS-07 | Security checks | The strict CSP of [§@sec-crosscutting] and its check; a dependency audit in CI (#195) | WEB-01, OPS-01 | [§@sec-crosscutting], threats |
 | WP-DOC-01 | Contributor docs | CONTRIBUTING, AGENTS.md, templates | OPS-01 | QR-14 |
 | WP-OPS-04 | Toolchain spike | TypeScript 7, Bun, Astro 7, Preact and Zod in one throwaway workspace; type check, lint, test and build pass; OQ-11 closed | – | ADR-017/018 |
@@ -102,9 +102,9 @@ Milestones. The critical path (blue) runs from the architecture baseline through
 
 ## Releases and npm
 
-Packages are made and checked by `tools/release`, and published from CI with provenance ([§@sec-npm], WP-OPS-06). Two conditions govern the first publication:
+Packages are made and checked by `tools/release`, staged from CI with provenance, and public once the maintainer approves them on npm ([§@sec-npm], WP-OPS-06, ADR-053). 0.1.0 is the first version there. Two conditions govern what is published:
 
-- **Code readiness.** `0.x` pre-releases may start after MS-2 (exact parity, CLI works); `1.0` ships with the public launch at MS-4.
+- **Code readiness.** `0.x` pre-releases come after MS-2 (exact parity, CLI works); `1.0` ships with the public launch at MS-4.
 - **Data rights.** `@zihaf/data` carries the lexicon converted from Aruuz and is published under GPL-2.0-only with credit (ADR-025).
 
 The `@zihaf` scope is reserved through the npm organisation (#64), so the names cannot be taken. Whether to reserve the unscoped name `zihaf` is open (#113).

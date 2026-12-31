@@ -65,7 +65,7 @@ The workflow `release` (`.github/workflows/release.yml`, WP-OPS-06, ADR-053) mak
 
 If staging stops halfway, reject on npm what was staged, then run the failed job again. A published version cannot be changed: a mistake is fixed by the next version, and the bad one is marked with `npm deprecate`.
 
-**Before the first release**, the maintainer makes the GitHub environment `npm`, which only tags `v*` may deploy to, and a granular npm token for the scope `@zihaf` with the permission "Read and write (stage only)", saved there as the secret `NPM_TOKEN`. The first staging makes the names public with an empty `0.0.0-stage`. **After it**, on each package's settings page on npm, add a trusted publisher: this repository, the workflow `release.yml`, the environment `npm`, with staging the only action allowed. Then delete the secret and the token. npm drops a trusted publisher that has not published within two days, so add them just before the next release.
+**Access to npm.** The workflow runs in the GitHub environment `npm`, which only tags `v*` may deploy to. 0.1.0, the first release, was staged on 31 December 2026 with a granular token, since npm takes a trusted publisher only for a package that exists; the token is deleted. **Before the next release**, the maintainer adds a trusted publisher on each package's settings page on npm: this repository, the workflow `release.yml`, the environment `npm`, with staging the only action allowed. npm drops a trusted publisher that has not published within two days, so add them just before the tag.
 
 ## Launch checklist {#sec-launch}
 
@@ -84,6 +84,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | The old triage repository gone, since its issues can hold a reporter's text (ADR-051): the secret `TRIAGE_TOKEN` deleted from the Worker (`wrangler secret delete`), the GitHub token revoked, the repository `zihaf-triage` deleted | maintainer |
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
+| On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]) | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |
 | `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |
 
