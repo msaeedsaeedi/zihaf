@@ -25,7 +25,7 @@ import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
 import { type ImprovedEdge, improvedLattice, type PricedCode } from "../lattice/improved.ts";
 import { crossWordParity } from "../lattice/legacy.ts";
 import { type G2pModel, openG2p } from "../g2p/model.ts";
-import { lookupImproved } from "../lexicon/improved-lookup.ts";
+import { rememberingLookup } from "../lexicon/remembered.ts";
 import { SPELT_FULL } from "../lexicon/reading-rules.ts";
 import { type Entry, lookupParity } from "../lexicon/legacy-lookup.ts";
 import type { Source } from "../lexicon/format.ts";
@@ -589,6 +589,7 @@ export function createEngine(
     return cat;
   };
 
+  const lookUp = rememberingLookup(lex, model);
   const freeFeetBy = new Map<string, readonly FreeFoot[]>();
   const freeFeetOf = (groups: readonly MetreGroup[]): readonly FreeFoot[] => {
     const k = groups.join();
@@ -782,8 +783,7 @@ export function createEngine(
       let confidence: Confidence | null = null;
       if (t.scan) {
         // The first source with readings (R-LEX-001); one per weight.
-        const found = lookupImproved(
-          lex,
+        const found = lookUp(
           {
             key: t.key,
             joins: t.joins,
@@ -793,7 +793,6 @@ export function createEngine(
           },
           switches,
           c.costs.lookup,
-          model,
         );
         if (found.readings.length > 0 && found.readings.every((r) => r.bases !== undefined))
           bases[words.length] = found.readings.flatMap((r) => r.bases ?? []);

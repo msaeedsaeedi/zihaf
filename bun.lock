@@ -65,6 +65,7 @@
       },
       "devDependencies": {
         "@zihaf/data": "workspace:*",
+        "workerd": "1.20261229.1",
       },
     },
     "docs": {
@@ -150,6 +151,16 @@
     "@base-ui/react": ["@base-ui/react@1.10.0", "", { "dependencies": { "@babel/runtime": "^7.29.7 || ^8.0.0", "@base-ui/utils": "0.6.0", "@floating-ui/react-dom": "^2.1.9", "@floating-ui/utils": "^0.2.12", "use-sync-external-store": "^1.7.0" }, "peerDependencies": { "@date-fns/tz": "^1.2.0", "@types/react": "^17 || ^18 || ^19", "date-fns": "^4.0.0", "react": "^17 || ^18 || ^19", "react-dom": "^17 || ^18 || ^19" }, "optionalPeers": ["@date-fns/tz", "@types/react", "date-fns"] }, "sha512-2Q9d8oJc8kLosXENpQrEknEKWq21CRn/Ow9IPR1JeCWryZAse3mnfzLnKIhH4qbePSenfFP8rUuSG8lhCknBBg=="],
 
     "@base-ui/utils": ["@base-ui/utils@0.6.0", "", { "dependencies": { "@babel/runtime": "^7.29.7 || ^8.0.0", "@floating-ui/utils": "^0.2.12", "reselect": "^5.3.0", "use-sync-external-store": "^1.7.0" }, "peerDependencies": { "@types/react": "^17 || ^18 || ^19", "react": "^17 || ^18 || ^19", "react-dom": "^17 || ^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-zLmpsv3so/UFg9AwCFWKUHKQFwltkotaozIlfOYgSqlyIwTyaMwHijpcLZicXcuxiz5hxeeIVBA4IGjoRQ/vhQ=="],
+
+    "@cloudflare/workerd-darwin-64": ["@cloudflare/workerd-darwin-64@1.20261229.1", "", { "os": "darwin", "cpu": "x64" }, "sha512-mz5My973YuV2WOwbGlbWrKibGvDH6F65FWvF3VtCEKTJq8cjsPBUj2YZuyG4q/mD9AZsXJDLBZLRBBRyugqgOA=="],
+
+    "@cloudflare/workerd-darwin-arm64": ["@cloudflare/workerd-darwin-arm64@1.20261229.1", "", { "os": "darwin", "cpu": "arm64" }, "sha512-qmB2NurL7/3CyN3KfWPTZrxVpb9LFiC58CsPEaM8DRui17j2X+9BOoV6ZcZWA0Z4XyLq6FLMK2ZyxgbGnoXloA=="],
+
+    "@cloudflare/workerd-linux-64": ["@cloudflare/workerd-linux-64@1.20261229.1", "", { "os": "linux", "cpu": "x64" }, "sha512-Di3nZ2r1RhSyEeYjOapEU/cWH0GzyNxqjBPJWOnL9sBkmmitHKJB+oEcB0FAIz3Wmm+tBywm2iNFy23OziG/NA=="],
+
+    "@cloudflare/workerd-linux-arm64": ["@cloudflare/workerd-linux-arm64@1.20261229.1", "", { "os": "linux", "cpu": "arm64" }, "sha512-lAYIEOLyw8ziLLf6SLlRBUD3biZUOukAl3dZUhPakYKSEyV4GRI3SSk7HTq3X5EulzKinW733OFj07HGyCJXrA=="],
+
+    "@cloudflare/workerd-windows-64": ["@cloudflare/workerd-windows-64@1.20261229.1", "", { "os": "win32", "cpu": "x64" }, "sha512-qIKFfBW8tFtzkg+3Ipakz5V0eS2RO+hJYrHUvQG10Ytvfvebj7qfCRyPw4M781brGxWB0bsRRJz/knsvLUIEfw=="],
 
     "@commitlint/cli": ["@commitlint/cli@21.3.0", "", { "dependencies": { "@commitlint/config-conventional": "^21.3.0", "@commitlint/format": "^21.3.0", "@commitlint/lint": "^21.3.0", "@commitlint/load": "^21.3.0", "@commitlint/read": "^21.3.0", "@commitlint/types": "^21.3.0", "tinyexec": "^1.0.0", "yargs": "^18.0.0" }, "bin": { "commitlint": "cli.js" } }, "sha512-64hJOwbVJJHG22QtHtJyyvksh9cvNN8fS6LhazEayjaR0vY20uug9RL5wMqyA7FV5sqfXC5PunyPMsxHqATRPA=="],
 
@@ -762,6 +773,8 @@
     "wawoff2": ["wawoff2@2.0.1", "", { "dependencies": { "argparse": "^2.0.1" }, "bin": { "woff2_compress.js": "bin/woff2_compress.js", "woff2_decompress.js": "bin/woff2_decompress.js" } }, "sha512-r0CEmvpH63r4T15ebFqeOjGqU4+EgTx4I510NtK35EMciSdcTxCw3Byy3JnBonz7iyIFZ0AbVo0bbFpEVuhCYA=="],
 
     "woff2sfnt-sfnt2woff": ["woff2sfnt-sfnt2woff@1.0.0", "", { "dependencies": { "pako": "^1.0.7" } }, "sha512-edK4COc1c1EpRfMqCZO1xJOvdUtM5dbVb9iz97rScvnTevqEB3GllnLWCmMVp1MfQBdF1DFg/11I0rSyAdS4qQ=="],
+
+    "workerd": ["workerd@1.20261229.1", "", { "optionalDependencies": { "@cloudflare/workerd-darwin-64": "1.20261229.1", "@cloudflare/workerd-darwin-arm64": "1.20261229.1", "@cloudflare/workerd-linux-64": "1.20261229.1", "@cloudflare/workerd-linux-arm64": "1.20261229.1", "@cloudflare/workerd-windows-64": "1.20261229.1" }, "hasInstallScript": true, "bin": { "workerd": "bin/workerd" } }, "sha512-jZBVXwGPCVA6s4KHq+h1Yeku0OMA0oT0pqR7fghhVks92pAqvl3BJhefC7lmDvQG+ebb/QZB81PSKVAovA01gw=="],
 
     "wrap-ansi": ["wrap-ansi@9.0.2", "", { "dependencies": { "ansi-styles": "^6.2.1", "string-width": "^7.0.0", "strip-ansi": "^7.1.0" } }, "sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww=="],
 

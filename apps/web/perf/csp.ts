@@ -13,6 +13,12 @@ import { show } from "./ui.ts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+export interface Sent {
+  readonly url: string;
+  /** Sent by a worker or the service worker, not the page. */
+  readonly byWorker: boolean;
+}
+
 /** Watches pages, their workers and service workers for what breaks the policy. */
 export interface Watch {
   readonly problems: string[];
@@ -20,6 +26,8 @@ export interface Watch {
   readonly responses: number;
   /** Of them, the ones a worker or the service worker asked for. */
   readonly fromWorkers: number;
+  /** Every request seen, whoever sent it and wherever to, in order (QR-10); not `data:` and `blob:`, which leave nowhere. */
+  readonly requests: readonly Sent[];
   open(draft: readonly string[], before?: string): Promise<Page>;
 }
 
@@ -29,6 +37,7 @@ export async function watch(cdp: Cdp, base: string, policy: string): Promise<Wat
   let responses = 0;
   let fromWorkers = 0;
   const workers = new Set<string>();
+  const requests: Sent[] = [];
   const note = (p: string) => {
     if (!problems.includes(p)) problems.push(p);
   };
@@ -39,6 +48,15 @@ export async function watch(cdp: Cdp, base: string, policy: string): Promise<Wat
     );
   };
 
+  cdp.on("Network.requestWillBeSent", (p, session) => {
+    if (!session || !watched.has(session)) return;
+    const r = p["request"] as { url: string };
+    if (!/^(data|blob):/.test(r.url)) requests.push({ url: r.url, byWorker: workers.has(session) });
+  });
+  cdp.on("Network.webSocketCreated", (p, session) => {
+    if (!session || !watched.has(session)) return;
+    requests.push({ url: p["url"] as string, byWorker: workers.has(session) });
+  });
   cdp.on("Network.responseReceived", (p, session) => {
     if (!session || !watched.has(session)) return;
     const r = p["response"] as { url: string; status: number; headers: Record<string, string> };
@@ -80,6 +98,7 @@ export async function watch(cdp: Cdp, base: string, policy: string): Promise<Wat
 
   return {
     problems,
+    requests,
     get responses() {
       return responses;
     },
@@ -103,7 +122,7 @@ export async function watch(cdp: Cdp, base: string, policy: string): Promise<Wat
 }
 
 /** Polls `expression` in the page until it is true; false after `ms`. */
-async function until(page: Page, expression: string, ms: number): Promise<boolean> {
+export async function until(page: Page, expression: string, ms: number): Promise<boolean> {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
     // Each poll has its own limit, so a promise that never settles cannot stall the run.

@@ -94,6 +94,7 @@ export type MarkCheck = (syllables: readonly string[] | null) => Agreement;
  * (R-CRW-040), and a shadda is heard only before such a vowel.
  */
 export function markCheck(key: string, marks: readonly Mark[]): MarkCheck | null {
+  if (marks.length === 0) return null;
   const word = sounds(key);
   /** The sound each letter of the key belongs to. */
   const of = word.flatMap((s, i) => s.letters.split("").map(() => i));

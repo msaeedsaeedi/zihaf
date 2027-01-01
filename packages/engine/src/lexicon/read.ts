@@ -178,6 +178,7 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
     for (let r = keyFirst[k] ?? 0; r < (keyFirst[k + 1] ?? 0); r++) {
       const info = unpackInfo(records[3 * r + 2] ?? 0);
       const first = syllableFirst[r] ?? 0;
+      let split: readonly string[] | null | undefined;
       out.push({
         weight: unpackWeight(records[3 * r] ?? 0),
         id: unpackId(records[3 * r + 1] ?? 0),
@@ -187,13 +188,15 @@ export function openLexicon(bytes: Uint8Array): Lexicon {
         viaParent: info.viaParent,
         shadowed: info.shadowed,
         parityOnly: info.parityOnly,
-        // Decoded when read: most rows a lookup touches never reach a result.
+        // Decoded when first read: most rows a lookup touches never reach a
+        // result, and one that does is asked more than once (#202).
         get syllables() {
-          if (!info.split) return null;
+          if (split !== undefined) return split;
+          if (!info.split) return (split = null);
           const of: string[] = [];
           for (let i = first; i < (syllableFirst[r + 1] ?? 0); i++)
             of.push(pieces[syllables[i] ?? 0] ?? "");
-          return unpackPieces(key, of);
+          return (split = unpackPieces(key, of));
         },
       });
     }
