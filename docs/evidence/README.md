@@ -23,6 +23,7 @@ Material behind the Evidence appendix of the architecture document (`docs/append
 | `ui-measures.md` | Measures of the writing view (#142): how often a result changes while a misra is typed, where the verse starts, tab stops, target sizes, cut-off misras, axe. Regenerate with `bun run --cwd apps/web ui --report` |
 | `island-size.md` | React against Preact for one small island (ADR-043): the code and the sizes |
 | `lexicon-artefact.md` | Lexicon artefact (WP-ENG-02): its size (the minimal automaton against a plain trie, raw, gzip and brotli, against QR-06) and its lookups against the oracle, each difference with its cause. Regenerate with `bun run --cwd packages/data report:lexicon`. |
+| `cost.md` | What the services cost, as read from the bill (QR-09, #112). Written by the maintainer before launch and at each release |
 | `golden-pilot.md` | The golden pilot (WP-QA-06, #116, ADR-040): 20 lines copied from *Bahr-ul-Fasahat*, how accurately, at what cost, and what follows for golden v0 |
 | `golden-v0.md` | Golden v0 (WP-QA-06, #116, ADR-040): how its lines are chosen and copied from *Bahr-ul-Fasahat*, which metres and rules they cover, what is not taken and why, and the copying accuracy |
 | `golden-pilot-scan.md` | The engine on those 20 lines, both profiles (BM-ACC-01, -09, -10) |

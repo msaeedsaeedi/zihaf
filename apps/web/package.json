@@ -19,6 +19,7 @@
     "shots": "bun scripts/help-shots.ts",
     "readme-shots": "bun scripts/readme-shots.ts",
     "csp": "bun scripts/csp.ts",
+    "promises": "bun scripts/promises.ts",
     "keep-previous": "bun scripts/keep-previous.ts"
   },
   "dependencies": {

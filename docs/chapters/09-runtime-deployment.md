@@ -77,7 +77,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | zihaf@msaeedsaeedi.com receives mail and can answer it: the privacy page and `SECURITY.md` give it as the contact | maintainer |
 | The privacy page (`/privacy/`) matches §10's table; the Urdu of the how to use, about, privacy, credits and what's new pages read (#62) | maintainer |
 | `deploy` green on `main`; `/version.json` names the commit | CI; the maintainer looks |
-| The CSP check (`bun run --cwd apps/web csp --url <production>`) and the offline check (QR-08) on production | agent runs, maintainer reads |
+| The CSP check (`bun run --cwd apps/web csp --url <production>`) and the check of the site's promises (`bun run --cwd apps/web promises --url <production>`: QR-07, QR-08, QR-10, QR-11) on production | agent runs, maintainer reads |
 | A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone (this proves the Turnstile secret) | maintainer |
 | `TURNSTILE_SECRET` set on the live version | maintainer |
 | Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability") | maintainer |
@@ -85,6 +85,8 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
 | On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]) | maintainer |
+| The site opened in Firefox and in Safari, a ghazal scanned in each (QR-07) | maintainer |
+| The Cloudflare bill and plan read, and the reading written in `docs/evidence/cost.md` (QR-09) | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |
 | `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |
 

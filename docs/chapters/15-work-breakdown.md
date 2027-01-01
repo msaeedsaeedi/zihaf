@@ -53,6 +53,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-QA-07 | Prosody questions answered from sources | Each question of `docs/evidence/expert-questions.md` answered, disputed or without a published answer, with citations (ADR-036, #183) | – | QR-02, QR-12 |
 | WP-QA-08 | Regression corpus | The file of public-domain lines, each with its citation, that show the fault of a confirmed report or a fixed bug, never a reporter's text (ADR-050, [§@sec-corpora]); its lint, and the test that reads it (#199) | API-01 | QR-02 |
 | WP-QA-09 | QR-16 measurement | The three rates of QR-16 on the scale benchmark's inputs ([§@sec-ev-scale]), prose included, in one run (#200) | ENG-09 | QR-16 |
+| WP-QA-10 | The site's promises checked | The engine compared in Bun, Node, workerd and Chrome; no request while scanning, offline use and axe checked in a browser in CI ([§@sec-promises], #112) | WEB-03, WEB-07 | QR-07, QR-08, QR-10, QR-11 |
 | WP-QA-05 | Public benchmark | After v1 (ADR-023): datasets, scoring script, docs | QA-03, DAT-05 | *Measured in public* ([Ch. @sec-intro]) |
 | **Research** |  |  |  |  |
 | WP-RES-01 | Evaluation protocol | Research questions, hypotheses, metrics, baselines, cutoffs, statistics and the development/test split, fixed before the matcher is tuned; the tested scoring script ([Ch. @sec-research], ADR-027) | DAT-05 | RQ1–RQ5 |
@@ -66,7 +67,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-WEB-04 | Islah view | Form and pinned metre, alignment, ties. After v1 (ADR-048): what is left of it, with explanations and suggestions (#50) | ENG-08, WEB-03 | FR-ISL-01..05, FR-ISL-07 |
 | WP-WEB-05 | Bahr details | Each metre's details in the bahr dialog (ADR-045); examples from published sources (#148) | DAT-03, WEB-01 | FR-MTR-01 |
 | WP-WEB-06 | Phonetic keyboard | Component with legacy key map | WEB-01 | FR-UI-02 |
-| WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03 |
+| WP-WEB-07 | Offline | Service worker, version checks | WEB-02 | FR-UI-03, QR-08 |
 | WP-WEB-08 | Report flow | Form, consent, bot check | API-01 | FR-REP-01/02 |
 | WP-WEB-09 | Rhythm playback | After v1 (ADR-023): plays a metre's pattern from its details; no milestone yet (#201) | WEB-05, MS-4 | FR-MTR-02 |
 | **API and agents** |  |  |  |  |
@@ -78,9 +79,7 @@ Work is broken down by component, not by time. Each work package produces a veri
 | WP-AGT-04 | Code Mode evaluation | After v1 (ADR-023): report and ADR | AGT-02 | ADR-013 |
 | **Operations** |  |  |  |  |
 | WP-OPS-02 | Observability | Logs, alerts, synthetic check; the cookie-less web analytics of [§@sec-privacy] | API-01 | QR-13 |
-| WP-OPS-03 | Launch readiness | Privacy policy (`/privacy/`), credits page (`/credits/`), what's new page (`/changelog/`), about page (`/about/`), how to use page (`/help/`), launch checklist (§9) | The rest of MS-4 | C-06 |
-
-QR-07 to QR-11 have no work package yet: #112 gives each an owner and a check.
+| WP-OPS-03 | Launch readiness | Privacy policy (`/privacy/`), credits page (`/credits/`), what's new page (`/changelog/`), about page (`/about/`), how to use page (`/help/`), launch checklist (§9) | The rest of MS-4 | C-06, QR-09 |
 
 ## Milestones
 
