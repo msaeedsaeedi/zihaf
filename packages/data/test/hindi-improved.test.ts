@@ -77,7 +77,9 @@ describe("WP-ENG-06 R-MTR-020: Mir lines pass", () => {
     // پہنچانا's sourced rows (n:157, n:158) bring one more in, mir:7116:11.
     // آہنگ without e:538's == (#305) takes mir:7125:2 out; it keeps its ramal.
     // انھوں without v:321's =x (#239) takes mir:6579:45 out; it keeps its khafif.
-    expect([mir.length, checked, fit]).toEqual([467, 429, 393]);
+    // رہیں and گریں with their short first syllable, beside the nouns رہین and گرین
+    // (#343), bring four in: mir:6531:23, mir:6542:28, mir:6542:52, mir:6624:104.
+    expect([mir.length, checked, fit]).toEqual([467, 429, 397]);
   });
 });
 
@@ -127,6 +129,8 @@ describe("WP-ENG-06 R-MTR-020: prose and broken lines fail", () => {
     // read with mudat; two more fit no other metre: رحم کر اپنی تمنّا پر …, مے نے کِیا حلقہ …
     // One more since مانگ is =- only (#305): مانگے ہے پھر … ہوس loses its two other fits.
     // One fewer since کِیا is did, -x (#333): مے نے کِیا حلقہ … now fits a rare metre too.
-    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 174, 33]);
+    // Three more fit since a fixed end does not hide a flexible one (#343): آیا in broken:54
+    // and broken:917, کرتا in broken:879.
+    expect([broken.length, checked, fits, onlyHindi]).toEqual([622, 581, 177, 33]);
   });
 });
