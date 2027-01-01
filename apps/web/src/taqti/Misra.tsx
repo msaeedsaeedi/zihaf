@@ -127,34 +127,36 @@ const Inside = memo(function Inside(p: Omit<Props, "away">) {
       <span className="nth" aria-hidden="true">
         {formatNumber(p.n, lang)}
       </span>
-      <textarea
-        ref={(el) => {
-          field.current = el;
-          place(el);
-        }}
-        className={line}
-        rows={1}
-        dir="rtl"
-        lang="ur"
-        spellCheck={false}
-        inputMode={p.keys ? "none" : undefined}
-        value={p.text}
-        placeholder={p.placeholder}
-        aria-label={`${t("misra.label")} ${formatNumber(p.n, lang)}`}
-        onChange={(e) => {
-          const to = e.target.value.replace(/\n/g, " ");
-          acts.current.hear(to);
-          acts.current.editor.write(id, to);
-        }}
-        onKeyDown={(e) => acts.current.editor.onKeyDown(id, e)}
-        onPaste={(e) => acts.current.editor.onPaste(id, e)}
-        onFocus={() => {
-          acts.current.editor.setHere(id);
-        }}
-        onBlur={() => {
-          if (p.typing) acts.current.editor.rest();
-        }}
-      />
+      <div className="line-box">
+        <textarea
+          ref={(el) => {
+            field.current = el;
+            place(el);
+          }}
+          className={line}
+          rows={1}
+          dir="rtl"
+          lang="ur"
+          spellCheck={false}
+          inputMode={p.keys ? "none" : undefined}
+          value={p.text}
+          placeholder={p.placeholder}
+          aria-label={`${t("misra.label")} ${formatNumber(p.n, lang)}`}
+          onChange={(e) => {
+            const to = e.target.value.replace(/\n/g, " ");
+            acts.current.hear(to);
+            acts.current.editor.write(id, to);
+          }}
+          onKeyDown={(e) => acts.current.editor.onKeyDown(id, e)}
+          onPaste={(e) => acts.current.editor.onPaste(id, e)}
+          onFocus={() => {
+            acts.current.editor.setHere(id);
+          }}
+          onBlur={() => {
+            if (p.typing) acts.current.editor.rest();
+          }}
+        />
+      </div>
       {p.removable && (
         // For the mouse. A finger or the keyboard has it under the sign.
         <Tip label={t("misra.delete")}>

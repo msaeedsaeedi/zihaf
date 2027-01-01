@@ -49,7 +49,7 @@ Each requirement has an acceptance criterion that a test, a benchmark (BM-\*) or
 
 ## Quality requirements {#sec-qr}
 
-All numeric targets are [Target]{.badge} until fixed by an ADR after the first baseline (WP-QA-02). ADR-038 makes QR-06 and QR-15 binding; the others are still targets. The reference device is Chromium with 4× CPU throttling on a "Fast 4G" profile. #112 gives QR-07 to QR-11 a work package and a check, which they do not have yet.
+All numeric targets are [Target]{.badge} until fixed by an ADR after the first baseline (WP-QA-02). ADR-038 makes QR-06 and QR-15 binding; the others are still targets. The reference device is Chromium with 4× CPU throttling on a "Fast 4G" profile. How QR-07 to QR-11 are checked is in [§@sec-promises].
 
 | ID | Scenario | Measure | Verified by |
 |------------|----------------------------------------|--------------------------------------------------------------------------------|------------------------|
@@ -59,9 +59,9 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-04 | Engine throughput | Exact scan of one line, median ≤200 µs in Bun | BM-SPD-02 |
 | QR-05 | First and repeat visit | First scan ≤2.5 s (first visit), ≤0.5 s (repeat) | BM-INT-02/03 |
 | QR-06 | Download size (brotli) | Engine ≤60 KB; lexicon ≤1.2 MB; Urdu fonts ≤350 KB | BM-SIZ-01..03 |
-| QR-07 | Same input and versions, any runtime | Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers | Cross-runtime run |
+| QR-07 | Same input and versions, any runtime | Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers | Cross-runtime run; Firefox and Safari by hand before launch |
 | QR-08 | Network lost after first visit | Taqti and islah work, and each metre's details | Offline test |
-| QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review |
+| QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review, recorded in `docs/evidence/cost.md` |
 | QR-10 | Privacy of poems | No poem text leaves the device except in a consented report; no IP addresses stored | Review, network test |
 | QR-11 | Accessibility | WCAG 2.2 AA; full keyboard operation | axe, manual audit |
 | QR-12 | Correct explanations | Every template cites the source of its rule; ≥90% of 50 sampled explanations agree with it (ADR-036) | Maintainer's check against the cited sources, before the release that brings explanations (ADR-048) |
