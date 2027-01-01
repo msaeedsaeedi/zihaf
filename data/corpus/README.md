@@ -14,6 +14,7 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
 | `golden-pilot.tsv` | The 20-line golden pilot: verse, metre, printed split and word weights from *Bahr-ul-Fasahat* (1927), checked by the maintainer (#116, ADR-040) | 20 |
 | `golden.tsv` | Golden v0 after the pilot, the same columns; each batch is imported from its checked review sheet (#116, ADR-040) | 46 |
+| `regression.tsv` | Lines that a fault once broke, with what a published source says of each (see "Regression lines"; #199) | 14 |
 | `review/` | Sheets for a person to fill in; read by no code | |
 
 **Metre labels.** Ghalib's are Pritchett's, one metre per ghazal from *A Desertful of Roses* (R2), in `pritchett-ghalib.tsv` (ADR-033). A poem not matched there has no label. Golden v0, with per-word weights, is in `golden-pilot.tsv` and `golden.tsv`, 66 of its 100 lines so far (#116). The columns of `pritchett-ghalib.tsv` are her code, the catalogue metre with the same pattern as her chart (empty when none has), Arshi's number, her first line, the development poem containing her first verse, matched by consonants (empty when none matches clearly, or the poem is held out or not in Wikisource's text), the match score and her page. `bun run --cwd tools/corpus fetch:pritchett` rebuilds it; her pages are cached outside the repository and not committed. The Ghalib text itself carries no labels.
@@ -40,7 +41,7 @@ The poems are in the public domain: every poet died before 1915 (C-05). The text
 
 ## How the files are made
 
-`bun run --cwd tools/corpus fetch` refetches the pinned revisions and rewrites every file except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv` and `review/`; the output is the same on every run. `--update` fetches the current revisions instead and pins them. Poem IDs are `ghalib:<page id>:<section>` for the diwan and `<poet>:<page id>` for single-poem pages.
+`bun run --cwd tools/corpus fetch` refetches the pinned revisions and rewrites every file except `broken.tsv`, `pritchett-ghalib.tsv`, `corrections.tsv`, `regression.tsv` and `review/`; the output is the same on every run. `--update` fetches the current revisions instead and pins them. Poem IDs are `ghalib:<page id>:<section>` for the diwan and `<poet>:<page id>` for single-poem pages.
 
 - **Lines.** A section's or `<poem>` block's lines, with markup and tatweel (ـ) removed and spaces collapsed. Dropped: lines with fewer than three Urdu words (headings such as غزل or ق, separators, dates), editorial notes (starting with `*` or `نوٹ:`, or naming a manuscript, نسخہ or نسخوں), lines made only of heading words (غزل (مطلع ثانی)), and lines wholly in quotes (editors' markers). A footnote mark `*` inside a line becomes a space. A few ghazals keep an odd number of lines because the page lacks a line.
 - **Damaged sections.** A heading glued to the end of a verse is a paste into the middle of a poem: the poem it cuts is dropped, and so is any section whose number already appeared on the page. At the pinned revision this drops one ghazal (ردیف ے, 167), into whose last couplet a second copy of 163 was pasted.
@@ -53,6 +54,16 @@ The poems are in the public domain: every poet died before 1915 (C-05). The text
 
 `bun run --cwd tools/corpus check:pritchett --out review/pritchett-text.tsv` compares every line of the development poems matched to her ghazals with her closest line, by consonants (the same as `pritchett-ghalib.tsv`), and writes the lines that differ, with the legacy engine's verdict and whether the line fits her metre. Her pages come from the cache `fetch-pritchett.ts` fills. On 11 December 2026: 168 poems, 2,160 lines, 63 differed after the first 17 corrections, 9 of them outside her metre (`review/pritchett-text.tsv`). A reviewer marked them: 2 typing errors, now corrected, 35 variants, 18 spellings and 8 verses her edition does not have. For the held-out part, `--lines test/ghalib.tsv --ids-only` prints only counts, line IDs, scores and verdicts: 62 poems matched, 30 lines differ, 11 of them outside her metre. They stay as typed, and the paper reports the count (evaluation protocol §8).
 
+## Regression lines
+
+When a fault in scansion is put right, a line that showed it is added to `regression.tsv` in the same pull request, before the fix. A test (`packages/data/test/regression.test.ts`) scans every line and fails if its metre or the weights of the words named change.
+
+- **The line** comes from `ghalib.tsv` or `differential.tsv` (`source` is its `poem:n`), or from a book in the public domain (`<book> p. <page>`; the books accepted are listed in `packages/data/src/corpus/regression.ts`). The lint cannot open the book, so the reviewer does. For a reported fault, find such a line with the same fault. The reporter's text is never used (ADR-050, C-05).
+- **What is expected** comes from a published source, not from the engine: Pritchett's metre for the ghazal (`pritchett <number>`) or a book and page. `metre` must come first among the line's metres. `words` is for a fault that leaves the metre as it was: `word:weights`, joined by `;`, with its source in `words_source`.
+- **The fault**: `fault` says in a sentence what went wrong, `rules` are its rule IDs, and `fix` is the pull request that put it right.
+
+The first 14 lines are from five fixes made before the file existed. Each was read in a wrong metre, or in none, by the commit before its fix, and in the right one by the fix.
+
 ## Lint
 
-`bun run lint:data` checks L-30–L-36: tables parse; IDs are unique and lines numbered 1..n; every line cites a pinned page and every page is cited; the split matches the hash rule; the hash list is exact and no held-out line appears elsewhere; every broken line comes from a development line and differs from it; every correction names a development line, which has its corrected text.
+`bun run lint:data` checks L-30–L-38: tables parse; IDs are unique and lines numbered 1..n; every line cites a pinned page and every page is cited; the split matches the hash rule; the hash list is exact and no held-out line appears elsewhere; every broken line comes from a development line and differs from it; every correction names a development line, which has its corrected text. L-37 checks the golden lines and L-38 the regression lines (App. B).

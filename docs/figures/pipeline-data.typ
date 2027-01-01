@@ -5,7 +5,7 @@
 
 #fig(spacing: (5mm, 9mm), node-width: 25.5mm,
   ext((0, 0), [Pull request], sub: [edits #raw("data/")], name: <pr>),
-  comp((1, 0), [Lint], sub: [L-01..L-36], name: <lint>),
+  comp((1, 0), [Lint], sub: [L-01..L-38], name: <lint>),
   comp((2, 0), [Build], sub: [artefacts], name: <build>),
   comp((3, 0), [Test], sub: [rules, golden], name: <test>),
   comp((4, 0), [Behaviour diff], sub: [\+ work counters], name: <diff>),

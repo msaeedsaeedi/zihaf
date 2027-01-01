@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Data lint for CI (WP-DAT-02, WP-DAT-03, WP-DAT-05, WP-ENG-03; FR-LEX-02):
 // the lexicon (L-01–L-13), the metre catalogue (L-20–L-27, R-MTR-040) and the
-// corpora (L-30–L-37). Exits non-zero on any error; L-12 only warns.
+// corpora (L-30–L-38). Exits non-zero on any error; L-12 only warns.
 //
 //   bun run --cwd packages/data lint:data                    check
 //   bun run --cwd packages/data lint:data --warnings         also list the L-12 warnings
@@ -20,8 +20,19 @@ import {
   readFeet,
   readMetres,
 } from "../src/catalogue/index.ts";
-import { checkGolden, lintCorpus } from "../src/corpus/index.ts";
-import { committedGolden, goldenContext } from "./golden-context.ts";
+import {
+  bareLine,
+  checkGolden,
+  checkRegression,
+  lintCorpus,
+  readTable,
+} from "../src/corpus/index.ts";
+import {
+  committedGolden,
+  goldenContext,
+  regressionContext,
+  regressionLines,
+} from "./golden-context.ts";
 import {
   baselineFile,
   type LexFile,
@@ -73,6 +84,7 @@ const feetText = await text(join(CAT, "feet.tsv"));
 const metresText = await text(join(CAT, "metres.tsv"));
 const cat = lintCatalogue(readFeet(feetText), readMetres(metresText));
 const differentialText = await text(join(CORPUS, "differential.tsv"));
+const testGhalib = await text(join(CORPUS, "test", "ghalib.tsv"));
 const testHashes = await text(join(CORPUS, "test", "hashes.txt"));
 const ghalibText = await text(join(CORPUS, "ghalib.tsv"));
 // The held-out lines are read here only to check the hash list and the
@@ -83,7 +95,7 @@ const corpus = lintCorpus({
   differential: differentialText,
   spotCheck: await text(join(CORPUS, "spot-check.tsv")),
   broken: await text(join(CORPUS, "broken.tsv")),
-  testGhalib: await text(join(CORPUS, "test", "ghalib.tsv")),
+  testGhalib,
   testHashes,
   corrections: await text(join(CORPUS, "corrections.tsv")),
 });
@@ -98,6 +110,20 @@ const golden = await (async (): Promise<string[]> => {
   }
 })();
 for (const m of golden) console.error(`data/corpus/golden L-37: ${m}`);
+// L-38: the regression corpus (WP-QA-08, #199), against the catalogue, the corpora and the rules.
+const regression = await (async (): Promise<string[]> => {
+  try {
+    return checkRegression(await regressionLines(), {
+      ...(await regressionContext()),
+      heldOutBare: new Set(
+        readTable("ghalib", testGhalib, "test/ghalib.tsv").map((r) => bareLine(r.text)),
+      ),
+    });
+  } catch (e) {
+    return [(e as Error).message];
+  }
+})();
+for (const m of regression) console.error(`data/corpus/regression.tsv L-38: ${m}`);
 const lexErrors = lex.filter((i) => i.level === "error");
 const catErrors = catalogueErrors(cat);
 for (const i of lexErrors)
@@ -116,5 +142,6 @@ console.log(
 console.log(
   `catalogue: ${catErrors.length} errors, ${cat.filter((i) => i.level === "waived").length} waived findings`,
 );
-console.log(`corpus: ${corpus.length + golden.length} errors`);
-if (lexErrors.length + catErrors.length + corpus.length + golden.length > 0) process.exit(1);
+console.log(`corpus: ${corpus.length + golden.length + regression.length} errors`);
+if (lexErrors.length + catErrors.length + corpus.length + golden.length + regression.length > 0)
+  process.exit(1);

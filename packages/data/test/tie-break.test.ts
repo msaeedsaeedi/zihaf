@@ -5,10 +5,8 @@
 // 6.18.2.4, p. 101), so these lines end in فعلن, two longs, not فَعِلن.
 
 import { describe, expect, test } from "bun:test";
-import { createEngine, type LineResult } from "@zihaf/engine";
-import { loadArtefacts } from "../src/artefacts.ts";
-
-const engine = createEngine(await loadArtefacts());
+import type { LineResult } from "@zihaf/engine";
+import { engine } from "./built-engine.ts";
 
 /** The weights a line's first match gives one of its words. */
 function read(line: LineResult, word: string): string | undefined {
