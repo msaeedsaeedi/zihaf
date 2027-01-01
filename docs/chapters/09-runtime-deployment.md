@@ -62,22 +62,23 @@ The workflow `release` (`.github/workflows/release.yml`, WP-OPS-06, ADR-053) mak
 1. In a pull request: `bun run --cwd tools/release set-version 1.2.3`, then `bun install` (the lockfile has the version) and `bun run --cwd apps/worker schema`, and the version's entry in `CHANGELOG.md`, in both languages. §7, "Versioning", says which number to raise.
 2. After the merge, the maintainer tags that commit on `main`: `git tag v1.2.3 <commit>` and `git push origin v1.2.3`. The workflow checks the version, tests the packages and stages all three.
 3. The maintainer looks at the staged packages on npm, "Staged Packages", and approves all three with two-factor authentication: `@zihaf/engine`, then `@zihaf/data`, then `@zihaf/cli`. Until then nothing of the version is public.
+4. Once npm serves the version, the agent makes the release on GitHub, when the maintainer asks for it: `gh release create v1.2.3 --verify-tag --title 'Zihaf 1.2.3' --notes-file <file>`, where the file holds the version's entry from `CHANGELOG.md`. npm does not need it; it is where people who follow the repository look.
 
 If staging stops halfway, reject on npm what was staged, then run the failed job again. A published version cannot be changed: a mistake is fixed by the next version, and the bad one is marked with `npm deprecate`.
 
-**Access to npm.** The workflow runs in the GitHub environment `npm`, which only tags `v*` may deploy to. 0.1.0, the first release, was staged on 31 December 2026 with a granular token, since npm takes a trusted publisher only for a package that exists; the token is deleted. **Before the next release**, the maintainer adds a trusted publisher on each package's settings page on npm: this repository, the workflow `release.yml`, the environment `npm`, with staging the only action allowed. npm drops a trusted publisher that has not published within two days, so add them just before the tag.
+**Access to npm.** The workflow runs in the GitHub environment `npm`, which only tags `v*` may deploy to. 0.1.0, the first release, was staged on 31 December 2026 with a granular token, since npm takes a trusted publisher only for a package that exists; the token is deleted. Since 1.0.0, staged on 1 January 2027, each package has a trusted publisher, set by the maintainer on its settings page on npm: this repository, the workflow `release.yml`, the environment `npm`, with staging the only action allowed. npm drops a trusted publisher that has not published within two days, so one that is added again, or for a new package, is added just before the tag.
 
 ## Launch checklist {#sec-launch}
 
-Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent prepares, the maintainer decides and does what needs an account. The last item is the launch pull request, which closes #62.
+Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent prepares, the maintainer decides and does what needs an account. The last item is the launch pull request (#346). Every item was done by 1 January 2027, when the site opened and 1.0.0 went out on npm.
 
 | Item | Who |
 |------------------------------------------------------------------------|----------------------------|
-| Every MS-4 issue closed, or moved to a later milestone by the maintainer: done on 1 January 2027, but for #62 and #112, which the launch closes | maintainer |
+| Every MS-4 issue closed, or moved to a later milestone by the maintainer: done on 1 January 2027, but for #112, which the launch pull request closed, and #62, closed once 1.0.0 was on npm | maintainer |
 | zihaf@msaeedsaeedi.com receives mail and can answer it: the privacy page and `SECURITY.md` give it as the contact: done, tested on 1 January 2027 | maintainer |
 | The privacy page (`/privacy/`) matches §10's table; the Urdu of the how to use, about, privacy, credits and what's new pages read (#62): read on 1 January 2027 | maintainer |
-| `deploy` green on `main`; `/version.json` names the commit | CI; the maintainer looks |
-| The CSP check (`bun run --cwd apps/web csp --url <production>`) and the check of the site's promises (`bun run --cwd apps/web promises --url <production>`: QR-07, QR-08, QR-10, QR-11) on production | agent runs, maintainer reads |
+| `deploy` green on `main`; `/version.json` names the commit: done on 1 January 2027 | CI; the maintainer looks |
+| The CSP check (`bun run --cwd apps/web csp --url <production>`) and the check of the site's promises (`bun run --cwd apps/web promises --url <production>`: QR-07, QR-08, QR-10, QR-11) on production: both passed on 1 January 2027, after the launch. The CSP check ran with Chrome's use of HTTPS DNS records off, since the network it ran on cuts connections that use Encrypted Client Hello | agent runs, maintainer reads |
 | A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone. Reports sent on 1 January 2027 arrived, which proves the Turnstile secret; they were closed the same day and their text is gone | maintainer |
 | `TURNSTILE_SECRET` set on the live version: done, shown by those reports | maintainer |
 | Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability"). `apps/worker/wrangler.jsonc` sets the first at each deploy, and 7 days is the longest Cloudflare keeps them: seen on 1 January 2027 | maintainer |
@@ -85,11 +86,11 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Cloudflare's automatic Web Analytics script turned off for the site, since the CSP refuses it and the CSP check fails on it: done on 1 January 2027, and the CSP check passes | maintainer |
 | Alerts on the error rate and on CPU-limit failures: moved to after v1 by the maintainer on 1 January 2027 (#61) | maintainer |
-| On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]) | maintainer |
+| On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]): done on 1 January 2027 | maintainer |
 | The site opened in Firefox, a ghazal scanned (QR-07): done on 1 January 2027. Safari is not tested, for want of an Apple device (#348) | agent runs |
 | The Cloudflare bill and plan read, and the reading written in `docs/evidence/cost.md` (QR-09): done on 1 January 2027 | maintainer |
-| First-visit bytes and the font budget within QR-06 on production | agent runs |
-| `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |
+| First-visit bytes and the font budget within QR-06 on production: done on 1 January 2027. As the site sends them: engine script 43 KB, lexicon 525 KB, fonts 260 KB; 1.25 MB for the 23 files Chrome asked for on a first visit, the other pages kept for offline use included | agent runs |
+| `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers`: done on 1 January 2027 | agent prepares, maintainer merges |
 
 ## Capacity on the free plan
 
