@@ -25,7 +25,7 @@ export interface Issue {
 export interface LintOptions {
   /** Line IDs of the golden corpus (L-24). */
   readonly golden?: ReadonlySet<string>;
-  /** At launch, L-25 is an error instead of a warning. */
+  /** L-25 is an error instead of a warning: to turn on once the metres have their examples (#148). */
   readonly launch?: boolean;
 }
 

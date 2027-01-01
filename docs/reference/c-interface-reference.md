@@ -112,7 +112,7 @@ Tool descriptions state that verdicts come from a deterministic engine and that 
 | `feet` | The feet the metres use: `id`, `nameUr`, `nameEn`, `pattern` |
 | `metres` | `id`, `nameUr`, `nameEn`, `aliases`, `group`, `family`, `zihafat`, `frequency`, `feet`, `pattern`, `caesura`, `variants`, as App. B describes the columns |
 
-The legacy columns, the notes and the superseded entries are left out. Metre IDs may still change before launch (#265) and are stable from then on.
+The legacy columns, the notes and the superseded entries are left out. Metre IDs are stable from 1.0.0 on: a corrected name (#265) keeps its ID.
 
 ## CLI (INT-08)
 

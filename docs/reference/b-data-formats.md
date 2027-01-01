@@ -55,7 +55,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-22 | Metre IDs unique. | error |
 | L-23 | No two metres with the same weights in one group, unless both waive it. | error |
 | L-24 | Every example ID exists in the golden corpus. | error |
-| L-25 | Every metre has ≥2 examples before launch. | error at launch |
+| L-25 | Every metre has ≥2 examples. They are collected after v1 (#148); until then none has two. | warning; error once #148 is done |
 | L-26 | Anomalies in the legacy arrays are listed (`anomalies.md`), not silently fixed; every waiver has a note and is still needed. | report; error for waivers |
 | L-27 | IDs kebab-case and unique; enumerations, `family`, `usage`, `legacy_index`, `legacy_pattern` and `superseded_by` well-formed. | error |
 | **Corpora** |  |  |
