@@ -5,7 +5,7 @@
 Prosody data lives in git as reviewed text (ADR-004). Binary artefacts are derived from it in CI and never edited by hand. The database holds only operational data.
 
 ::: {.notebox title="What is built"}
-This chapter describes the target layout. Built: the lexicon (WP-DAT-01, ADR-025), the metre catalogue (WP-DAT-03), the corpora except the golden one (WP-DAT-05, WP-QA-08), the rule specification, and the lexicon, catalogue and G2P artefacts. Not built yet: `data/messages/` (WP-ENG-11), the golden corpus (WP-QA-06), the vowelled forms (WP-ENG-16) and the weight-pattern index (WP-ENG-13).
+This chapter describes the target layout. Built: the lexicon (WP-DAT-01, ADR-025), the metre catalogue (WP-DAT-03), the corpora (WP-DAT-05, WP-QA-06, WP-QA-08; the golden one as golden v0, 100 lines), the rule specification, and the lexicon, catalogue and G2P artefacts. Not built yet: `data/messages/` (WP-ENG-11), the vowelled forms (WP-ENG-16) and the weight-pattern index (WP-ENG-13).
 :::
 
 | Data | Location | Format | Changed by |
@@ -49,7 +49,7 @@ The catalogue departs from legacy where a published source does, mostly the hand
 
 | Corpus | Content | Committed (once built) |
 |----------------------|--------------------------------------------------------------------------------------------------------------|------------------------|
-| Golden | Lines with metre, per-word weights and rules from a published worked scansion, with its page and who checked it (ADR-036, ADR-040). Golden v0 is at least 100 lines checked by the maintainer, the 20 lines of the pilot among them, mostly in metres and rules that the Ghalib labels do not cover: one couplet for each such metre a source has, the common metres first, and every rule the lines show counted; metres and rules no source covers are listed (C-08). 400 lines, 2–3 per metre and every rule exercised twice is the target after v1 (#274). The 20-line pilot is `data/corpus/golden-pilot.tsv`; the lines after it are in `data/corpus/golden.tsv`, 46 so far (#116). | yes |
+| Golden | Lines with metre, per-word weights and rules from a published worked scansion, with its page and who checked it (ADR-036, ADR-040). Golden v0 is at least 100 lines checked by the maintainer, the 20 lines of the pilot among them, mostly in metres and rules that the Ghalib labels do not cover: one couplet for each such metre a source has, the common metres first, and every rule the lines show counted; metres and rules no source covers are listed (C-08). 400 lines, 2–3 per metre and every rule exercised twice is the target after v1 (#274). The 20-line pilot is `data/corpus/golden-pilot.tsv`; the lines after it are in `data/corpus/golden.tsv`, 80 of them, so golden v0 has its 100 (#116). | yes |
 | Labelled | Whole public-domain divans with one metre label per ghazal from a published source. Ghalib's labels are Pritchett's (ADR-033). | yes |
 | Regression | For each confirmed bug, a public-domain line with the same fault, with its citation, added before the fix; never a reporter's text (ADR-050). `data/corpus/regression.tsv`, 14 lines so far (WP-QA-08, #199); the metre each must have is a published one. | yes |
 | Differential | 10–20k unlabelled public-domain lines for oracle comparison and performance. | yes |
