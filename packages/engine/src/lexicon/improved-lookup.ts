@@ -470,6 +470,25 @@ const IRREGULAR: ReadonlyMap<string, { readonly of: string; readonly weights: re
     ),
   );
 
+/**
+ * The endings a word may have, by its last letter and in the table's order, so
+ * that a word is not tried against all of them (#202). The bare root, which has
+ * no ending, is in every list.
+ */
+function byLastLetter(table: readonly VerbEnding[]): ReadonlyMap<string, readonly VerbEnding[]> {
+  const letters = new Set(table.filter((e) => e.end !== "").map((e) => e.end.slice(-1)));
+  return new Map(
+    [...letters].map((l) => [l, table.filter((e) => e.end === "" || e.end.endsWith(l))] as const),
+  );
+}
+const bareOnly = (table: readonly VerbEnding[]): readonly VerbEnding[] =>
+  table.filter((e) => e.end === "");
+const VERB_ENDINGS = ([AFTER_VOWEL, AFTER_CONSONANT] as const).map((table, i) => ({
+  vowel: i === 0,
+  byLast: byLastLetter(table),
+  bare: bareOnly(table),
+}));
+
 /** Shortest root that R-LEX-026 takes, in letters; آ, of آنا, is one. */
 const MIN_ROOT = 2;
 
@@ -525,8 +544,9 @@ function fromVerb(
     if (base) for (const w of irregular.weights) add(base, w);
     return out;
   }
-  for (const vowel of [true, false])
-    for (const e of vowel ? AFTER_VOWEL : AFTER_CONSONANT) {
+  const lastLetter = key.slice(-1);
+  for (const { vowel, byLast, bare } of VERB_ENDINGS)
+    for (const e of byLast.get(lastLetter) ?? bare) {
       if (!key.endsWith(e.end) || (e.end === "" && !bareRoot)) continue;
       const root = key.slice(0, key.length - e.end.length);
       if (root.length < MIN_ROOT && root !== "آ") continue;
@@ -835,6 +855,18 @@ const fromModel = (
   };
 };
 
+/** What the lookup reads of a word. `remembered.ts` names a word by all of it. */
+export interface WordToLookUp {
+  readonly key: string;
+  readonly joins: readonly number[];
+  /** Whether another word follows on the line. */
+  readonly followed?: boolean;
+  /** The marks typed on the key's letters (R-NRM-040). */
+  readonly marks?: readonly Mark[];
+  /** Letters of the key typed ه that may be ھ, by index (R-NRM-013). */
+  readonly hehs?: readonly number[];
+}
+
 /** A word's readings, and the word as the cross-word rules should see it. */
 export interface ImprovedLookup {
   readonly readings: readonly LookupReading[];
@@ -859,16 +891,7 @@ export interface ImprovedLookup {
  */
 export function lookupImproved(
   lexicon: Lexicon,
-  word: {
-    readonly key: string;
-    readonly joins: readonly number[];
-    /** Whether another word follows on the line. */
-    readonly followed?: boolean;
-    /** The marks typed on the key's letters (R-NRM-040). */
-    readonly marks?: readonly Mark[];
-    /** Letters of the key typed ه that may be ھ, by index (R-NRM-013). */
-    readonly hehs?: readonly number[];
-  },
+  word: WordToLookUp,
   sw: LookupSwitches,
   costs: LookupCosts = PROVISIONAL_LOOKUP_COSTS,
   model: G2pModel | null = null,
