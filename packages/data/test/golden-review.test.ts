@@ -143,7 +143,7 @@ describe("golden review sheet (#116, ADR-040)", () => {
       rows.every((r) => r.image.startsWith("https://archive.org/download/bahrulfasaahat/")),
     ).toBe(true);
     const tables = ["golden-pilot.tsv", "golden.tsv"].map((f) => readGolden(read(f), f));
-    expect(tables.map((t) => t.length)).toEqual([20, 46]);
+    expect(tables.map((t) => t.length)).toEqual([20, 80]);
     expect(
       checkGolden([...tables.flat(), ...(rows.length > 0 ? importReview(rows, "sheet") : [])], {
         ...context,
