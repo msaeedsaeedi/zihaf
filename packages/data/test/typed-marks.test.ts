@@ -121,6 +121,16 @@ describe("R-LEX-010: a typed mark removes the readings it contradicts", () => {
     );
   });
 
+  test("R-LEX-026: the vowel typed on کرتا picks the verb or the shirt, each with its own end (#343)", () => {
+    // کُرتا is the noun's row, its end fixed; کَرتا is of کَرنا, its end flexible (R-WGT-020).
+    expect(weights("کُرتا")).toEqual(["=="]);
+    expect(weights("کَرتا")).toContain("=x");
+    expect(word("کَرتا").readings.find((r) => r.weights === "=x")).toMatchObject({
+      source: "derived",
+      entryIds: ["m:75071"],
+    });
+  });
+
   test("what follows a word is no constraint on it: a final zer or hamza is izafat", () => {
     for (const [plain, izafat] of [
       ["دل ناداں", "دلِ ناداں"],
@@ -149,6 +159,15 @@ describe("R-LEX-010: a typed mark removes the readings it contradicts", () => {
 });
 
 describe("R-NRM-041: a mark that fits no reading", () => {
+  test("an unread shadda doubles no letter, so a reading keeps its split by rule (R-WGT-090)", () => {
+    // ادا has one د in every row, and a verb form beside them, which no row splits.
+    const split = (t: string) =>
+      word(t).readings.flatMap((r) => (r.source === "derived" ? [r.ruleSyllables] : []));
+    expect(split("ادا")).toEqual([["ا", "دا"]]);
+    expect(word("ادّا").notes).toHaveLength(1);
+    expect(split("ادّا")).toEqual(split("ادا"));
+  });
+
   test("every reading stays, and an info diagnostic names the word", () => {
     // The lexicon has only بَنْجَر (#203), and only اِسے.
     for (const [typed, plain] of [

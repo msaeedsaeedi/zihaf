@@ -575,6 +575,23 @@ function fromVerb(
   return out;
 }
 
+/** The weights that a flexible one stands for, each `x` taken both ways. */
+const fixed = (weight: string): string[] =>
+  Array.from(weight).reduce<string[]>(
+    (all, c) => all.flatMap((w) => (c === "x" ? [`${w}=`, `${w}-`] : [w + c])),
+    [""],
+  );
+
+/**
+ * Whether the rows together have every weight of a form, so that it would add
+ * nothing (R-LEX-001): `=x` has the `==` of a form, but `==`, کُرتا, has not
+ * the short end of کَرتا, `=x`.
+ */
+function covered(form: string, rows: readonly LookupReading[]): boolean {
+  const have = new Set(rows.flatMap((r) => fixed(r.weight)));
+  return fixed(form).every((w) => have.has(w));
+}
+
 /** Shortest part of a compound split, in letters. */
 export const MIN_SPLIT_PART = 2;
 
@@ -668,10 +685,6 @@ function joined(
   return out;
 }
 
-/** Whether two weights are one, a flexible syllable being either. */
-const sameWeight = (a: string, b: string): boolean =>
-  a.length === b.length && Array.from(a).every((c, i) => c === b[i] || c === "x" || b[i] === "x");
-
 /** Readings, and whether they are all there only because none agrees with the typed marks (R-NRM-041). */
 interface Found {
   readonly readings: readonly LookupReading[];
@@ -708,15 +721,9 @@ function readingsOf(
     if (!sw.derived || own.some((r) => r.ids.some((id) => id.startsWith("n:"))))
       return left.length > 0 ? fits(kept) : { readings: ruled, unfit: true };
     const verbs = (marks: readonly Mark[], beside: readonly LookupReading[]): LookupReading[] =>
-      fromVerb(lex, word.key, sw, costs, false, marks).filter(
-        (v) => !beside.some((r) => sameWeight(r.weight, v.weight)),
-      );
+      fromVerb(lex, word.key, sw, costs, false, marks).filter((v) => !covered(v.weight, beside));
     if (check !== null) {
-      // Where a removed row had the weight the form comes in its place, and adds no reading (FR-TAQ-05).
-      const forms = verbs(word.marks, kept).map((v) => {
-        const row = ruled.find((r) => sameWeight(r.weight, v.weight));
-        return row ? { ...v, weight: row.weight } : v;
-      });
+      const forms = verbs(word.marks, kept);
       // مِلو is no row's (مَلّو), but may be the verb's.
       if (kept.length + forms.length > 0) return fits([...kept, ...forms]);
     }

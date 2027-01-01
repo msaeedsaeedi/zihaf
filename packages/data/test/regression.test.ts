@@ -34,7 +34,7 @@ function read(r: Pick<RegressionLine, "text" | "words">): { metre: string; words
 
 describe("QR-02: a fault that was put right stays right", () => {
   test("the corpus has lines", () => {
-    expect(lines.length).toBeGreaterThanOrEqual(14);
+    expect(lines.length).toBeGreaterThanOrEqual(15);
   });
   for (const r of lines)
     test(`${r.id} (${r.rules}, ${r.fix}): ${r.text}`, () => {

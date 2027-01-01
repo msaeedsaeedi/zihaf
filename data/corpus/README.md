@@ -14,7 +14,7 @@ Text corpora for testing the engine (architecture document §7, "Corpora"; WP-DA
 | `sources.tsv` | Every Wikisource page used, with its pinned revision | 885 pages |
 | `golden-pilot.tsv` | The 20-line golden pilot: verse, metre, printed split and word weights from *Bahr-ul-Fasahat* (1927), checked by the maintainer (#116, ADR-040) | 20 |
 | `golden.tsv` | Golden v0 after the pilot, the same columns; each batch is imported from its checked review sheet (#116, ADR-040) | 80 |
-| `regression.tsv` | Lines that a fault once broke, with what a published source says of each (see "Regression lines"; #199) | 14 |
+| `regression.tsv` | Lines that a fault once broke, with what a published source says of each (see "Regression lines"; #199) | 15 |
 | `review/` | Sheets for a person to fill in; read by no code | |
 
 **Metre labels.** Ghalib's are Pritchett's, one metre per ghazal from *A Desertful of Roses* (R2), in `pritchett-ghalib.tsv` (ADR-033). A poem not matched there has no label. Golden v0, with per-word weights, is in `golden-pilot.tsv` and `golden.tsv`, 100 lines together (#116). The columns of `pritchett-ghalib.tsv` are her code, the catalogue metre with the same pattern as her chart (empty when none has), Arshi's number, her first line, the development poem containing her first verse, matched by consonants (empty when none matches clearly, or the poem is held out or not in Wikisource's text), the match score and her page. `bun run --cwd tools/corpus fetch:pritchett` rebuilds it; her pages are cached outside the repository and not committed. The Ghalib text itself carries no labels.
