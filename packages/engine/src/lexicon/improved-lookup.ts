@@ -588,6 +588,7 @@ const fixed = (weight: string): string[] =>
  * the short end of کَرتا, `=x`.
  */
 function covered(form: string, rows: readonly LookupReading[]): boolean {
+  if (rows.some((r) => r.weight === form)) return true;
   const have = new Set(rows.flatMap((r) => fixed(r.weight)));
   return fixed(form).every((w) => have.has(w));
 }
