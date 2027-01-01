@@ -73,7 +73,7 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 
 | Item | Who |
 |------------------------------------------------------------------------|----------------------------|
-| Every MS-4 issue closed, or moved to a later milestone by the maintainer | maintainer |
+| Every MS-4 issue closed, or moved to a later milestone by the maintainer: done on 1 January 2027, but for #62 and #112, which the launch closes | maintainer |
 | zihaf@msaeedsaeedi.com receives mail and can answer it: the privacy page and `SECURITY.md` give it as the contact: done, tested on 1 January 2027 | maintainer |
 | The privacy page (`/privacy/`) matches §10's table; the Urdu of the how to use, about, privacy, credits and what's new pages read (#62): read on 1 January 2027 | maintainer |
 | `deploy` green on `main`; `/version.json` names the commit | CI; the maintainer looks |
@@ -84,9 +84,9 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | The old triage repository gone, since its issues can hold a reporter's text (ADR-051): the secret `TRIAGE_TOKEN` deleted from the Worker (`wrangler secret delete`), the GitHub token revoked, the repository `zihaf-triage` deleted: done on 1 January 2027 | maintainer |
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Cloudflare's automatic Web Analytics script turned off for the site, since the CSP refuses it and the CSP check fails on it: done on 1 January 2027, and the CSP check passes | maintainer |
-| Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
+| Alerts on the error rate and on CPU-limit failures: moved to after v1 by the maintainer on 1 January 2027 (#61) | maintainer |
 | On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]) | maintainer |
-| The site opened in Firefox and in Safari, a ghazal scanned in each (QR-07) | maintainer |
+| The site opened in Firefox, a ghazal scanned (QR-07): done on 1 January 2027. Safari is not tested, for want of an Apple device (#348) | agent runs |
 | The Cloudflare bill and plan read, and the reading written in `docs/evidence/cost.md` (QR-09): done on 1 January 2027 | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |
 | `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |

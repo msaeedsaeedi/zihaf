@@ -59,7 +59,7 @@ All numeric targets are [Target]{.badge} until fixed by an ADR after the first b
 | QR-04 | Engine throughput | Exact scan of one line, median ≤200 µs in Bun | BM-SPD-02 |
 | QR-05 | First and repeat visit | First scan ≤2.5 s (first visit), ≤0.5 s (repeat) | BM-INT-02/03 |
 | QR-06 | Download size (brotli) | Engine ≤60 KB; lexicon ≤1.2 MB; Urdu fonts ≤350 KB | BM-SIZ-01..03 |
-| QR-07 | Same input and versions, any runtime | Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers | Cross-runtime run; Firefox and Safari by hand before launch |
+| QR-07 | Same input and versions, any runtime | Byte-identical result in Chrome, Firefox, Safari, Bun, Node, Workers | Cross-runtime run; Firefox by hand before launch; Safari not tested yet (#348) |
 | QR-08 | Network lost after first visit | Taqti and islah work, and each metre's details | Offline test |
 | QR-09 | Operating cost | \$0 per month; ≤\$5 until a scaling trigger fires ([§@sec-scaling]) | Bill review, recorded in `docs/evidence/cost.md` |
 | QR-10 | Privacy of poems | No poem text leaves the device except in a consented report; no IP addresses stored | Review, network test |

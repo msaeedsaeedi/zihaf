@@ -71,7 +71,7 @@ The saved pages, scripts and fonts come first, and a new version is installed be
 
 **Open, each with its owner:**
 
-- Alerts by email on the error rate and on CPU-limit failures. The maintainer sets them in the Cloudflare dashboard. Owner: #61.
+- Alerts by email on the error rate and on CPU-limit failures. After v1: the free plan's notifications have none for a Worker, and Workers Issues, which could send them, may keep details of a request, which QR-10 has to allow first. Owner: #61.
 - A scheduled job that scans a golden line through the production API every 30 minutes and compares the result. It needs the API's scan endpoint, so it comes with it after v1. Owner: #56.
 - Fault injection for QR-13. Owner: #61.
 - Cookie-less web analytics ([§@sec-privacy]). Owner: #61.
