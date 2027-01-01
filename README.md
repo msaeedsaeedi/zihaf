@@ -6,7 +6,8 @@
 
 [![Licence: GPL-2.0-only](https://img.shields.io/badge/licence-GPL--2.0--only-1a6b5a)](LICENSE)
 [![Deploy](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml)
-[![Status: before first release](https://img.shields.io/badge/status-before%20first%20release-b7791f)](#status)
+[![npm](https://img.shields.io/npm/v/%40zihaf%2Fcli?label=npm&color=1a6b5a)](https://www.npmjs.com/package/@zihaf/cli)
+[![Status: before 1.0](https://img.shields.io/badge/status-before%201.0-b7791f)](#status)
 
 **[Open Zihaf](https://zihaf.msaeedsaeedi.com)** | [Features](#features) | [Quick start](#quick-start) | [How it works](#how-it-works) | [Status](#status) | [Documentation](#documentation)
 
@@ -36,13 +37,7 @@ It is made for poets, students and readers who want to see *why* a misra fits, a
 
 ## Quick start
 
-To use Zihaf, open [zihaf.msaeedsaeedi.com](https://zihaf.msaeedsaeedi.com); there is nothing to install. To run it on the command line, you need [Bun](https://bun.sh) 1.4.
-
-```bash
-git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
-bun install
-bun run zihaf-dev build-data        # once, and after a change to data/
-```
+To use Zihaf, open [zihaf.msaeedsaeedi.com](https://zihaf.msaeedsaeedi.com); there is nothing to install. On the command line, it runs in [Node](https://nodejs.org) 22 or later, and in [Bun](https://bun.sh).
 
 Put a sher by Ghalib in `poem.txt`, one misra on each line:
 
@@ -52,7 +47,7 @@ Put a sher by Ghalib in `poem.txt`, one misra on each line:
 ```
 
 ```bash
-bun run zihaf scan poem.txt
+npx @zihaf/cli scan poem.txt
 ```
 
 ```text
@@ -66,7 +61,18 @@ bun run zihaf scan poem.txt
 poem: Hazaj musamman salim (hazaj-musamman-salim)
 ```
 
-`=` is a long syllable, `-` a short one, and `x` one that can be read either way. `bun run zihaf islah` diagnoses a misra that does not fit, `--format json` gives the full result, and `bun run zihaf --help` lists the rest.
+`=` is a long syllable, `-` a short one, and `x` one that can be read either way. `npm install --global @zihaf/cli` installs it as the command `zihaf`. `zihaf islah` diagnoses a misra that does not fit, `--format json` gives the full result, and `zihaf --help` lists the rest.
+
+To use the engine in your own program, install [`@zihaf/engine`](https://www.npmjs.com/package/@zihaf/engine) and [`@zihaf/data`](https://www.npmjs.com/package/@zihaf/data).
+
+To run it from source, you need Bun 1.4:
+
+```bash
+git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
+bun install
+bun run zihaf-dev build-data        # once, and after a change to data/
+bun run zihaf scan poem.txt
+```
 
 ## How it works
 
@@ -99,7 +105,7 @@ The [benchmark](docs/evidence/benchmark.md) reports how often the engine finds t
 
 ## Status
 
-The engine, the site and the command line work. The site is open to try while the first release is being prepared; there is no published version yet.
+The engine, the site and the command line work. The site is open to try, and the engine, its data and the command are on npm ([changelog](CHANGELOG.md)). Before 1.0, results and the API may still change.
 
 **Known limits**
 
@@ -108,7 +114,7 @@ The engine, the site and the command line work. The site is open to try while th
 - It says where a misra breaks but does not suggest a repair. That comes [after the first version](docs/adr/adr-048-repairs-and-explanations-come-after-v1.md).
 - With the page slowed four times, results while typing a 24-line ghazal are sometimes slower than our target ([measurements](docs/evidence/browser-performance.md)).
 
-**Planned, not available yet:** an npm package ([#194](https://github.com/msaeedsaeedi/zihaf/issues/194)), an HTTP API ([#56](https://github.com/msaeedsaeedi/zihaf/issues/56)) and an MCP server for AI agents ([#58](https://github.com/msaeedsaeedi/zihaf/issues/58)).
+**Planned, not available yet:** an HTTP API ([#56](https://github.com/msaeedsaeedi/zihaf/issues/56)) and an MCP server for AI agents ([#58](https://github.com/msaeedsaeedi/zihaf/issues/58)).
 
 ## Documentation
 

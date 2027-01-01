@@ -8,20 +8,37 @@ People trust the verdict on their poetry, so verification is part of the archite
 |----------------------------|--------------------------------------------------------------------------------------------------|------------------------------|
 | Rule tests | One table-driven test per rule ID, examples from the specification | blocking |
 | Property tests | Normalisation idempotent; diacritics only remove readings; poem result consistent with line results; no input crashes | blocking |
-| Data lint | L-01–L-36 | blocking |
+| Data lint | L-01–L-38 | blocking |
 | Golden corpus | Metre and per-word weights from published scansions | 100% or approved deviation |
+| Regression corpus | The metre, and the words named, of every line a fault once broke (`data/corpus/regression.tsv`) | blocking |
 | Labelled corpus | Metre per ghazal on whole divans | QR-01 threshold |
 | Oracle comparison | Legacy versus new engine on 10–20k lines | none unclassified at launch |
 | Behaviour diff | The PR's base versus its head on every development corpus line, both profiles; the held-out part is never scanned | must be acknowledged |
 | Generated corpora | Synthetic in-metre lines; corrupted lines for islah | thresholds |
-| Cross-runtime | Golden run in Bun, Node, Workers, Chromium, Firefox, WebKit | identical results; not built yet (#112) |
+| Cross-runtime | Golden run in Bun, Node, the Workers runtime and Chrome ([§@sec-promises]) | identical results, blocking |
 | Benchmarks | Accuracy, speed, size, interactive latency | work counters blocking |
-| Web and API | Contract, integration, end-to-end, accessibility | blocking; end-to-end and accessibility not built yet (#112) |
+| Web and API | Contract, integration, end-to-end, accessibility | blocking |
 | Security | Secret scan, dependency audit, CSP check | blocking |
 
 **Behaviour diff (WP-QA-01).** `bun run zihaf-dev diff` (`packages/data/scripts/behaviour-diff.ts`) checks out the base commit into a temporary worktree, builds both engines with their own artefacts from their own `data/`, and runs both on the working tree's development lines: the spot-check set, Ghalib's development part, the differential set and the broken set, 22,307 lines in each profile. A result changes when its level, the metre ranked first, its set of metres, a metre's variant or its weights change; costs and diagnostics alone do not count. The workflow `behaviour.yml` posts the report as one comment per pull request, updated on each push; the job that runs the pull request's code has a read-only token, and the job that posts runs none. While results change, the check fails until a reviewer adds the `behaviour-change` label; a later push that changes results removes it, so each set of changes is acknowledged. The report keeps within a comment's size and lists the rest in the job's artifact. Held-out lines are never scanned: they belong to the one evaluation run ([Ch. @sec-research]). A base older than the engine API (WP-ENG-12) cannot be compared.
 
 **Security checks (WP-OPS-07).** Three checks in `ci`, each of which fails the build. The secret scan reads every commit of the pull request (gitleaks, [§@sec-standards]). The dependency audit, `bun audit`, runs on every pull request against the npm registry's advisories for every package in `bun.lock`, development packages included, since they build the site: an advisory of any severity fails. An advisory that has no fix yet is let through only by naming its GHSA ID with `--ignore` in `ci.yml`, with the reason, in a reviewed pull request. The CSP check has two parts. The site check of every build fails if a page, the 404 page or a path not in the site is sent no Content-Security-Policy, if the policy is not the one the pages' inline parts need, if it allows `'unsafe-inline'`, `'unsafe-eval'`, a scheme or a wildcard where code runs or loads, or if a page has an inline event handler or a `javascript:` URL (`apps/web/integrations/csp.ts`). Then `bun run --cwd apps/web csp` serves the build with its own `_headers` (`apps/web/integrations/headers.ts`, read as Workers static assets read it) and in headless Chrome, over the same DevTools client as the benchmarks, does what the policy could refuse: the engine worker scans, with its own requests watched too, the service worker installs and serves the page again, English and night are set before the first paint, the phone's sheet holds the page still and lets it go when closed, the toasts' styles apply, the report form draws its Turnstile widget, and the 404 page loads. Any response from the site without the policy, and anything the browser refuses or reports under it, in the page or in a worker, fails. Before that it runs on a small site made to break the policy both ways, an inline script the policy does not name and a page sent none, and fails unless it reports both. What it cannot see: a browser other than Chrome, and the live host's own handling of `_headers`, which was checked by hand when the policy was added (25 December 2026): this check passed against `wrangler dev`, and a pull request's preview sent the same policy on a page, the 404 page, the service worker and the manifest. `--url` runs the check against any running copy of the site.
+
+## What the site promises {#sec-promises}
+
+Five requirements are promises to the reader more than measures of the engine. Each has a check (WP-QA-10, #112):
+
+| ID | Check | Where |
+|--------|----------------------------------------------------------------------------------------------|--------------------------|
+| QR-07 | The golden lines, the spot-check set and the broken lines, in both profiles, give the same bytes in Bun, in Node and in workerd, the runtime Cloudflare runs, at the Worker's compatibility date. The site's own engine worker gives them in Chrome, with the site's settings | `apps/worker/test/runtimes.test.ts`, in `bun run check`; `promises` |
+| QR-08 | After one visit the server is stopped. The page, opened again, scans a sher, shows what is wrong in its broken misra and opens a metre's details | `promises` |
+| QR-09 | The maintainer reads the Cloudflare bill and plan before launch and at each release, and writes what they say in `docs/evidence/cost.md` | release checklist |
+| QR-10 | Once the site has loaded, writing a misra, checking a poem, and opening a word, a sign, the list of metres and a metre's details send no request at all, from the page, the engine worker or the service worker | `promises` |
+| QR-11 | axe finds nothing against WCAG 2.2 A and AA on every page and in every panel, in both languages and themes; the writing page and its panels also at a phone's width. A misra is written, and a word opened and closed, with the keyboard alone | `promises` |
+
+`promises` is `bun run --cwd apps/web promises`: headless Chrome on the built site, about a minute, in `ci`. It first runs on a page made to break the promises, which sends what is typed from the page, a worker and a service worker and has a picture without words, and fails unless it sees all four. `--url` checks a site that is running, such as production, through a local server that can be stopped as a network can.
+
+What it does not show: Firefox and Safari are opened by hand before launch ([§@sec-launch]). Bun runs on Safari's JavaScript engine, and Chrome, Node and workerd share V8, so only Firefox's engine is never compared by a machine. axe finds only part of what WCAG asks; the rest was read by hand in `docs/evidence/ui-audit.md`.
 
 ## Legacy oracle {#sec-oracle}
 
@@ -112,8 +129,8 @@ After v1 (ADR-023), the golden lines, labelled divans, corruption generator and 
 
 ## Published packages
 
-`tools/release/test/install.test.ts` (WP-OPS-06) packs the three npm packages, installs them offline in an empty folder outside the repository, and checks that the command gives the same bytes in Node and in Bun and the workspace engine's result (QR-07 for those two; the browser and the Worker are #112). It also runs the examples in the readmes, type-checks a strict user's code, and holds the engine's public names to a list.
+`tools/release/test/install.test.ts` (WP-OPS-06) packs the three npm packages, installs them offline in an empty folder outside the repository, and checks that the command gives the same bytes in Node and in Bun and the workspace engine's result (QR-07 for the packages; [§@sec-promises] compares every runtime). It also runs the examples in the readmes, type-checks a strict user's code, and holds the engine's public names to a list.
 
 ## Release readiness
 
-A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog (WP-OPS-06), and benchmark results are attached. The first public release also needs an outcome for every open prosody question (#183), no disputed rule, *provisional* and the question's ID on each rule that rests on an unanswered default, and golden v0 at its target ([Ch. @sec-data]) (ADR-036). The first release with explanations also needs the maintainer's check of their sample (QR-12, ADR-048).
+A release ships when all blocking gates pass, behaviour changes are listed in an Urdu and English changelog (`CHANGELOG.md`, WP-OPS-06), and benchmark results are attached. The first public release also needs an outcome for every open prosody question (#183), no disputed rule, *provisional* and the question's ID on each rule that rests on an unanswered default, and golden v0 at its target ([Ch. @sec-data]) (ADR-036). The first release with explanations also needs the maintainer's check of their sample (QR-12, ADR-048).

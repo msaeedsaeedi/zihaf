@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // What the golden checks (L-37, #116) compare a row with: the catalogue, the
 // corpora, the held-out hash list and Ghalib's text. Shared by the data lint
-// and the import of the review sheet, so both refuse the same rows.
+// and the import of the review sheet, so both refuse the same rows. Also what
+// the regression checks (L-38, #199) compare a line with.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -9,10 +10,15 @@ import { readFeet, readMetres } from "../src/catalogue/index.ts";
 import {
   type GoldenContext,
   type GoldenLine,
+  lineId,
   lineKey,
+  readGhazals,
   readGolden,
   ruleIdsOf,
   readTable,
+  REGRESSION_OPTIONAL,
+  type RegressionContext,
+  type Row,
 } from "../src/corpus/index.ts";
 
 export const ROOT = join(import.meta.dir, "..", "..", "..");
@@ -45,6 +51,29 @@ export async function goldenContext(): Promise<GoldenContext> {
         lineKey(r.text),
       ),
     ),
+  };
+}
+
+/** Every line of the regression corpus. */
+export const regressionLines = async (): Promise<Row<"regression">[]> =>
+  readTable(
+    "regression",
+    await text(join(CORPUS, "regression.tsv")),
+    "regression.tsv",
+    REGRESSION_OPTIONAL,
+  );
+
+export async function regressionContext(): Promise<RegressionContext> {
+  const golden = await goldenContext();
+  const corpus = new Map(golden.corpus);
+  for (const r of readTable("ghalib", await text(join(CORPUS, "ghalib.tsv")), "ghalib.tsv"))
+    corpus.set(lineId(r), { poet: "ghalib", text: r.text });
+  return {
+    corpus,
+    heldOut: golden.heldOut,
+    metres: new Set(golden.metres.map((m) => m.id)),
+    ruleIds: ruleIdsOf(await text(join(ROOT, "docs", "prosody", "rules.md"))),
+    pritchett: readGhazals(await text(join(CORPUS, "pritchett-ghalib.tsv"))),
   };
 }
 

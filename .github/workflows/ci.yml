@@ -32,7 +32,7 @@ jobs:
   checks:
     name: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: read
@@ -135,6 +135,13 @@ jobs:
       - name: Check the CSP in Chrome
         if: steps.changes.outputs.code == 'true'
         run: bun run --cwd apps/web csp
+
+      # What the site promises (#112, §11), in the runner's Chrome: scanning
+      # sends nothing, the site works offline, axe finds nothing, and the
+      # engine gives Bun's bytes. First on a page that breaks the promises.
+      - name: Check the site's promises in Chrome
+        if: steps.changes.outputs.code == 'true'
+        run: bun run --cwd apps/web promises
 
   pdf:
     name: pdf

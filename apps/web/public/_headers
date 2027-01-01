@@ -32,3 +32,7 @@
   Cache-Control: public, max-age=300
 /assets/*
   Cache-Control: public, max-age=300
+# Only the site's own address may be listed by a search engine: not a preview,
+# and not the copy at the Worker's own address (WP-OPS-03).
+https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

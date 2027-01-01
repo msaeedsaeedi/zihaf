@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import type { MessageKey } from "../i18n/messages.ts";
 import { useTexts } from "../prefs.ts";
 import { Btn, byKeyboard, Digits } from "../ui/controls.tsx";
-import { breakText } from "./faults.ts";
+import { breakText, brokenText } from "./faults.ts";
 import { type OnAnswer, Zers } from "./ZerAnswer.tsx";
 import { type Catalogue, type Note, otherBahrs, type View } from "./view.ts";
 
@@ -174,9 +174,7 @@ export function Status(p: StatusProps) {
     >
       {/* One line: what is wrong with a word is on the word. */}
       <p className={`said ${kind}`}>
-        {kind === "broken" && view.breaks.length > 0
-          ? `${view.hedged ? `${t("verdict.perhaps")} ` : ""}${t("verdict.broken")}`
-          : text}
+        {kind === "broken" && view.breaks.length > 0 ? brokenText(view.hedged, t) : text}
       </p>
       {!ok && <Zers zers={view.zers} onAnswer={p.onZer} />}
       {!ok &&

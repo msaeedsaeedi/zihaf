@@ -1,0 +1,26 @@
+{
+  "taqti": {
+    "ur-light": [390, 459],
+    "ur-dark": [390, 459],
+    "en-light": [390, 459],
+    "en-dark": [390, 459]
+  },
+  "fits": {
+    "ur-light": [390, 749],
+    "ur-dark": [390, 749],
+    "en-light": [390, 749],
+    "en-dark": [390, 749]
+  },
+  "broken": {
+    "ur-light": [390, 294],
+    "ur-dark": [390, 294],
+    "en-light": [390, 294],
+    "en-dark": [390, 294]
+  },
+  "report": {
+    "ur-light": [390, 294],
+    "ur-dark": [390, 294],
+    "en-light": [390, 294],
+    "en-dark": [390, 294]
+  }
+}

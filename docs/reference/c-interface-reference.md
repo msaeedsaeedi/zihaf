@@ -98,7 +98,7 @@ Tool descriptions state that verdicts come from a deterministic engine and that 
 
 ## Static files (INT-07)
 
-`/llms.txt` (what the site is and how to use it; the API, MCP and npm package once they exist, #56, #58, #194); `/llms-full.txt` (every metre in one Markdown file); `/metres.json`; `/api/v1/openapi.json` (with the API, #56); `/version.json`. No per-metre Markdown copies (ADR-020).
+`/llms.txt` (what the site is and how to use it; the API and MCP once they exist, #56, #58); `/llms-full.txt` (every metre in one Markdown file); `/metres.json`; `/api/v1/openapi.json` (with the API, #56); `/version.json`. No per-metre Markdown copies (ADR-020).
 
 **Built (WP-AGT-01).** Each site build writes `llms.txt`, `llms-full.txt` and `metres.json` (`apps/web/integrations/agent-files.ts`) from the catalogue's TSVs, and fails if the catalogue artefact it ships was made from other rows. They are in English, with the Urdu names. They are cached for five minutes; the service worker does not keep them.
 

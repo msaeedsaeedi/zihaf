@@ -13,11 +13,11 @@ Interfaces around the engine. Every channel returns the same result schema. Dash
 | INT-01 | Engine library | Created from artefact buffers and a configuration. Offers: scan a line, scan a poem, islah, list metres. Synchronous, pure; never fails on user input; fails only on corrupt artefacts. | all channels, npm users |
 | INT-02 | Result schema | JSON, published as JSON Schema. Adding optional fields is a minor version; removing or changing fields a major one. | all |
 | INT-03 | Worker messages | Initialise, run an operation (scan poem, islah), cancel; replies update, result, error. Latest request wins while typing. | site UI |
-| INT-04 | HTTP API | `/api/v1`: scan, islah, metres, version, reports. JSON; errors as problem details [@R14]; OpenAPI published. | integrators, agents |
-| INT-05 | Remote MCP | Read-only, Streamable HTTP, stateless per the 2026-07-28 specification (no sessions). Tools: scan poem, islah, list metres, get metre. | AI agents |
+| INT-04 | HTTP API | `/api/v1`: scan, islah, metres, version, reports. JSON; errors as problem details [@R14]; OpenAPI published. Only the reports are built; the rest comes after v1 (ADR-023). | integrators, agents |
+| INT-05 | Remote MCP | Read-only, Streamable HTTP, stateless per the 2026-07-28 specification (no sessions). Tools: scan poem, islah, list metres, get metre. After v1 (ADR-023). | AI agents |
 | INT-06 | WebMCP | Same tools registered in the page, executed by the user's own engine worker; feature-detected. Deferred after v1 (ADR-023). | browser agents (later) |
 | INT-07 | Static files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest: five files, regenerated each build. | crawlers, agents |
-| INT-08 | CLI | Scan, islah, metres, version, stdio MCP. The repository's own jobs are `zihaf-dev` (ADR-052). | developers |
+| INT-08 | CLI | Scan, islah, metres, version; stdio MCP after v1 (ADR-023). The repository's own jobs are `zihaf-dev` (ADR-052). | developers |
 
 ## Design rules
 

@@ -7,7 +7,12 @@ import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DIST, readManifest } from "@zihaf/data/version";
-import { metresProblems, shippedCatalogue, writeAgentFiles } from "../integrations/agent-files.ts";
+import {
+  llmsText,
+  metresProblems,
+  shippedCatalogue,
+  writeAgentFiles,
+} from "../integrations/agent-files.ts";
 import { headersFor, parseHeaders } from "../integrations/headers.ts";
 import { shellBuild } from "../integrations/service-worker.ts";
 import { catalogueDir } from "../src/metres/catalogue.ts";
@@ -183,11 +188,12 @@ describe("FR-AGT-01: /llms.txt and /llms-full.txt", () => {
 
   test("its links into the site are files a build has", async () => {
     // Made by the build beside these: the manifest, the pages.
-    const pages = ["version.json", "", "credits/", "privacy/", "changelog/"];
+    const pages = ["version.json", "", "credits/", "privacy/", "changelog/", "about/", "help/"];
     const have = new Set([...(await readdir(out)), ...pages]);
     const links = [...short.matchAll(/\]\(\/([^)]*)\)/g)].map((m) => m[1] as string);
     expect(links).toContain("metres.json");
-    for (const p of ["credits/", "privacy/", "changelog/"]) expect(links).toContain(p);
+    for (const p of ["credits/", "privacy/", "changelog/", "about/", "help/"])
+      expect(links).toContain(p);
     expect(links.filter((l) => !have.has(l))).toEqual([]);
   });
 
@@ -224,4 +230,17 @@ test("INT-07: the files are cached for minutes, sent as UTF-8, and not kept offl
     ["index.html", "llms.txt", "llms-full.txt", "metres.json"].map((path) => ({ path, bytes })),
   );
   expect(kept.precache).toEqual(["/"]);
+});
+
+test("INT-07: llms.txt says how to run the command and use the engine from npm", async () => {
+  const text = llmsText();
+  expect(text).toContain("npx @zihaf/cli scan poem.txt");
+  // The names it gives are the packages' own.
+  for (const dir of ["packages/engine", "packages/data", "apps/cli"]) {
+    const { name } = (await Bun.file(
+      new URL(`../../../${dir}/package.json`, import.meta.url),
+    ).json()) as { name: string };
+    expect(text).toContain(`https://www.npmjs.com/package/${name})`);
+  }
+  expect(text).toContain("no public API or MCP server yet");
 });

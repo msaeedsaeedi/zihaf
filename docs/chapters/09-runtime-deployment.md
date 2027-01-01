@@ -36,7 +36,7 @@ A contributor edits a lexicon file and adds the failing line to the regression c
 
 ### RS-06 An AI agent uses the MCP server
 
-The agent lists tools and sends a whole ghazal in one call. Any Worker instance can answer, because the protocol keeps no session. The Worker runs the embedded engine and returns structured results with versions and rule IDs plus a short text summary; identical calls are served from cache.
+After v1 (ADR-023). The agent lists tools and sends a whole ghazal in one call. Any Worker instance can answer, because the protocol keeps no session. The Worker runs the embedded engine and returns structured results with versions and rule IDs plus a short text summary; identical calls are served from cache.
 
 ## Deployment
 
@@ -44,16 +44,28 @@ The agent lists tools and sends a whole ghazal in one call. Any Worker instance 
 |------------------------------------|----------------------------------------|--------------------------------------------------------------------------------|
 | Site, artefacts, API, MCP | One Cloudflare Worker with static assets, free plan | CI on merge to `main`; one version, rolled back as a unit |
 | D1 | Cloudflare D1 | migrations in `apps/worker/migrations`, applied by CI before deploy |
-| npm packages | npm registry | CI publish with provenance, not built yet (WP-OPS-06) |
+| npm packages | npm registry | the workflow `release`, from a tag, with provenance; public once approved on npm (WP-OPS-06, ADR-053) |
 | Oracle | developer machine or CI runner | never deployed |
 
 Environments: *local* (local Worker and database, artefacts from the working tree), *preview* (one per pull request, used by end-to-end tests), *production* (from `main` after all gates, only through the workflow `deploy`; a rollback is by hand, below).
 
-Previews are Worker Previews of the same Worker, each reachable at `pr-<number>-zihaf.<subdomain>.workers.dev` until its pull request is merged or closed (workflow `preview`, §12). The URLs are public unless Cloudflare Access protects them. Previews bind the production D1 database but not the Worker's secrets, so report intake on a preview answers 503. Pages carry `noindex` until launch (WP-OPS-03, #62).
+Previews are Worker Previews of the same Worker, each reachable at `pr-<number>-zihaf.<subdomain>.workers.dev` until its pull request is merged or closed (workflow `preview`, §12). The URLs are public unless Cloudflare Access protects them. Previews bind the production D1 database but not the Worker's secrets, so report intake on a preview answers 503. Pages carry `noindex` until launch (WP-OPS-03, #62); every `workers.dev` address, previews and the Worker's own, is sent it as a header for good (`apps/web/public/_headers`).
 
 **Production (#106).** The workflow `deploy` runs on every push to `main` that touches the site, packages or data, and by hand to redeploy `main`. It builds the site (the build's site check enforces the file and size budgets, QR-06, QR-15), applies the D1 migrations, and runs `wrangler deploy` with the message `main at <commit>` and the commit's first 12 characters as the version's tag. It then checks that `https://zihaf.msaeedsaeedi.workers.dev/version.json` is the manifest this commit built, which names the commit (a CI build records `GITHUB_SHA` in it); site and script are one Worker version, so this checks the script too. **The changeover (#166).** A deploy replaces every file at once, but for a minute or two the edge can answer with either version. So before it deploys, the workflow copies into the build the live version's content-hashed files that the build does not have (`bun run --cwd apps/web keep-previous`): `/files.json` lists each build's own hashed files with their SHA-256, and each copy is checked against it. An old page or manifest then still finds its files. They are kept for one deploy; a second deploy within the changeover drops them early. A file that cannot be kept is a warning on the run, not a failure. A failure of any other step is a red run on `main` and a failed deployment of the GitHub environment `production`, which only `main` may deploy from; it holds the secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts and D1, edit, on one account) and `CLOUDFLARE_ACCOUNT_ID`, given only to the steps that call Cloudflare. The `preview` environment's token is separate and cannot touch D1, but Workers Scripts edit lets it deploy the Worker too, and any branch's preview job can use it: anyone who can push a branch is trusted with production (§12, "Previews"). The Worker's own secret (`TURNSTILE_SECRET`) is set on Cloudflare with `wrangler secret put` from `apps/worker`, which changes the live version at once; they are never in the repository or in GitHub. A deploy carries forward the secrets of the version that is live, not of versions that were uploaded but never deployed: on 13 December 2026, secrets set with `wrangler versions secret put` on undeployed versions were not in the first deploy and had to be set again. Cloudflare never returns a secret's value: to replace a lost one, copy the Turnstile secret from the widget's settings, or regenerate the GitHub token, and set it again. To see what is live: `wrangler deployments list` (each version's message names its commit) or the environment's deployments on GitHub.
 
 **Rollback.** The Worker rolls back as a unit, site, artefacts and script together: `wrangler rollback <version-id>` (or `wrangler versions deploy <version-id>@100%`) from `apps/worker`, choosing the version whose message names the last good commit; then revert the bad commit on `main`, so the next deploy does not bring it back. D1 migrations only go forward: a bad one is undone by a new migration, and data can be restored to a point in time with D1 Time Travel (`wrangler d1 time-travel restore zihaf --timestamp <time>`, within 7 days on the free plan).
+
+## npm releases {#sec-npm}
+
+The workflow `release` (`.github/workflows/release.yml`, WP-OPS-06, ADR-053) makes a release. A pull request that changes the workflow, `tools/release` or `CHANGELOG.md` runs its first job, which ends in npm's dry run; the job that publishes runs for a tag alone. Every other change to the packages is covered by the install test in `bun run check`.
+
+1. In a pull request: `bun run --cwd tools/release set-version 1.2.3`, then `bun install` (the lockfile has the version) and `bun run --cwd apps/worker schema`, and the version's entry in `CHANGELOG.md`, in both languages. §7, "Versioning", says which number to raise.
+2. After the merge, the maintainer tags that commit on `main`: `git tag v1.2.3 <commit>` and `git push origin v1.2.3`. The workflow checks the version, tests the packages and stages all three.
+3. The maintainer looks at the staged packages on npm, "Staged Packages", and approves all three with two-factor authentication: `@zihaf/engine`, then `@zihaf/data`, then `@zihaf/cli`. Until then nothing of the version is public.
+
+If staging stops halfway, reject on npm what was staged, then run the failed job again. A published version cannot be changed: a mistake is fixed by the next version, and the bad one is marked with `npm deprecate`.
+
+**Access to npm.** The workflow runs in the GitHub environment `npm`, which only tags `v*` may deploy to. 0.1.0, the first release, was staged on 31 December 2026 with a granular token, since npm takes a trusted publisher only for a package that exists; the token is deleted. **Before the next release**, the maintainer adds a trusted publisher on each package's settings page on npm: this repository, the workflow `release.yml`, the environment `npm`, with staging the only action allowed. npm drops a trusted publisher that has not published within two days, so add them just before the tag.
 
 ## Launch checklist {#sec-launch}
 
@@ -63,17 +75,20 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 |------------------------------------------------------------------------|----------------------------|
 | Every MS-4 issue closed, or moved to a later milestone by the maintainer | maintainer |
 | zihaf@msaeedsaeedi.com receives mail and can answer it: the privacy page and `SECURITY.md` give it as the contact | maintainer |
-| The privacy page (`/privacy/`) matches §10's table; the Urdu of the privacy, credits and what's new pages read (#62) | maintainer |
+| The privacy page (`/privacy/`) matches §10's table; the Urdu of the how to use, about, privacy, credits and what's new pages read (#62) | maintainer |
 | `deploy` green on `main`; `/version.json` names the commit | CI; the maintainer looks |
-| The CSP check (`bun run --cwd apps/web csp --url <production>`) and the offline check (QR-08) on production | agent runs, maintainer reads |
+| The CSP check (`bun run --cwd apps/web csp --url <production>`) and the check of the site's promises (`bun run --cwd apps/web promises --url <production>`: QR-07, QR-08, QR-10, QR-11) on production | agent runs, maintainer reads |
 | A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone (this proves the Turnstile secret) | maintainer |
 | `TURNSTILE_SECRET` set on the live version | maintainer |
 | Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability") | maintainer |
 | The old triage repository gone, since its issues can hold a reporter's text (ADR-051): the secret `TRIAGE_TOKEN` deleted from the Worker (`wrangler secret delete`), the GitHub token revoked, the repository `zihaf-triage` deleted | maintainer |
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
+| On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]) | maintainer |
+| The site opened in Firefox and in Safari, a ghazal scanned in each (QR-07) | maintainer |
+| The Cloudflare bill and plan read, and the reading written in `docs/evidence/cost.md` (QR-09) | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |
-| `noindex` removed (`apps/web/integrations/static-pages.ts`) in the launch pull request | agent prepares, maintainer merges |
+| `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |
 
 ## Capacity on the free plan
 
@@ -87,11 +102,13 @@ Static sites grow by multiplication: pages × languages × formats. One page per
 
 | Output | Rule | Files |
 |----------------------------------------|--------------------------------------------------------------------------------------------------|------------------|
-| Application pages | Taqti, islah, about, privacy, credits (with its `licences.txt`), what's new, offline, 404 | 9 |
+| Application pages | Taqti, islah, how to use, about, privacy, credits (with its `licences.txt`), what's new, offline, 404 | 10 |
+| Screenshots | The how to use page's, in both languages and themes (`/help/*.webp`, made by `bun run --cwd apps/web shots`). A reader fetches four; they are not in the offline copy | 16 |
+| Search and sharing files | The share picture and two icons (made by `bun run --cwd apps/web images`), `sitemap.xml`, `robots.txt`; none is in the offline copy | 5 |
 | Agent and API files | `llms.txt`, `llms-full.txt`, `metres.json`, OpenAPI, manifest | 5 |
 | Artefacts | Lexicon, vowelled forms, catalogue, model, messages; content-hashed | ≈5 |
 | Scripts, styles, fonts | Bundled by Rolldown; fonts subset | ≤40 |
-| Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈60 |
+| Total | The build fails above 400 (QR-15; the site check, `apps/web/integrations/check-site.ts`) | ≈81 |
 
 The pages beside the writing page and the 404 are listed once, in `apps/web/src/pages/site.ts`. The build, the footer, the site check and `llms.txt` read that list.
 

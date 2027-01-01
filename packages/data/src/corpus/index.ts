@@ -9,3 +9,4 @@ export * from "./pritchett-site.ts";
 export * from "./corrections.ts";
 export * from "./golden.ts";
 export * from "./golden-review.ts";
+export * from "./regression.ts";

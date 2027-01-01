@@ -317,15 +317,26 @@ main {
 .misra.first:not(:first-child) {
   margin-block-start: 44px;
 }
+/* The place the field takes on the page, and what shows that it is written in. */
+.line-box {
+  display: flow-root;
+  border-radius: 8px;
+}
+/* A field cuts off what reaches past its edge, and these letters reach far above
+   and below their line (#320). So it is taller than its place by `--up` and `--down`.
+   The font's own box reaches `--dip` below the line, and the place has room for that. */
 .line {
+  --up: 0.7em;
+  --down: 0.45em;
+  --dip: 0.15em;
   display: block;
   width: 100%;
   border: 0;
   background: none;
   resize: none;
   overflow: hidden;
-  padding: 0 4px;
-  border-radius: 8px;
+  padding: var(--up) 4px var(--down);
+  margin-block: calc(-1 * var(--up)) calc(var(--dip) - var(--down));
   font-family: Nastaliq, serif;
   font-size: var(--verse);
   line-height: 2.15;
@@ -334,7 +345,7 @@ main {
   caret-color: var(--act);
   outline-offset: 0;
 }
-.line:hover:not(:focus) {
+.line-box:hover:not(:focus-within) {
   background: linear-gradient(var(--field), var(--field)) no-repeat center / 100% 80%;
 }
 /* Hundreds of misras: those far from the screen are not laid out or painted,
@@ -472,15 +483,20 @@ main {
   color: var(--soft);
   opacity: 0.8;
 }
+.line-box:focus-within {
+  background: var(--field);
+}
 textarea.line:focus {
   outline: 0;
-  background: var(--field);
 }
 p.line:focus {
   outline: 0;
 }
 .line.lone-line {
   text-align-last: center;
+  --up: 0.8em;
+  --down: 0.6em;
+  --dip: 0.3em;
   font-size: 3rem;
   line-height: 1.9;
 }
@@ -786,6 +802,17 @@ button.seg:disabled {
   gap: 0 4px;
   margin-block-start: 28px;
   font-size: 0.9rem;
+}
+.howto {
+  margin-block-start: 12px;
+  font-size: 0.9rem;
+}
+.howto a {
+  display: inline-grid;
+  align-items: center;
+  min-height: 32px;
+  color: var(--act);
+  text-underline-offset: 3px;
 }
 .lone {
   text-align: center;

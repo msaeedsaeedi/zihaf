@@ -25,7 +25,7 @@ import { type LatticeEdge, parityLattice } from "../lattice/build.ts";
 import { type ImprovedEdge, improvedLattice, type PricedCode } from "../lattice/improved.ts";
 import { crossWordParity } from "../lattice/legacy.ts";
 import { type G2pModel, openG2p } from "../g2p/model.ts";
-import { lookupImproved } from "../lexicon/improved-lookup.ts";
+import { rememberingLookup } from "../lexicon/remembered.ts";
 import { SPELT_FULL } from "../lexicon/reading-rules.ts";
 import { type Entry, lookupParity } from "../lexicon/legacy-lookup.ts";
 import type { Source } from "../lexicon/format.ts";
@@ -48,6 +48,7 @@ import { alignFeet } from "./feet.ts";
 import { respellings } from "./close-words.ts";
 import { MAX_CANDIDATES, nearestMetres, othersFirst } from "./islah.ts";
 import { familiesOfMost, mostInOneFamily, poemResult } from "./poem.ts";
+import { rankMatches } from "./rank.ts";
 import { asTyped, type Bases, impliedOn, MAX_IMPLIED, mayBeInIzafat } from "./implied-izafat.ts";
 import type {
   CloseWord,
@@ -73,7 +74,7 @@ import type {
 } from "./result.ts";
 
 /** Kept equal to packages/engine/package.json by a test. */
-export const ENGINE_VERSION = "0.0.0";
+export const ENGINE_VERSION = "0.1.0";
 
 export interface EngineArtefacts {
   /** The lexicon artefact (`lexicon.*.bin`). */
@@ -588,6 +589,7 @@ export function createEngine(
     return cat;
   };
 
+  const lookUp = rememberingLookup(lex, model);
   const freeFeetBy = new Map<string, readonly FreeFoot[]>();
   const freeFeetOf = (groups: readonly MetreGroup[]): readonly FreeFoot[] => {
     const k = groups.join();
@@ -781,8 +783,7 @@ export function createEngine(
       let confidence: Confidence | null = null;
       if (t.scan) {
         // The first source with readings (R-LEX-001); one per weight.
-        const found = lookupImproved(
-          lex,
+        const found = lookUp(
           {
             key: t.key,
             joins: t.joins,
@@ -792,7 +793,6 @@ export function createEngine(
           },
           switches,
           c.costs.lookup,
-          model,
         );
         if (found.readings.length > 0 && found.readings.every((r) => r.bases !== undefined))
           bases[words.length] = found.readings.flatMap((r) => r.bases ?? []);
@@ -900,21 +900,28 @@ export function createEngine(
     const kept = matchImplied(c, family, lattice, counters, (m) =>
       impliedOn(typed, scanned, lattice, m.path),
     );
-    // The metre prior (R-RNK-030) is added per match; equal totals go in
-    // search order, as matchImproved orders equal costs (R-RNK-050).
-    const ranked = kept
-      .map((m) => {
+    // The metre prior (R-RNK-030) is added per match, so they are ordered again.
+    const ranked = rankMatches(
+      kept.map((m) => {
         const prior = c.costs.metrePrior[m.metre.frequency];
-        return { ...m, cost: m.cost + prior, prior, order: cat.metres.indexOf(m.metre) };
-      })
-      .sort((a, b) => a.cost - b.cost || a.order - b.order);
+        return {
+          ...m,
+          cost: m.cost + prior,
+          prior,
+          family: m.metre.family,
+          order: cat.metres.indexOf(m.metre),
+          readings: readingPath(lattice, m.path),
+        };
+      }),
+      scanned.map((w) => ({ readings: words[w]?.readings ?? [] })),
+    );
     trace?.({ lattice, catalogue: cat, matches: ranked, words: scanned });
     const matches = ranked.map((m): MetreMatchResult => ({
       metreId: m.metre.id,
       family: m.metre.family,
       frequency: m.metre.frequency,
       variant: VARIANT[m.form] ?? "base",
-      path: widenPath(words.length, scanned, readingPath(lattice, m.path)),
+      path: widenPath(words.length, scanned, m.readings),
       weights: pathWeights(lattice, m.path),
       spans: widenSpans(words.length, scanned, pathSpans(lattice, m.path)),
       feet: alignFeet(m.metre, feetById, VARIANT[m.form] ?? "base", pathWeights(lattice, m.path)),

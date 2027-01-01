@@ -117,8 +117,9 @@
 .said:is(.ok, .notSure, .zer, .unknown) {
   color: var(--mine);
 }
+/* The green of the signs is too light for words (WCAG 1.4.3). */
 .said.fits {
-  color: var(--good);
+  color: var(--act);
 }
 .pop.menu {
   width: auto;

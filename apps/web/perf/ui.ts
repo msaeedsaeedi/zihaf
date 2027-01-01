@@ -73,7 +73,7 @@ const MEASURE = `(() => {
   const field = document.querySelector(${JSON.stringify(PARTS.field)});
   const stops = all.filter((e) => e.tabIndex >= 0 && !e.disabled);
   return {
-    fieldTop: field ? Math.round(field.getBoundingClientRect().top + scrollY) : null,
+    fieldTop: field ? Math.round((field.closest(".line-box") ?? field).getBoundingClientRect().top + scrollY) : null,
     stopsBefore: field ? stops.indexOf(field) : null,
     boxes: all.filter((e) => !e.matches(".skip")).map((e) => {
       const r = e.getBoundingClientRect();
@@ -85,6 +85,31 @@ const MEASURE = `(() => {
 })()`;
 
 export const measure = (page: Page): Promise<Measures> => page.eval<Measures>(MEASURE);
+
+/**
+ * The words whose letters the first misra's field cuts off (#320). A field
+ * shows nothing past its own edge, and Nastaliq reaches far above and below
+ * its line, so each word's ink is held against the room around the baseline.
+ */
+export const cutWords = (page: Page, words: readonly string[]): Promise<string[]> =>
+  page.eval<string[]>(`(async () => {
+    const field = document.querySelector(${JSON.stringify(PARTS.field)});
+    const css = getComputedStyle(field);
+    await document.fonts.load(css.fontSize + " Nastaliq", "دم");
+    const pen = document.createElement("canvas").getContext("2d");
+    pen.font = css.fontSize + " Nastaliq";
+    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText("دم");
+    const line = parseFloat(css.lineHeight);
+    const above = parseFloat(css.paddingTop) + (line - up - down) / 2 + up;
+    const below = field.clientHeight - above;
+    // Rows in one field do not cut each other, so one row's room is every
+    // field's; but it can only be read where there is one row.
+    if (below > line) throw new Error("cutWords: the field has more than one row");
+    return ${JSON.stringify(words)}.filter((w) => {
+      const ink = pen.measureText(w);
+      return ink.actualBoundingBoxAscent > above || ink.actualBoundingBoxDescent > below;
+    });
+  })()`);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

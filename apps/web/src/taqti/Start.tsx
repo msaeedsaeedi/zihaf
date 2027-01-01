@@ -93,5 +93,10 @@ export const Start = ({ onMode, onTry, ...earlier }: Props) => (
         ))}
       </p>
     )}
+    <p className="howto">
+      <a href="/help/">
+        <T k="home.help" />
+      </a>
+    </p>
   </div>
 );
