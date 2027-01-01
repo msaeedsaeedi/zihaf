@@ -3,8 +3,7 @@
 // it, Aruuz and its author, the licence, the sources, the fonts, and the packages the
 // site's scripts carry. That last list is made by the build from what it
 // bundled (Vite's `build.license`, integrations/static-pages.ts), so it
-// cannot fall behind the dependencies. The Urdu is provisional until the
-// maintainer reads it (#62, #190).
+// cannot fall behind the dependencies.
 import { formatNumber } from "../i18n/messages.ts";
 import { Both } from "../i18n/T.tsx";
 import { builder, REPO } from "./contact.ts";

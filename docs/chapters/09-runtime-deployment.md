@@ -75,13 +75,13 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 |------------------------------------------------------------------------|----------------------------|
 | Every MS-4 issue closed, or moved to a later milestone by the maintainer | maintainer |
 | zihaf@msaeedsaeedi.com receives mail and can answer it: the privacy page and `SECURITY.md` give it as the contact: done, tested on 1 January 2027 | maintainer |
-| The privacy page (`/privacy/`) matches §10's table; the Urdu of the how to use, about, privacy, credits and what's new pages read (#62) | maintainer |
+| The privacy page (`/privacy/`) matches §10's table; the Urdu of the how to use, about, privacy, credits and what's new pages read (#62): read on 1 January 2027 | maintainer |
 | `deploy` green on `main`; `/version.json` names the commit | CI; the maintainer looks |
 | The CSP check (`bun run --cwd apps/web csp --url <production>`) and the check of the site's promises (`bun run --cwd apps/web promises --url <production>`: QR-07, QR-08, QR-10, QR-11) on production | agent runs, maintainer reads |
-| A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone. Reports sent on 1 January 2027 arrived, which proves the Turnstile secret; closing them is left | maintainer |
+| A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone. Reports sent on 1 January 2027 arrived, which proves the Turnstile secret; they were closed the same day and their text is gone | maintainer |
 | `TURNSTILE_SECRET` set on the live version: done, shown by those reports | maintainer |
-| Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability") | maintainer |
-| The old triage repository gone, since its issues can hold a reporter's text (ADR-051): the secret `TRIAGE_TOKEN` deleted from the Worker (`wrangler secret delete`), the GitHub token revoked, the repository `zihaf-triage` deleted | maintainer |
+| Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability"). `apps/worker/wrangler.jsonc` sets the first at each deploy, and 7 days is the longest Cloudflare keeps them | maintainer |
+| The old triage repository gone, since its issues can hold a reporter's text (ADR-051): the secret `TRIAGE_TOKEN` deleted from the Worker (`wrangler secret delete`), the GitHub token revoked, the repository `zihaf-triage` deleted: done on 1 January 2027 | maintainer |
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
 | Cloudflare's automatic Web Analytics script turned off for the site, or left to #61: Cloudflare adds it to each page, the CSP refuses it, and the CSP check fails on it (seen on 1 January 2027) | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |

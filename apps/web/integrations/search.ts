@@ -2,8 +2,7 @@
 // What the site tells search engines and the apps a link is shared in
 // (WP-OPS-03): each page's description, address and picture, the sitemap and
 // robots.txt. Used by the build and the dev server only, so none of it is in
-// the browser's scripts. The Urdu is provisional until the maintainer reads it
-// (#62).
+// the browser's scripts.
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "../src/pages/page.ts";

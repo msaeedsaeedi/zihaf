@@ -2,8 +2,7 @@
 // How to use Zihaf (WP-OPS-03): one sher step by step, the signs, a broken
 // misra and how to report a mistake. The text says everything the screenshots
 // show, since they are not in the offline copy. Controls are named by their own
-// labels. The screenshots are made by `bun run --cwd apps/web shots`. The Urdu
-// is provisional until the maintainer reads it (#62).
+// labels. The screenshots are made by `bun run --cwd apps/web shots`.
 import { DIRECTION, type Lang, LANGUAGES, type MessageKey, messages } from "../i18n/messages.ts";
 import { BAHR, FOOT, RIGHT, SAYS, SHER, type Shot, shotFile, WRONG } from "./help-example.ts";
 import sizes from "./help-shots.json" with { type: "json" };
