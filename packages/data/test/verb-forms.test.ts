@@ -197,9 +197,32 @@ describe("R-LEX-026: verb forms from the infinitive", () => {
     }
   });
 
-  test("R-LEX-001: a form with its row's weight, flexible or not, is not read twice, nor is a bare root", () => {
-    for (const w of ["کریں", "ملا", "بنا", "بچا"])
-      expect([w, has(w), byRule(w)]).toEqual([w, true, []]);
+  test("R-LEX-001: a row whose end is fixed does not hide a form whose end is flexible (#343)", () => {
+    // The rows: kurtā, a shirt; āyā, whether; binā, foundation. The forms are of کرنا, آنا and بننا.
+    for (const [form, own, verb] of [
+      ["کرتا", ["=="], "=x"],
+      ["آیا", ["=="], "=x"],
+      ["بنا", ["-=", "-=-"], "-x"],
+    ] as const) {
+      const rs = look(form);
+      expect([form, rs.map((r) => r.weight)]).toEqual([form, [...own, verb]]);
+      expect(rs[0]?.cost).toBe(0);
+      expect(rs.at(-1)).toMatchObject({
+        source: "derived",
+        cost: PROVISIONAL_LOOKUP_COSTS.derived,
+        rules: ["R-LEX-026"],
+      });
+      expect(look(form, { derived: false }).map((r) => r.weight)).toEqual([...own]);
+    }
+  });
+
+  test("R-LEX-001: a form whose every weight the rows have is not read twice, nor is a bare root", () => {
+    for (const w of ["کریں", "مرنا"]) expect([w, has(w), byRule(w)]).toEqual([w, true, []]);
+    // One row may have the long end and another the short: لو is `=` and `-`, and the form `x`.
+    expect(weights("لو", without("لو"))).toEqual(["x"]);
+    expect(look("لو").map((r) => r.weight)).toEqual(["=", "-"]);
+    expect(weights("جاتا", without("جاتا"))).toEqual(["=x"]);
+    expect(look("جاتا").map((r) => r.weight)).toEqual(["=x"]);
     // کہ, that, is the root of کہنا too; بن is of بننا.
     for (const w of ["کہ", "بن", "مل", "چل"]) {
       expect(has(w) && has(`${w}نا`)).toBe(true);

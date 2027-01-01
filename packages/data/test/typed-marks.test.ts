@@ -121,6 +121,16 @@ describe("R-LEX-010: a typed mark removes the readings it contradicts", () => {
     );
   });
 
+  test("R-LEX-026: the vowel typed on کرتا picks the verb or the shirt, each with its own end (#343)", () => {
+    // کُرتا is the noun's row, its end fixed; کَرتا is of کَرنا, its end flexible (R-WGT-020).
+    expect(weights("کُرتا")).toEqual(["=="]);
+    expect(weights("کَرتا")).toContain("=x");
+    expect(word("کَرتا").readings.find((r) => r.weights === "=x")).toMatchObject({
+      source: "derived",
+      entryIds: ["m:75071"],
+    });
+  });
+
   test("what follows a word is no constraint on it: a final zer or hamza is izafat", () => {
     for (const [plain, izafat] of [
       ["دل ناداں", "دلِ ناداں"],
@@ -149,6 +159,15 @@ describe("R-LEX-010: a typed mark removes the readings it contradicts", () => {
 });
 
 describe("R-NRM-041: a mark that fits no reading", () => {
+  test("an unread shadda doubles no letter, so a reading keeps its split by rule (R-WGT-090)", () => {
+    // ادا has one د in every row, and a verb form beside them, which no row splits.
+    const split = (t: string) =>
+      word(t).readings.flatMap((r) => (r.source === "derived" ? [r.ruleSyllables] : []));
+    expect(split("ادا")).toEqual([["ا", "دا"]]);
+    expect(word("ادّا").notes).toHaveLength(1);
+    expect(split("ادّا")).toEqual(split("ادا"));
+  });
+
   test("every reading stays, and an info diagnostic names the word", () => {
     // The lexicon has only بَنْجَر (#203), and only اِسے.
     for (const [typed, plain] of [
@@ -176,6 +195,15 @@ describe("FR-TAQ-05: adding a diacritic never adds a reading", () => {
       ),
     ),
   ].filter((w) => /^[ء-ۓ]{3,}$/u.test(w));
+
+  test("R-LEX-026: a form in the place of its word's rows has their weights, and no other verb's (#343)", () => {
+    // لِو is of لینا, `x`, which the rows of لو write as `=` and `-`. چنتا is of چننا, which the
+    // zer rules out; چنتنا would give `=-x`, a weight the word has not without it.
+    expect(weights("لو")).toEqual(["=", "-"]);
+    expect(weights("لِو")).toEqual(["=", "-"]);
+    expect(weights("چنتا")).toEqual(["=x"]);
+    expect(weights("چِنتا")).toEqual(["=x"]);
+  });
 
   test("any mark on any letter but the last: no new weight, never none, and all of them only with the note", () => {
     let removed = 0;

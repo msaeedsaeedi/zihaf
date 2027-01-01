@@ -12,8 +12,8 @@
 //    profile reads. Where legacy's code would throw, it gives nothing.
 //    Legacy matches endings by spelling only, so it must not answer for a
 //    verb form: it cut پہچانے as پہچا + نے. A verb form is also read beside
-//    the lexicon's rows where its weight is another: ملو is a form of ملنا
-//    and not only the name the rows have (R-LEX-001).
+//    the lexicon's rows where they lack one of its weights: ملو is a form of
+//    ملنا and not only the name the rows have (R-LEX-001).
 // 3. Compound split (R-LEX-030) at `lex.compound`: the first cut, ZWNJ
 //    boundaries first (R-TOK-010), then from the left, where both parts have
 //    readings (the second may derive, at its cost too) and each has at least
@@ -575,6 +575,27 @@ function fromVerb(
   return out;
 }
 
+/** The weights that a flexible one stands for, each `x` taken both ways. */
+const fixed = (weight: string): string[] =>
+  Array.from(weight).reduce<string[]>(
+    (all, c) => all.flatMap((w) => (c === "x" ? [`${w}=`, `${w}-`] : [w + c])),
+    [""],
+  );
+
+/**
+ * Whether the rows together have every weight of a form, so that it would add
+ * nothing (R-LEX-001): `=x` has the `==` of a form, but `==`, کُرتا, has not
+ * the short end of کَرتا, `=x`.
+ */
+function covered(form: string, rows: readonly LookupReading[]): boolean {
+  if (rows.some((r) => r.weight === form)) return true;
+  const have = new Set(rows.flatMap((r) => fixed(r.weight)));
+  return fixed(form).every((w) => have.has(w));
+}
+
+/** Whether two weights have one in common, a flexible syllable being either. */
+const meets = (a: string, b: string): boolean => fixed(a).some((w) => fixed(b).includes(w));
+
 /** Shortest part of a compound split, in letters. */
 export const MIN_SPLIT_PART = 2;
 
@@ -668,10 +689,6 @@ function joined(
   return out;
 }
 
-/** Whether two weights are one, a flexible syllable being either. */
-const sameWeight = (a: string, b: string): boolean =>
-  a.length === b.length && Array.from(a).every((c, i) => c === b[i] || c === "x" || b[i] === "x");
-
 /** Readings, and whether they are all there only because none agrees with the typed marks (R-NRM-041). */
 interface Found {
   readonly readings: readonly LookupReading[];
@@ -708,15 +725,19 @@ function readingsOf(
     if (!sw.derived || own.some((r) => r.ids.some((id) => id.startsWith("n:"))))
       return left.length > 0 ? fits(kept) : { readings: ruled, unfit: true };
     const verbs = (marks: readonly Mark[], beside: readonly LookupReading[]): LookupReading[] =>
-      fromVerb(lex, word.key, sw, costs, false, marks).filter(
-        (v) => !beside.some((r) => sameWeight(r.weight, v.weight)),
-      );
+      fromVerb(lex, word.key, sw, costs, false, marks).filter((v) => !covered(v.weight, beside));
     if (check !== null) {
-      // Where a removed row had the weight the form comes in its place, and adds no reading (FR-TAQ-05).
-      const forms = verbs(word.marks, kept).map((v) => {
-        const row = ruled.find((r) => sameWeight(r.weight, v.weight));
-        return row ? { ...v, weight: row.weight } : v;
-      });
+      const unmarked = verbs([], ruled);
+      // Where the rows without the marks have all its weights, the form comes in their place and
+      // under their weights, so that a mark adds no reading (FR-TAQ-05): لِو is the `=` and `-` of لو.
+      // Nor is a form read that the word has not without them: چنتا is of چننا, not چنتنا.
+      const forms = verbs(word.marks, kept).flatMap((v) =>
+        covered(v.weight, ruled)
+          ? ruled
+              .filter((r) => !kept.some((k) => k.weight === r.weight) && meets(r.weight, v.weight))
+              .map((r) => ({ ...v, weight: r.weight }))
+          : unmarked.filter((u) => u.weight === v.weight).map(() => v),
+      );
       // مِلو is no row's (مَلّو), but may be the verb's.
       if (kept.length + forms.length > 0) return fits([...kept, ...forms]);
     }

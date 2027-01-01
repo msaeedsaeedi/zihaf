@@ -810,9 +810,10 @@ export function createEngine(
           readings.push({
             weights: r.weight,
             syllables: r.syllables === null ? null : [...r.syllables],
-            // A typed shadda doubles a letter (R-WGT-070), so letters and weights need not agree.
+            // A typed shadda doubles a letter (R-WGT-070), so letters and weights need not
+            // agree, unless no reading has it and it is not read (R-NRM-041).
             ruleSyllables:
-              r.syllables === null && !t.marks.some((m) => m.mark === SHADDA)
+              r.syllables === null && (found.unfit || !t.marks.some((m) => m.mark === SHADDA))
                 ? lettersByWeight(r.spelling ?? t.key, r.weight)
                 : null,
             cost: r.cost,
