@@ -196,6 +196,15 @@ describe("FR-TAQ-05: adding a diacritic never adds a reading", () => {
     ),
   ].filter((w) => /^[ء-ۓ]{3,}$/u.test(w));
 
+  test("R-LEX-026: a form in the place of its word's rows has their weights, and no other verb's (#343)", () => {
+    // لِو is of لینا, `x`, which the rows of لو write as `=` and `-`. چنتا is of چننا, which the
+    // zer rules out; چنتنا would give `=-x`, a weight the word has not without it.
+    expect(weights("لو")).toEqual(["=", "-"]);
+    expect(weights("لِو")).toEqual(["=", "-"]);
+    expect(weights("چنتا")).toEqual(["=x"]);
+    expect(weights("چِنتا")).toEqual(["=x"]);
+  });
+
   test("any mark on any letter but the last: no new weight, never none, and all of them only with the note", () => {
     let removed = 0;
     let unfit = 0;
