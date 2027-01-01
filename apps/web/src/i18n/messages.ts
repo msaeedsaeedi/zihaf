@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // UI strings in both languages (FR-UI-01, §10 "Internationalisation"). Every
 // page carries both, and the language switch shows one in place: there are
-// no per-language page copies. The Urdu is provisional until the maintainer
-// has read every string (#190). Diagnostics are English only until WP-ENG-11.
+// no per-language page copies. The maintainer has read the Urdu; its
+// prosody terms still need a published source (#190). Diagnostics are English only until WP-ENG-11.
 
 export const LANGUAGES = ["ur", "en"] as const;
 export type Lang = (typeof LANGUAGES)[number];

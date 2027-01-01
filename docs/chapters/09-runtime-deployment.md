@@ -80,14 +80,14 @@ Before the site is announced (WP-OPS-03, #62). Each item has an owner; the agent
 | The CSP check (`bun run --cwd apps/web csp --url <production>`) and the check of the site's promises (`bun run --cwd apps/web promises --url <production>`: QR-07, QR-08, QR-10, QR-11) on production | agent runs, maintainer reads |
 | A first real report from production: list it, read it and close it with `bun run --cwd apps/worker reports`, and see that what was typed is gone. Reports sent on 1 January 2027 arrived, which proves the Turnstile secret; they were closed the same day and their text is gone | maintainer |
 | `TURNSTILE_SECRET` set on the live version: done, shown by those reports | maintainer |
-| Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability"). `apps/worker/wrangler.jsonc` sets the first at each deploy, and 7 days is the longest Cloudflare keeps them | maintainer |
+| Cloudflare's request logs off and Workers Logs at 7 days, seen in the dashboard (§10, "Observability"). `apps/worker/wrangler.jsonc` sets the first at each deploy, and 7 days is the longest Cloudflare keeps them: seen on 1 January 2027 | maintainer |
 | The old triage repository gone, since its issues can hold a reporter's text (ADR-051): the secret `TRIAGE_TOKEN` deleted from the Worker (`wrangler secret delete`), the GitHub token revoked, the repository `zihaf-triage` deleted: done on 1 January 2027 | maintainer |
 | Private vulnerability reporting turned on for the repository, since `SECURITY.md` offers its form: done, seen on 27 December 2026 | maintainer |
-| Cloudflare's automatic Web Analytics script turned off for the site, or left to #61: Cloudflare adds it to each page, the CSP refuses it, and the CSP check fails on it (seen on 1 January 2027) | maintainer |
+| Cloudflare's automatic Web Analytics script turned off for the site, since the CSP refuses it and the CSP check fails on it: done on 1 January 2027, and the CSP check passes | maintainer |
 | Alerts on the error rate and on CPU-limit failures (#61) | maintainer |
 | On npm, a trusted publisher for each of the three packages, no more than two days before 1.0.0 is tagged ([§@sec-npm]) | maintainer |
 | The site opened in Firefox and in Safari, a ghazal scanned in each (QR-07) | maintainer |
-| The Cloudflare bill and plan read, and the reading written in `docs/evidence/cost.md` (QR-09) | maintainer |
+| The Cloudflare bill and plan read, and the reading written in `docs/evidence/cost.md` (QR-09): done on 1 January 2027 | maintainer |
 | First-visit bytes and the font budget within QR-06 on production | agent runs |
 | `OPEN` turned on (`apps/web/integrations/search.ts`) in the launch pull request, which takes `noindex` off every page but the 404. Previews and the Worker's own `workers.dev` address stay out of search by a rule in `public/_headers` | agent prepares, maintainer merges |
 
