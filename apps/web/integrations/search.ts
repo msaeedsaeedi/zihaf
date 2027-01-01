@@ -2,8 +2,7 @@
 // What the site tells search engines and the apps a link is shared in
 // (WP-OPS-03): each page's description, address and picture, the sitemap and
 // robots.txt. Used by the build and the dev server only, so none of it is in
-// the browser's scripts. The Urdu is provisional until the maintainer reads it
-// (#62).
+// the browser's scripts.
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "../src/pages/page.ts";
@@ -14,11 +13,11 @@ import { fileOf, SITE_PAGES, type SitePageId } from "../src/pages/site.ts";
 export const ORIGIN = "https://zihaf.msaeedsaeedi.com";
 
 /**
- * Whether search engines may list the site. The launch pull request turns it
- * on (docs ch. 9, "Launch checklist"; #62). The 404 page is never listed, nor
- * is any *.workers.dev address, previews among them (public/_headers).
+ * Whether search engines may list the site: on since the launch (docs ch. 9,
+ * "Launch checklist"; #62). The 404 page is never listed, nor is any
+ * *.workers.dev address, previews among them (public/_headers).
  */
-export const OPEN: boolean = false;
+export const OPEN: boolean = true;
 
 /** Made by `bun run --cwd apps/web images` (scripts/images.ts). */
 export const SHARE_IMAGE = {
@@ -108,7 +107,7 @@ export function headOf(page: Pick<Page, "file" | "title">, open: boolean = OPEN)
   ].join("\n    ");
 }
 
-/** Whole before the launch too: a page listed here still says noindex, and that is obeyed. */
+/** Every page but the 404. With the site closed a page listed here still says noindex, and that is obeyed. */
 export const sitemap = (): string =>
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

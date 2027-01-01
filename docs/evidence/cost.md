@@ -12,5 +12,4 @@ QR-09: \$0 a month, and at most \$5 until a scaling trigger fires (docs ch. 9, "
 
 | Date | Read by | Cloudflare plan | Billed in the last month | Notes |
 |---|---|---|---|---|
-
-None yet: the first is an item of the launch checklist (docs ch. 9, #62).
+| 1 January 2027 | The maintainer | Free | Nothing: the account is on the Free plan | Read for the launch (docs ch. 9, #62) |

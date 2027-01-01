@@ -8,7 +8,6 @@
 // (closing and deleting), src/report/ (consent),
 // src/taqti/useEditor.ts and prefs.ts (browser storage). The 12 months for
 // emails are the maintainer's to keep: no code deletes them.
-// The Urdu is provisional until the maintainer reads it (#62).
 import { email } from "./contact.ts";
 import { Prose, type Section } from "./prose.tsx";
 import { SITE_PAGES } from "./site.ts";

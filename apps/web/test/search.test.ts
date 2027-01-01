@@ -60,12 +60,11 @@ describe("WP-OPS-03 search and sharing", () => {
     }
   });
 
-  test("the other pages are out of search until the launch opens them", () => {
-    // The launch pull request turns OPEN on, and this line with it (#62).
-    expect(OPEN).toBe(false);
+  test("the launch opened every other page to search, and the switch still closes them (#62)", () => {
+    expect(OPEN).toBe(true);
     for (const p of PATHS) {
-      expect(meta(headOf(page(p)), "robots")).toBe("noindex");
-      expect(meta(headOf(page(p), true), "robots")).toBeUndefined();
+      expect(meta(headOf(page(p)), "robots")).toBeUndefined();
+      expect(meta(headOf(page(p), false), "robots")).toBe("noindex");
     }
   });
 

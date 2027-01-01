@@ -4,7 +4,7 @@
 // no accuracy figure, and names nobody else, so that none seems to endorse it
 // (test/about.test.tsx); whose work it builds on is the credits page's to say.
 // The first person is the maintainer's; the Urdu keeps to forms that show no
-// gender. The Urdu is provisional until the maintainer reads it (#62).
+// gender.
 import { messages } from "../i18n/messages.ts";
 import { builder, email, REPO } from "./contact.ts";
 import { Prose, type Section } from "./prose.tsx";

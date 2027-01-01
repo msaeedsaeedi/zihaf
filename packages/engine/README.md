@@ -23,7 +23,7 @@ for (const match of result.matches) console.log(match.metreId, match.cost);
 - The first match has the lowest cost. Several metres may fit, and a result may be wrong: it is a tool for a reader, not an authority.
 - The engine never throws on text. It throws on a damaged lexicon or catalogue, and on a configuration value it does not know.
 
-Before 1.0, any version may change results, names and metre IDs. The [interface reference](https://github.com/msaeedsaeedi/zihaf/blob/main/docs/reference/c-interface-reference.md) describes every option and field.
+A new major version may break the API or the format of a result. A new minor version may change results, as words, rules and metres are corrected, so pin the exact version if you need the same results each time. The [interface reference](https://github.com/msaeedsaeedi/zihaf/blob/main/docs/reference/c-interface-reference.md) describes every option and field.
 
 ## Licence
 

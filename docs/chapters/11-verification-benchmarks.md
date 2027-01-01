@@ -38,7 +38,7 @@ Five requirements are promises to the reader more than measures of the engine. E
 
 `promises` is `bun run --cwd apps/web promises`: headless Chrome on the built site, about a minute, in `ci`. It first runs on a page made to break the promises, which sends what is typed from the page, a worker and a service worker and has a picture without words, and fails unless it sees all four. `--url` checks a site that is running, such as production, through a local server that can be stopped as a network can.
 
-What it does not show: Firefox and Safari are opened by hand before launch ([§@sec-launch]). Bun runs on Safari's JavaScript engine, and Chrome, Node and workerd share V8, so only Firefox's engine is never compared by a machine. axe finds only part of what WCAG asks; the rest was read by hand in `docs/evidence/ui-audit.md`.
+What it does not show: Firefox is opened apart from it, before launch ([§@sec-launch]): on 1 January 2027, Firefox 162 on Linux scanned a ghazal on the site, and its engine worker gave the results of Bun for the 772 lines of the check, apart from the engine's version number, which the release was about to change. Safari has not been tested (#348). Bun runs on Safari's JavaScript engine, and Chrome, Node and workerd share V8, so only Firefox's engine is not compared in `ci`. axe finds only part of what WCAG asks; the rest was read by hand in `docs/evidence/ui-audit.md`.
 
 ## Legacy oracle {#sec-oracle}
 

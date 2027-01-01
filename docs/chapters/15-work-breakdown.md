@@ -106,7 +106,7 @@ Packages are made and checked by `tools/release`, staged from CI with provenance
 - **Code readiness.** `0.x` pre-releases come after MS-2 (exact parity, CLI works); `1.0` ships with the public launch at MS-4.
 - **Data rights.** `@zihaf/data` carries the lexicon converted from Aruuz and is published under GPL-2.0-only with credit (ADR-025).
 
-The `@zihaf` scope is reserved through the npm organisation (#64), so the names cannot be taken. Whether to reserve the unscoped name `zihaf` is open (#113).
+The `@zihaf` scope is reserved through the npm organisation (#64), so the names cannot be taken. The unscoped name `zihaf` is to be published after v1, so that `npx zihaf` runs the command (decided 1 January 2027, #113); until then it is not reserved.
 
 ## Parallel streams
 

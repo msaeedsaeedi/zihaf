@@ -7,7 +7,6 @@
 [![Licence: GPL-2.0-only](https://img.shields.io/badge/licence-GPL--2.0--only-1a6b5a)](LICENSE)
 [![Deploy](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/msaeedsaeedi/zihaf/actions/workflows/deploy.yml)
 [![npm](https://img.shields.io/npm/v/%40zihaf%2Fcli?label=npm&color=1a6b5a)](https://www.npmjs.com/package/@zihaf/cli)
-[![Status: before 1.0](https://img.shields.io/badge/status-before%201.0-b7791f)](#status)
 
 **[Open Zihaf](https://zihaf.msaeedsaeedi.com)** | [Features](#features) | [Quick start](#quick-start) | [How it works](#how-it-works) | [Status](#status) | [Documentation](#documentation)
 
@@ -105,7 +104,7 @@ The [benchmark](docs/evidence/benchmark.md) reports how often the engine finds t
 
 ## Status
 
-The engine, the site and the command line work. The site is open to try, and the engine, its data and the command are on npm ([changelog](CHANGELOG.md)). Before 1.0, results and the API may still change.
+The site, the engine and the command line work, and the engine, its data and the command are on npm ([changelog](CHANGELOG.md)). From 1.0.0 on, results still change as words and rules are corrected: such a change raises the minor version, and one that breaks the API raises the major version.
 
 **Known limits**
 
