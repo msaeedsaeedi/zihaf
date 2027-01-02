@@ -81,13 +81,21 @@ describe("WP-QA-06: the broken-line batch", () => {
   });
 
   test("asks about the sample rows, the broken line first and the original under it", () => {
-    const rows = table("data/corpus/review/broken.tsv").filter((r) => r["sample"] === "yes");
+    // Read here from the corpus, not through the builder.
+    const corpus = new Map(table("data/corpus/broken.tsv").map((r) => [r["id"], r]));
+    const verse = new Map(
+      table("data/corpus/ghalib.tsv").map((r) => [`${r["poem"]}:${r["n"]}`, r["text"]]),
+    );
     const b = broken();
-    expect(b.items.map((i) => i.ref)).toEqual(rows.map((r) => r["id"] ?? ""));
-    for (const [i, it] of b.items.entries()) {
+    // The committed list of the batch names the same rows, in the same order.
+    const listed = table("tools/review/batches/broken.tsv").map((r) => r["ref"] ?? "");
+    expect(listed).toHaveLength(21);
+    expect(b.items.map((i) => i.ref)).toEqual(listed);
+    for (const it of b.items) {
+      const row = corpus.get(it.ref);
       const [top, under] = it.body.split('<div class="small muted">');
-      expect(text(top ?? "")).toBe(rows[i]?.["broken"] ?? "");
-      expect(text(under ?? "")).toBe(`اصل مصرع: ${rows[i]?.["original"]}`);
+      expect(text(top ?? "")).toBe(row?.["text"] ?? "");
+      expect(text(under ?? "")).toBe(`اصل مصرع: ${verse.get(row?.["from"] ?? "")}`);
       expect(it.body).toContain("<mark>");
     }
   });

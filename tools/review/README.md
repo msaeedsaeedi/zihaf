@@ -11,7 +11,7 @@ The sheets are Urdu in Nastaliq, with numbers in Naskh, since Nastaliq's ۱ read
 | Batch    | Questions | Source                                                                                                                                                                                          |
 | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `words`  | 81        | Answered 13 December 2026. The coverage rows added to the lexicon unreviewed, `n:1`–`n:96` (`data/lexicon/review/coverage.tsv`), one question per word, since no word's senses differ in weight |
-| `broken` | 21        | The sample of the broken set (`data/corpus/review/broken.tsv`, `sample` = `yes`): is the line really out of metre?                                                                              |
+| `broken` | 21        | The sample of the broken set, checked by the maintainer on 2 January 2027 (`data/corpus/broken.tsv`, rows with a `checked` cell): is the line really out of metre?                              |
 
 No further batches are planned: parts A to C of the questions are answered from published work (#183), and golden lines are copied from published scansions (#116).
 

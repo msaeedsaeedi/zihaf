@@ -6,6 +6,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { verdictOf } from "./corpus/broken.ts";
 import { lineId, readTable } from "./corpus/model.ts";
 
 export const PROFILES = ["parity", "improved"] as const;
@@ -18,7 +19,22 @@ export interface CorpusLine {
   readonly text: string;
 }
 
-/** Every development corpus line, in file order (§7 "Corpora"). */
+/**
+ * The broken set without the lines a person found to scan: accepting one is
+ * right, so it must not count as over-acceptance (BM-ACC-07).
+ */
+export function brokenLines(text: string): CorpusLine[] {
+  return readTable("broken", text, "broken.tsv", ["checked"]).flatMap((r) => {
+    const verdict = verdictOf(r.checked);
+    if (verdict === undefined) throw new Error(`broken.tsv: ${r.id}: unknown verdict ${r.checked}`);
+    return verdict === "scans" ? [] : [{ corpus: "broken", id: r.id, text: r.text }];
+  });
+}
+
+/**
+ * Every development corpus line, in file order (§7 "Corpora"), but the
+ * broken lines a person found to scan.
+ */
 export function developmentLines(root: string): CorpusLine[] {
   const read = (f: string): string => readFileSync(join(root, "data", "corpus", f), "utf8");
   return [
@@ -39,11 +55,7 @@ export function developmentLines(root: string): CorpusLine[] {
       id: lineId(r),
       text: r.text,
     })),
-    ...readTable("broken", read("broken.tsv"), "broken.tsv", ["checked"]).map((r) => ({
-      corpus: "broken",
-      id: r.id,
-      text: r.text,
-    })),
+    ...brokenLines(read("broken.tsv")),
   ];
 }
 

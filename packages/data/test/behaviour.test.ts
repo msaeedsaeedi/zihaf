@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "@zihaf/engine";
 import {
+  brokenLines,
   type Change,
   type CorpusLine,
   developmentLines,
@@ -169,11 +170,43 @@ describe("WP-QA-01: the lines scanned", () => {
   test("every development corpus line, as data/corpus/README.md counts them", () => {
     const n = (c: string): number => lines.filter((l) => l.corpus === c).length;
     expect([n("spot-check"), n("ghalib"), n("differential"), n("broken")]).toEqual([
-      50, 2371, 19264, 622,
+      50, 2371, 19264, 618,
     ]);
-    expect(lines.length).toBe(50 + 2371 + 19264 + 622);
+    expect(lines.length).toBe(50 + 2371 + 19264 + 618);
     expect(new Set(lines.map((l) => `${l.corpus} ${l.id}`)).size).toBe(lines.length);
     expect(lines.every((l) => l.text.trim() !== "")).toBe(true);
+  });
+
+  test("a broken line a person found to scan is left out, and only such a line", () => {
+    const row = (n: number, checked: string): string =>
+      `broken:${n}\tدل ہی تو ہے\tghalib:1:1:${n}\tdrop\t${checked}\n`;
+    const text = `id\ttext\tfrom\top\tchecked\n${[
+      "",
+      "broken (maintainer, 2027-01-02)",
+      "scans (maintainer, 2027-01-02)",
+      "unsure (maintainer, 2027-01-02)",
+      // The verdict is the first word: a note that says "scans" is not one.
+      "unsure (maintainer, 2027-01-02): scans in another reading",
+    ]
+      .map((c, i) => row(i + 1, c))
+      .join("")}`;
+    expect(brokenLines(text).map((l) => l.id)).toEqual([
+      "broken:1",
+      "broken:2",
+      "broken:4",
+      "broken:5",
+    ]);
+    // A cell that is not a verdict is refused, not read as unchecked.
+    for (const bad of ["\tscan (", "\t scans (", "\tscans  (", "\tScans ("])
+      expect(() => brokenLines(text.replace("\tscans (", bad)), bad).toThrow("broken:3");
+  });
+
+  test("the four sample lines the maintainer found to scan are not scanned", () => {
+    const ids = new Set(lines.filter((l) => l.corpus === "broken").map((l) => l.id));
+    for (const id of ["broken:1", "broken:634", "broken:728", "broken:821"])
+      expect(ids.has(id), id).toBe(false);
+    // One it marked broken, one unsure, one not in the sample.
+    for (const id of ["broken:55", "broken:484", "broken:2"]) expect(ids.has(id), id).toBe(true);
   });
 
   test("no line is from the held-out part (§7), by the split rule", () => {
@@ -348,7 +381,7 @@ describe("WP-QA-01: the script", () => {
           lines: number;
           changes: Change[];
         };
-        expect([json.base, json.head, json.lines]).toEqual([head, head, 22307]);
+        expect([json.base, json.head, json.lines]).toEqual([head, head, 22303]);
         const md = await readFile(join(dir, "r.md"), "utf8");
         expect(md.startsWith(REPORT_MARK)).toBe(true);
         // Only uncommitted engine or data edits can change results against HEAD.

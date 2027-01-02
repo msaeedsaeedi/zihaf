@@ -9,10 +9,12 @@
 //         no poem is in both parts
 //   L-34  the hash list is exactly the held-out lines, and no other corpus
 //         line is one of them (a leak)
-//   L-35  a broken line names a development line and differs from it
+//   L-35  a broken line names a development line and differs from it, and its
+//         check, if any, is a known verdict
 //   L-36  a correction names a development line, of a known kind, and the
 //         line has its corrected text (the corpus was rebuilt after it)
 
+import { verdictOf } from "./broken.ts";
 import { CORRECTION_KINDS } from "./corrections.ts";
 import { lineId, readTable, type Row } from "./model.ts";
 import { lineHash, lineKey, splitOf } from "./split.ts";
@@ -156,6 +158,8 @@ export function lintCorpus(f: CorpusFiles): CorpusFinding[] {
   for (const b of broken) {
     if (!["drop", "add", "replace"].includes(b.op))
       err("L-35", "broken.tsv", `${b.id}: unknown op ${b.op}`);
+    if (verdictOf(b.checked) === undefined)
+      err("L-35", "broken.tsv", `${b.id}: unknown verdict ${b.checked}`);
     const from = devText.get(b.from);
     if (from === undefined)
       err("L-35", "broken.tsv", `${b.id}: ${b.from} is not a development line`);

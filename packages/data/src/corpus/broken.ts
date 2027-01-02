@@ -17,6 +17,20 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
+/** What a person found of a broken line (data/corpus/README.md, "Broken set"). */
+export type Verdict = "broken" | "scans" | "unsure";
+
+/**
+ * The verdict in a `checked` cell, `<verdict> (<who>, <date>)` and a note
+ * after a colon; null if the line is not checked, undefined if the cell is
+ * neither, so that a misspelt `scans` is not read as unchecked.
+ */
+export function verdictOf(checked: string): Verdict | null | undefined {
+  if (checked === "") return null;
+  const m = /^(broken|scans|unsure) \([^(),]+, \d{4}-\d{2}-\d{2}\)(?:: \S.*)?$/u.exec(checked);
+  return m?.[1] as Verdict | undefined;
+}
+
 export type Operation = "drop" | "add" | "replace";
 
 export interface Corruption {

@@ -64,7 +64,7 @@ UTF-8 TSV with a header row; one file per initial letter, named by its code poin
 | L-32 | Every line cites a pinned Wikisource page in `sources.tsv`, and every page is cited. | error |
 | L-33 | Each Ghalib poem is in the part its hash gives, and in one part only; a poem with a spot-check line stays in development. | error |
 | L-34 | The held-out hash list is exact, and no held-out line appears in another corpus. | error |
-| L-35 | Every broken line comes from a development line, differs from it and names a known change. | error |
+| L-35 | Every broken line comes from a development line, differs from it and names a known change; its `checked` cell is empty or a known verdict. | error |
 | L-36 | Every correction is of a known kind and names a development line, which has its corrected text (ADR-030). | error |
 | L-37 | Every golden line: its printed feet are the metre's (with its extra shorts), its weights add up to them, one per word; its text is the corpus line it names; it is not held out and not by Ghalib (ADR-040). | error |
 | L-38 | Every regression line: its text is the corpus line it names, or it cites a known book and page; its metre is in the catalogue and is Pritchett's for that ghazal, or cites a book; the words it names are in it once and cite a book; its rules exist; it is listed once and is not held out (ADR-050). | error |

@@ -359,7 +359,7 @@ export function benchReport(
     "",
     "## Accuracy",
     "",
-    "Lines given *fits*. Spot-check, Ghalib's development part and the differential set are verse, where *fits* is wanted. The broken set is corrupted verse the oracle rejects (`data/corpus/broken.tsv`; a person's check of a sample is pending), where *fits* is over-acceptance (BM-ACC-07). The held-out part is not scanned (ADR-027).",
+    "Lines given *fits*. Spot-check, Ghalib's development part and the differential set are verse, where *fits* is wanted. The broken set is corrupted verse the oracle rejects (`data/corpus/broken.tsv`), where *fits* is over-acceptance (BM-ACC-07). The maintainer checked a sample of 21 of its lines: 16 are broken, 1 is unsure, and 4 still scan and are left out here. The other 601 are unchecked and likely hold more lines that scan, so the share given *fits* overstates over-acceptance. The held-out part is not scanned (ADR-027).",
     "",
     ...header,
     ...corpora.map((c) =>
