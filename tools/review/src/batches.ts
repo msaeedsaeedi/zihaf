@@ -141,9 +141,26 @@ export function marked(line: string, other: string): string {
   return out.join(" ");
 }
 
-/** The sample of the broken set (every 30th line): is each really out of metre? */
+/**
+ * The rows of the broken set a person has checked (every 30th), each with
+ * the development line it was made from.
+ */
+export function brokenSample(): { id: string; broken: string; original: string }[] {
+  const lines = new Map(
+    table("data/corpus/ghalib.tsv").map((r) => [`${r["poem"]}:${r["n"]}`, r["text"] ?? ""]),
+  );
+  return table("data/corpus/broken.tsv")
+    .filter((r) => r["checked"] !== "")
+    .map((r) => {
+      const original = lines.get(r["from"] ?? "");
+      if (original === undefined) throw new Error(`${r["id"]}: no line ${r["from"]}`);
+      return { id: r["id"] ?? "", broken: r["text"] ?? "", original };
+    });
+}
+
+/** The sample of the broken set: is each line really out of metre? */
 export function broken(): Batch {
-  const rows = table("data/corpus/review/broken.tsv").filter((r) => r["sample"] === "yes");
+  const rows = brokenSample();
   return {
     id: "broken",
     title: "بگاڑے ہوئے مصرعے",
@@ -155,10 +172,10 @@ export function broken(): Batch {
     fixWidth: 46,
     items: rows.map((r, i): Item => ({
       code: `B-${String(i + 1).padStart(3, "0")}`,
-      ref: r["id"] ?? "",
+      ref: r.id,
       candidate: "broken",
-      body: `<div class="line-big">${marked(r["broken"] ?? "", r["original"] ?? "")}</div>
-        <div class="small muted">اصل مصرع: ${marked(r["original"] ?? "", r["broken"] ?? "")}</div>`,
+      body: `<div class="line-big">${marked(r.broken, r.original)}</div>
+        <div class="small muted">اصل مصرع: ${marked(r.original, r.broken)}</div>`,
       ask: "کیا یہ مصرع بحر سے خارج ہے؟",
       labels: { confirm: "ہاں، خارج ہے", correct: "نہیں، موزوں ہے۔ بحر:", unsure: SAME },
     })),

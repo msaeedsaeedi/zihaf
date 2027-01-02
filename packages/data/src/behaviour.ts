@@ -18,7 +18,27 @@ export interface CorpusLine {
   readonly text: string;
 }
 
-/** Every development corpus line, in file order (§7 "Corpora"). */
+const VERDICTS: readonly string[] = ["", "broken", "scans", "unsure"];
+
+/**
+ * The broken set without the lines a person found to scan: accepting one is
+ * right, so it must not count as over-acceptance (BM-ACC-07). The verdict is
+ * the first word of `checked`; one that is not known is refused, since a
+ * misspelt `scans` would be counted.
+ */
+export function brokenLines(text: string): CorpusLine[] {
+  return readTable("broken", text, "broken.tsv", ["checked"]).flatMap((r) => {
+    const verdict = r.checked.split(" ")[0] ?? "";
+    if (!VERDICTS.includes(verdict))
+      throw new Error(`broken.tsv: ${r.id}: unknown verdict ${verdict}`);
+    return verdict === "scans" ? [] : [{ corpus: "broken", id: r.id, text: r.text }];
+  });
+}
+
+/**
+ * Every development corpus line, in file order (§7 "Corpora"), but the
+ * broken lines a person found to scan.
+ */
 export function developmentLines(root: string): CorpusLine[] {
   const read = (f: string): string => readFileSync(join(root, "data", "corpus", f), "utf8");
   return [
@@ -39,11 +59,7 @@ export function developmentLines(root: string): CorpusLine[] {
       id: lineId(r),
       text: r.text,
     })),
-    ...readTable("broken", read("broken.tsv"), "broken.tsv", ["checked"]).map((r) => ({
-      corpus: "broken",
-      id: r.id,
-      text: r.text,
-    })),
+    ...brokenLines(read("broken.tsv")),
   ];
 }
 

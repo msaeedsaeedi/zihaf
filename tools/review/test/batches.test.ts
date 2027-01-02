@@ -4,7 +4,7 @@
 // fixed strings, not against the builder's own output.
 import { describe, expect, test } from "bun:test";
 import { type Batch, list } from "../src/batch.ts";
-import { broken, coverage, marked } from "../src/batches.ts";
+import { broken, brokenSample, coverage, marked } from "../src/batches.ts";
 import { table } from "../src/data.ts";
 import { html } from "../src/render.ts";
 
@@ -81,13 +81,17 @@ describe("WP-QA-06: the broken-line batch", () => {
   });
 
   test("asks about the sample rows, the broken line first and the original under it", () => {
-    const rows = table("data/corpus/review/broken.tsv").filter((r) => r["sample"] === "yes");
+    const rows = brokenSample();
     const b = broken();
-    expect(b.items.map((i) => i.ref)).toEqual(rows.map((r) => r["id"] ?? ""));
+    // The committed list of the batch names the same rows, in the same order.
+    const listed = table("tools/review/batches/broken.tsv").map((r) => r["ref"] ?? "");
+    expect(listed).toHaveLength(21);
+    expect(b.items.map((i) => i.ref)).toEqual(listed);
+    expect(rows.map((r) => r.id)).toEqual(listed);
     for (const [i, it] of b.items.entries()) {
       const [top, under] = it.body.split('<div class="small muted">');
-      expect(text(top ?? "")).toBe(rows[i]?.["broken"] ?? "");
-      expect(text(under ?? "")).toBe(`اصل مصرع: ${rows[i]?.["original"]}`);
+      expect(text(top ?? "")).toBe(rows[i]?.broken ?? "");
+      expect(text(under ?? "")).toBe(`اصل مصرع: ${rows[i]?.original}`);
       expect(it.body).toContain("<mark>");
     }
   });
