@@ -46,7 +46,7 @@ Versions are the current major lines as of December 2026 (basis in document cont
 | Concern | Choice | Why, and what was rejected |
 |------------------------|------------------------------------------|------------------------------------------------------------------------------------------|
 | Language | TypeScript 7 (native compiler), strictest settings | One language for browser, Worker and tools; the Go-based compiler makes type-checking fast enough to run on every save. Go or Rust to WASM rejected (ADR-002). |
-| Toolchain | Bun 1.4: install, workspaces, scripts, tests, CLI runtime | One tool instead of pnpm, Node, tsx and Vitest; runs TypeScript directly, so internal packages need no build step (ADR-017). |
+| Toolchain | Bun 1.5: install, workspaces, scripts, tests, CLI runtime | One tool instead of pnpm, Node, tsx and Vitest; runs TypeScript directly, so internal packages need no build step (ADR-017). |
 | Lint, format | Oxlint (type-aware through `oxlint-tsgolint`), Oxfmt | Fast Rust tools with one small config each; typescript-eslint does not yet support TypeScript 7. |
 | Dependency rules | dependency-cruiser, run by Node, and a script for what it does not read | An existing tool for resolving imports; an own checker for all of it, and Oxlint's import rule, rejected (ADR-039). |
 | Site | React 19, static pages built by Vite 8 and a plugin of ours (ADR-043) | The widest choice of accessible parts for one interactive application; pages that are read stay plain HTML. |

@@ -64,7 +64,7 @@ poem: Hazaj musamman salim (hazaj-musamman-salim)
 
 To use the engine in your own program, install [`@zihaf/engine`](https://www.npmjs.com/package/@zihaf/engine) and [`@zihaf/data`](https://www.npmjs.com/package/@zihaf/data).
 
-To run it from source, you need Bun 1.4:
+To run it from source, you need Bun 1.5:
 
 ```bash
 git clone https://github.com/msaeedsaeedi/zihaf.git && cd zihaf
