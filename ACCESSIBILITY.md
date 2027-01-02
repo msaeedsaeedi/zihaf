@@ -10,7 +10,7 @@ Zihaf should be usable by people who work with a keyboard, a screen reader, larg
 
 These checks run in CI when code changes:
 
-- [axe](https://github.com/dequelabs/axe-core) finds no violation of WCAG 2.2 A or AA rules, in Urdu and English and in the light and dark themes. It looks at every page and panel in Chrome, and at the writing page and its panels at a phone's width too.
+- [axe](https://github.com/dequelabs/axe-core) finds no violation of WCAG 2.2 A or AA rules, in Urdu and English and in the light and dark themes. In Chrome, it looks at every page and at these panels: a word, a misra's sign, the list of metres, a metre's details and the report form. It checks the writing page and these panels at a phone's width too.
 - The colour pairs of both themes meet the AA contrast ratios.
 - With the keyboard alone, a misra can be written, and a word of its taqti opened and closed.
 
@@ -18,14 +18,16 @@ Automated checks find only some barriers.
 
 ## What is built in
 
-- Syllable weights are shown as signs, not by colour alone. Each word of a taqti also carries the length of its sounds as text, for screen readers.
-- Urdu and English text is marked with its language and direction.
+- Syllable weights are shown as signs, not by colour alone. The button for each word of a taqti also carries the length of its sounds as text, for screen readers.
+- The interface text is marked with its language and direction, in Urdu and in English.
 - There are styles for the system settings that reduce motion and force colours.
 
 ## Known limitations
 
 - No screen reader or other assistive technology has been tested.
 - Not every action has been tested with the keyboard.
+- axe does not open every panel. The menu and the poem overview are two it leaves out.
+- Some Urdu words and English messages inside text of the other language are not marked with their own language, so a screen reader may pronounce them wrongly.
 - Reduced motion, forced colours and text enlarged to 200% have not been tested.
 - Accessibility has been checked only in Chrome. Safari has not been tested at all ([#348](https://github.com/msaeedsaeedi/zihaf/issues/348)).
 
