@@ -81,7 +81,7 @@ describe("loadArtefacts", () => {
     >;
     site.override(manifest.lexicon?.file ?? "", new Uint8Array([0, 1, 2]));
     const { caches, store } = fakeCaches();
-    expect(loadArtefacts(BASE, { fetch: site.fetch, caches })).rejects.toThrow(
+    await expect(loadArtefacts(BASE, { fetch: site.fetch, caches })).rejects.toThrow(
       /does not match its SHA-256/,
     );
     await Bun.sleep(0);
@@ -111,7 +111,7 @@ describe("loadArtefacts", () => {
     expect(createEngine(artefacts).versions.g2p).toBeNull();
     // One that names it badly is refused, like any other entry.
     site.override("version.json", JSON.stringify({ ...m, g2p: { file: "../x" } }));
-    expect(loadArtefacts(BASE, { fetch: site.fetch })).rejects.toThrow("bad file for g2p");
+    await expect(loadArtefacts(BASE, { fetch: site.fetch })).rejects.toThrow("bad file for g2p");
   });
 
   test("progress rises to the total of the uncompressed sizes", async () => {
@@ -170,10 +170,10 @@ describe("loadArtefacts", () => {
         u.endsWith("version.json")
           ? Promise.resolve(new Response("", { status: 404 }))
           : site.fetch(u);
-      expect(loadArtefacts(BASE, { fetch })).rejects.toThrow(error);
+      await expect(loadArtefacts(BASE, { fetch })).rejects.toThrow(error);
     } else {
       site.override("version.json", body);
-      expect(loadArtefacts(BASE, { fetch: site.fetch })).rejects.toThrow(error);
+      await expect(loadArtefacts(BASE, { fetch: site.fetch })).rejects.toThrow(error);
     }
   });
 
@@ -197,10 +197,10 @@ describe("loadArtefacts", () => {
 
   test("FR-UI-03: offline with nothing stored is a failed load, not a hang", async () => {
     const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
-    expect(loadArtefacts(BASE, { fetch: offline, caches: fakeCaches().caches })).rejects.toThrow(
-      "Failed to fetch",
-    );
-    expect(loadArtefacts(BASE, { fetch: offline })).rejects.toThrow("Failed to fetch");
+    await expect(
+      loadArtefacts(BASE, { fetch: offline, caches: fakeCaches().caches }),
+    ).rejects.toThrow("Failed to fetch");
+    await expect(loadArtefacts(BASE, { fetch: offline })).rejects.toThrow("Failed to fetch");
   });
 
   test("FR-UI-03: a damaged stored manifest is not used", async () => {
@@ -209,7 +209,7 @@ describe("loadArtefacts", () => {
     await loadArtefacts(BASE, { fetch: site.fetch, caches });
     store.set(`${BASE}version.json`, new TextEncoder().encode('{"lexicon": 1}'));
     const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
-    expect(loadArtefacts(BASE, { fetch: offline, caches })).rejects.toThrow("version.json");
+    await expect(loadArtefacts(BASE, { fetch: offline, caches })).rejects.toThrow("version.json");
   });
 });
 
@@ -271,7 +271,7 @@ describe("#166: the minutes after a deploy, when either version may answer", () 
     await loadArtefacts(BASE, { fetch: (await fakeSite()).fetch, caches });
     const before = [...store.keys()].sort();
     const { wait, waited } = waits();
-    expect(loadArtefacts(BASE, { fetch: site.fetch, caches, wait })).rejects.toThrow(
+    await expect(loadArtefacts(BASE, { fetch: site.fetch, caches, wait })).rejects.toThrow(
       "artefacts/lexicon.old.bin: HTTP 404",
     );
     await Bun.sleep(50);
@@ -284,14 +284,14 @@ describe("#166: the minutes after a deploy, when either version may answer", () 
     const site = await fakeSite();
     const broken = async (url: string): Promise<Response> =>
       url.includes("lexicon") ? new Response("", { status: 500 }) : site.fetch(url);
-    expect(loadArtefacts(BASE, { fetch: broken, wait })).rejects.toThrow("HTTP 500");
+    await expect(loadArtefacts(BASE, { fetch: broken, wait })).rejects.toThrow("HTTP 500");
     // The stored manifest is of another format, and there is no network.
     const { caches, store } = fakeCaches();
     const { fetch } = await changeover(Infinity, (l) => void (l.format = 2));
     const text = await (await fetch(`${BASE}version.json`)).text();
     store.set(`${BASE}version.json`, new TextEncoder().encode(text));
     const offline = (): Promise<Response> => Promise.reject(new TypeError("Failed to fetch"));
-    expect(loadArtefacts(BASE, { fetch: offline, caches, wait })).rejects.toThrow("format 2");
+    await expect(loadArtefacts(BASE, { fetch: offline, caches, wait })).rejects.toThrow("format 2");
     await Bun.sleep(50);
     expect(waited).toEqual([]);
   });
@@ -366,7 +366,7 @@ describe("#145: the script names its own data files", () => {
     store.delete(at);
     site.override(manifest.lexicon.file, new Uint8Array([0, 1, 2]));
     const refused = loadArtefacts(BASE, { fetch: site.fetch, caches, built: manifest, ...noWait });
-    expect(refused).rejects.toThrow("does not match its SHA-256");
+    await expect(refused).rejects.toThrow("does not match its SHA-256");
     await refused.catch(() => {});
     expect(store.has(at)).toBe(false);
   });

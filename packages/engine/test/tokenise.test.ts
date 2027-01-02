@@ -3,7 +3,7 @@
 // the rule ID.
 
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { lexiconKey, MAX_WORDS, normalise, tokenise } from "../src/internal.ts";
 import { SEED, urduText } from "./text-arbitraries.ts";
 
@@ -101,8 +101,8 @@ describe("tokenise: keys and marks", () => {
 });
 
 describe("tokenise: properties", () => {
-  test(`FR-TAQ-05 / R-NRM-040: adding vowel marks after letters never changes the keys (${RUNS} runs)`, () => {
-    fc.assert(
+  test(`FR-TAQ-05 / R-NRM-040: adding vowel marks after letters never changes the keys (${RUNS} runs)`, async () => {
+    await fc.assert(
       fc.property(
         urduText,
         fc.array(fc.tuple(fc.nat(), fc.constantFrom(...VOWEL_MARKS))),
@@ -130,8 +130,8 @@ describe("tokenise: properties", () => {
       { numRuns: RUNS, seed: SEED },
     );
   });
-  test(`tokens are ordered, disjoint and inside the input; keys have no marks (${RUNS} runs)`, () => {
-    fc.assert(
+  test(`tokens are ordered, disjoint and inside the input; keys have no marks (${RUNS} runs)`, async () => {
+    await fc.assert(
       fc.property(urduText, (s) => {
         const r = tokenise(s);
         let last = 0;
@@ -145,8 +145,8 @@ describe("tokenise: properties", () => {
       { numRuns: RUNS, seed: SEED },
     );
   });
-  test("tokenising normalised text gives the same keys", () => {
-    fc.assert(
+  test("tokenising normalised text gives the same keys", async () => {
+    await fc.assert(
       fc.property(urduText, (s) => {
         expect(tokenise(s).tokens.map((t) => t.key)).toEqual(
           tokenise(
@@ -159,8 +159,8 @@ describe("tokenise: properties", () => {
       { numRuns: RUNS, seed: SEED },
     );
   });
-  test(`lexiconKey agrees with the tokeniser on single words (${RUNS} runs)`, () => {
-    fc.assert(
+  test(`lexiconKey agrees with the tokeniser on single words (${RUNS} runs)`, async () => {
+    await fc.assert(
       fc.property(urduText, (s) => {
         const words = tokenise(s).tokens.filter((t) => t.scan);
         for (const w of words) expect(lexiconKey(w.text)).toBe(w.key);

@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   HEADER_WORDS,
   layout,
@@ -381,10 +381,10 @@ describe("WP-ENG-02: automaton and artefact", () => {
     expect(marked.readings(marked.keyList()[0] ?? "")[0]?.parityOnly).toBe(true);
   });
 
-  test("WP-ENG-02 INT-01: after any one byte changes, opening throws or lookups end", () => {
+  test("WP-ENG-02 INT-01: after any one byte changes, opening throws or lookups end", async () => {
     const b = encodeLexicon(sample).bytes;
     const keys = [...sample.keys(), "دلو", "کہہ", "x"];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: HEADER_WORDS * 4, max: b.length - 1 }),
         fc.integer({ min: 1, max: 255 }),
@@ -424,8 +424,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
       },
     )
     .map((ks) => ks.sort());
-  test("WP-ENG-02: every key is found at its rank in sorted order, and nothing else (property)", () => {
-    fc.assert(
+  test("WP-ENG-02: every key is found at its rank in sorted order, and nothing else (property)", async () => {
+    await fc.assert(
       fc.property(
         keySets,
         fc.array(
@@ -464,8 +464,8 @@ describe("WP-ENG-02: automaton and artefact", () => {
       { seed: 20261207, numRuns: 300 },
     );
   });
-  test("WP-ENG-02: minimising shares suffixes and never adds nodes (property)", () => {
-    fc.assert(
+  test("WP-ENG-02: minimising shares suffixes and never adds nodes (property)", async () => {
+    await fc.assert(
       fc.property(keySets, (keys) => {
         expect(automaton(keys, true).nodes.length).toBeLessThanOrEqual(
           automaton(keys, false).nodes.length,

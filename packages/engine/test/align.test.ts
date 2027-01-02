@@ -3,7 +3,7 @@
 // the definition of an edit, enumerated (test/reference.ts).
 
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   type AlignedSyllable,
   type Alignment,
@@ -57,9 +57,9 @@ const costs: fc.Arbitrary<EditCosts> = fc.record({
 });
 
 describe("R-ISL-010: islah agrees with the enumerated definition", () => {
-  test(`fewest edits per pattern, ${RUNS} random lattices`, () => {
+  test(`fewest edits per pattern, ${RUNS} random lattices`, async () => {
     let near = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(small, budget, ({ lattice, patterns }, b) => {
         const want = patterns.map((p) => referenceAlign(lattice, p, b, COSTS)?.fewest);
         near += want.filter((n) => n !== undefined && n > 0).length;
@@ -71,9 +71,9 @@ describe("R-ISL-010: islah agrees with the enumerated definition", () => {
     expect(near).toBeGreaterThan(RUNS / 3);
   });
 
-  test(`R-ISL-030: cheapest cost and every tied choice of words, ${RUNS} random lattices`, () => {
+  test(`R-ISL-030: cheapest cost and every tied choice of words, ${RUNS} random lattices`, async () => {
     let tied = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(small, budget, costs, ({ lattice, patterns }, b, c) => {
         for (const p of patterns) {
           const got = cheapestAlignment(lattice, p, b, c);
@@ -89,8 +89,8 @@ describe("R-ISL-010: islah agrees with the enumerated definition", () => {
     expect(tied).toBeGreaterThan(RUNS / 10);
   });
 
-  test("with no edits it is the exact matcher's cheapest path", () => {
-    fc.assert(
+  test("with no edits it is the exact matcher's cheapest path", async () => {
+    await fc.assert(
       fc.property(small, ({ lattice, patterns }) => {
         patterns.forEach((p, i) => {
           const exact = cheapestPath(lattice, patterns, i);
@@ -104,9 +104,9 @@ describe("R-ISL-010: islah agrees with the enumerated definition", () => {
     );
   });
 
-  test("a ceiling drops what costs more and changes nothing else", () => {
+  test("a ceiling drops what costs more and changes nothing else", async () => {
     let dropped = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(small, budget, fc.nat(30), ({ lattice, patterns }, b, ceiling) => {
         for (const p of patterns) {
           const free = cheapestAlignment(lattice, p, b, COSTS);
@@ -124,8 +124,8 @@ describe("R-ISL-010: islah agrees with the enumerated definition", () => {
   });
 
   // FR-ISL-02: the alignment covers the line and the metre, and adds up.
-  test("FR-ISL-02: each fix covers every syllable and its costs add up", () => {
-    fc.assert(
+  test("FR-ISL-02: each fix covers every syllable and its costs add up", async () => {
+    await fc.assert(
       fc.property(small, budget, ({ lattice, patterns }, b) => {
         for (const p of patterns) {
           if (p.tokens.includes("L")) continue;
@@ -152,8 +152,8 @@ describe("R-ISL-010: islah agrees with the enumerated definition", () => {
     );
   });
 
-  test("a lattice no path of which ends plain has no alignment", () => {
-    fc.assert(
+  test("a lattice no path of which ends plain has no alignment", async () => {
+    await fc.assert(
       fc.property(anyLattice, (lat) => {
         const open = lat.map((es) => es.map((e) => ({ ...e, to: VOWEL_CARRIED })));
         expect(cheapestAlignment(open, metre("=-="), 3, COSTS)).toBeUndefined();
@@ -175,10 +175,10 @@ describe("R-ISL-010: the cost alone is the alignment's cost", () => {
     cost: fc.nat(3),
   });
 
-  test(`as cheapestAlignment, with and without a ceiling, ${RUNS} random lattices`, () => {
+  test(`as cheapestAlignment, with and without a ceiling, ${RUNS} random lattices`, async () => {
     let found = 0;
     let none = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(
         large,
         budget,
@@ -204,8 +204,8 @@ describe("R-ISL-010: the cost alone is the alignment's cost", () => {
     expect(none).toBeGreaterThan(RUNS / 10);
   });
 
-  test(`as the enumerated definition, ${RUNS} random lattices`, () => {
-    fc.assert(
+  test(`as the enumerated definition, ${RUNS} random lattices`, async () => {
+    await fc.assert(
       fc.property(small, budget, costs, ({ lattice, patterns }, b, c) => {
         for (const p of patterns)
           expect(alignmentCosts(lattice, b, c)(p)).toBe(referenceAlign(lattice, p, b, c)?.cost);

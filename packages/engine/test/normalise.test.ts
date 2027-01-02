@@ -2,7 +2,7 @@
 // WP-ENG-01: normalisation (R-NRM-*). Test names carry the rule ID.
 
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { normalise } from "../src/internal.ts";
 import { SEED, urduText } from "./text-arbitraries.ts";
 
@@ -87,17 +87,17 @@ describe("normalise: properties (§6, stage 1)", () => {
     }
     expect(normalise(r.text).text).toBe(r.text);
   };
-  test(`total, idempotent, map monotone: ${RUNS} Urdu-like strings`, () => {
-    fc.assert(fc.property(urduText, check), { numRuns: RUNS, seed: SEED });
+  test(`total, idempotent, map monotone: ${RUNS} Urdu-like strings`, async () => {
+    await fc.assert(fc.property(urduText, check), { numRuns: RUNS, seed: SEED });
   });
-  test(`total, idempotent, map monotone: ${RUNS} arbitrary strings`, () => {
-    fc.assert(fc.property(fc.string({ unit: "binary", maxLength: 40 }), check), {
+  test(`total, idempotent, map monotone: ${RUNS} arbitrary strings`, async () => {
+    await fc.assert(fc.property(fc.string({ unit: "binary", maxLength: 40 }), check), {
       numRuns: RUNS,
       seed: SEED,
     });
   });
-  test("agrees with whole-string NFC on Arabic text", () => {
-    fc.assert(
+  test("agrees with whole-string NFC on Arabic text", async () => {
+    await fc.assert(
       fc.property(urduText, (s) => {
         const once = normalise(s).text;
         expect(normalise(once.normalize("NFC")).text).toBe(once);

@@ -5,7 +5,7 @@
 // caesuras. Half the patterns are derived from a real path of the lattice, so
 // a good share of cases have matches to compare.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Carry, Edge, Lattice, Pattern, Token, Weight } from "../src/internal.ts";
 import { allPaths } from "./reference.ts";
 
