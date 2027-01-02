@@ -7,7 +7,7 @@ name: release
 # provenance. They are public only when the maintainer approves them on npm.
 #
 # A pull request that changes the release tools runs "pack" alone, which ends
-# in npm's own dry run.
+# in npm's own dry run of the versions npm does not have yet.
 #
 # Signing in to npm: the packages' trusted publisher (this file, environment
 # "npm"). A package's first release cannot have one yet, so it needs NPM_TOKEN,
@@ -74,11 +74,21 @@ jobs:
       - name: Pack
         run: bun run --cwd tools/release pack
 
+      # npm refuses a version it already has, even in a dry run. Between two
+      # releases that is the normal state of a pull request, so it skips those.
+      # A tag never skips: its version must be new.
       - name: Rehearse
         working-directory: tools/release/dist
         run: |
           for p in engine data cli; do
-            (cd "$p" && npx --yes "$NPM" stage publish --dry-run --access public) || exit 1
+            cd "$p"
+            spec=$(node -p 'const m = require("./package.json"); `${m.name}@${m.version}`')
+            if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ -n "$(npx --yes "$NPM" view "$spec" version 2>/dev/null)" ]; then
+              echo "$spec is on npm already: nothing to rehearse"
+            else
+              npx --yes "$NPM" stage publish --dry-run --access public
+            fi
+            cd ..
           done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
