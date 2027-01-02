@@ -145,7 +145,7 @@ export function marked(line: string, other: string): string {
  * The rows of the broken set a person has checked (every 30th), each with
  * the development line it was made from.
  */
-export function brokenSample(): { id: string; broken: string; original: string }[] {
+function brokenSample(): { id: string; broken: string; original: string }[] {
   const lines = new Map(
     table("data/corpus/ghalib.tsv").map((r) => [`${r["poem"]}:${r["n"]}`, r["text"] ?? ""]),
   );

@@ -185,7 +185,6 @@ describe("WP-QA-01: the lines scanned", () => {
       "broken (maintainer, 2027-01-02)",
       "scans (maintainer, 2027-01-02)",
       "unsure (maintainer, 2027-01-02)",
-      "scans",
       // The verdict is the first word: a note that says "scans" is not one.
       "unsure (maintainer, 2027-01-02): scans in another reading",
     ]
@@ -195,9 +194,11 @@ describe("WP-QA-01: the lines scanned", () => {
       "broken:1",
       "broken:2",
       "broken:4",
-      "broken:6",
+      "broken:5",
     ]);
-    expect(() => brokenLines(text.replace("\tscans (", "\tscan ("))).toThrow("broken:3");
+    // A cell that is not a verdict is refused, not read as unchecked.
+    for (const bad of ["\tscan (", "\t scans (", "\tscans  (", "\tScans ("])
+      expect(() => brokenLines(text.replace("\tscans (", bad)), bad).toThrow("broken:3");
   });
 
   test("the four sample lines the maintainer found to scan are not scanned", () => {

@@ -384,6 +384,23 @@ describe("corpus lint", () => {
     expect(rules({ broken: good.broken.replace(/\tدل[^\t]*\t/u, `\t${v1}\t`) })).toEqual(["L-35"]);
     expect(rules({ broken: good.broken.replace("\tdrop\t", "\tswap\t") })).toEqual(["L-35"]);
   });
+
+  test("L-35: a checked cell is a verdict with who and when, or empty", () => {
+    const checked = (c: string): string[] =>
+      rules({ broken: good.broken.replace("\tdrop\t", `\tdrop\t${c}`) });
+    for (const c of ["broken", "scans", "unsure"])
+      expect(checked(`${c} (maintainer, 2027-01-02)`), c).toEqual([]);
+    expect(checked("unsure (maintainer, 2027-01-02): a note (with brackets)")).toEqual([]);
+    for (const c of [
+      "scans",
+      "scnas (maintainer, 2027-01-02)",
+      " scans (maintainer, 2027-01-02)",
+      "scans (2027-01-02)",
+      "scans (maintainer, 2 January)",
+      "scans (maintainer, 2027-01-02) a note",
+    ])
+      expect(checked(c), c).toEqual(["L-35"]);
+  });
 });
 
 describe("committed corpora", () => {

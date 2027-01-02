@@ -6,6 +6,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { verdictOf } from "./corpus/broken.ts";
 import { lineId, readTable } from "./corpus/model.ts";
 
 export const PROFILES = ["parity", "improved"] as const;
@@ -18,19 +19,14 @@ export interface CorpusLine {
   readonly text: string;
 }
 
-const VERDICTS: readonly string[] = ["", "broken", "scans", "unsure"];
-
 /**
  * The broken set without the lines a person found to scan: accepting one is
- * right, so it must not count as over-acceptance (BM-ACC-07). The verdict is
- * the first word of `checked`; one that is not known is refused, since a
- * misspelt `scans` would be counted.
+ * right, so it must not count as over-acceptance (BM-ACC-07).
  */
 export function brokenLines(text: string): CorpusLine[] {
   return readTable("broken", text, "broken.tsv", ["checked"]).flatMap((r) => {
-    const verdict = r.checked.split(" ")[0] ?? "";
-    if (!VERDICTS.includes(verdict))
-      throw new Error(`broken.tsv: ${r.id}: unknown verdict ${verdict}`);
+    const verdict = verdictOf(r.checked);
+    if (verdict === undefined) throw new Error(`broken.tsv: ${r.id}: unknown verdict ${r.checked}`);
     return verdict === "scans" ? [] : [{ corpus: "broken", id: r.id, text: r.text }];
   });
 }
