@@ -79,7 +79,7 @@ Death dates from the Rekhta profiles, opened on 31 December 2026: Dard 1785, Bed
 | `mutaqarib-musamman-mahzuf` | 1 | none | common |
 | `muzare-musamman-akhrab-mahzuf` | 1 | none | rare |
 
-The batch is the first with lines tagged R-CRW-012 (12 lines), R-WGT-040 (6), R-CRW-011 (1) and R-CRW-040 (1). R-MTR-003 is still not shown.
+When it was imported, the batch was the first with lines tagged R-CRW-012 (12 lines), R-WGT-040 (6), R-CRW-011 (1) and R-CRW-040 (1). R-MTR-003 is still not shown.
 
 **Tags added on 2 January 2027** to seven lines of the first two batches, whose splits show a rule they were not tagged with. No text, split or weight changed.
 
@@ -100,7 +100,7 @@ The split is kept as the book prints it, but for the misprints named above, sinc
 
 ## Not taken
 
-- **Metres the book splits that the catalogue lacks** (for WP-DAT-06): kamil with مستفعلن mixed in (مضمر, p. 216); رجز مثمن مطوی مرفل (p. 213); ہزج مثمن مکفوف محذوف (p. 186), اخرب مقبوض ازل and اخرب اہتم (p. 188); ہزج مسدس مقبوض (p. 189) and اخرب مقبوض مسبغ (p. 190); متقارب مثمن مقبوض اثلم (p. 227) and the اثرم forms of pp. 222–226, which the catalogue has only as Hindi metres; متدارک مسدس مخلع (p. 234).
+- **Metres the book splits that the catalogue lacks** (for WP-DAT-06): kamil with مستفعلن mixed in (مضمر, p. 216); رجز مثمن مطوی مرفل (p. 213); ہزج مثمن مکفوف محذوف (p. 186), اخرب مقبوض ازل and, under that name, اخرب اہتم (p. 188; its weights are close to a rubai form, below); ہزج مسدس مقبوض (p. 189) and اخرب مقبوض مسبغ (p. 190); متقارب مثمن مقبوض اثلم (p. 227) and the اثرم forms of pp. 222–226, which the catalogue has only as Hindi metres; متدارک مسدس مخلع (p. 234).
 - **Rubai misras whose printed feet are no catalogue form:** bf:33a (مفعول مفاعیل مفاعیلن فعول, Ismail Merathi, p. 278) and bf:34a (مفعول مفاعیل مفاعلن فع, Nasikh, p. 278). Either a misprint or a form the catalogue lacks; left for the catalogue's owner.
 - **An extra final short the catalogue does not allow:** bf:43b (وہ نو وارد ہے کیا جانے دیار عشق کی رسمیں, Momin, p. 169). The book names its last foot مفاعیلان and so counts the ں of رسمیں. ہزج مثمن سالم has no extra final short here (R-MTR-002), and a ں adds no weight (R-WGT-050). The first misra is taken.
 - **No usable split:** examples whose feet are printed under the whole misra without dividing the words (Jur'at, p. 207; Kishan Prashad Shad, pp. 206–207); lines of which one misra is not split (p. 189; the first of bf:55, p. 174).
@@ -109,16 +109,18 @@ The split is kept as the book prints it, but for the misprints named above, sinc
 
 ## Metres without a golden line
 
-WP-QA-06 asks that what no source covers is listed, not filled in (C-08). On 2 January 2027, 110 of the 154 current metres have no label from Pritchett's Ghalib, no pilot line and no golden line. This is what the index of *Bahr-ul-Fasahat*, pp. 125–290, says of each. It is a list for this one book: no other has been indexed, and looking in others is #274's. Examples were matched to metres by the weights of the feet the book prints.
+WP-QA-06 asks that what no source covers is listed, not filled in (C-08). On 2 January 2027, 110 of the 154 current metres have no label from Pritchett's Ghalib, no pilot line and no golden line. This is what the index of *Bahr-ul-Fasahat*, pp. 125–290, says of each. It is a list for this one book: no other has been indexed, and looking in others is #274's. Examples were matched to metres by the weights of the feet the book prints; a last foot with one more short at its end counts as the same metre.
 
-**The book splits an example, which was not taken (25):**
+**The book splits an example, which was not taken (27):**
 
 | Metre | Page | Example, and why it was not taken |
 |---|---|---|
 | `hazaj-musamman-maqbuz` | 183 | Bahadur Singh Kam Badayuni; death date not looked up |
+| `hazaj-musamman-maqbuz-salim` | 184 | by Ghalib |
 | `hazaj-musamman-akhrab-makfuf-salim` | 186 | no poet named |
 | `rajaz-musamman-matvi` | 212–213 | no poet named; one misra split |
 | `rajaz-musamman-makhbun-matvi` | 214 | no poet named |
+| `ramal-musamman-salim` | 195 | one misra, quoted from a work (غرائب الجمل) with no poet named |
 | `ramal-musamman-salim-makhbun-mahzuf-2` | 168, 199, 200 | Akbar (p. 168), death date not looked up; the others are by Ghalib |
 | `ramal-musamman-makhbun` | 198 | Zafar, one misra of a stanza that ends in a Persian line; not chosen |
 | `ramal-musaddas-makhbun-mahzuf-2` | 205 | Shaheed, one misra split; death date not looked up |
@@ -139,7 +141,7 @@ WP-QA-06 asks that what no source covers is listed, not filled in (C-08). On 2 J
 | `basit-musamman-salim` | 256 | no poet named |
 | `qarib-musaddas-akhrab-makfuf` | 267 | no poet named |
 | `mushakil-musaddas-makfuf-mahzuf` | 268 | no poet named |
-| `rubai-hazaj-musamman-akhrab-majbub` | 188–189 | Hakim, death date not looked up; the book calls the metre اخرب اہتم, and the misras stand in two weights |
+| `rubai-hazaj-musamman-akhrab-majbub` | 188–189 | Hakim, death date not looked up; the book calls the metre اخرب اہتم and prints its last foot as فعول, one short more than the catalogue's, and the misras stand in two weights |
 
 **The same weights, under another bahr's feet (3).** `jamil-musamman-salim`: Zauq, p. 175, as فعول فعلن four times. `jamil-murabba-salim`: Talib, p. 227, as فعول فعلن twice. `khafif-musaddas-salim-makhbun-mahjuf`: p. 193, no poet named, as فاعلن فاعلن فعولن (hazaj). Whether such a split can stand for the catalogue's metre is not decided.
 
@@ -150,7 +152,7 @@ WP-QA-06 asks that what no source covers is listed, not filled in (C-08). On 2 J
 - 8 rubai forms (pp. 277 and 280, misras numbered by the book's circles): `rubai-hazaj-musamman-akhrab-makfuf-majbub`, `rubai-hazaj-musamman-akhram-ashtar-makfuf-majbub`, `rubai-hazaj-musamman-akhram-ashtar-abtar`, `rubai-hazaj-musamman-akhrab-akhram-abtar`, `rubai-hazaj-musamman-akhram-akhrab-majbub`, `rubai-hazaj-musamman-akhram-abtar`, `rubai-hazaj-musamman-akhram-akhrab-abtar`, `rubai-hazaj-musamman-akhram-akhrab-makfuf-majbub`;
 - the 8 Hindi and 3 zamzama metres, which the book scans as forms of mutaqarib and mutadarik (pp. 172, 222–226, 232–234): `hindi-mutaqarib-musamman-muzaaf`, `hindi-mutaqarib-musaddas-muzaaf`, `hindi-mutaqarib-asram-maqbuz-mahzuf-muzaaf`, `hindi-mutaqarib-murabba-muzaaf`, `hindi-mutaqarib-asram-maqbuz-mahzuf`, `hindi-mutaqarib-musaddas-mahzuf`, `hindi-mutaqarib-musaddas-mahzuf-muzaaf`, `hindi-mutaqarib-murabba-mahzuf`, `zamzama-mutadarik-musamman-muzaaf`, `zamzama-mutadarik-musaddas-muzaaf`, `zamzama-mutadarik-murabba-muzaaf`.
 
-**No split example in the index (54).** 10 of them have an example that is not split: `hazaj-musamman-maqbuz-salim` (p. 183 (Ghalib)), `rajaz-musaddas-salim` (p. 214), `rajaz-musaddas-matvi` (p. 214), `ramal-musamman-salim` (p. 195), `hazaj-murabba-salim` (p. 194), `hazaj-murabba-salim-2` (p. 194), `ramal-murabba-salim` (p. 207), `hazaj-murabba-mahzuf-2` (p. 256), `madid-murabba-salim` (p. 256), `kamil-murabba-salim` (pp. 216–217). The other 44: `hazaj-musamman-akhrab-makfuf-mahzuf-2`, `hazaj-musamman-akhrab-makfuf-mahzuf-3`, `hazaj-musamman-akhrab-makfuf-mahzuf-4`, `hazaj-murabba-ashtar-maqbuz-muzaaf`, `hazaj-murabba-mahzuf`, `hazaj-murabba-mahzuf-muzaaf`, `mutaqarib-musamman-salim-muzaaf`, `mutaqarib-musaddas-mahzuf`, `mutadarik-musamman-salim-maqtu`, `mutadarik-musaddas-salim`, `mutadarik-murabba-mukhalla-muzaaf`, `kamil-musaddas-salim`, `vafir-musaddas-salim`, `vafir-musaddas-maqtuf`, `muzare-musamman-salim`, `mujtass-musamman-salim`, `mujtass-musamman-makhbun-3`, `mujtass-musamman-makhbun-4`, `mujtass-musaddas-makhbun`, `mujtass-musaddas-makhbun-2`, `munsareh-musamman-salim`, `munsareh-musaddas-matvi-maksuf`, `sari-musaddas-salim`, `khafif-musamman-salim`, `khafif-musaddas-salim`, `khafif-musaddas-makhbun-mahjuf`, `tavil-musamman-salim-maqbuz`, `tavil-musamman-maqbuz`, `madid-musamman-makhbun`, `madid-musamman-makhbun-2`, `madid-musamman-makhbun-3`, `madid-musamman-makhbun-4`, `madid-musamman-makhbun-5`, `madid-musamman-salim-makhbun`, `qarib-musaddas-salim`, `mushakil-musaddas-salim`, `hazaj-murabba-ashtar`, `hazaj-murabba-ashtar-maqbuz`, `hazaj-musamman-maqbuz-mahzuf`, `ramal-musaddas-makhbun-2`, `mutaqarib-murabba-salim`, `tavil-murabba-salim`, `hazaj-musamman-salim-muzaaf`, `mutaqarib-musaddas-muzaaf-maqbuz-aslam`.
+**No split example in the index (52).** 8 of them have an example that is not split: `rajaz-musaddas-salim` (p. 214), `rajaz-musaddas-matvi` (p. 214), `hazaj-murabba-salim` (p. 194), `hazaj-murabba-salim-2` (p. 194), `ramal-murabba-salim` (p. 207), `hazaj-murabba-mahzuf-2` (p. 256), `madid-murabba-salim` (p. 256), `kamil-murabba-salim` (pp. 216–217). The other 44: `hazaj-musamman-akhrab-makfuf-mahzuf-2`, `hazaj-musamman-akhrab-makfuf-mahzuf-3`, `hazaj-musamman-akhrab-makfuf-mahzuf-4`, `hazaj-murabba-ashtar-maqbuz-muzaaf`, `hazaj-murabba-mahzuf`, `hazaj-murabba-mahzuf-muzaaf`, `mutaqarib-musamman-salim-muzaaf`, `mutaqarib-musaddas-mahzuf`, `mutadarik-musamman-salim-maqtu`, `mutadarik-musaddas-salim`, `mutadarik-murabba-mukhalla-muzaaf`, `kamil-musaddas-salim`, `vafir-musaddas-salim`, `vafir-musaddas-maqtuf`, `muzare-musamman-salim`, `mujtass-musamman-salim`, `mujtass-musamman-makhbun-3`, `mujtass-musamman-makhbun-4`, `mujtass-musaddas-makhbun`, `mujtass-musaddas-makhbun-2`, `munsareh-musamman-salim`, `munsareh-musaddas-matvi-maksuf`, `sari-musaddas-salim`, `khafif-musamman-salim`, `khafif-musaddas-salim`, `khafif-musaddas-makhbun-mahjuf`, `tavil-musamman-salim-maqbuz`, `tavil-musamman-maqbuz`, `madid-musamman-makhbun`, `madid-musamman-makhbun-2`, `madid-musamman-makhbun-3`, `madid-musamman-makhbun-4`, `madid-musamman-makhbun-5`, `madid-musamman-salim-makhbun`, `qarib-musaddas-salim`, `mushakil-musaddas-salim`, `hazaj-murabba-ashtar`, `hazaj-murabba-ashtar-maqbuz`, `hazaj-musamman-maqbuz-mahzuf`, `ramal-musaddas-makhbun-2`, `mutaqarib-murabba-salim`, `tavil-murabba-salim`, `hazaj-musamman-salim-muzaaf`, `mutaqarib-musaddas-muzaaf-maqbuz-aslam`.
 
 ## What the book still holds
 
