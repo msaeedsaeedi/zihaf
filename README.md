@@ -121,6 +121,7 @@ The site, the engine and the command line work, and the engine, its data and the
 - [Architecture document](docs/README.md) and the [decisions](docs/adr/) behind it
 - [Evidence](docs/evidence/README.md): benchmarks and measurements
 - [Research](research/README.md): papers in progress
+- [Accessibility](ACCESSIBILITY.md): the target, what is checked, and how to report a barrier
 - [Repository layout](CONTRIBUTING.md#repository-layout)
 
 ## Contributing
