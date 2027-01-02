@@ -690,7 +690,7 @@ Each entry follows App. B. Where a rule exists in both profiles, *Effect* descri
 |---|---|
 | Status | confirmed (legacy has no general rule) |
 | Profiles | improved (parity: legacy's readings, see Effect) |
-| Source | Handbook §4.2; Thiesen §39; Faruqi 6.18.2.5. Legacy: oracle runs (modes `assign`, `words` and `guess`, 11 Dec 2026) and its `exceptions` table. |
+| Source | Handbook §4.2; Thiesen §39; Faruqi 6.18.2.5; *Bahr-ul-Fasahat* (1927) p. 171, with دوست and زیست as its examples. Legacy: oracle runs (modes `assign`, `words` and `guess`, 11 Dec 2026) and its `exceptions` table. |
 | Statement | Two consonants after a long vowel at word end form an overlong syllable `=-`, not `==`. |
 | Applies | Words ending in vowel letter + two consonants with no vowel between them. The letters alone do not show that: کاغذ, عاجز and آتش have the same shape and are rightly `==`. Improved: a lexicon row of the word whose cluster is marked with a jazm (دوسْت); 161 rows. A row without the mark is read as its syllables say. Only the end of a word: inside one the first consonant keeps its short (دوستی `=-x`, انداختہ `==-x`), so derivation uses the row as it is. |
 | Effect | `=-`; the final short may be dropped at line end (R-MTR-002). Legacy reads such a word `=-` only when its `exceptions` table lists it (دوست, گوشت). Otherwise `assignCode` weighs the lexicon syllables `==` (دوست), or `=--` with a jazm (دوسْت), and the letter-count guesswork gives an unknown word `==` (کارد). An earlier version of this entry called the rule legacy-only; the oracle shows it is not. |
