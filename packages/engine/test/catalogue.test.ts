@@ -4,7 +4,7 @@
 // packages/data/test/matcher-parity.test.ts; these tests pin the pieces.
 
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   CATALOGUE_FORMAT,
   type CatalogueMetre,
@@ -614,10 +614,10 @@ describe("ADR-007 R-MTR-010 R-RNK-050: matchImproved agrees with the reference m
     })
     .filter(({ metres }) => metres.length > 0);
 
-  test("10,000 random lattices: same metres, forms, costs and paths", () => {
+  test("10,000 random lattices: same metres, forms, costs and paths", async () => {
     let matched = 0;
     let hindi = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(scanCaseImproved, ({ lattice: lat, metres }) => {
         const cat = improvedCatalogue(decodeCatalogue(artefact(...metres)) as never, {
           finalShort: 2,

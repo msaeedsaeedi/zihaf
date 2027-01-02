@@ -15,7 +15,7 @@ import { ulid } from "../src/report.ts";
 import { TEXT_DAYS } from "../src/retention.ts";
 
 /** The version the deploy pins (.github/workflows/deploy.yml). */
-export const WRANGLER = "wrangler@4.171.1";
+export const WRANGLER = "wrangler@4.177.0";
 
 const USAGE =
   "Usage: reports [list] | read <ID> | close <ID> <fixed|wont_fix|duplicate> | delete <ID>";

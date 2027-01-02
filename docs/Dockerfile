@@ -4,7 +4,7 @@
 # CeTZ) on first use into XDG_CACHE_HOME (scripts/pdf.ts points it at docs/.cache).
 FROM debian:trixie-slim
 
-ARG QUARTO_VERSION=1.11.9
+ARG QUARTO_VERSION=1.11.10
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && curl -fsSL "https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.tar.gz" \

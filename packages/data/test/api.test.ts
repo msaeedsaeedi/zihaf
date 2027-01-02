@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   checkLimits,
   createEngine,
@@ -353,8 +353,8 @@ describe("WP-ENG-12: the improved profile through the API", () => {
 });
 
 describe("WP-ENG-12: user input never makes the engine throw (INT-01)", () => {
-  test("text from Urdu letters, marks, digits, Latin and punctuation, both profiles", () => {
-    fc.assert(
+  test("text from Urdu letters, marks, digits, Latin and punctuation, both profiles", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ unit: fc.constantFrom(..."دل ہے کا ںھقِ،۔ 12abا‌ًٰ ".split("")) }),
         (s) => {

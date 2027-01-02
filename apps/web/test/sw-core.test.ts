@@ -131,7 +131,7 @@ describe("FR-UI-03: install and activate", () => {
 
   test("a file that fails to download fails the install", async () => {
     const { deps } = setup({ "/": "home", "/404.html": "404" });
-    expect(install(deps, BUILD)).rejects.toThrow("/assets/a.js: HTTP 404");
+    await expect(install(deps, BUILD)).rejects.toThrow("/assets/a.js: HTTP 404");
   });
 
   test("activate drops earlier shells and keeps the artefact cache", async () => {

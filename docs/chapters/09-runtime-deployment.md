@@ -57,7 +57,7 @@ Previews are Worker Previews of the same Worker, each reachable at `pr-<number>-
 
 ## npm releases {#sec-npm}
 
-The workflow `release` (`.github/workflows/release.yml`, WP-OPS-06, ADR-053) makes a release. A pull request that changes the workflow, `tools/release` or `CHANGELOG.md` runs its first job, which ends in npm's dry run; the job that publishes runs for a tag alone. Every other change to the packages is covered by the install test in `bun run check`.
+The workflow `release` (`.github/workflows/release.yml`, WP-OPS-06, ADR-053) makes a release. A pull request that changes the workflow, `tools/release` or `CHANGELOG.md` runs its first job, which ends in npm's dry run of each package whose version npm does not have yet (npm refuses one it has); the job that publishes runs for a tag alone. Every other change to the packages is covered by the install test in `bun run check`.
 
 1. In a pull request: `bun run --cwd tools/release set-version 1.2.3`, then `bun install` (the lockfile has the version) and `bun run --cwd apps/worker schema`, and the version's entry in `CHANGELOG.md`, in both languages. §7, "Versioning", says which number to raise.
 2. After the merge, the maintainer tags that commit on `main`: `git tag v1.2.3 <commit>` and `git push origin v1.2.3`. The workflow checks the version, tests the packages and stages all three.

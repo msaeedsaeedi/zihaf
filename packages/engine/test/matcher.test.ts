@@ -3,7 +3,7 @@
 // on the set of matches and on the cheapest path for each (ADR-007 amended).
 
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   CONSONANT_CARRIED,
   cheapestPath,
@@ -34,8 +34,8 @@ const fixed = (tokens: string, caesuras: number[] = []): Pattern => ({
 });
 
 describe("ADR-007: kernel agrees with the reference matcher", () => {
-  test(`exact matches, ${RUNS} random lattices`, () => {
-    fc.assert(
+  test(`exact matches, ${RUNS} random lattices`, async () => {
+    await fc.assert(
       fc.property(scanCase, ({ lattice, patterns }) => {
         const expected = referenceScan(lattice, patterns).map((m) => m.pattern);
         expect(matchAll(lattice, compile(patterns))).toEqual(expected);
@@ -44,8 +44,8 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
     );
   });
 
-  test(`cheapest path per match, ${RUNS} random lattices`, () => {
-    fc.assert(
+  test(`cheapest path per match, ${RUNS} random lattices`, async () => {
+    await fc.assert(
       fc.property(scanCase, ({ lattice, patterns }) => {
         expect(scanExact(lattice, patterns)).toEqual(referenceScan(lattice, patterns));
       }),
@@ -53,8 +53,8 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
     );
   });
 
-  test("R-MTR-020: long Hindi patterns, automata over more than one machine word", () => {
-    fc.assert(
+  test("R-MTR-020: long Hindi patterns, automata over more than one machine word", async () => {
+    await fc.assert(
       fc.property(longHindiCase, ({ lattice, patterns }) => {
         const expected = referenceScan(lattice, patterns);
         expect(matchAll(lattice, compile(patterns))).toEqual(expected.map((m) => m.pattern));
@@ -63,7 +63,7 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
       { numRuns: 300 },
     );
     // The cases reach past one word: more than 15 tokens, and matched.
-    const sample = fc.sample(longHindiCase, { numRuns: 100, seed: 3 });
+    const sample = await fc.sample(longHindiCase, { numRuns: 100, seed: 3 });
     let wide = 0;
     for (const { lattice, patterns } of sample)
       for (const m of referenceScan(lattice, patterns))
@@ -71,8 +71,8 @@ describe("ADR-007: kernel agrees with the reference matcher", () => {
     expect(wide).toBeGreaterThan(50);
   }, 30_000);
 
-  test("the generated cases exercise what they claim to", () => {
-    const sample = fc.sample(scanCase, { numRuns: 2000, seed: 42 });
+  test("the generated cases exercise what they claim to", async () => {
+    const sample = await fc.sample(scanCase, { numRuns: 2000, seed: 42 });
     let withMatch = 0;
     let withPath = 0;
     let hindiMatch = 0;
@@ -280,12 +280,12 @@ function matchWithoutOffsetKey(lattice: Lattice, patterns: readonly Pattern[]): 
   return [...live].filter((i) => patterns[i]?.tokens.length === offset).sort((a, b) => a - b);
 }
 
-test("ADR-007: the property test catches a matcher that merges across offsets", () => {
+test("ADR-007: the property test catches a matcher that merges across offsets", async () => {
   const plainOnly = scanCase.map(({ lattice, patterns }) => ({
     lattice: lattice.map((es) => es.map((e) => ({ ...e, from: PLAIN, to: PLAIN }))),
     patterns: patterns.filter((p) => !p.tokens.includes("L")).map((p) => ({ ...p, caesuras: [] })),
   }));
-  const result = fc.check(
+  const run = fc.assert(
     fc.property(plainOnly, ({ lattice, patterns }) => {
       expect(matchWithoutOffsetKey(lattice, patterns)).toEqual(
         referenceScan(lattice, patterns).map((m) => m.pattern),
@@ -293,7 +293,7 @@ test("ADR-007: the property test catches a matcher that merges across offsets", 
     }),
     { numRuns: 2000, seed: 7 },
   );
-  expect(result.failed).toBe(true);
+  await expect(run).rejects.toThrow("Property failed");
 });
 
 describe("§6.9: compile and cheapestPath reject patterns they cannot match", () => {

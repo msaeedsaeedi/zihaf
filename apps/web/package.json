@@ -27,7 +27,7 @@
     "@phosphor-icons/react": "2.1.10",
     "@zihaf/engine": "workspace:*",
     "cmdk": "1.1.1",
-    "motion": "15.0.3",
+    "motion": "15.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sonner": "2.0.8",

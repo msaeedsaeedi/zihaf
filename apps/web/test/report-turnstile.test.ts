@@ -65,14 +65,14 @@ describe("FR-REP-01: Turnstile is loaded only for the form", () => {
     const f = fakeDocument();
     const first = loadTurnstile(f.doc);
     f.scripts[0]?.onerror?.();
-    expect(first).rejects.toThrow("did not load");
+    await expect(first).rejects.toThrow("did not load");
     await first.catch(() => {});
     expect(f.scripts[0]?.removed).toBe(true);
     const second = loadTurnstile(f.doc);
     expect(f.scripts).toHaveLength(2);
     // A script that loads but defines nothing is a failure too.
     f.scripts[1]?.onload?.();
-    expect(second).rejects.toThrow("did not start");
+    await expect(second).rejects.toThrow("did not start");
     await second.catch(() => {});
   });
 

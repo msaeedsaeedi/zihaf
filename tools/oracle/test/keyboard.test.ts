@@ -41,7 +41,7 @@ describe("FR-UI-02: the legacy keyboard harness", () => {
     try {
       const path = join(dir, "keyboard.js");
       await writeFile(path, SOURCE);
-      expect(loadKeyboard(path)).rejects.toThrow(`expected ${KEYBOARD_SHA256}`);
+      await expect(loadKeyboard(path)).rejects.toThrow(`expected ${KEYBOARD_SHA256}`);
     } finally {
       await rm(dir, { recursive: true });
     }

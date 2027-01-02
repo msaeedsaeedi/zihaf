@@ -32,31 +32,29 @@ function verseLines(block: string): string[] {
     .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")
     .replace(/\{\{[\s\S]*?\}\}/g, "")
     .replace(/<br\s*\/?\s*>?/gi, "\n");
-  return (
-    body
-      .split("\n")
-      .map(cleanLine)
-      .filter((l) => !/^[{|[=]/.test(l))
-      // Headings (غزل, ق, مطلع ثانی), separators (۔۔۔) and dates have fewer
-      // than three Urdu words; no line of verse does.
-      .filter((l) => l.split(" ").filter((w) => URDU_LETTER.test(w)).length >= 3)
-      // Editorial notes (variant readings) start with * or name a manuscript
-      // (نسخہ, نسخۂ, or نسخوں in the plural: ghalib:40:235, #119); the
-      // research run (fetch_ghalib.py, in git at 7f0c65a) had the first two. نسخے alone is not
-      // matched: verse uses it (nazir:7400).
-      .filter((l) => !l.startsWith("*") && !/نسخ[ہۂ]|نسخوں/u.test(l))
-      // A line wholly in quotes is an editor's marker ("اختتامِ حصہِ غزلیات").
-      .filter((l) => !/^["“”«].*["“”»]$/u.test(l))
-      // An editor's note ("نوٹ: …"), or a heading made only of heading words
-      // ("غزل (مطلع ثانی)"), which the word count above lets through.
-      .filter(
-        (l) =>
-          !/^نوٹ\s*:/u.test(l) &&
-          !l.split(" ").every((w) => HEADING_WORDS.has(w.replace(/[()]/gu, ""))),
-      )
-      // A footnote mark inside a line (جانا*, غلطیدنِ*بسمل) stands between words.
-      .map((l) => l.replace(/\*+/gu, " ").replace(/ {2,}/gu, " ").trim())
-  );
+  return body
+    .split("\n")
+    .map(cleanLine)
+    .filter((l) => !/^[{|[=]/.test(l))
+    // Headings (غزل, ق, مطلع ثانی), separators (۔۔۔) and dates have fewer
+    // than three Urdu words; no line of verse does.
+    .filter((l) => l.split(" ").filter((w) => URDU_LETTER.test(w)).length >= 3)
+    // Editorial notes (variant readings) start with * or name a manuscript
+    // (نسخہ, نسخۂ, or نسخوں in the plural: ghalib:40:235, #119); the
+    // research run (fetch_ghalib.py, in git at 7f0c65a) had the first two. نسخے alone is not
+    // matched: verse uses it (nazir:7400).
+    .filter((l) => !l.startsWith("*") && !/نسخ[ہۂ]|نسخوں/u.test(l))
+    // A line wholly in quotes is an editor's marker ("اختتامِ حصہِ غزلیات").
+    .filter((l) => !/^["“”«].*["“”»]$/u.test(l))
+    // An editor's note ("نوٹ: …"), or a heading made only of heading words
+    // ("غزل (مطلع ثانی)"), which the word count above lets through.
+    .filter(
+      (l) =>
+        !/^نوٹ\s*:/u.test(l) &&
+        !l.split(" ").every((w) => HEADING_WORDS.has(w.replace(/[()]/gu, ""))),
+    )
+    // A footnote mark inside a line (جانا*, غلطیدنِ*بسمل) stands between words.
+    .map((l) => l.replace(/\*+/gu, " ").replace(/ {2,}/gu, " ").trim());
 }
 
 const HEADING_WORDS = new Set([

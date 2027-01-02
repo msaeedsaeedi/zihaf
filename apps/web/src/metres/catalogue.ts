@@ -94,22 +94,20 @@ export function currentMetres(metres: readonly Metre[], feet: readonly Foot[]): 
   const current = metres.filter((m) => m.supersededBy === null);
   const families = Map.groupBy(current, (m) => m.family);
   const mixing = new Set([...families].flatMap(([id, ms]) => (mayMix(ms) ? [id] : [])));
-  return (
-    current
-      // A superseded entry is the same metre under another name, which the
-      // entry that stands lists as an alias (R-MTR-040).
-      .map((m) => ({
-        id: m.id,
-        aliases: m.aliases,
-        family: m.family,
-        mixes: mixing.has(m.family),
-        feet: m.feet.map((id) => {
-          const f = footById.get(id) as Foot;
-          return { id, nameUr: f.nameUr, nameEn: f.nameEn };
-        }),
-        salim: m.zihafat.length === 0,
-      }))
-  );
+  return current
+    // A superseded entry is the same metre under another name, which the
+    // entry that stands lists as an alias (R-MTR-040).
+    .map((m) => ({
+      id: m.id,
+      aliases: m.aliases,
+      family: m.family,
+      mixes: mixing.has(m.family),
+      feet: m.feet.map((id) => {
+        const f = footById.get(id) as Foot;
+        return { id, nameUr: f.nameUr, nameEn: f.nameEn };
+      }),
+      salim: m.zihafat.length === 0,
+    }));
 }
 
 /**

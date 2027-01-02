@@ -2,7 +2,7 @@
 // WP-OPS-06, ADR-053: what must be true of a tag before its packages are
 // staged on npm, and how the shared version is set.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { chmod, cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PUBLISHED } from "../src/packages.ts";
@@ -151,5 +151,63 @@ describe("ADR-053: only a tag on main can reach npm", () => {
     expect(npm[0]).toContain("--dry-run");
     const onMain = pack.steps.find((s) => s.run?.includes("--is-ancestor"));
     expect(onMain?.if).toBe("github.event_name == 'push'");
+  });
+
+  /** Runs the "Rehearse" step with an `npx` that only records what it was asked. */
+  const rehearse = async (event: string, onNpm: readonly string[]) => {
+    const pack = (await read()).jobs["pack"] as Job;
+    const script = pack.steps.find((s) => s.run?.includes("--dry-run"))?.run as string;
+    const dir = await mkdtemp(join(tmpdir(), "rehearse-"));
+    try {
+      for (const p of ["engine", "data", "cli"])
+        await Bun.write(
+          join(dir, p, "package.json"),
+          JSON.stringify({ name: `@zihaf/${p}`, version: "1.2.0" }),
+        );
+      await Bun.write(
+        join(dir, "bin", "npx"),
+        `#!/bin/sh
+if [ "$3" = view ]; then
+  case " $ON_NPM " in *" $4 "*) echo 1.2.0 ;; *) exit 1 ;; esac
+else
+  basename "$PWD" >> "$CALLS"
+fi
+`,
+      );
+      await chmod(join(dir, "bin", "npx"), 0o755);
+      const calls = join(dir, "calls");
+      await Bun.write(calls, "");
+      const run = Bun.spawnSync(["bash", "-e", "-c", script], {
+        cwd: dir,
+        env: {
+          ...process.env,
+          PATH: `${join(dir, "bin")}:${process.env["PATH"]}`,
+          NPM: "npm@0",
+          GITHUB_EVENT_NAME: event,
+          ON_NPM: onNpm.join(" "),
+          CALLS: calls,
+        },
+      });
+      expect(run.exitCode).toBe(0);
+      return (await readFile(calls, "utf8")).split("\n").filter(Boolean);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  };
+
+  test("a pull request rehearses only the versions that npm does not have yet", async () => {
+    expect(await rehearse("pull_request", [])).toEqual(["engine", "data", "cli"]);
+    expect(await rehearse("pull_request", ["@zihaf/data@1.2.0"])).toEqual(["engine", "cli"]);
+    // Another version on npm is not this one.
+    expect(await rehearse("pull_request", ["@zihaf/data@1.1.0"])).toEqual([
+      "engine",
+      "data",
+      "cli",
+    ]);
+  });
+
+  test("a tag rehearses every package, whatever npm has", async () => {
+    const all = ["@zihaf/engine@1.2.0", "@zihaf/data@1.2.0", "@zihaf/cli@1.2.0"];
+    expect(await rehearse("push", all)).toEqual(["engine", "data", "cli"]);
   });
 });

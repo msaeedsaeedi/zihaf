@@ -3,7 +3,7 @@
 // look-alikes, diacritics, removed characters, ZWNJ, punctuation, digits,
 // Latin and spaces, weighted towards letters.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 /** A fixed seed makes every run check the same cases; set FC_SEED to explore others. */
 export const SEED = Number(process.env["FC_SEED"] ?? 20261206);
